@@ -4,7 +4,18 @@ Private backlog for [planning-board #430](https://github.com/SpillwaveSolutions/
 
 A fresh agent should be able to resume a ticket from the ticket alone: one next action or a named blocker, evidence tied to a revision, and no silent overwrite.
 
-Derived from the Harness Handoff PRD, draft 0.3.0. Building waits on the sponsor's open decisions, including whether this work is a fork or an upstream change.
+Derived from the Harness Handoff PRD, draft 0.4.0. Building waits on the sponsor's open decisions, including whether this work is a fork or an upstream change.
+
+## Documents
+
+- [PRD](docs/harness-handoff/prd.md), draft 0.4.0, with sections 01 to 16, wireframes, and the change log
+- [Grades](docs/harness-handoff/grades/), including the engineer review
+- [Diagrams](docs/harness-handoff/diagrams/) (PlantUML) and [rendered export](docs/harness-handoff/export/) (SVG, PNG, Word, PDF)
+- [Design](docs/harness-handoff/design/), [ADRs](docs/harness-handoff/adrs/), and [tech docs](docs/harness-handoff/tech-docs/)
+- [Tickets](docs/harness-handoff/tickets/README.md) mapped to the issues already in this repo
+- [PRD forge plan](plans/harness-handoff-prd-forge.plan.md) and [implementation plan](plans/harness-handoff-implementation.plan.md)
+
+The plans are copied with their todo statuses unchanged. Open questions in the PRD stay open.
 
 ## Taxonomy
 

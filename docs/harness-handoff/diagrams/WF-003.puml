@@ -1,0 +1,9 @@
+@startsalt
+title WF-003 The sync report
+{+
+  Sync report 2026-12-12 09:45
+  Replaced: #270 title 'Review' to 'Review PR 5' <1>
+  Conflicts: #270 next action, Rick 09:10 'hold until Rick decides Q-003' / Sam 09:40 'route review to worker1_elon' <2>
+  Duplicates: #461 (link) and #462 (link), keep #461 <3>
+}
+@endsalt

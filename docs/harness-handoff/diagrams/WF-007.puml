@@ -1,0 +1,9 @@
+@startsalt
+title WF-007 A republished snapshot with open notes
+{+
+  Design v0.3.0 @ 5e1f2ab 2027-04-02 <1>
+  Open notes: N-004 name the smoke check <2>
+  Declined: N-002 out of scope for 0.3 <3>
+  Moved: N-004 lost its paragraph <4>
+}
+@endsalt

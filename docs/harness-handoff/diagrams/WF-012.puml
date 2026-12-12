@@ -1,0 +1,9 @@
+@startsalt
+title WF-012 Session end with a missing checkpoint
+{+
+  Session end worker2_sam <1>
+  #270 in progress, no checkpoint <2>
+  #430 in progress, checkpoint 12:17 <3>
+  Coordinator told: #270 <4>
+}
+@endsalt

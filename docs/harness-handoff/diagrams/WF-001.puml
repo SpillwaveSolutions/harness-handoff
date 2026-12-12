@@ -1,0 +1,10 @@
+@startsalt
+title WF-001 The Resume here section on a ticket
+{+
+  <b>Resume here</b> (Sam, 2026-12-10 12:17) <1>
+  Baseline: 8996527e  smoke check: passed <2>
+  Artifact: Book Harness PR 5 (full link), revision 8996527e <3>
+  Next: route the review to worker1_elon <4>
+  Evidence: PR checks green @ 8996527e current <5>
+}
+@endsalt

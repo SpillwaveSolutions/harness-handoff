@@ -1,0 +1,8 @@
+@startsalt
+title WF-011 The same run names both duplicate tickets
+{+
+  Sync report 2026-12-12 09:45
+  Duplicates: #461 (link), #462 (link); keep #461 <1>
+  This run names both keys <2>
+}
+@endsalt
