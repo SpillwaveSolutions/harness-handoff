@@ -1,0 +1,9 @@
+@startsalt
+title WF-006 Recent activity
+{+
+  Recent activity, last 14 days <1>
+  12-10 #270 handoff Quinn to Sam <2>
+  12-11 #430 status new to review; priority medium to high <3>
+  12-11 #270 blocked: claim mismatch (link) <4>
+}
+@endsalt

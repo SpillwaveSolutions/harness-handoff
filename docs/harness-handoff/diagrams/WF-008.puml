@@ -1,0 +1,7 @@
+@startsalt
+title WF-008 Recent activity with nothing in the window
+{+
+  Recent activity, last 14 days <1>
+  No handoffs, status changes or blockers <2>
+}
+@endsalt

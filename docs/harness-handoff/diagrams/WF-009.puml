@@ -1,0 +1,9 @@
+@startsalt
+title WF-009 Baseline red before acting
+{+
+  Ticket 270 Book Harness review, you: worker2_sam
+  Baseline 8996527e: RED <1>
+  Failing: smoke check 'build and open the book' <2>
+  Stop new work; record a blocker <3>
+}
+@endsalt

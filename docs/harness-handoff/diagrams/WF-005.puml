@@ -1,0 +1,12 @@
+@startsalt
+title WF-005 Is the parent ready to close?
+{+
+  Parent 'Ship resume check', 4 subtasks
+  Subtask | State <1> | Verdict <2> | Evidence <3>
+  1 | done | a41c0d2 | current
+  2 | done | 77be010 | current
+  3 | done | 0c9d3aa | stale
+  4 | in progress | none | none
+  Close: refused - 4 open, 3 stale <4>
+}
+@endsalt

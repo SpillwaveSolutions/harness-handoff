@@ -1,0 +1,13 @@
+@startsalt
+title WF-002 What the resuming worker sees before acting
+{+
+  Ticket 270 Book Harness review, you: worker2_sam
+  Current a41c0d2 (sync 09:45), baseline 8996527e: green <1>
+  Evidence: PR checks @ 8996527e stale <2>
+  Verdict: worker1_elon @ 8996527e only <3>
+  Prerequisites: 2 of 2 done <4>
+  Gate pending: review of a41c0d2 (link) <5>
+  Claim: holder (link), not you <6>
+  Next action: NOT PERMITTED - claim mismatch <7>
+}
+@endsalt

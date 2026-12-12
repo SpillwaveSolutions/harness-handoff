@@ -1,0 +1,10 @@
+@startsalt
+title WF-004 Conflicts and late changes after combining work
+{+
+  After combining work: 1 conflict, 1 late change
+  Parent 'Ship resume check', field: title <1>
+  'Ship resume check' worker1 12-11 / 'Ship cold-start fixture' worker2 12-11 <2>
+  Choose a value and give a reason <3>
+  Late change to a closed item: #233 priority to high (worker3, 11-20) <4>
+}
+@endsalt
