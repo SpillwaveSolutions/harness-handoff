@@ -37,7 +37,7 @@ Every overwrite, conflict, and duplicate appears in the run that caused it (NFR-
 - Both sides changed the block since the last sync: open a conflict with both texts, their authors, and their times, and leave the tracker text unchanged (FR-004).
 - Only the worker changed it: write the worker's text and do not open a conflict (FR-004).
 - Only the tracker changed the next action: keep that correction and let the resuming worker read it (FR-005). Any other edit inside the block, and a deletion of the whole block, is a conflict. A missing block is not restored silently (FR-005).
-- Resolving a Resume here conflict chooses which text stands, keeps the other as a note, and requires a reason. The sync report records who chose and why (FR-026). A resolution that drops the other text is refused with "keep the other text as a note" (FR-030). When the remote text is the sponsor's, the holding worker cannot make their own text stand: the sponsor's text stays and the worker's text is the note (TR-002). A resolution with no reason is refused with "give a reason".
+- Resolving a Resume here conflict chooses which text stands, keeps the other as a note, and requires a reason. The sync report records who chose and why (FR-026). A resolution that drops the other text is refused with "keep the other text as a note" (FR-030). When the remote text is the sponsor's, the holding worker cannot make their own text stand: the sponsor's text stays and the worker's text is the note (TR-002). A resolution with no reason, including a reason that is only whitespace, is refused with "give a reason". The report says the conflict is still open and both texts remain. Another field still resolves without a reason.
 
 ## Duplicates
 

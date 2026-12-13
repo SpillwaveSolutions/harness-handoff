@@ -968,8 +968,9 @@ class TestResumeResolve(Sandbox):
     """HH-S-026 / #29. The holding worker chooses the sponsor's Resume here
     text. That next action stands, the worker's block stays as a note with
     the worker's name, and both the resolve run and the next sync name who
-    chose, the reason, the standing text, and the note. A resolution with
-    no reason is refused with 'give a reason' and leaves the conflict open.
+    chose, the reason, the standing text, and the note. HH-T-026-2 / #90:
+    a resolution with no reason is refused with 'give a reason' and leaves
+    the conflict open.
     Design: docs/harness-handoff/design/resume-here-sync.md."""
 
     def _open_conflict(self):
@@ -1119,16 +1120,20 @@ class TestResumeResolve(Sandbox):
             body_before = json.load(fh)["tickets"][key]["item"]["body"]
         counters_before = self.fake("_counters")
         reasons = [None, "", "   ", "\t\t", "\n"]
-        for reason in reasons:
-            args = ["resolve", item, "--field", "resume_here", "--take", "remote"]
-            if reason is not None:
-                args.extend(["--reason", reason])
-            p = self.run_wl(*args)
-            report = p.stdout + p.stderr
-            self.assertNotEqual(p.returncode, 0, report)
-            self.assertIn("give a reason", report)
-            self.assertIn("The conflict is still open.", report)
-            self.assertIn("Both texts remain.", report)
+        for take in ("remote", "local"):
+            for reason in reasons:
+                args = [
+                    "--actor", "holding-worker",
+                    "resolve", item, "--field", "resume_here", "--take", take,
+                ]
+                if reason is not None:
+                    args.extend(["--reason", reason])
+                p = self.run_wl(*args)
+                report = p.stdout + p.stderr
+                self.assertNotEqual(p.returncode, 0, report)
+                self.assertIn("give a reason", report)
+                self.assertIn("The conflict is still open.", report)
+                self.assertIn("Both texts remain.", report)
         with open(log_path, encoding="utf-8") as fh:
             self.assertEqual(fh.read(), before)
         after = self.show(item)
@@ -1153,6 +1158,60 @@ class TestResumeResolve(Sandbox):
             "resolve", item, "--field", "resume_here", "--take", "remote",
             "--reason", "Rick is deciding")
         self.assertNotIn("give a reason", kept)
+
+    def test_a_later_empty_reason_leaves_the_choice(self):
+        item, key = self._open_conflict()
+        self.wl(
+            "--actor", "holding-worker",
+            "resolve", item, "--field", "resume_here", "--take", "remote",
+            "--reason", "Rick is deciding")
+        chosen = self.show(item)
+        notes = chosen["resume_here_notes"]
+        history = chosen["checkpoint_history"]
+        with open(os.path.join(self.dir, ".work", "sync-state.json"),
+                  encoding="utf-8") as fh:
+            stored = json.load(fh)["items"][item]["resume_here_hash"]
+        log_path = os.path.join(self.dir, ".work", "todo.jsonl")
+        with open(log_path, encoding="utf-8") as fh:
+            before = fh.read()
+        with open(self.fake_state, encoding="utf-8") as fh:
+            body_before = json.load(fh)["tickets"][key]["item"]["body"]
+        counters_before = self.fake("_counters")
+        for reason in (None, "", "   ", "\t\t", "\n"):
+            args = [
+                "--actor", "holding-worker",
+                "resolve", item, "--field", "resume_here", "--take", "remote",
+            ]
+            if reason is not None:
+                args.extend(["--reason", reason])
+            p = self.run_wl(*args)
+            self.assertNotEqual(p.returncode, 0, p.stdout + p.stderr)
+        with open(log_path, encoding="utf-8") as fh:
+            self.assertEqual(fh.read(), before)
+        after = self.show(item)
+        self.assertEqual(after["resume_here_notes"], notes)
+        self.assertEqual(after["checkpoint_history"], history)
+        with open(os.path.join(self.dir, ".work", "sync-state.json"),
+                  encoding="utf-8") as fh:
+            self.assertEqual(
+                json.load(fh)["items"][item]["resume_here_hash"], stored)
+        with open(self.fake_state, encoding="utf-8") as fh:
+            self.assertEqual(
+                json.load(fh)["tickets"][key]["item"]["body"], body_before)
+        self.assertEqual(self.fake("_counters"), counters_before)
+
+    def test_a_title_conflict_still_resolves_without_a_reason(self):
+        item = self.wl("add", "Contested title", "--priority", "P1").strip()
+        self.wl(
+            "conflict", item, "--field", "title",
+            "--local", "Contested title", "--remote", "Renamed title",
+            "--remote-rev", "2026-01-01T00:00:00Z")
+        out = self.wl("resolve", item, "--field", "title", "--take", "remote")
+        self.assertNotIn("give a reason", out)
+        self.assertIn("Contested title -> Renamed title", out)
+        shown = self.show(item)
+        self.assertEqual(shown["title"], "Renamed title")
+        self.assertNotIn("_conflicts", shown)
 
 
 class TestUnreachableLeavesCheckpoint(Sandbox):
