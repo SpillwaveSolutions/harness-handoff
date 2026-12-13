@@ -42,7 +42,9 @@ def expected_words(rec):
     """Each fact sits next to its name. Order alone carries nothing."""
     nxt = rec["next"]
     if nxt.get("type") == "blocker":
-        action = "Blocker: %s (%s)." % (nxt["text"], nxt["link"])
+        clearer = (nxt.get("cleared_by") or "").strip() or "unknown"
+        action = ("Status: blocked. Blocker: %s (%s). Who can clear it: %s."
+                  % (nxt["text"], nxt["link"], clearer))
     else:
         action = "Next action: %s." % nxt["text"]
     rev = rec["revision"]
