@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.24.14 — 2026-12-13
+## 0.25.0 — 2026-12-13
 
 - **`worklog checkpoint` records a blocker without holding the claim.** The ticket status becomes `blocked`. The command and `worklog show` name the status, the blocker text, its link, and who can clear it. A blocker with no link is still refused with "link the authoritative record" and the status stays as it was. The claim holder is not changed.
 
@@ -13,6 +13,14 @@
 - **`worklog show` marks each evidence row current or stale.** The mark compares the row's revision with the checkpoint's current revision. A match is current. Anything else is stale. The words name the check, the result, the revision, and the mark. A checkpoint with no evidence rows says `no evidence for this revision` and does not invent a result. Rows are recorded with `--evidence-check`, `--evidence-result`, and `--evidence-revision`.
 
 - **`worklog smoke` re-runs the recorded smoke check at the baseline revision.** The checkpoint names the check. The command that runs is the argv `.work/config.yml` defines under `handoff.checks`, in a detached worktree at that revision. The worktree is removed when the run finishes. A pass prints `baseline green` and the revision. A failure prints `baseline red: stop new work` and the failing check. An unknown name is refused, and the checkpoint text is never executed as a shell command. A revision that is not already in this clone is refused without fetching. `worklog show` does not run the check.
+
+- **`worklog show` reads the latest checkpoint offline.** A checkpoint written 20 days ago is shown unchanged after a tracker round trip and compaction. `worklog show` does not start the adapter.
+
+- **A permitted next action appends a checkpoint and keeps the earlier one.** The ticket shows the new checkpoint. Compaction leaves the earlier checkpoint in history. A next-action write without the claim is refused with "claim held by" and says a blocker may be recorded instead.
+
+- **A finished epic stays on the roadmap.** An epic whose members are all done stays in its section as N of N done, with an empty item table. Safe handoff on the harness roadmap reads 44 of 44 done.
+
+## 0.24.14 — 2026-12-13
 
 - **`worklog checkpoint` validates and appends a checkpoint.** One next action or one blocker, a full artifact link and revision, and a baseline revision with its smoke check. Two next actions are refused with "name one next action or one blocker", a bare number such as "PR #5" with "give the full link", and a credential with "remove the secret". A refusal writes nothing. The fold appends the record to `checkpoint_history` with the time and the worker. The record has no transcript field. A blocker with no link is refused with "link the authoritative record". A next action by someone other than the claim holder is refused with "claim held by {holder}".
 

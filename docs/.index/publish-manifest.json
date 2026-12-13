@@ -1,5 +1,5 @@
 {
- "git_hash": "d0aa9ec",
+ "git_hash": "0302483",
  "pages": [
   {
    "frozen": false,
@@ -25,7 +25,7 @@
    "frozen": false,
    "page_name": "Index-Releases",
    "render": "as-is",
-   "render_hash": "3285b7c86259",
+   "render_hash": "df5dca5b84c9",
    "source": "docs/.index/rendered/releases.md",
    "title": "Releases Index",
    "truth_state": "current",
@@ -45,7 +45,7 @@
    "frozen": false,
    "page_name": "Index-Traceability",
    "render": "as-is",
-   "render_hash": "b59509072d5a",
+   "render_hash": "4ed946f0d792",
    "source": "docs/.index/rendered/traceability.md",
    "title": "Traceability Index",
    "truth_state": "current",
@@ -870,6 +870,16 @@
    "title": "Release v0.24.9",
    "truth_state": "shipped",
    "wiki_key": "release/v0.24.9"
+  },
+  {
+   "frozen": false,
+   "page_name": "Release-v0.25.0",
+   "render": "as-is",
+   "render_hash": "78956cb904fd",
+   "source": "docs/.index/rendered/releases/v0.25.0.md",
+   "title": "Release v0.25.0",
+   "truth_state": "shipped",
+   "wiki_key": "release/v0.25.0"
   },
   {
    "frozen": false,
@@ -5072,6 +5082,16 @@
    "wiki_key": "item/01M9NJ8H7NNGDQM4VBQ9PQSECZ"
   },
   {
+   "frozen": false,
+   "page_name": "Ticket-01M9Q5TJQ1450XFGQWDTR1KCGF",
+   "render": "as-is",
+   "render_hash": "13481623fc96",
+   "source": "docs/.index/rendered/tickets/01M9Q5TJQ1450XFGQWDTR1KCGF.md",
+   "title": "Cut the v0.25.0 release",
+   "truth_state": "in-progress",
+   "wiki_key": "item/01M9Q5TJQ1450XFGQWDTR1KCGF"
+  },
+  {
    "banner": "> **Current** : this is the living version. Historical snapshots are linked from [[Index-Releases]].",
    "frozen": false,
    "page_name": "ADR-0001-event-log-fold-union-merge",
@@ -5996,13 +6016,13 @@
    "wiki_key": "plugin-guide"
   },
   {
-   "banner": "> **Current** : this is the living version; regenerated at 2026-12-12T18:44:58Z. Historical snapshots are linked from [[Index-Releases]].",
+   "banner": "> **Current** : this is the living version; regenerated at 2026-12-13T07:45:45Z. Historical snapshots are linked from [[Index-Releases]].",
    "frozen": false,
    "page_name": "Roadmap",
    "render": "doc+banner",
-   "render_hash": "cce14fc6e299",
+   "render_hash": "aefaea49d7e6",
    "source": "docs/roadmap.md",
-   "source_hash": "e2a679ad96fb",
+   "source_hash": "718dc17528ad",
    "title": "Roadmap",
    "truth_state": "current",
    "wiki_key": "roadmap"
@@ -6380,6 +6400,18 @@
    "wiki_key": "roadmap-snapshot/2026-12-13_v0.24.14-release"
   },
   {
+   "banner": "> **Snapshot** of release v0.25.0 (2026-12-13) : frozen record. The current version is [[Roadmap]].",
+   "frozen": true,
+   "page_name": "Roadmap-2026-12-13_v0.25.0-release",
+   "render": "doc+banner",
+   "render_hash": "b5c34abc0be9",
+   "source": "docs/roadmap/2026-12-13_v0.25.0-release.md",
+   "source_hash": "718dc17528ad",
+   "title": "Roadmap",
+   "truth_state": "snapshot",
+   "wiki_key": "roadmap-snapshot/2026-12-13_v0.25.0-release"
+  },
+  {
    "banner": "> **Snapshot** (2026-07-18) : frozen record. The current version is [[Roadmap]].",
    "frozen": true,
    "page_name": "Roadmap-2026-07-18_v0.2-roadmap",
@@ -6537,7 +6569,7 @@
   }
  ],
  "sidebar": {
-  "render_hash": "845639419208",
+  "render_hash": "f910cf5b3546",
   "source": "docs/.index/rendered/_Sidebar.md"
  },
  "version": 1
