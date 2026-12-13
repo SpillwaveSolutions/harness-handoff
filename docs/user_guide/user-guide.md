@@ -74,7 +74,8 @@ has exactly one local owner.** `link` refuses a key another item already
 holds (even a cancelled one), and `unlink` is the supported undo.
 
 You rarely type all 26 characters. Every command that names an existing item
-(`update`, `close`, `link`, `unlink`, `reopen`, `resolve`, `show`) takes any
+(`update`, `close`, `link`, `unlink`, `reopen`, `resolve`, `show`,
+`checkpoint`, `smoke`) takes any
 unambiguous prefix — paste the short id `worklog list` and `worklog show` print. A prefix
 that matches two items is refused and the candidates are named; a prefix that
 matches nothing is refused and nothing is written.
@@ -249,6 +250,41 @@ git commit -m "auth: middleware extracted"
 
 Always commit the log and the roadmap **together** — the pre-commit hook
 rejects a stale roadmap, so this isn't optional, it's enforced.
+
+An open epic whose members are all done stays in its roadmap section as
+N of N done, with an empty item table.
+
+## Handoff checkpoint
+
+`worklog checkpoint` appends one next action or one blocker, with a full
+artifact link and a baseline revision plus its smoke check. A refusal writes
+nothing. A blocker does not require the claim: the ticket status becomes
+`blocked`, the command and `worklog show` name the status, the blocker text,
+its link, and who can clear it, and the claim holder stays as it was. A
+blocker with no link is refused with `link the authoritative record` and the
+status stays as it was. A next action by someone other than the claim holder
+is refused with `claim held by` that holder; a blocker may be recorded
+instead. Each permitted next action appends a checkpoint and keeps the
+earlier one. Compaction leaves that earlier checkpoint in history.
+
+`worklog show` prints the folded item as JSON, including `checkpoint_words`
+for the latest checkpoint. It reads the local log, including the archive, and
+does not start the adapter. The words name a claim mismatch and each pending
+gate before the worker acts, each verdict and approval with the revision it
+covers, each prerequisite (a done item that compaction has moved to the
+archive still counts as done), and whether each evidence row is current or
+stale. The next action is `permitted` only when the baseline is green, every
+evidence row is current, every prerequisite is done, no gate is pending, and
+the claim matches. Otherwise it is `not permitted`. The read leaves the claim
+holder unchanged. Flags, refusal text, and the exact words are in the
+[CLI Reference](cli-reference.md).
+
+`worklog smoke` re-runs the check the checkpoint names, at the baseline
+revision. The argv comes from `handoff.checks` in `.work/config.yml`, and it
+runs in a detached worktree that is removed when the run finishes. A pass
+prints `baseline green` and the revision. A failure prints
+`baseline red: stop new work` and the failing check. `worklog show` does not
+run the check.
 
 ## Unplanned work: record it BEFORE doing it
 
