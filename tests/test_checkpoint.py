@@ -39,6 +39,26 @@ class TestFoldAppends(unittest.TestCase):
             [c["recorded_by"] for c in item["checkpoint_history"]],
             ["ada", "bea"])
         self.assertNotIn("transcript", json.dumps(item["checkpoint_history"]))
+        self.assertNotEqual(item.get("status"), "blocked")
+
+    def test_a_blocker_sets_status_blocked(self):
+        sys.path.insert(0, os.path.join(ROOT, "bin", "wiki-ticket"))
+        from fold import fold
+        path = write_log([
+            {"ev": "01J8X2K4A0", "ts": "t", "actor": "ada", "item": "A",
+             "op": "create", "set": {"title": "Resume", "status": "todo",
+                                     "level": "task", "kind": "feature",
+                                     "owner": "bea"}},
+            {"ev": "01J8X2M900", "ts": "t1", "actor": "ada", "item": "A",
+             "op": "checkpoint", "set": {
+                 "recorded_by": "ada",
+                 "next": {"type": "blocker", "text": "claim mismatch",
+                          "link": "https://example.test/claim",
+                          "cleared_by": "bea"}}},
+        ])
+        item = fold([path]).items["A"]
+        self.assertEqual(item["status"], "blocked")
+        self.assertEqual(item["owner"], "bea")
 
 
 class Sandbox(unittest.TestCase):
@@ -180,6 +200,46 @@ class TestCheckpointCommand(Sandbox):
         self.assertNotEqual(p.returncode, 0)
         self.assertIn("link the authoritative record", p.stderr)
         self.assertEqual(self.log(), before)
+        shown = json.loads(self.wl("show", self.item))
+        self.assertEqual(shown["status"], "todo")
+        self.assertNotIn("checkpoint_history", shown)
+
+    def test_claim_mismatch_records_the_blocker(self):
+        """HH-S-012. A resuming worker who does not hold the claim records
+        the stop. The ticket shows status blocked, the text, the link, and
+        who can clear it. The claim is not reconciled."""
+        self.wl("update", self.item, "--owner", "bea")
+        link = "https://github.com/SpillwaveSolutions/planning-board/issues/430"
+        p = self.run_wl(
+            "checkpoint", self.item,
+            "--url", URL, "--sha", SHA,
+            "--baseline-revision", SHA, "--baseline-command", "pytest -q",
+            "--baseline-result", "green",
+            "--blocker", "claim mismatch",
+            "--blocker-link", link,
+            "--cleared-by", "bea")
+        self.assertEqual(p.returncode, 0, p.stdout + p.stderr)
+        self.assertIn("Status: blocked.", p.stdout)
+        self.assertIn("Blocker: claim mismatch (%s)." % link, p.stdout)
+        self.assertIn("Who can clear it: bea.", p.stdout)
+        shown = json.loads(self.wl("show", self.item))
+        self.assertEqual(shown["status"], "blocked")
+        self.assertEqual(shown["owner"], "bea")
+        nxt = shown["checkpoint_history"][-1]["next"]
+        self.assertEqual(nxt["type"], "blocker")
+        self.assertEqual(nxt["text"], "claim mismatch")
+        self.assertEqual(nxt["link"], link)
+        self.assertEqual(nxt["cleared_by"], "bea")
+        words = shown["checkpoint_words"]
+        self.assertIn("Status: blocked.", words)
+        self.assertIn("Blocker: claim mismatch (%s)." % link, words)
+        self.assertIn("Who can clear it: bea.", words)
+        sys.path.insert(0, os.path.join(ROOT, "bin", "wiki-ticket"))
+        import checkpoint
+        section = checkpoint.resume_here(shown)
+        self.assertIn("Next: BLOCKED claim mismatch (%s)" % link, section)
+        self.assertIn("Status: blocked", section)
+        self.assertIn("Who can clear it: bea", section)
 
     def test_blocker_is_stored_without_the_claim(self):
         self.wl("update", self.item, "--owner", "bea")

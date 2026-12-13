@@ -2,6 +2,8 @@
 
 ## 0.24.14 — 2026-12-13
 
+- **`worklog checkpoint` records a blocker without holding the claim.** The ticket status becomes `blocked`. The command and `worklog show` name the status, the blocker text, its link, and who can clear it. A blocker with no link is still refused with "link the authoritative record" and the status stays as it was. The claim holder is not changed.
+
 - **`worklog show` names each verdict and approval with the revision it covers.** A passing verdict on an older revision says `verdict at` that revision and that the current revision is `not reviewed`. The sponsor's approval of the current revision says `approved by the sponsor at` that revision. A verdict with no revision says `verdict: revision unknown` and covers nothing. A verdict is never shown as the sponsor's approval. Rows are recorded with `--verdict-kind`, `--verdict-by`, `--verdict-result`, and `--verdict-revision`. A checkpoint with no verdicts keeps the words it already had.
 
 - **`worklog show` names each prerequisite.** A prerequisite whose status is done, including one closed 30 days ago and later moved to the archive, is named done, and the next action is `dependency-ready` when every prerequisite is done. An unfinished prerequisite is `waiting on` that item with its link, and the next action is `not permitted`. A ticket with no prerequisites keeps the checkpoint words it already had.

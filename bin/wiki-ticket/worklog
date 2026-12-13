@@ -777,6 +777,8 @@ def cmd_checkpoint(a):
     ev["set"] = record
     append(ev)
     print(item["id"])
+    if (record.get("next") or {}).get("type") == "blocker":
+        print(checkpoint.blocker_words(record["next"]))
 
 
 def cmd_keep_next(a):
