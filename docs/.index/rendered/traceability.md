@@ -2,6 +2,10 @@
 
 _The evidence chain: plan → item → ticket → code → release, forward and backward. Generated from `docs/.index/_graph.json`; do not edit._
 
+### Bring the v0.25.0 design freeze branch current with main
+`01M9R5TBC15Z01AJAAGATSMNZK` · status: done
+- targets: release/v0.25.0
+
 ### Cut the v0.25.0 release
 `01M9Q5TJQ1450XFGQWDTR1KCGF` · status: in_progress
 - targets: release/v0.25.0
