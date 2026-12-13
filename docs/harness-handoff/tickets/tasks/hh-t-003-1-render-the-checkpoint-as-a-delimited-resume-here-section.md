@@ -5,7 +5,7 @@ level: task
 kind: feature
 milestone: REL-001
 parent: HH-S-003
-status: todo
+status: done
 priority: P1
 requirements:
   - FR-003
@@ -19,7 +19,7 @@ issue_url: "https://github.com/SpillwaveSolutions/harness-handoff/issues/43"
 
 # HH-T-003-1 Render the checkpoint as a delimited Resume here section
 
-On sync to GitHub Issues, write a delimited block that matches the checkpoint: author, time, baseline, full artifact link and revision, one next action or linked blocker, and evidence with revisions. WF-001 is the picture.
+Landed. Sync writes a delimited Resume here block into the tracker body: author, time, baseline, the full artifact link and revision, one next action or a linked blocker, and evidence with the revision each row ran on. The local description does not keep that block. WF-001 is the picture.
 
 Parent story: HH-S-003. Proves FR-003.
 

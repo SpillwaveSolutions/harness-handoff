@@ -151,3 +151,73 @@ def words(item):
     if not parts:
         return EMPTY
     return " ".join(parts)
+
+
+RESUME_START = "<!-- resume-here -->"
+RESUME_END = "<!-- /resume-here -->"
+_RESUME_BLOCK = re.compile(
+    re.escape(RESUME_START) + r".*?" + re.escape(RESUME_END),
+    re.S,
+)
+
+
+def strip_resume(text):
+    """Drop a rendered Resume here block. The prose around it stays."""
+    if not text:
+        return ""
+    return _RESUME_BLOCK.sub("", text).strip()
+
+
+def _latest(item):
+    history = []
+    if isinstance(item, dict):
+        history = item.get("checkpoint_history") or []
+    if not history or not isinstance(history[-1], dict):
+        return None
+    return history[-1]
+
+
+def resume_here(item):
+    """Delimited Resume here section for the tracker, or None.
+
+    WF-001: author, time, baseline, full artifact link and revision, one
+    next action or a linked blocker, and evidence with the revision each
+    row ran on. The latest entry is the one the ticket shows.
+    """
+    rec = _latest(item)
+    if rec is None:
+        return None
+    who = (rec.get("recorded_by") or "").strip()
+    when = (rec.get("recorded_at") or "").strip()
+    base = rec.get("baseline") if isinstance(rec.get("baseline"), dict) else {}
+    rev = rec.get("revision") if isinstance(rec.get("revision"), dict) else {}
+    nxt = rec.get("next") if isinstance(rec.get("next"), dict) else {}
+    sha = (rev.get("sha") or "").strip()
+    lines = [
+        "Resume here (%s, %s)" % (who, when),
+        "Baseline: %s smoke check: %s" % (
+            (base.get("revision") or "").strip(),
+            (base.get("result") or "").strip()),
+        "Artifact: %s" % (rev.get("url") or "").strip(),
+        "  revision %s" % sha,
+    ]
+    if nxt.get("type") == "blocker":
+        lines.append("Next: BLOCKED %s (%s)" % (
+            (nxt.get("text") or "").strip(),
+            (nxt.get("link") or "").strip()))
+    else:
+        lines.append("Next: %s" % (nxt.get("text") or "").strip())
+    rows = []
+    for row in rec.get("evidence") or []:
+        if not isinstance(row, dict):
+            continue
+        erev = (row.get("revision") or "").strip()
+        mark = "current" if erev and erev == sha else "stale"
+        rows.append("  - %s %s @ %s %s" % (
+            (row.get("check") or "").strip(),
+            (row.get("result") or "").strip(),
+            erev, mark))
+    if rows:
+        lines.append("Evidence:")
+        lines.extend(rows)
+    return "%s\n%s\n%s" % (RESUME_START, "\n".join(lines), RESUME_END)

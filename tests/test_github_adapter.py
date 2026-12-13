@@ -128,6 +128,29 @@ class TestCreateIsASingleCall(AdapterSandbox):
         labels = {a[len("labels[]="):] for a in call if a.startswith("labels[]=")}
         self.assertEqual(labels, {"worklog", "level:task", "kind:bug", "bug", "P1"})
 
+    def test_create_writes_the_resume_here_section(self):
+        """HH-S-003 / #43: the tracker ticket shows the Resume here section."""
+        sys.path.insert(0, os.path.join(ROOT, "bin", "wiki-ticket"))
+        import checkpoint
+        block = checkpoint.resume_here({
+            "checkpoint_history": [{
+                "recorded_at": "2026-12-13T02:17:00Z",
+                "recorded_by": "ada",
+                "baseline": {"revision": "a" * 40, "result": "green"},
+                "revision": {"url": "https://example.com/c/" + "a" * 40,
+                             "sha": "a" * 40},
+                "next": {"type": "action", "text": "write the fold"},
+            }]})
+        self.set_responses({"api repos/o/r/issues": {"out": json.dumps(CREATED)}})
+        req = create_req()
+        req["item"]["body"] = block
+        self.assertEqual(self.push(req).returncode, 0)
+        (call,) = self.mutations()
+        body = next(a for a in call if a.startswith("body="))
+        self.assertIn("<!-- resume-here -->", body)
+        self.assertIn("Next: write the fold", body)
+        self.assertIn("<!-- worklog:01A -->", body)
+
     def test_a_failed_create_reports_the_transient_code_and_files_nothing(self):
         # Failing BEFORE the mutation is the case where a retry is correct.
         self.set_responses({"api repos/o/r/issues":
@@ -256,6 +279,35 @@ class TestPullEmitsUnmarked(unittest.TestCase):
         self.assertEqual(line["id"], "01AAAAAAAAAAAAAAAAAAAAAAAA")
         self.assertNotIn("worklog:", line.get("body") or "")
         self.assertNotIn("worklog id", line.get("body") or "")
+
+    def test_pull_strips_the_resume_here_block(self):
+        """HH-T-003-1: the rendered section is not the item's description."""
+        sys.path.insert(0, os.path.join(ROOT, "bin", "wiki-ticket"))
+        import checkpoint
+        block = checkpoint.resume_here({
+            "checkpoint_history": [{
+                "recorded_at": "2026-12-13T02:17:00Z",
+                "recorded_by": "ada",
+                "baseline": {"revision": "a" * 40, "result": "green"},
+                "revision": {"url": "https://example.com/commit/" + "a" * 40,
+                             "sha": "a" * 40},
+                "next": {"type": "action", "text": "write the fold"},
+            }]})
+        issue = dict(MARKED)
+        issue["body"] = MARKED["body"] + "\n\n" + block + "\n\nThe actual description."
+        with open(self.responses, "w", encoding="utf-8") as fh:
+            json.dump({
+                "issue list search": {"out": json.dumps([issue])},
+                "issue list open": {"out": json.dumps([issue])},
+            }, fh)
+        p = subprocess.run(
+            [sys.executable, ADAPTER, "pull", "--since", "1970-01-01T00:00:00Z"],
+            capture_output=True, text=True, env=self.env)
+        self.assertEqual(p.returncode, 0, p.stdout + p.stderr)
+        lines = [json.loads(l) for l in p.stdout.splitlines() if l.strip()]
+        self.assertEqual(lines[0]["body"], "The actual description.")
+        self.assertNotIn("resume-here", lines[0]["body"])
+        self.assertNotIn("write the fold", lines[0]["body"])
 
     def test_pull_emits_readable_body(self):
         issue = dict(MARKED)
