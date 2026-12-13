@@ -2,8 +2,8 @@
 wiki_key: roadmap
 doc_type: roadmap
 truth_state: current
-source_hash: a32c85c9
-generated_at: 2026-12-13T07:17:28Z
+source_hash: 0121ab02
+generated_at: 2026-12-13T07:19:43Z
 git_hash: "102fc7f"
 ---
 
@@ -14,7 +14,7 @@ git_hash: "102fc7f"
 
 # Roadmap
 
-_4 epic(s) in flight, 52 open item(s), 43 blocked, 8 unclassified._
+_3 epic(s) in flight, 50 open item(s), 32 blocked, 8 unclassified._
 
 ## Now
 
@@ -22,12 +22,25 @@ _Nothing here._
 
 ## Next
 
-### Safe handoff  ·  P1  ·  42 of 44 done  ·  feature 42 / triage 2  ·  → REL-001
+### Safe handoff  ·  P1  ·  44 of 44 done  ·  feature 42 / triage 2  ·  → REL-001
 
 | # | Item | Type | Priority | Status | Blocked by |
 |---|---|---|---|---|---|
-| [61](https://github.com/SpillwaveSolutions/harness-handoff/issues/61) | Record a blocker without holding the claim | task | P1 | todo | — |
-| [62](https://github.com/SpillwaveSolutions/harness-handoff/issues/62) | Refuse a blocker that has no link | task | P1 | todo | [61](https://github.com/SpillwaveSolutions/harness-handoff/issues/61) |
+
+### Safe parallel updates  ·  P1  ·  0 of 27 done  ·  → REL-002
+
+| # | Item | Type | Priority | Status | Blocked by |
+|---|---|---|---|---|---|
+| [16](https://github.com/SpillwaveSolutions/harness-handoff/issues/16) | Delegate subtasks under a parent, each with its own holder and its own checkpoint | story | P2 | todo | — |
+| [63](https://github.com/SpillwaveSolutions/harness-handoff/issues/63) | Create subtasks that name a parent, a holder, and an empty checkpoint | task | P2 | todo | — |
+| [17](https://github.com/SpillwaveSolutions/harness-handoff/issues/17) | Change different fields of the same item in parallel and have every change kept | story | P2 | todo | — |
+| [18](https://github.com/SpillwaveSolutions/harness-handoff/issues/18) | See a conflict whenever parallel work gives one field two different values | story | P2 | todo | — |
+| [19](https://github.com/SpillwaveSolutions/harness-handoff/issues/19) | Resolve a same-field conflict by choosing a value and recording who chose it and why | story | P2 | todo | — |
+| [20](https://github.com/SpillwaveSolutions/harness-handoff/issues/20) | Have a late change reach an open item, or come back as a decision if the item has closed | story | P2 | todo | — |
+| [21](https://github.com/SpillwaveSolutions/harness-handoff/issues/21) | Read, in the same sync run, any duplicate tracker ticket a race created | story | P2 | todo | — |
+| [22](https://github.com/SpillwaveSolutions/harness-handoff/issues/22) | See, for each subtask under review, the evidence for the revision named in the review request | story | P2 | todo | — |
+| [23](https://github.com/SpillwaveSolutions/harness-handoff/issues/23) | See, before approving a parent's close, each subtask's state, its verdict, and whether its evidence is current | story | P2 | todo | — |
+| [31](https://github.com/SpillwaveSolutions/harness-handoff/issues/31) | Have a parent's close refused while any subtask is open or rests on stale evidence | story | P2 | todo | — |
 
 ## Later
 
@@ -35,31 +48,21 @@ _Nothing here._
 
 | # | Item | Type | Priority | Status | Blocked by |
 |---|---|---|---|---|---|
-| [16](https://github.com/SpillwaveSolutions/harness-handoff/issues/16) | Delegate subtasks under a parent, each with its own holder and its own checkpoint | story | P2 | todo | [62](https://github.com/SpillwaveSolutions/harness-handoff/issues/62) |
-| [63](https://github.com/SpillwaveSolutions/harness-handoff/issues/63) | Create subtasks that name a parent, a holder, and an empty checkpoint | task | P2 | todo | [62](https://github.com/SpillwaveSolutions/harness-handoff/issues/62) |
 | [64](https://github.com/SpillwaveSolutions/harness-handoff/issues/64) | Refuse an unknown holder | task | P2 | todo | [63](https://github.com/SpillwaveSolutions/harness-handoff/issues/63) |
-| [17](https://github.com/SpillwaveSolutions/harness-handoff/issues/17) | Change different fields of the same item in parallel and have every change kept | story | P2 | todo | [62](https://github.com/SpillwaveSolutions/harness-handoff/issues/62) |
 | [65](https://github.com/SpillwaveSolutions/harness-handoff/issues/65) | Keep distinct-field writes in either fold order | task | P2 | todo | [64](https://github.com/SpillwaveSolutions/harness-handoff/issues/64) |
 | [66](https://github.com/SpillwaveSolutions/harness-handoff/issues/66) | Stop the combine when one worker's changes cannot be read | task | P2 | todo | [65](https://github.com/SpillwaveSolutions/harness-handoff/issues/65) |
-| [18](https://github.com/SpillwaveSolutions/harness-handoff/issues/18) | See a conflict whenever parallel work gives one field two different values | story | P2 | todo | [62](https://github.com/SpillwaveSolutions/harness-handoff/issues/62) |
 | [67](https://github.com/SpillwaveSolutions/harness-handoff/issues/67) | Record a same-field conflict when two writes share a base and differ | task | P2 | todo | [66](https://github.com/SpillwaveSolutions/harness-handoff/issues/66) |
 | [68](https://github.com/SpillwaveSolutions/harness-handoff/issues/68) | Skip the conflict when both workers wrote the same value | task | P2 | todo | [67](https://github.com/SpillwaveSolutions/harness-handoff/issues/67) |
-| [19](https://github.com/SpillwaveSolutions/harness-handoff/issues/19) | Resolve a same-field conflict by choosing a value and recording who chose it and why | story | P2 | todo | [62](https://github.com/SpillwaveSolutions/harness-handoff/issues/62) |
 | [69](https://github.com/SpillwaveSolutions/harness-handoff/issues/69) | Resolve a conflict with a value, a person, and a reason | task | P2 | todo | [68](https://github.com/SpillwaveSolutions/harness-handoff/issues/68) |
 | [70](https://github.com/SpillwaveSolutions/harness-handoff/issues/70) | Refuse a resolution that has no reason | task | P2 | todo | [69](https://github.com/SpillwaveSolutions/harness-handoff/issues/69) |
-| [20](https://github.com/SpillwaveSolutions/harness-handoff/issues/20) | Have a late change reach an open item, or come back as a decision if the item has closed | story | P2 | todo | [62](https://github.com/SpillwaveSolutions/harness-handoff/issues/62) |
 | [71](https://github.com/SpillwaveSolutions/harness-handoff/issues/71) | Apply a late event onto an item that is still open | task | P2 | todo | [70](https://github.com/SpillwaveSolutions/harness-handoff/issues/70) |
 | [72](https://github.com/SpillwaveSolutions/harness-handoff/issues/72) | Hold a late event for a closed item as a decision | task | P2 | todo | [71](https://github.com/SpillwaveSolutions/harness-handoff/issues/71) |
-| [21](https://github.com/SpillwaveSolutions/harness-handoff/issues/21) | Read, in the same sync run, any duplicate tracker ticket a race created | story | P2 | todo | [62](https://github.com/SpillwaveSolutions/harness-handoff/issues/62) |
 | [73](https://github.com/SpillwaveSolutions/harness-handoff/issues/73) | Report both tickets and a proposed survivor in the same run | task | P2 | todo | [72](https://github.com/SpillwaveSolutions/harness-handoff/issues/72) |
 | [74](https://github.com/SpillwaveSolutions/harness-handoff/issues/74) | Say when duplicates could not be checked | task | P2 | todo | [73](https://github.com/SpillwaveSolutions/harness-handoff/issues/73) |
-| [22](https://github.com/SpillwaveSolutions/harness-handoff/issues/22) | See, for each subtask under review, the evidence for the revision named in the review request | story | P2 | todo | [62](https://github.com/SpillwaveSolutions/harness-handoff/issues/62) |
 | [75](https://github.com/SpillwaveSolutions/harness-handoff/issues/75) | Show the reviewer evidence judged against the requested revision | task | P2 | todo | [74](https://github.com/SpillwaveSolutions/harness-handoff/issues/74) |
 | [76](https://github.com/SpillwaveSolutions/harness-handoff/issues/76) | Name the revision when no evidence matches it | task | P2 | todo | [75](https://github.com/SpillwaveSolutions/harness-handoff/issues/75) |
-| [23](https://github.com/SpillwaveSolutions/harness-handoff/issues/23) | See, before approving a parent's close, each subtask's state, its verdict, and whether its evidence is current | story | P2 | todo | [62](https://github.com/SpillwaveSolutions/harness-handoff/issues/62) |
 | [77](https://github.com/SpillwaveSolutions/harness-handoff/issues/77) | Assemble the parent-close view | task | P2 | todo | [76](https://github.com/SpillwaveSolutions/harness-handoff/issues/76) |
 | [78](https://github.com/SpillwaveSolutions/harness-handoff/issues/78) | Show a missing verdict as 'no verdict' | task | P2 | todo | [77](https://github.com/SpillwaveSolutions/harness-handoff/issues/77) |
-| [31](https://github.com/SpillwaveSolutions/harness-handoff/issues/31) | Have a parent's close refused while any subtask is open or rests on stale evidence | story | P2 | todo | [62](https://github.com/SpillwaveSolutions/harness-handoff/issues/62) |
 | [93](https://github.com/SpillwaveSolutions/harness-handoff/issues/93) | Refuse a parent close for an open or stale subtask | task | P2 | todo | [78](https://github.com/SpillwaveSolutions/harness-handoff/issues/78) |
 | [94](https://github.com/SpillwaveSolutions/harness-handoff/issues/94) | Close the parent only with the sponsor's approval | task | P2 | todo | [93](https://github.com/SpillwaveSolutions/harness-handoff/issues/93) |
 
@@ -114,38 +117,36 @@ GitHub issues that are not in plans/harness-handoff-build.plan.md. Defaults stan
 
 | # | Item | Type | Priority | Status | Blocked by |
 |---|---|---|---|---|---|
-| [61](https://github.com/SpillwaveSolutions/harness-handoff/issues/61) | Record a blocker without holding the claim | task | P1 | todo | — |
-| [62](https://github.com/SpillwaveSolutions/harness-handoff/issues/62) | Refuse a blocker that has no link | task | P1 | todo | [61](https://github.com/SpillwaveSolutions/harness-handoff/issues/61) |
 
 ### REL-002
 
 | # | Item | Type | Priority | Status | Blocked by |
 |---|---|---|---|---|---|
-| [16](https://github.com/SpillwaveSolutions/harness-handoff/issues/16) | Delegate subtasks under a parent, each with its own holder and its own checkpoint | story | P2 | todo | [62](https://github.com/SpillwaveSolutions/harness-handoff/issues/62) |
-| [63](https://github.com/SpillwaveSolutions/harness-handoff/issues/63) | Create subtasks that name a parent, a holder, and an empty checkpoint | task | P2 | todo | [62](https://github.com/SpillwaveSolutions/harness-handoff/issues/62) |
+| [16](https://github.com/SpillwaveSolutions/harness-handoff/issues/16) | Delegate subtasks under a parent, each with its own holder and its own checkpoint | story | P2 | todo | — |
+| [63](https://github.com/SpillwaveSolutions/harness-handoff/issues/63) | Create subtasks that name a parent, a holder, and an empty checkpoint | task | P2 | todo | — |
 | [64](https://github.com/SpillwaveSolutions/harness-handoff/issues/64) | Refuse an unknown holder | task | P2 | todo | [63](https://github.com/SpillwaveSolutions/harness-handoff/issues/63) |
-| [17](https://github.com/SpillwaveSolutions/harness-handoff/issues/17) | Change different fields of the same item in parallel and have every change kept | story | P2 | todo | [62](https://github.com/SpillwaveSolutions/harness-handoff/issues/62) |
+| [17](https://github.com/SpillwaveSolutions/harness-handoff/issues/17) | Change different fields of the same item in parallel and have every change kept | story | P2 | todo | — |
 | [65](https://github.com/SpillwaveSolutions/harness-handoff/issues/65) | Keep distinct-field writes in either fold order | task | P2 | todo | [64](https://github.com/SpillwaveSolutions/harness-handoff/issues/64) |
 | [66](https://github.com/SpillwaveSolutions/harness-handoff/issues/66) | Stop the combine when one worker's changes cannot be read | task | P2 | todo | [65](https://github.com/SpillwaveSolutions/harness-handoff/issues/65) |
-| [18](https://github.com/SpillwaveSolutions/harness-handoff/issues/18) | See a conflict whenever parallel work gives one field two different values | story | P2 | todo | [62](https://github.com/SpillwaveSolutions/harness-handoff/issues/62) |
+| [18](https://github.com/SpillwaveSolutions/harness-handoff/issues/18) | See a conflict whenever parallel work gives one field two different values | story | P2 | todo | — |
 | [67](https://github.com/SpillwaveSolutions/harness-handoff/issues/67) | Record a same-field conflict when two writes share a base and differ | task | P2 | todo | [66](https://github.com/SpillwaveSolutions/harness-handoff/issues/66) |
 | [68](https://github.com/SpillwaveSolutions/harness-handoff/issues/68) | Skip the conflict when both workers wrote the same value | task | P2 | todo | [67](https://github.com/SpillwaveSolutions/harness-handoff/issues/67) |
-| [19](https://github.com/SpillwaveSolutions/harness-handoff/issues/19) | Resolve a same-field conflict by choosing a value and recording who chose it and why | story | P2 | todo | [62](https://github.com/SpillwaveSolutions/harness-handoff/issues/62) |
+| [19](https://github.com/SpillwaveSolutions/harness-handoff/issues/19) | Resolve a same-field conflict by choosing a value and recording who chose it and why | story | P2 | todo | — |
 | [69](https://github.com/SpillwaveSolutions/harness-handoff/issues/69) | Resolve a conflict with a value, a person, and a reason | task | P2 | todo | [68](https://github.com/SpillwaveSolutions/harness-handoff/issues/68) |
 | [70](https://github.com/SpillwaveSolutions/harness-handoff/issues/70) | Refuse a resolution that has no reason | task | P2 | todo | [69](https://github.com/SpillwaveSolutions/harness-handoff/issues/69) |
-| [20](https://github.com/SpillwaveSolutions/harness-handoff/issues/20) | Have a late change reach an open item, or come back as a decision if the item has closed | story | P2 | todo | [62](https://github.com/SpillwaveSolutions/harness-handoff/issues/62) |
+| [20](https://github.com/SpillwaveSolutions/harness-handoff/issues/20) | Have a late change reach an open item, or come back as a decision if the item has closed | story | P2 | todo | — |
 | [71](https://github.com/SpillwaveSolutions/harness-handoff/issues/71) | Apply a late event onto an item that is still open | task | P2 | todo | [70](https://github.com/SpillwaveSolutions/harness-handoff/issues/70) |
 | [72](https://github.com/SpillwaveSolutions/harness-handoff/issues/72) | Hold a late event for a closed item as a decision | task | P2 | todo | [71](https://github.com/SpillwaveSolutions/harness-handoff/issues/71) |
-| [21](https://github.com/SpillwaveSolutions/harness-handoff/issues/21) | Read, in the same sync run, any duplicate tracker ticket a race created | story | P2 | todo | [62](https://github.com/SpillwaveSolutions/harness-handoff/issues/62) |
+| [21](https://github.com/SpillwaveSolutions/harness-handoff/issues/21) | Read, in the same sync run, any duplicate tracker ticket a race created | story | P2 | todo | — |
 | [73](https://github.com/SpillwaveSolutions/harness-handoff/issues/73) | Report both tickets and a proposed survivor in the same run | task | P2 | todo | [72](https://github.com/SpillwaveSolutions/harness-handoff/issues/72) |
 | [74](https://github.com/SpillwaveSolutions/harness-handoff/issues/74) | Say when duplicates could not be checked | task | P2 | todo | [73](https://github.com/SpillwaveSolutions/harness-handoff/issues/73) |
-| [22](https://github.com/SpillwaveSolutions/harness-handoff/issues/22) | See, for each subtask under review, the evidence for the revision named in the review request | story | P2 | todo | [62](https://github.com/SpillwaveSolutions/harness-handoff/issues/62) |
+| [22](https://github.com/SpillwaveSolutions/harness-handoff/issues/22) | See, for each subtask under review, the evidence for the revision named in the review request | story | P2 | todo | — |
 | [75](https://github.com/SpillwaveSolutions/harness-handoff/issues/75) | Show the reviewer evidence judged against the requested revision | task | P2 | todo | [74](https://github.com/SpillwaveSolutions/harness-handoff/issues/74) |
 | [76](https://github.com/SpillwaveSolutions/harness-handoff/issues/76) | Name the revision when no evidence matches it | task | P2 | todo | [75](https://github.com/SpillwaveSolutions/harness-handoff/issues/75) |
-| [23](https://github.com/SpillwaveSolutions/harness-handoff/issues/23) | See, before approving a parent's close, each subtask's state, its verdict, and whether its evidence is current | story | P2 | todo | [62](https://github.com/SpillwaveSolutions/harness-handoff/issues/62) |
+| [23](https://github.com/SpillwaveSolutions/harness-handoff/issues/23) | See, before approving a parent's close, each subtask's state, its verdict, and whether its evidence is current | story | P2 | todo | — |
 | [77](https://github.com/SpillwaveSolutions/harness-handoff/issues/77) | Assemble the parent-close view | task | P2 | todo | [76](https://github.com/SpillwaveSolutions/harness-handoff/issues/76) |
 | [78](https://github.com/SpillwaveSolutions/harness-handoff/issues/78) | Show a missing verdict as 'no verdict' | task | P2 | todo | [77](https://github.com/SpillwaveSolutions/harness-handoff/issues/77) |
-| [31](https://github.com/SpillwaveSolutions/harness-handoff/issues/31) | Have a parent's close refused while any subtask is open or rests on stale evidence | story | P2 | todo | [62](https://github.com/SpillwaveSolutions/harness-handoff/issues/62) |
+| [31](https://github.com/SpillwaveSolutions/harness-handoff/issues/31) | Have a parent's close refused while any subtask is open or rests on stale evidence | story | P2 | todo | — |
 | [93](https://github.com/SpillwaveSolutions/harness-handoff/issues/93) | Refuse a parent close for an open or stale subtask | task | P2 | todo | [78](https://github.com/SpillwaveSolutions/harness-handoff/issues/78) |
 | [94](https://github.com/SpillwaveSolutions/harness-handoff/issues/94) | Close the parent only with the sponsor's approval | task | P2 | todo | [93](https://github.com/SpillwaveSolutions/harness-handoff/issues/93) |
 
@@ -182,6 +183,10 @@ GitHub issues that are not in plans/harness-handoff-build.plan.md. Defaults stan
 | [97](https://github.com/SpillwaveSolutions/harness-handoff/issues/97) | Record the decision for Q-004 | task | P3 | todo | — |
 | [100](https://github.com/SpillwaveSolutions/harness-handoff/issues/100) | Record the decision for Q-016 | task | P3 | todo | — |
 
+## Needs attention
+
+- **[1](https://github.com/SpillwaveSolutions/harness-handoff/issues/1)** Safe handoff — no open children left; close the epic.
+
 ## Visual roadmap
 
 ### Dependency graph
@@ -191,8 +196,6 @@ graph TD
     01M9PHYHZDHW5K25V8HP2HEYE0["📦 Safe handoff"]
     01M9PHYJ4A818GEJHEDCK9XEF8["📦 Safe parallel updates"]
     01M9PHYJ8Z36ACMEM7Q7CDCY36["📦 Sponsor steering"]
-    01M9PHYRCC4T4TY37RDW6VQFDB["📦 Record a blocker without holdi"]
-    01M9PHYRHBG7HMGJBKQ7MHSPT0["📦 Refuse a blocker that has no l"]
     01M9PHYRP5AJ31NKWNDECB0ZCE["📦 Delegate subtasks under a pare"]
     01M9PHYRTYAQ34VKBY5DXDSVHA["📦 Create subtasks that name a pa"]
     01M9PHYRZSG1C9AGVFD10M2VVW["📦 Refuse an unknown holder"]
@@ -228,6 +231,8 @@ graph TD
     01M9PHYXH728T6Q7X5H5WB6NT7["📦 Point a note on a replaced sna"]
     01M9PHYXP39GBPD5JVAVDMVM3Z["📦 Turn open annotations into a p"]
     01M9PHYXTZ3S5M6TF8K3HTNRH8["📦 Propose a source change whose"]
+    01M9PHYXZMVEX2NRBT1TA9M6W3["📦 Turn a note that needs a decis"]
+    01M9PHYY4CEBBVX8W04RWDS2GQ["📦 Accept or decline each part of"]
     01M9PHYJ4A818GEJHEDCK9XEF8 --> 01M9PHYRP5AJ31NKWNDECB0ZCE
     01M9PHYRP5AJ31NKWNDECB0ZCE --> 01M9PHYRTYAQ34VKBY5DXDSVHA
     01M9PHYRP5AJ31NKWNDECB0ZCE --> 01M9PHYRZSG1C9AGVFD10M2VVW
@@ -263,32 +268,23 @@ graph TD
     01M9PHYX5JPY11T2JK1FSE31YA --> 01M9PHYXH728T6Q7X5H5WB6NT7
     01M9PHYJ8Z36ACMEM7Q7CDCY36 --> 01M9PHYXP39GBPD5JVAVDMVM3Z
     01M9PHYXP39GBPD5JVAVDMVM3Z --> 01M9PHYXTZ3S5M6TF8K3HTNRH8
-    01M9PHYRCC4T4TY37RDW6VQFDB -.-> 01M9PHYRHBG7HMGJBKQ7MHSPT0
-    01M9PHYRHBG7HMGJBKQ7MHSPT0 -.-> 01M9PHYRP5AJ31NKWNDECB0ZCE
-    01M9PHYRHBG7HMGJBKQ7MHSPT0 -.-> 01M9PHYRTYAQ34VKBY5DXDSVHA
+    01M9PHYXP39GBPD5JVAVDMVM3Z --> 01M9PHYXZMVEX2NRBT1TA9M6W3
+    01M9PHYJ8Z36ACMEM7Q7CDCY36 --> 01M9PHYY4CEBBVX8W04RWDS2GQ
     01M9PHYRTYAQ34VKBY5DXDSVHA -.-> 01M9PHYRZSG1C9AGVFD10M2VVW
-    01M9PHYRHBG7HMGJBKQ7MHSPT0 -.-> 01M9PHYS4EB5BWSNN5PVPQTSKV
     01M9PHYRZSG1C9AGVFD10M2VVW -.-> 01M9PHYS98H17994A7PX588M5E
     01M9PHYS98H17994A7PX588M5E -.-> 01M9PHYSE4N65SBTBEYWNWP8PY
-    01M9PHYRHBG7HMGJBKQ7MHSPT0 -.-> 01M9PHYSJXK3Y3HPNMS5HEKJDG
     01M9PHYSE4N65SBTBEYWNWP8PY -.-> 01M9PHYSQKHWND2BF9WEN375W0
     01M9PHYSQKHWND2BF9WEN375W0 -.-> 01M9PHYSW9M7D6CGSQAH68S9WF
-    01M9PHYRHBG7HMGJBKQ7MHSPT0 -.-> 01M9PHYT0W1HXDAN8H3Z488J1Z
     01M9PHYSW9M7D6CGSQAH68S9WF -.-> 01M9PHYT5V2JE5BQ8M272D106P
     01M9PHYT5V2JE5BQ8M272D106P -.-> 01M9PHYTAS9XK52HB9XH9TRE58
-    01M9PHYRHBG7HMGJBKQ7MHSPT0 -.-> 01M9PHYTFH1MSNWSJ0FP1TSFJQ
     01M9PHYTAS9XK52HB9XH9TRE58 -.-> 01M9PHYTM7YRKW2N1W725XAX9P
     01M9PHYTM7YRKW2N1W725XAX9P -.-> 01M9PHYTS492VRCEEY87JV63KE
-    01M9PHYRHBG7HMGJBKQ7MHSPT0 -.-> 01M9PHYTY1H05TM6MX53KD8H64
     01M9PHYTS492VRCEEY87JV63KE -.-> 01M9PHYV2PVBHR5C6DRCFHHEFW
     01M9PHYV2PVBHR5C6DRCFHHEFW -.-> 01M9PHYV7AG4SKKHFJ0YWRK914
-    01M9PHYRHBG7HMGJBKQ7MHSPT0 -.-> 01M9PHYVBZRA7923J4WYY1F72C
     01M9PHYV7AG4SKKHFJ0YWRK914 -.-> 01M9PHYVH0S9HZFH01YYEC2R01
     01M9PHYVH0S9HZFH01YYEC2R01 -.-> 01M9PHYVNR3PM5SAPCC1EH4G2A
-    01M9PHYRHBG7HMGJBKQ7MHSPT0 -.-> 01M9PHYVTKX0GKP3D96HTK5324
     01M9PHYVNR3PM5SAPCC1EH4G2A -.-> 01M9PHYVZ7HJXX46GD4ZMMR6AC
     01M9PHYVZ7HJXX46GD4ZMMR6AC -.-> 01M9PHYW3W7G5SDB38MPV31P37
-    01M9PHYRHBG7HMGJBKQ7MHSPT0 -.-> 01M9PHYW8M9FE8W7S9WHM9NK5C
     01M9PHYW3W7G5SDB38MPV31P37 -.-> 01M9PHYWDMHKQTD4S2555FWDBN
     01M9PHYWDMHKQTD4S2555FWDBN -.-> 01M9PHYWJJCSJNY2XXBDHWJAA1
     01M9PHYWJJCSJNY2XXBDHWJAA1 -.-> 01M9PHYWQFPMJ16ZE35G44TW48
@@ -299,11 +295,13 @@ graph TD
     01M9PHYXBN856TPZNRTPMJ4S4A -.-> 01M9PHYXH728T6Q7X5H5WB6NT7
     01M9PHYWJJCSJNY2XXBDHWJAA1 -.-> 01M9PHYXP39GBPD5JVAVDMVM3Z
     01M9PHYXH728T6Q7X5H5WB6NT7 -.-> 01M9PHYXTZ3S5M6TF8K3HTNRH8
+    01M9PHYXTZ3S5M6TF8K3HTNRH8 -.-> 01M9PHYXZMVEX2NRBT1TA9M6W3
+    01M9PHYWJJCSJNY2XXBDHWJAA1 -.-> 01M9PHYY4CEBBVX8W04RWDS2GQ
     classDef todo fill:#f4f4f4,stroke:#999999
-    class 01M9PHYHZDHW5K25V8HP2HEYE0,01M9PHYJ4A818GEJHEDCK9XEF8,01M9PHYJ8Z36ACMEM7Q7CDCY36,01M9PHYRCC4T4TY37RDW6VQFDB,01M9PHYRHBG7HMGJBKQ7MHSPT0,01M9PHYRP5AJ31NKWNDECB0ZCE,01M9PHYRTYAQ34VKBY5DXDSVHA,01M9PHYRZSG1C9AGVFD10M2VVW,01M9PHYS4EB5BWSNN5PVPQTSKV,01M9PHYS98H17994A7PX588M5E,01M9PHYSE4N65SBTBEYWNWP8PY,01M9PHYSJXK3Y3HPNMS5HEKJDG,01M9PHYSQKHWND2BF9WEN375W0,01M9PHYSW9M7D6CGSQAH68S9WF,01M9PHYT0W1HXDAN8H3Z488J1Z,01M9PHYT5V2JE5BQ8M272D106P,01M9PHYTAS9XK52HB9XH9TRE58,01M9PHYTFH1MSNWSJ0FP1TSFJQ,01M9PHYTM7YRKW2N1W725XAX9P,01M9PHYTS492VRCEEY87JV63KE,01M9PHYTY1H05TM6MX53KD8H64,01M9PHYV2PVBHR5C6DRCFHHEFW,01M9PHYV7AG4SKKHFJ0YWRK914,01M9PHYVBZRA7923J4WYY1F72C,01M9PHYVH0S9HZFH01YYEC2R01,01M9PHYVNR3PM5SAPCC1EH4G2A,01M9PHYVTKX0GKP3D96HTK5324,01M9PHYVZ7HJXX46GD4ZMMR6AC,01M9PHYW3W7G5SDB38MPV31P37,01M9PHYW8M9FE8W7S9WHM9NK5C,01M9PHYWDMHKQTD4S2555FWDBN,01M9PHYWJJCSJNY2XXBDHWJAA1,01M9PHYWQFPMJ16ZE35G44TW48,01M9PHYWW8QSKMCBGHEE676EMP,01M9PHYX0XK304Y5SPDYG3MKGD,01M9PHYX5JPY11T2JK1FSE31YA,01M9PHYXBN856TPZNRTPMJ4S4A,01M9PHYXH728T6Q7X5H5WB6NT7,01M9PHYXP39GBPD5JVAVDMVM3Z,01M9PHYXTZ3S5M6TF8K3HTNRH8 todo
+    class 01M9PHYHZDHW5K25V8HP2HEYE0,01M9PHYJ4A818GEJHEDCK9XEF8,01M9PHYJ8Z36ACMEM7Q7CDCY36,01M9PHYRP5AJ31NKWNDECB0ZCE,01M9PHYRTYAQ34VKBY5DXDSVHA,01M9PHYRZSG1C9AGVFD10M2VVW,01M9PHYS4EB5BWSNN5PVPQTSKV,01M9PHYS98H17994A7PX588M5E,01M9PHYSE4N65SBTBEYWNWP8PY,01M9PHYSJXK3Y3HPNMS5HEKJDG,01M9PHYSQKHWND2BF9WEN375W0,01M9PHYSW9M7D6CGSQAH68S9WF,01M9PHYT0W1HXDAN8H3Z488J1Z,01M9PHYT5V2JE5BQ8M272D106P,01M9PHYTAS9XK52HB9XH9TRE58,01M9PHYTFH1MSNWSJ0FP1TSFJQ,01M9PHYTM7YRKW2N1W725XAX9P,01M9PHYTS492VRCEEY87JV63KE,01M9PHYTY1H05TM6MX53KD8H64,01M9PHYV2PVBHR5C6DRCFHHEFW,01M9PHYV7AG4SKKHFJ0YWRK914,01M9PHYVBZRA7923J4WYY1F72C,01M9PHYVH0S9HZFH01YYEC2R01,01M9PHYVNR3PM5SAPCC1EH4G2A,01M9PHYVTKX0GKP3D96HTK5324,01M9PHYVZ7HJXX46GD4ZMMR6AC,01M9PHYW3W7G5SDB38MPV31P37,01M9PHYW8M9FE8W7S9WHM9NK5C,01M9PHYWDMHKQTD4S2555FWDBN,01M9PHYWJJCSJNY2XXBDHWJAA1,01M9PHYWQFPMJ16ZE35G44TW48,01M9PHYWW8QSKMCBGHEE676EMP,01M9PHYX0XK304Y5SPDYG3MKGD,01M9PHYX5JPY11T2JK1FSE31YA,01M9PHYXBN856TPZNRTPMJ4S4A,01M9PHYXH728T6Q7X5H5WB6NT7,01M9PHYXP39GBPD5JVAVDMVM3Z,01M9PHYXTZ3S5M6TF8K3HTNRH8,01M9PHYXZMVEX2NRBT1TA9M6W3,01M9PHYY4CEBBVX8W04RWDS2GQ todo
 ```
 
-_+16 more items not shown_
+_+14 more items not shown_
 
 ### Hierarchy
 
@@ -312,8 +310,6 @@ graph TD
     01M9PHYHZDHW5K25V8HP2HEYE0["📦 Safe handoff"]
     01M9PHYJ4A818GEJHEDCK9XEF8["📦 Safe parallel updates"]
     01M9PHYJ8Z36ACMEM7Q7CDCY36["📦 Sponsor steering"]
-    01M9PHYRCC4T4TY37RDW6VQFDB["📦 Record a blocker without holdi"]
-    01M9PHYRHBG7HMGJBKQ7MHSPT0["📦 Refuse a blocker that has no l"]
     01M9PHYRP5AJ31NKWNDECB0ZCE["📦 Delegate subtasks under a pare"]
     01M9PHYRTYAQ34VKBY5DXDSVHA["📦 Create subtasks that name a pa"]
     01M9PHYRZSG1C9AGVFD10M2VVW["📦 Refuse an unknown holder"]
@@ -349,6 +345,8 @@ graph TD
     01M9PHYXH728T6Q7X5H5WB6NT7["📦 Point a note on a replaced sna"]
     01M9PHYXP39GBPD5JVAVDMVM3Z["📦 Turn open annotations into a p"]
     01M9PHYXTZ3S5M6TF8K3HTNRH8["📦 Propose a source change whose"]
+    01M9PHYXZMVEX2NRBT1TA9M6W3["📦 Turn a note that needs a decis"]
+    01M9PHYY4CEBBVX8W04RWDS2GQ["📦 Accept or decline each part of"]
     01M9PHYJ4A818GEJHEDCK9XEF8 --> 01M9PHYRP5AJ31NKWNDECB0ZCE
     01M9PHYRP5AJ31NKWNDECB0ZCE --> 01M9PHYRTYAQ34VKBY5DXDSVHA
     01M9PHYRP5AJ31NKWNDECB0ZCE --> 01M9PHYRZSG1C9AGVFD10M2VVW
@@ -384,6 +382,8 @@ graph TD
     01M9PHYX5JPY11T2JK1FSE31YA --> 01M9PHYXH728T6Q7X5H5WB6NT7
     01M9PHYJ8Z36ACMEM7Q7CDCY36 --> 01M9PHYXP39GBPD5JVAVDMVM3Z
     01M9PHYXP39GBPD5JVAVDMVM3Z --> 01M9PHYXTZ3S5M6TF8K3HTNRH8
+    01M9PHYXP39GBPD5JVAVDMVM3Z --> 01M9PHYXZMVEX2NRBT1TA9M6W3
+    01M9PHYJ8Z36ACMEM7Q7CDCY36 --> 01M9PHYY4CEBBVX8W04RWDS2GQ
 ```
 
-_+16 more items not shown_
+_+14 more items not shown_
