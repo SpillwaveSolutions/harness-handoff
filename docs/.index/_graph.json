@@ -8032,6 +8032,11 @@
    "status": "done",
    "title": "Bring the v0.25.0 design freeze branch current with main"
   },
+  "item/01M9R950VST8MECKKMYHTCC95J": {
+   "doc_type": "item",
+   "status": "done",
+   "title": "Publish the guide, roadmap, designs, requirements, and technical requirements to the wiki"
+  },
   "plan/2026-07-17_worklog-core_plan": {
    "doc_type": "plan",
    "source": "docs/plans/2026-07-17_worklog-core_plan.md",

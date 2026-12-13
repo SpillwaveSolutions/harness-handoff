@@ -2,6 +2,9 @@
 
 _The evidence chain: plan → item → ticket → code → release, forward and backward. Generated from `docs/.index/_graph.json`; do not edit._
 
+### Publish the guide, roadmap, designs, requirements, and technical requirements to the wiki
+`01M9R950VST8MECKKMYHTCC95J` · status: done
+
 ### Bring the v0.25.0 design freeze branch current with main
 `01M9R5TBC15Z01AJAAGATSMNZK` · status: done
 - targets: release/v0.25.0
