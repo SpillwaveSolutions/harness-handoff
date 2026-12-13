@@ -24,6 +24,8 @@ issue_url: "https://github.com/SpillwaveSolutions/harness-handoff/issues/33"
 
 As a sponsor, I want a recorded choice between reading the Resume here section back and staying push-only, so that sync either keeps a person's correction or refuses tracker edits on purpose.
 
+The sponsor, Richard Hightower, chose read-back on 2026-12-12: the worker reads the tracker text before it writes.
+
 This is a decision spike for Q-003. Decider: Richard Hightower, sponsor. By: 2027-01-15.
 
 FR-005's acceptance is the read-back path. A push-only choice would change that story.
@@ -31,6 +33,8 @@ FR-005's acceptance is the read-back path. A push-only choice would change that 
 Source: [planning-board #430](https://github.com/SpillwaveSolutions/planning-board/issues/430).
 
 ## Acceptance
+
+The sponsor, Richard Hightower, chose read-back on 2026-12-12: the worker reads the tracker text before it writes.
 
 - Given the sponsor's choice, when a builder opens the decision, then it says read-back or push-only, and the FR-005 story still matches that choice.
 
