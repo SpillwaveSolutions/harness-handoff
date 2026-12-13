@@ -86,6 +86,68 @@ def _evidence_rows(evidence):
     return rows
 
 
+def _claim_record(claim):
+    """The copied claim, or None when the caller named none.
+
+    A partial claim is a refusal. The product stores the identities and
+    the link. It does not change who holds the claim.
+    """
+    if not claim:
+        return None
+    holder = (claim.get("holder") or "").strip()
+    reader = (claim.get("reader") or "").strip()
+    match = (claim.get("match") or "").strip()
+    link = (claim.get("link") or "").strip()
+    as_of = (claim.get("as_of") or "").strip()
+    if not any((holder, reader, match, link, as_of)):
+        return None
+    if not holder or not reader:
+        raise Refused("name both identities")
+    if match not in ("true", "false"):
+        raise Refused("say whether the claim matches")
+    if not _full_link(link):
+        raise Refused("give the full link")
+    if not as_of:
+        raise Refused("name when the claim was brought back")
+    return {
+        "holder": holder,
+        "reader": reader,
+        "match": match == "true",
+        "link": link,
+        "as_of": as_of,
+    }
+
+
+def _gate_rows(gates):
+    """Pending gates the caller named, or an empty list when none were named."""
+    if not gates:
+        return []
+    names, links, as_ofs = gates
+    names = list(names or [])
+    links = list(links or [])
+    as_ofs = list(as_ofs or [])
+    if not names and not links and not as_ofs:
+        return []
+    if len(names) != len(links) or len(names) != len(as_ofs):
+        raise Refused("name each gate, its link, and when it was brought back")
+    rows = []
+    for name, link, as_of in zip(names, links, as_ofs):
+        name = (name or "").strip()
+        link = (link or "").strip()
+        as_of = (as_of or "").strip()
+        if not name or not as_of:
+            raise Refused("name each gate, its link, and when it was brought back")
+        if not _full_link(link):
+            raise Refused("give the full link")
+        rows.append({
+            "name": name,
+            "revision": "",
+            "link": link,
+            "as_of": as_of,
+        })
+    return rows
+
+
 def _verdict_rows(verdicts):
     """Rows the caller named, or an empty list when none were named.
 
@@ -123,9 +185,113 @@ def _verdict_rows(verdicts):
     return rows
 
 
+def _prereq_rows(prerequisites):
+    """Prerequisites the caller named, or an empty list when none were named."""
+    if not prerequisites:
+        return []
+    ids, states, links = prerequisites
+    ids = list(ids or [])
+    states = list(states or [])
+    links = list(links or [])
+    if not ids and not states and not links:
+        return []
+    if len(ids) != len(states) or len(ids) != len(links):
+        raise Refused("name each prerequisite, its state, and its link")
+    rows = []
+    for ident, state, link in zip(ids, states, links):
+        ident = (ident or "").strip()
+        state = (state or "").strip()
+        link = (link or "").strip()
+        if not ident or not link:
+            raise Refused("name each prerequisite, its state, and its link")
+        if state not in ("done", "waiting"):
+            raise Refused("a prerequisite is done or waiting")
+        if not _full_link(link):
+            raise Refused("give the full link")
+        rows.append({"id": ident, "state": state, "link": link})
+    return rows
+
+
+def _dict_rows(value):
+    if not isinstance(value, list):
+        return []
+    return [row for row in value if isinstance(row, dict)]
+
+
+def next_is_permitted(rec):
+    """True only when every pre-action fact the story names is clear.
+
+    Green baseline, every evidence row current, every prerequisite done,
+    no pending gate, and a matching claim. Anything else is not permitted.
+    The as-of time is shown and is not turned into a maximum age.
+    """
+    if not isinstance(rec, dict):
+        return False
+    base = rec.get("baseline") if isinstance(rec.get("baseline"), dict) else {}
+    if (base.get("result") or "").strip() != "green":
+        return False
+    rev = rec.get("revision") if isinstance(rec.get("revision"), dict) else {}
+    current = (rev.get("sha") or "").strip()
+    rows = _dict_rows(rec.get("evidence"))
+    if not rows:
+        return False
+    for row in rows:
+        if (row.get("revision") or "").strip() != current:
+            return False
+    for pre in _dict_rows(rec.get("prerequisites")):
+        if (pre.get("state") or "").strip() != "done":
+            return False
+    if _dict_rows(rec.get("gates")):
+        return False
+    claim = rec.get("claim") if isinstance(rec.get("claim"), dict) else {}
+    return claim.get("match") is True
+
+
+def preaction_words(rec):
+    """Claim, each pending gate, and whether the next action is permitted.
+
+    Empty when the record has no claim, no gate, and no prerequisite, so
+    an older checkpoint keeps its sentence.
+    """
+    if not isinstance(rec, dict):
+        return ""
+    claim = rec.get("claim") if isinstance(rec.get("claim"), dict) else {}
+    gates = _dict_rows(rec.get("gates"))
+    prereqs = _dict_rows(rec.get("prerequisites"))
+    if not claim and not gates and not prereqs:
+        return ""
+    parts = []
+    if claim:
+        bits = ["Claim:"]
+        if claim.get("match") is False:
+            bits.append("claim mismatch.")
+        bits.append("Holder: %s." % (claim.get("holder") or "").strip())
+        bits.append("Reader: %s." % (claim.get("reader") or "").strip())
+        link = (claim.get("link") or "").strip()
+        if link:
+            bits.append("Link: %s." % link)
+        as_of = (claim.get("as_of") or "").strip()
+        if as_of:
+            bits.append("as of %s." % as_of)
+        parts.append(" ".join(bits))
+    for gate in gates:
+        name = (gate.get("name") or "").strip()
+        link = (gate.get("link") or "").strip()
+        as_of = (gate.get("as_of") or "").strip()
+        sentence = "Gate: gate pending: %s (%s)." % (name, link)
+        if as_of:
+            sentence += " as of %s." % as_of
+        parts.append(sentence)
+    parts.append(
+        "Next action: %s."
+        % ("permitted" if next_is_permitted(rec) else "not permitted"))
+    return " ".join(parts)
+
+
 def build(actions, blockers, url, sha, baseline_revision, baseline_command,
           baseline_result, baseline_detail, baseline_ran_at, blocker_link,
-          cleared_by, actor, recorded_at, holder, evidence=None, verdicts=None):
+          cleared_by, actor, recorded_at, holder, evidence=None, claim=None,
+          gates=None, prerequisites=None, verdicts=None):
     """Return the record to append, or raise Refused.
 
     `actions` and `blockers` are the texts the caller named. Exactly one
@@ -140,7 +306,8 @@ def build(actions, blockers, url, sha, baseline_revision, baseline_command,
         "baseline_command": baseline_command,
         "baseline_detail": baseline_detail, "blocker_link": blocker_link,
         "cleared_by": cleared_by, "actor": actor,
-        "evidence": evidence, "verdicts": verdicts,
+        "evidence": evidence, "claim": claim, "gates": gates,
+        "prerequisites": prerequisites, "verdicts": verdicts,
     }
     for text in _strings(probed):
         if _SECRET.search(text):
@@ -167,8 +334,11 @@ def build(actions, blockers, url, sha, baseline_revision, baseline_command,
                "link": "", "cleared_by": ""}
 
     rows = _evidence_rows(evidence)
+    claim_rec = _claim_record(claim)
+    gate_rows = _gate_rows(gates)
+    prereq_rows = _prereq_rows(prerequisites)
     verdict_rows = _verdict_rows(verdicts)
-    return {
+    record = {
         "recorded_at": recorded_at,
         "recorded_by": actor,
         "baseline": {
@@ -183,6 +353,13 @@ def build(actions, blockers, url, sha, baseline_revision, baseline_command,
         "evidence": rows,
         "verdicts": verdict_rows,
     }
+    if claim_rec:
+        record["claim"] = claim_rec
+    if gate_rows:
+        record["gates"] = gate_rows
+    if prereq_rows:
+        record["prerequisites"] = prereq_rows
+    return record
 
 
 def evidence_words(rec):
@@ -371,6 +548,9 @@ def words(item):
     if result:
         parts.append("Baseline: %s." % result)
     parts.append(evidence_words(rec))
+    preaction = preaction_words(rec)
+    if preaction:
+        parts.append(preaction)
     verdict = verdict_words(rec)
     if verdict:
         parts.append(verdict)
