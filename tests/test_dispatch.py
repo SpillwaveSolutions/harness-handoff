@@ -962,6 +962,196 @@ class TestMissingResumeConflict(Sandbox):
         self.assertIn("write the fold", ticket["item"]["body"])
 
 
+
+class TestResumeResolve(Sandbox):
+    """HH-S-026 / #29. The holding worker chooses the sponsor's Resume here
+    text. That next action stands, the worker's block stays as a note with
+    the worker's name, and both the resolve run and the next sync name who
+    chose, the reason, the standing text, and the note. A resolution with
+    no reason is refused with 'give a reason' and leaves the conflict open.
+    Design: docs/harness-handoff/design/resume-here-sync.md."""
+
+    def _open_conflict(self):
+        item = self.wl(
+            "add", "Resume the ticket", "--priority", "P1",
+            "--body", "The description.").strip()
+        self.wl(
+            "checkpoint", item,
+            "--url", URL, "--sha", SHA,
+            "--baseline-revision", SHA, "--baseline-command", "pytest -q",
+            "--baseline-result", "green",
+            "--next-action", "write the fold")
+        self.sync("--push-only")
+        with open(self.fake_state, encoding="utf-8") as fh:
+            state = json.load(fh)
+        (key, ticket), = state["tickets"].items()
+        remote_block = (
+            "<!-- resume-here -->\n"
+            "Resume here (Rick, 09:10)\n"
+            "Next: hold until Rick decides\n"
+            "<!-- /resume-here -->")
+        ticket["item"]["body"] = "The description.\n\n" + remote_block
+        with open(self.fake_state, "w", encoding="utf-8") as fh:
+            json.dump(state, fh)
+        self.wl(
+            "checkpoint", item,
+            "--url", URL, "--sha", SHA,
+            "--baseline-revision", SHA, "--baseline-command", "pytest -q",
+            "--baseline-result", "green",
+            "--next-action", "route review to the worker")
+        self.sync("--push-only")
+        return item, key
+
+    def _rendered(self, item):
+        sys.path.insert(0, os.path.join(ROOT, "bin", "wiki-ticket"))
+        import checkpoint
+        return checkpoint.resume_here(self.show(item))
+
+    def test_sponsor_text_stands_and_the_report_names_who_chose(self):
+        item, key = self._open_conflict()
+        before = self.show(item)
+        prev = before["checkpoint_history"][-1]
+        conflict = before["_conflicts"][-1]
+        worker = conflict["local_author"]
+        with open(self.fake_state, encoding="utf-8") as fh:
+            body_before = json.load(fh)["tickets"][key]["item"]["body"]
+        counters_before = self.fake("_counters")
+        resolved = self.wl(
+            "--actor", "holding-worker",
+            "resolve", item, "--field", "resume_here", "--take", "remote",
+            "--reason", "Rick is deciding")
+        self.assertIn(
+            "Resume here resolved by holding-worker: Rick is deciding.",
+            resolved)
+        self.assertIn("hold until Rick decides stands.", resolved)
+        self.assertIn("The other text is kept as a note.", resolved)
+        self.assertNotIn("give a reason", resolved)
+        self.assertEqual(self.fake("_counters"), counters_before)
+        with open(self.fake_state, encoding="utf-8") as fh:
+            self.assertEqual(
+                json.load(fh)["tickets"][key]["item"]["body"], body_before)
+        shown = self.show(item)
+        self.assertFalse(shown.get("_conflicts"))
+        note = shown["resume_here_notes"][-1]
+        self.assertEqual(note["text"], conflict["local"])
+        self.assertIn("route review to the worker", note["text"])
+        self.assertEqual(note["by"], worker)
+        self.assertEqual(shown["resume_here_resolution"]["by"], "holding-worker")
+        self.assertEqual(shown["resume_here_resolution"]["why"], "Rick is deciding")
+        self.assertEqual(
+            shown["resume_here_resolution"]["text"], "hold until Rick decides")
+        latest = shown["checkpoint_history"][-1]
+        self.assertEqual(latest["next"]["text"], "hold until Rick decides")
+        self.assertEqual(latest["recorded_by"], prev["recorded_by"])
+        self.assertEqual(latest["recorded_at"], prev["recorded_at"])
+        self.assertEqual(latest.get("baseline"), prev.get("baseline"))
+        self.assertEqual(latest.get("revision"), prev.get("revision"))
+        self.assertEqual(latest.get("evidence"), prev.get("evidence"))
+        self.assertEqual(shown["checkpoint_history"][-2], prev)
+        rendered = self._rendered(item)
+        self.assertIn("hold until Rick decides", rendered)
+        self.assertNotIn("route review to the worker", rendered)
+        self.assertNotIn(note["text"], rendered)
+        log_path = os.path.join(self.dir, ".work", "todo.jsonl")
+        with open(log_path, encoding="utf-8") as fh:
+            events = [json.loads(line) for line in fh if line.strip()]
+        self.assertTrue(any(
+            e.get("op") == "conflict"
+            and (e.get("set") or {}).get("field") == "resume_here"
+            for e in events))
+        sys.path.insert(0, os.path.join(ROOT, "bin", "wiki-ticket"))
+        import checkpoint
+        with open(os.path.join(self.dir, ".work", "sync-state.json"),
+                  encoding="utf-8") as fh:
+            stored = json.load(fh)["items"][item]["resume_here_hash"]
+        self.assertEqual(stored, checkpoint.block_hash(conflict["remote"]))
+        out = self.sync("--push-only")
+        self.assertIn(
+            "Resume here resolved by holding-worker: Rick is deciding.", out)
+        self.assertIn("hold until Rick decides stands.", out)
+        self.assertIn("The other text is kept as a note.", out)
+        self.assertNotIn("conflict: Resume here", out)
+        self.assertIn("conflicts=0", out)
+        with open(self.fake_state, encoding="utf-8") as fh:
+            after = json.load(fh)
+        body = after["tickets"][key]["item"]["body"]
+        self.assertIn("hold until Rick decides", body)
+        self.assertNotIn("route review to the worker", body)
+
+    def test_the_worker_text_can_stand(self):
+        item, key = self._open_conflict()
+        prev = self.show(item)["checkpoint_history"][-1]
+        self.wl(
+            "--actor", "holding-worker",
+            "resolve", item, "--field", "resume_here", "--take", "local",
+            "--reason", "the worker already has the review")
+        shown = self.show(item)
+        note = shown["resume_here_notes"][-1]
+        self.assertIn("hold until Rick decides", note["text"])
+        self.assertEqual(note["by"], "Rick")
+        latest = shown["checkpoint_history"][-1]
+        self.assertEqual(latest["next"]["text"], "route review to the worker")
+        self.assertEqual(latest["recorded_by"], prev["recorded_by"])
+        self.assertEqual(latest["recorded_at"], prev["recorded_at"])
+        out = self.sync("--push-only")
+        self.assertIn(
+            "Resume here resolved by holding-worker: the worker already has the review.",
+            out)
+        self.assertIn("route review to the worker stands.", out)
+        with open(self.fake_state, encoding="utf-8") as fh:
+            after = json.load(fh)
+        body = after["tickets"][key]["item"]["body"]
+        self.assertIn("route review to the worker", body)
+        self.assertNotIn("hold until Rick decides", body)
+
+    def test_a_resolution_with_no_reason_is_refused(self):
+        item, key = self._open_conflict()
+        log_path = os.path.join(self.dir, ".work", "todo.jsonl")
+        with open(log_path, encoding="utf-8") as fh:
+            before = fh.read()
+        shown = self.show(item)
+        conflicts = shown["_conflicts"]
+        history = shown["checkpoint_history"]
+        with open(self.fake_state, encoding="utf-8") as fh:
+            body_before = json.load(fh)["tickets"][key]["item"]["body"]
+        counters_before = self.fake("_counters")
+        reasons = [None, "", "   ", "\t\t", "\n"]
+        for reason in reasons:
+            args = ["resolve", item, "--field", "resume_here", "--take", "remote"]
+            if reason is not None:
+                args.extend(["--reason", reason])
+            p = self.run_wl(*args)
+            report = p.stdout + p.stderr
+            self.assertNotEqual(p.returncode, 0, report)
+            self.assertIn("give a reason", report)
+            self.assertIn("The conflict is still open.", report)
+            self.assertIn("Both texts remain.", report)
+        with open(log_path, encoding="utf-8") as fh:
+            self.assertEqual(fh.read(), before)
+        after = self.show(item)
+        self.assertEqual(after["_conflicts"], conflicts)
+        self.assertEqual(after["checkpoint_history"], history)
+        self.assertEqual(after["_conflicts"][-1]["local"], conflicts[-1]["local"])
+        self.assertEqual(after["_conflicts"][-1]["remote"], conflicts[-1]["remote"])
+        self.assertEqual(
+            after["_conflicts"][-1]["local_author"], conflicts[-1]["local_author"])
+        self.assertEqual(
+            after["_conflicts"][-1]["remote_author"], conflicts[-1]["remote_author"])
+        self.assertEqual(
+            after["_conflicts"][-1]["local_time"], conflicts[-1]["local_time"])
+        self.assertEqual(
+            after["_conflicts"][-1]["remote_time"], conflicts[-1]["remote_time"])
+        with open(self.fake_state, encoding="utf-8") as fh:
+            self.assertEqual(
+                json.load(fh)["tickets"][key]["item"]["body"], body_before)
+        self.assertEqual(self.fake("_counters"), counters_before)
+        kept = self.wl(
+            "--actor", "holding-worker",
+            "resolve", item, "--field", "resume_here", "--take", "remote",
+            "--reason", "Rick is deciding")
+        self.assertNotIn("give a reason", kept)
+
+
 class TestUnreachableLeavesCheckpoint(Sandbox):
     """HH-T-003-2 / #44. HH-S-003: given the tracker cannot be reached, when
     the holding worker syncs, the report says the ticket was not updated and

@@ -1730,8 +1730,38 @@ class Dispatcher:
         # field is in overwrites, so it does not take this line.
         wrote = (self.counts["created"] or self.counts["updated"]
                  or self.counts["closed"] or self.overwrites)
+        # HH-S-026 / FR-026. The report names who chose the standing Resume
+        # here text and why. The other text stays on the ticket as a note.
+        self._report_resume_resolution()
         if not wrote:
             print("no fields replaced")
+
+    def _report_resume_resolution(self):
+        raw = self.worklog("fold", fatal=False)
+        if not raw:
+            return
+        try:
+            items = json.loads(raw)
+        except json.JSONDecodeError:
+            return
+        if not isinstance(items, list):
+            return
+        for item in items:
+            if not isinstance(item, dict):
+                continue
+            res = item.get("resume_here_resolution") or {}
+            if not isinstance(res, dict):
+                continue
+            who = (res.get("by") or "").strip()
+            why = (res.get("why") or "").strip()
+            if not who or not why:
+                continue
+            print("Resume here resolved by %s: %s." % (who, why))
+            text = (res.get("text") or "").strip()
+            if text:
+                print("%s stands." % text)
+            if item.get("resume_here_notes"):
+                print("The other text is kept as a note.")
 
 
 def build_parser():
