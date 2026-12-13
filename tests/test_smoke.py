@@ -72,6 +72,7 @@ class SmokeCheck(unittest.TestCase):
               checks:
                 passes: sh checks/pass.sh
                 build-and-open-the-book: sh checks/book.sh
+                missing-script: checks/missing.sh
             other:
               checks:
                 passes: sh checks/book.sh
@@ -208,6 +209,17 @@ class SmokeCheck(unittest.TestCase):
         self.assertNotIn("network", recorded)
         self.assertNotIn("fetch", recorded.split()[0] if recorded else "")
 
+    def test_a_check_that_cannot_start_is_baseline_red(self):
+        item = self.wl("add", "Resume the ticket")
+        self.checkpoint(item, "missing-script", "green")
+        before = self.worktrees()
+        proc = self.run_wl("smoke", item)
+        self.assertEqual(proc.returncode, 1, proc.stdout + proc.stderr)
+        self.assertIn("baseline red: stop new work", proc.stdout)
+        self.assertIn("Failing check: missing-script", proc.stdout)
+        self.assertNotIn("Traceback", proc.stderr)
+        self.assertEqual(self.worktrees(), before)
+
     def test_an_empty_ticket_names_no_checkpoint(self):
         item = self.wl("add", "Resume the ticket")
         proc = self.run_wl("smoke", item)
@@ -219,7 +231,9 @@ class SmokeCheck(unittest.TestCase):
     def test_checks_outside_handoff_are_not_defined(self):
         path = os.path.join(self.dir, ".work", "config.yml")
         found = smoke_mod.load_checks(path)
-        self.assertEqual(sorted(found), ["build-and-open-the-book", "passes"])
+        self.assertEqual(
+            sorted(found),
+            ["build-and-open-the-book", "missing-script", "passes"])
         self.assertEqual(found["passes"], ["sh", "checks/pass.sh"])
         self.assertEqual(
             found["build-and-open-the-book"], ["sh", "checks/book.sh"])

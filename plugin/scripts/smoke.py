@@ -96,9 +96,13 @@ def rerun(repo, revision, name, argv):
             cwd=repo, capture_output=True, text=True, env=env)
         if add.returncode != 0:
             return 1, "revision is not in this clone: %s" % revision
-        proc = subprocess.run(
-            list(argv), cwd=path, capture_output=True, text=True, env=env)
-        code = 0 if proc.returncode == 0 else 1
+        try:
+            proc = subprocess.run(
+                list(argv), cwd=path, capture_output=True, text=True, env=env)
+        except OSError:
+            code = 1
+        else:
+            code = 0 if proc.returncode == 0 else 1
     finally:
         _remove_worktree(repo, parent, path, env)
     if code == 0:
