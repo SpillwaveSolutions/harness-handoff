@@ -766,7 +766,9 @@ def cmd_checkpoint(a):
             a.baseline_detail, a.baseline_ran_at, a.blocker_link,
             a.cleared_by, a.actor, recorded_at, _claim_holder(item),
             evidence=(a.evidence_check, a.evidence_result,
-                      a.evidence_revision))
+                      a.evidence_revision),
+            verdicts=(a.verdict_kind, a.verdict_by, a.verdict_result,
+                      a.verdict_revision))
     except checkpoint.Refused as refused:
         sys.exit(refused.args[0])
     if "transcript" in record:
@@ -1876,6 +1878,15 @@ ck.add_argument("--evidence-check", action="append", default=None,
 ck.add_argument("--evidence-result", action="append", default=None)
 ck.add_argument("--evidence-revision", action="append", default=None,
                 help="full revision the evidence row ran on")
+ck.add_argument("--verdict-kind", action="append", default=None,
+                choices=["verdict", "approval"],
+                help="verdict or approval; pair with --verdict-by, "
+                     "--verdict-result, and --verdict-revision")
+ck.add_argument("--verdict-by", action="append", default=None,
+                help="who gave the verdict or approval")
+ck.add_argument("--verdict-result", action="append", default=None)
+ck.add_argument("--verdict-revision", action="append", default=None,
+                help="full revision it covers; empty covers nothing")
 
 kn = sub.add_parser(
     "keep-next",
