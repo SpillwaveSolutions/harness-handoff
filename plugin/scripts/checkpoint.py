@@ -510,6 +510,24 @@ def prerequisite_words(item, items):
 EMPTY = "no checkpoint: ask the coordinator"
 
 
+def blocker_words(nxt):
+    """Status, text, link, and who can clear a recorded blocker.
+
+    Each fact is named. A missing link still names the status and the text,
+    so a reader can see what was stored. The command refuses that shape
+    before it is stored.
+    """
+    if not isinstance(nxt, dict):
+        nxt = {}
+    text = (nxt.get("text") or "").strip()
+    link = (nxt.get("link") or "").strip()
+    clearer = (nxt.get("cleared_by") or "").strip() or "unknown"
+    if link:
+        return ("Status: blocked. Blocker: %s (%s). Who can clear it: %s."
+                % (text, link, clearer))
+    return "Status: blocked. Blocker: %s. Who can clear it: %s." % (text, clearer)
+
+
 def words(item):
     """The latest checkpoint in words, or the empty-ticket sentence.
 
@@ -538,10 +556,7 @@ def words(item):
     if when or who:
         parts.append("Recorded at %s by %s." % (when, who))
     if kind == "blocker" and text:
-        if link:
-            parts.append("Blocker: %s (%s)." % (text, link))
-        else:
-            parts.append("Blocker: %s." % text)
+        parts.append(blocker_words(nxt))
     elif text:
         parts.append("Next action: %s." % text)
     if url or sha:
@@ -736,6 +751,10 @@ def resume_here(item):
         lines.append("Next: BLOCKED %s (%s)" % (
             (nxt.get("text") or "").strip(),
             (nxt.get("link") or "").strip()))
+        lines.append("Status: blocked")
+        clearer = (nxt.get("cleared_by") or "").strip()
+        if clearer:
+            lines.append("Who can clear it: %s" % clearer)
     else:
         lines.append("Next: %s" % (nxt.get("text") or "").strip())
     rows = []
