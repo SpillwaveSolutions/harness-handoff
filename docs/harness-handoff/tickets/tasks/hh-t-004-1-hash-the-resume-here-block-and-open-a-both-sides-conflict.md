@@ -5,7 +5,7 @@ level: task
 kind: feature
 milestone: REL-001
 parent: HH-S-004
-status: todo
+status: done
 priority: P1
 requirements:
   - FR-004
@@ -19,7 +19,7 @@ issue_url: "https://github.com/SpillwaveSolutions/harness-handoff/issues/45"
 
 # HH-T-004-1 Hash the Resume here block and open a both-sides conflict
 
-Store the block hash at each successful sync. If the tracker block and the local checkpoint both differ from that hash, record a conflict with both texts, authors, and times, and do not write the tracker.
+Landed. A successful sync stores the block hash. When the tracker block and the local checkpoint both differ from that hash, the sync records a conflict with both texts, authors, and times, and does not write the tracker.
 
 Parent story: HH-S-004. Proves FR-004.
 

@@ -476,10 +476,12 @@ def _check_conflictable_field(field):
     """#240: `id` is identity, not data, and `external` is a structured link
     (system/key/url/rev), not a string -- writing either through conflict/
     resolve corrupts the next sync. Reuse INGEST_FIELDS: it is already the
-    set of fields a remote is allowed to disagree about."""
-    if field not in INGEST_FIELDS:
+    set of fields a remote is allowed to disagree about. resume_here is the
+    delimited section, which is not an ingest field of its own."""
+    allowed = INGEST_FIELDS + ("resume_here",)
+    if field not in allowed:
         sys.exit(f"worklog: field {field!r} cannot be used with conflict/resolve "
-                 f"(allowed: {', '.join(INGEST_FIELDS)})")
+                 f"(allowed: {', '.join(allowed)})")
 
 
 def cmd_conflict(a):
@@ -490,6 +492,14 @@ def cmd_conflict(a):
     ev = base(a.item, "conflict", "sync")
     ev["set"] = {"field": a.field, "local": a.local, "remote": a.remote,
                  "remote_rev": a.remote_rev}
+    if a.local_by:
+        ev["set"]["local_author"] = a.local_by
+    if a.local_at:
+        ev["set"]["local_time"] = a.local_at
+    if a.remote_by:
+        ev["set"]["remote_author"] = a.remote_by
+    if a.remote_at:
+        ev["set"]["remote_time"] = a.remote_at
     append(ev)
 
 
@@ -1576,6 +1586,10 @@ cf.add_argument("--field", required=True)
 cf.add_argument("--local", required=True)
 cf.add_argument("--remote", required=True)
 cf.add_argument("--remote-rev", dest="remote_rev", required=True)
+cf.add_argument("--local-by", dest="local_by", default="")
+cf.add_argument("--local-at", dest="local_at", default="")
+cf.add_argument("--remote-by", dest="remote_by", default="")
+cf.add_argument("--remote-at", dest="remote_at", default="")
 
 rv = sub.add_parser("resolve"); rv.set_defaults(fn=cmd_resolve)
 rv.add_argument("item")

@@ -334,9 +334,66 @@ class Dispatcher:
         now = str(ext["key"]) if ext.get("key") else None
         return prev is not None and prev != now
 
-    def record_push(self, iid, h, key):
-        self.item_state(iid).update({"last_pushed_hash": h,
-                                     "last_pushed_key": str(key) if key else None})
+    def record_push(self, iid, h, key, body=None, rev=None):
+        fields = {"last_pushed_hash": h,
+                  "last_pushed_key": str(key) if key else None}
+        # HH-T-004-1: the block hash from this successful push is the baseline
+        # the next sync compares. A later both-sides change is a conflict.
+        if body is not None:
+            fields["resume_here_hash"] = checkpoint.block_hash(
+                checkpoint.resume_block(body))
+            if rev:
+                fields["resume_here_rev"] = rev
+        self.item_state(iid).update(fields)
+
+    def resume_both_sides(self, item, key, payload_item):
+        """HH-T-004-1. Both the tracker block and the local checkpoint differ
+        from the hash stored at the last successful push. Record both texts,
+        authors, and times, and do not write the tracker. One side matching
+        the stored hash is not this conflict."""
+        if not key:
+            return False
+        stored = (self.state.get("items", {}).get(item["id"], {}) or {}).get(
+            "resume_here_hash")
+        if not stored or str(key) not in self.remote_before:
+            return False
+        before = self.remote_before.get(str(key)) or {}
+        local_block = checkpoint.resume_block(payload_item.get("body") or "")
+        if "resume_here" in before:
+            remote_block = before.get("resume_here") or ""
+        else:
+            remote_block = checkpoint.resume_block(before.get("body") or "")
+        if (checkpoint.block_hash(local_block) == stored
+                or checkpoint.block_hash(remote_block) == stored):
+            return False
+        remote_who, remote_when = checkpoint.block_who_when(remote_block)
+        rev = ((before.get("external") or {}).get("rev") or "")
+        if not remote_when:
+            remote_when = rev
+        if not remote_who:
+            remote_who = "tracker"
+        rec = checkpoint._latest(item) or {}
+        local_who = (rec.get("recorded_by") or "").strip()
+        local_when = (rec.get("recorded_at") or "").strip()
+        if not self.dry_run:
+            self.worklog(
+                "conflict", item["id"], "--field", "resume_here",
+                "--local", local_block, "--remote", remote_block,
+                "--remote-rev", remote_when or rev or "unknown",
+                "--local-by", local_who, "--local-at", local_when,
+                "--remote-by", remote_who, "--remote-at", remote_when,
+                fatal=False)
+            self.counts["conflicts"] += 1
+        print("conflict: Resume here on %s" % key)
+        print("  tracker %s %s" % (remote_who, remote_when))
+        print("  %s" % remote_block)
+        print("  worker %s %s" % (local_who, local_when))
+        print("  %s" % local_block)
+        print("  tracker text unchanged")
+        self.note("conflict: Resume here on %s. Tracker %s %s. Worker %s %s. "
+                  "The tracker text is unchanged."
+                  % (key, remote_who, remote_when, local_who, local_when))
+        return True
 
     # --- process seams ---
 
@@ -823,6 +880,8 @@ class Dispatcher:
             payload = {"op": op, "key": key,
                        "marker": caps["marker"]["template"].replace("{ulid}", iid),
                        "item": payload_item}
+            if op == "update" and self.resume_both_sides(item, key, payload_item):
+                continue
             if self.dry_run:
                 print("would %s %s%s" % (op, iid[:8],
                                          " -> %s" % key if key else ""))
@@ -854,7 +913,9 @@ class Dispatcher:
                     self.record_link(iid, caps["system"], pushed_key, resp)
                     if iid in self.probe_hits:
                         self.counts["relinked"] += 1
-            self.record_push(iid, h, pushed_key)
+            self.record_push(iid, h, pushed_key,
+                             body=payload_item.get("body") or "",
+                             rev=(resp or {}).get("rev"))
         # The push loop is over, so the abort can no longer fire: whatever is
         # still buffered is what this run really means to record.
         self.commit_gone()

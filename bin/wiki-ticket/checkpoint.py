@@ -5,6 +5,7 @@ The refusal strings are the requirement's and stay as written. A refusal
 stores nothing: the caller must not append when build() raises Refused.
 The record has no transcript field. History is a list the fold appends to.
 """
+import hashlib
 import re
 
 _FULL_REV = re.compile(r"^[0-9a-fA-F]{40}$|^[0-9a-fA-F]{64}$")
@@ -174,6 +175,26 @@ def resume_block(text):
         return ""
     found = _RESUME_BLOCK.search(text)
     return found.group(0) if found else ""
+
+
+def block_hash(text):
+    """Hash of one Resume here block. The same text always hashes the same."""
+    return hashlib.sha256((text or "").encode("utf-8")).hexdigest()
+
+
+def block_who_when(text):
+    """Author and time from a rendered 'Resume here (who, when)' line."""
+    if not text:
+        return "", ""
+    for line in text.splitlines():
+        line = line.strip()
+        if not line or line.startswith("<!--"):
+            continue
+        found = re.match(r"Resume here \((.*?),\s*(.*)\)\s*$", line)
+        if found:
+            return found.group(1).strip(), found.group(2).strip()
+        return "", ""
+    return "", ""
 
 
 def _latest(item):
