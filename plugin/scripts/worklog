@@ -636,6 +636,24 @@ def cmd_checkpoint(a):
     print(item["id"])
 
 
+def cmd_keep_next(a):
+    """Keep a tracker correction of the next action on the latest checkpoint.
+
+    The new record copies the latest checkpoint and changes only next.text,
+    so the rendered Resume here block still matches the section the person
+    edited. This is not a new worker checkpoint: author and time stay.
+    """
+    import checkpoint
+    item = _resolve(a.item)
+    copied = checkpoint.adopt_next_action(checkpoint._latest(item), a.text)
+    if not copied:
+        sys.exit("worklog: no next action to keep")
+    ev = base(item["id"], "checkpoint", a.actor)
+    ev["set"] = copied
+    append(ev)
+    print(item["id"])
+
+
 def cmd_show(a):
     import checkpoint
     item = _resolve(a.item)
@@ -1675,6 +1693,14 @@ ck.add_argument("--blocker", action="append", default=None,
                 help="the one blocker, instead of a next action")
 ck.add_argument("--blocker-link", default="")
 ck.add_argument("--cleared-by", default="")
+
+kn = sub.add_parser(
+    "keep-next",
+    description="Keep a tracker correction of the next action. Copies the "
+                "latest checkpoint and changes only that text.")
+kn.set_defaults(fn=cmd_keep_next)
+kn.add_argument("item")
+kn.add_argument("--text", required=True)
 
 s = sub.add_parser("show"); s.set_defaults(fn=cmd_show); s.add_argument("item")
 sub.add_parser("fold").set_defaults(fn=cmd_fold)

@@ -706,6 +706,76 @@ class TestResumeWorkerOnly(Sandbox):
         self.assertNotEqual(later, stored)
 
 
+class TestTrackerNextAction(Sandbox):
+    """HH-T-005-1 / #47. HH-S-005 first acceptance bullet: the next action was
+    corrected in the tracker and no worker has changed it since the last
+    sync, so the tracker still shows the correction and the resuming worker
+    reads the correction.
+    Design: docs/harness-handoff/design/resume-here-sync.md."""
+
+    def _checkpoint(self, item, action):
+        self.wl(
+            "checkpoint", item,
+            "--url", URL, "--sha", SHA,
+            "--baseline-revision", SHA, "--baseline-command", "pytest -q",
+            "--baseline-result", "green",
+            "--next-action", action)
+
+    def test_a_tracker_only_next_action_is_kept_and_read_back(self):
+        item = self.wl(
+            "add", "Resume the ticket", "--priority", "P1",
+            "--body", "The description.").strip()
+        self._checkpoint(item, "write the fold")
+        self.sync("--push-only")
+        first = self.show(item)
+        original = first["checkpoint_history"][-1]
+        with open(self.fake_state, encoding="utf-8") as fh:
+            state = json.load(fh)
+        (key, ticket), = state["tickets"].items()
+        body = ticket["item"]["body"]
+        self.assertIn("Next: write the fold", body)
+        ticket["item"]["body"] = body.replace(
+            "Next: write the fold", "Next: hold until Rick decides", 1)
+        with open(self.fake_state, "w", encoding="utf-8") as fh:
+            json.dump(state, fh)
+        log_path = os.path.join(self.dir, ".work", "todo.jsonl")
+        with open(log_path, encoding="utf-8") as fh:
+            before_log = fh.read()
+        preview = self.sync("--push-only", "--dry-run")
+        self.assertIn("would read the tracker's next action", preview)
+        self.assertIn("hold until Rick decides", preview)
+        self.assertIn("The tracker text is unchanged", preview)
+        with open(log_path, encoding="utf-8") as fh:
+            self.assertEqual(fh.read(), before_log)
+        shown = self.show(item)
+        self.assertEqual(shown["checkpoint_history"], first["checkpoint_history"])
+        self.assertIn("write the fold", shown["checkpoint_words"])
+        out = self.sync("--push-only")
+        self.assertIn("read the tracker's next action", out)
+        self.assertNotIn("conflict:", out)
+        self.assertIn("updated=0", out)
+        with open(self.fake_state, encoding="utf-8") as fh:
+            after = json.load(fh)
+        remote = after["tickets"][key]["item"]["body"]
+        self.assertIn("hold until Rick decides", remote)
+        self.assertNotIn("write the fold", remote)
+        self.assertEqual(after["counters"]["updates"], 0)
+        kept = self.show(item)
+        self.assertIn("Next action: hold until Rick decides.",
+                      kept["checkpoint_words"])
+        self.assertNotIn("write the fold", kept["checkpoint_words"])
+        rec = kept["checkpoint_history"][-1]
+        self.assertEqual(rec["next"]["text"], "hold until Rick decides")
+        self.assertEqual(rec["recorded_by"], original["recorded_by"])
+        self.assertEqual(rec["recorded_at"], original["recorded_at"])
+        self.assertEqual(len(kept["checkpoint_history"]),
+                         len(first["checkpoint_history"]) + 1)
+        again = self.sync("--push-only")
+        self.assertNotIn("read the tracker's next action", again)
+        self.assertEqual(len(self.show(item)["checkpoint_history"]),
+                         len(kept["checkpoint_history"]))
+
+
 class TestUnreachableLeavesCheckpoint(Sandbox):
     """HH-T-003-2 / #44. HH-S-003: given the tracker cannot be reached, when
     the holding worker syncs, the report says the ticket was not updated and
