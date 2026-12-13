@@ -5,7 +5,7 @@ level: story
 kind: feature
 milestone: REL-001
 parent: HH-E-001
-status: todo
+status: done
 priority: P1
 requirements:
   - FR-026
@@ -25,6 +25,8 @@ issue_url: "https://github.com/SpillwaveSolutions/harness-handoff/issues/29"
 ---
 
 # HH-S-026 Resolve a conflict on the Resume here section by choosing which text stands
+
+Landed. The holding worker resolves a Resume here conflict by a named choice that keeps the other text as a note. A resolution with no reason is refused with "give a reason".
 
 As a holding worker, I want to resolve a conflict on the Resume here section by choosing which text stands, so that every Resume here conflict ends in a named choice, and neither text is lost.
 
