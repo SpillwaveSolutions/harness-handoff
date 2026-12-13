@@ -239,7 +239,7 @@
    "source": "docs/user_guide/cli-reference.md",
    "title": "WikiTicket SDD \u2014 CLI Reference",
    "truth_state": "current",
-   "wiki": "https://github.com/SpillwaveSolutions/wiki_ticket_sdd/wiki/CLI-Reference",
+   "wiki": "https://github.com/SpillwaveSolutions/harness-handoff/wiki/CLI-Reference",
    "wiki_key": "cli-reference"
   },
   {
@@ -2416,7 +2416,7 @@
    "source": "docs/user_guide/user-guide.md",
    "title": "WikiTicket SDD \u2014 User Guide",
    "truth_state": "current",
-   "wiki": "https://github.com/SpillwaveSolutions/wiki_ticket_sdd/wiki/User-Guide",
+   "wiki": "https://github.com/SpillwaveSolutions/harness-handoff/wiki/User-Guide",
    "wiki_key": "user-guide"
   }
  ],

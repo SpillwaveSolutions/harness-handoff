@@ -21,7 +21,7 @@ the [User Guide](user-guide.md); for the Claude Code plugin, see the
 ## Item ids
 
 Every command that names an existing item — `update`, `close`, `link`,
-`unlink`, `reopen`, `resolve`, `show` — accepts either the full 26-char ULID or any
+`unlink`, `reopen`, `resolve`, `show`, `checkpoint`, `smoke` — accepts either the full 26-char ULID or any
 **unambiguous prefix**, such as the short id `list` and `show` print. The
 prefix is resolved to the real item before anything is written: an ambiguous
 prefix is refused and the matching ids are named
@@ -324,13 +324,161 @@ bin/wiki-ticket/worklog list --all
 Output: short id, priority, status, external key (or `-`), title. Prints a
 warning to stderr if any items carry unresolved sync conflicts.
 
+### checkpoint
+
+Append one checkpoint. Exactly one of `--next-action` or `--blocker`. A
+refusal writes nothing, and the status stays as it was.
+
+```bash
+bin/wiki-ticket/worklog checkpoint 01J8X0M2 \
+    --url https://github.com/org/repo/pull/104 \
+    --sha <40-char sha> \
+    --baseline-revision <40-char sha> \
+    --baseline-command smoke \
+    --baseline-result green \
+    --next-action "write the fold"
+```
+
+A blocker does not require the claim. The ticket status becomes `blocked`.
+The command prints the status, the blocker text, its link, and who can clear
+it. The claim holder stays as it was.
+
+```bash
+bin/wiki-ticket/worklog checkpoint 01J8X0M2 \
+    --url https://github.com/org/repo/pull/104 \
+    --sha <40-char sha> \
+    --baseline-revision <40-char sha> \
+    --baseline-command smoke \
+    --baseline-result green \
+    --blocker "waiting on the board" \
+    --blocker-link https://github.com/org/planning-board/issues/430 \
+    --cleared-by bea
+```
+
+A blocker with no link is refused with `link the authoritative record`. A
+next action by someone other than the claim holder is refused with
+`claim held by {holder}` and `you may record a blocker instead`. Two next
+actions, or none, are refused with `name one next action or one blocker`. A
+bare number such as `PR #5` is refused with `give the full link`. A
+credential is refused with `remove the secret`.
+
+Each write appends. `checkpoint_history` keeps the earlier record, and
+compaction leaves that history in place. `worklog show` names the latest
+checkpoint.
+
+| Flag | Required | Meaning |
+|---|---|---|
+| `<item>` | yes | ULID or unambiguous prefix |
+| `--url` | yes | absolute URL of the artifact |
+| `--sha` | yes | full revision of the artifact |
+| `--baseline-revision` | yes | full revision that last ran the smoke check |
+| `--baseline-command` | yes | name of the check under `handoff.checks` |
+| `--baseline-result` | yes | `green` or `red` |
+| `--baseline-detail` | no | extra text stored on the baseline |
+| `--baseline-ran-at` | no | when the baseline ran; defaults to the record time |
+| `--next-action` | one of these | the one next action. Repeat the flag and the write is refused |
+| `--blocker` | one of these | the one blocker, in place of a next action |
+| `--blocker-link` | with `--blocker` | absolute URL of the authoritative record |
+| `--cleared-by` | with `--blocker` | who can clear it |
+| `--evidence-check` | no | evidence check name. Repeat with `--evidence-result` and `--evidence-revision`, once per row |
+| `--evidence-result` | with the check | result text for that row |
+| `--evidence-revision` | with the check | full revision the row ran on |
+| `--claim-holder` | with the other claim flags | identity that holds the claim |
+| `--claim-reader` | with the other claim flags | identity reading the claim |
+| `--claim-match` | with the other claim flags | `true` or `false` |
+| `--claim-link` | with the other claim flags | absolute URL of the claim record |
+| `--claim-as-of` | with the other claim flags | when the claim was last brought back. Shown as-is; no maximum age |
+| `--gate-name` | no | pending gate. Repeat with `--gate-link` and `--gate-as-of` |
+| `--gate-link` | with the gate | absolute URL of that gate |
+| `--gate-as-of` | with the gate | when that gate was last brought back |
+| `--prereq-id` | no | prerequisite recorded on the checkpoint. Repeat with `--prereq-state` and `--prereq-link` |
+| `--prereq-state` | with the id | `done` or `waiting` |
+| `--prereq-link` | with the id | absolute URL |
+| `--verdict-kind` | no | `verdict` or `approval`. Repeat with `--verdict-by`, `--verdict-result`, and `--verdict-revision` |
+| `--verdict-by` | with the kind | who gave it |
+| `--verdict-result` | with the kind | result text |
+| `--verdict-revision` | with the kind | full revision it covers. Empty covers nothing |
+
+`--baseline-command` is a lookup name. The checkpoint text is never executed
+as a shell command. `worklog smoke` resolves the name through
+`handoff.checks`.
+
 ### show
 
-Print one item's full folded state as JSON.
+Print one item's full folded state as JSON, including `checkpoint_words`
+from the latest checkpoint. The read uses the local log (`todo.jsonl`,
+`done.jsonl`, and `archive.jsonl`). It does not start the adapter, and it
+does not change who holds the claim. A checkpoint recorded earlier is shown
+unchanged after a tracker round trip and after compaction.
 
 ```bash
 bin/wiki-ticket/worklog show 01J8X0M2
 ```
+
+An item with no checkpoint has `checkpoint_words` equal to
+`no checkpoint: ask the coordinator`.
+
+When a checkpoint is present, the words name:
+
+- The recorded time and worker, the next action or the blocker, the artifact
+  URL and revision, and the baseline result. A blocker is
+  `Status: blocked`, the text, the link, and who can clear it.
+- Each evidence row against the checkpoint's current revision. A matching
+  revision is `current`. Any other revision is `stale`. The words name the
+  check, the result, the revision, and the mark. No evidence rows produce
+  `no evidence for this revision` and no invented result. Rows are recorded
+  with `--evidence-check`, `--evidence-result`, and `--evidence-revision`.
+- A claim and each pending gate, when the checkpoint recorded them. A claim
+  held under another identity says `claim mismatch`, both identities, and
+  the link to the claim record. A pending gate says `gate pending: {name}`
+  and its link. Claim and gates carry `as of` the time they were last
+  brought back, with no maximum age. The next action is `permitted` only
+  when the baseline is green, every evidence row is current, every
+  prerequisite recorded on the checkpoint is done, no gate is pending, and
+  the claim matches. Otherwise it is `not permitted`. A checkpoint with no
+  claim, no gate, and no recorded prerequisite keeps the words it already
+  had for that part.
+- Each verdict and approval with the revision it covers. A passing verdict
+  on an older revision says `verdict at` that revision and that the current
+  revision is `not reviewed`. The sponsor's approval of the current revision
+  says `approved by the sponsor at` that revision. A verdict with no
+  revision says `verdict: revision unknown` and covers nothing. A verdict is
+  never shown as the sponsor's approval. A checkpoint with no verdicts keeps
+  the words it already had. Rows are recorded with `--verdict-kind`,
+  `--verdict-by`, `--verdict-result`, and `--verdict-revision`.
+- Each `depends_on` prerequisite, including one closed and later moved to
+  the archive. A prerequisite whose status is `done` is named done, and the
+  next action is `dependency-ready` when every prerequisite is done. An
+  unfinished prerequisite is `waiting on` that item with its link, and the
+  next action is `not permitted`. A ticket with no prerequisites keeps the
+  checkpoint words it already had.
+
+### smoke
+
+Re-run the recorded smoke check at the baseline revision. `worklog show`
+does not run the check.
+
+```bash
+bin/wiki-ticket/worklog smoke 01J8X0M2
+```
+
+The checkpoint names the check. The command that runs is the argv
+`.work/config.yml` defines under `handoff.checks`, in a detached worktree at
+that revision. The worktree is removed when the run finishes. The checkpoint
+text is never executed as a shell command.
+
+```yaml
+# .work/config.yml
+handoff:
+  checks:
+    smoke: pytest -q
+```
+
+A pass prints `baseline green` and the revision. A failure prints
+`baseline red: stop new work` and the failing check. An unknown name is
+refused. A revision that is not already in this clone is refused, and the
+command does not fetch. An item with no checkpoint prints
+`no checkpoint: ask the coordinator`.
 
 ### fold
 
@@ -425,7 +573,8 @@ are never rewritten; pick a new slug to supersede.
 ### roadmap-render
 
 Regenerate `docs/roadmap.md` from the log. Run it after any item change and
-commit the roadmap together with the log.
+commit the roadmap together with the log. An open epic whose members are all
+done stays in its section as N of N done, with an empty item table.
 
 ```bash
 bin/wiki-ticket/worklog roadmap-render
@@ -680,6 +829,9 @@ Compaction replaces an item's events with a **snapshot** plus a watermark
 (`{"op":"compact","through":<ulid>}`), and the fold drops any raw event at or
 below its own item's watermark. That watermark is per item, not global
 (ADR-0007): an event for an item that was never snapshotted is never dropped.
+A `checkpoint` appends to `checkpoint_history` and keeps the earlier record.
+The snapshot carries that list, so compaction leaves the earlier checkpoint
+in history and `show` still names the latest one.
 
 Compaction also **archives** old closed items. After the rewrite, closed
 snapshots in `done.jsonl` older than their level's age move to
