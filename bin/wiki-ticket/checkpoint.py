@@ -231,6 +231,43 @@ def adopt_next_action(record, text):
     return copied
 
 
+# HH-T-026-1. The words a resolution uses. The empty-reason refusal is a
+# later task and is not one of these.
+KEEP_THE_NOTE = "keep the other text as a note"
+SPONSOR_STANDS = "refused: a text the sponsor wrote stands"
+
+
+def choice_report(by, reason):
+    """Who chose, why, and that the other Resume here text is a note."""
+    return ("%s chose the Resume here text because %s. "
+            "The other text is a note." % (by, reason))
+
+
+def adopt_resume_choice(record, nxt):
+    """Copy of a checkpoint whose next object is the chosen Resume here line.
+
+    Author, time, baseline, revision, and evidence stay. Only next changes.
+    None means the chosen line matches the current next action.
+    """
+    if not isinstance(record, dict) or not isinstance(nxt, dict):
+        return None
+    current = record.get("next") if isinstance(record.get("next"), dict) else {}
+    chosen = {
+        "type": nxt.get("type") or "action",
+        "text": (nxt.get("text") or "").strip(),
+        "link": (nxt.get("link") or "").strip(),
+        "cleared_by": (nxt.get("cleared_by") or "").strip(),
+    }
+    if (current.get("type") == chosen["type"]
+            and (current.get("text") or "").strip() == chosen["text"]
+            and (current.get("link") or "").strip() == chosen["link"]
+            and (current.get("cleared_by") or "").strip() == chosen["cleared_by"]):
+        return None
+    copied = json.loads(json.dumps(record))
+    copied["next"] = chosen
+    return copied
+
+
 def block_who_when(text):
     """Author and time from a rendered 'Resume here (who, when)' line."""
     if not text:

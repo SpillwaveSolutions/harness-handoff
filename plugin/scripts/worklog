@@ -503,105 +503,136 @@ def cmd_conflict(a):
     append(ev)
 
 
-def _next_from_block(block, previous):
-    """The standing next action, read from the chosen Resume here block."""
+def _next_from_block(block, previous, author):
+    """The next object named by the chosen Resume here block.
+
+    A blocker with no link is the same refusal checkpoint.build uses, and
+    the caller has not appended anything yet. A block with no Next line
+    has no standing action.
+    """
     import checkpoint
     text = checkpoint.next_line(block)
     nxt = dict(previous) if isinstance(previous, dict) else {}
-    if text.startswith("BLOCKED "):
-        body = text[len("BLOCKED "):]
-        link = ""
-        if body.endswith(")") and " (" in body:
-            body, link = body.rsplit(" (", 1)
-            link = link[:-1]
+    if text.startswith("BLOCKED"):
+        body = text[len("BLOCKED"):].strip()
+        found = re.match(r"^(.*?)\s+\((https?://[^)]+)\)\s*$", body)
+        if not found or not found.group(1).strip():
+            sys.exit("link the authoritative record")
+        who = (author or "").strip()
+        if not who:
+            sys.exit("name who can clear it")
         nxt["type"] = "blocker"
-        nxt["text"] = body.strip()
-        if link:
-            nxt["link"] = link
+        nxt["text"] = found.group(1).strip()
+        nxt["link"] = found.group(2).strip()
+        nxt["cleared_by"] = who
         return nxt
-    if text:
-        nxt["type"] = "action"
-        nxt["text"] = text
-        nxt["link"] = ""
-        nxt["cleared_by"] = ""
+    nxt["type"] = "action"
+    nxt["text"] = text
+    nxt["link"] = ""
+    nxt["cleared_by"] = ""
     return nxt
 
 
-def _remember_remote_resume_hash(item_id, remote_block):
-    """Treat the tracker's current block as the baseline.
+def _remember_resume_choice(item_id, standing_block, actor, reason, refused):
+    """Store the standing block's hash and the choice the next sync reports.
 
-    The chosen text is written as a new checkpoint, so its rendered block
-    will not match the hash stored at the last push. Pointing that hash at
-    the tracker's block lets the next sync push the choice instead of
-    opening the same conflict again.
+    Clearing last_pushed_hash makes that sync write the standing block.
+    The resolve command itself does not push.
     """
-    if not remote_block:
-        return
     import checkpoint
     path = os.path.join(".work", "sync-state.json")
-    try:
+    state = {"items": {}}
+    if os.path.exists(path):
         with open(path, encoding="utf-8") as fh:
             state = json.load(fh)
-    except (FileNotFoundError, json.JSONDecodeError):
-        return
     if not isinstance(state, dict):
-        return
-    items = state.setdefault("items", {})
-    slot = items.setdefault(item_id, {})
+        state = {"items": {}}
+    slot = state.setdefault("items", {}).setdefault(item_id, {})
     if not isinstance(slot, dict):
-        return
-    slot["resume_here_hash"] = checkpoint.block_hash(remote_block)
+        slot = {}
+        state["items"][item_id] = slot
+    slot["resume_here_hash"] = checkpoint.block_hash(standing_block or "")
+    slot["resume_here_choice"] = {
+        "by": actor,
+        "reason": reason,
+        "refused": refused or "",
+    }
+    slot.pop("last_pushed_hash", None)
+    os.makedirs(os.path.dirname(path) or ".", exist_ok=True)
     with open(path, "w", encoding="utf-8") as fh:
         json.dump(state, fh, indent=2, sort_keys=True)
         fh.write("\n")
 
 
 def _resolve_resume_here(a, item, conflict):
-    """HH-S-026 / FR-026. Choose which Resume here text stands.
+    """HH-T-026-1. The chosen text becomes the next action. The other text
+    stays as a note, with who wrote it.
 
-    A missing reason writes nothing. The text that was not chosen stays on
-    the ticket as a note, with who wrote it. The chosen next action is the
-    one the next sync renders.
+    A missing reason writes nothing. The remote block is the sponsor's text.
+    Choosing the worker's own text while that sponsor text is present is
+    refused, and the sponsor's text stands with the worker's as the note.
+    An empty remote block is not a sponsor text.
     """
     import copy
     import checkpoint
     reason = (getattr(a, "reason", None) or "").strip()
     if not reason:
         sys.exit("give a reason\n"
-                 "The conflict is still open. Both texts remain.")
-    if a.take == "remote":
-        chosen = conflict.get("remote") or ""
-        other = conflict.get("local") or ""
+                 "The conflict is still open. Both texts remain.\n"
+                 "keep the other text as a note")
+    holder = _claim_holder(item)
+    if holder and a.actor != holder:
+        sys.exit("claim held by %s" % holder)
+    remote = conflict.get("remote") or ""
+    local = conflict.get("local") or ""
+    take = a.take
+    refused = ""
+    if take == "local" and remote.strip():
+        take = "remote"
+        refused = checkpoint.SPONSOR_STANDS
+    if take == "remote":
+        chosen = remote
+        other = local
         other_by = conflict.get("local_author") or ""
+        side_author = conflict.get("remote_author") or ""
     else:
-        chosen = conflict.get("local") or ""
-        other = conflict.get("remote") or ""
+        chosen = local
+        other = remote
         other_by = conflict.get("remote_author") or ""
+        side_author = conflict.get("local_author") or ""
+    latest = checkpoint._latest(item) if isinstance(item, dict) else None
+    previous = (latest or {}).get("next") if isinstance(latest, dict) else {}
+    nxt = _next_from_block(chosen, previous, side_author)
     standing = checkpoint.next_line(chosen)
     notes = list(item.get("resume_here_notes") or [])
     notes.append({"text": other, "by": other_by})
+    resolution = {
+        "by": a.actor,
+        "why": reason,
+        "standing": take,
+        "text": standing,
+    }
+    if refused:
+        resolution["refused"] = refused
     ev = base(item["id"], "update", a.actor)
     ev["set"] = {
         "resume_here": chosen,
         "resume_here_notes": notes,
-        "resume_here_resolution": {
-            "by": a.actor,
-            "why": reason,
-            "standing": a.take,
-            "text": standing,
-        },
+        "resume_here_resolution": resolution,
     }
     append(ev)
-    latest = checkpoint._latest(item)
     record = copy.deepcopy(latest) if isinstance(latest, dict) else {}
-    record["next"] = _next_from_block(chosen, record.get("next") or {})
+    record["next"] = nxt
     cev = base(item["id"], "checkpoint", a.actor)
     cev["set"] = record
     append(cev)
-    _remember_remote_resume_hash(item["id"], conflict.get("remote") or "")
+    _remember_resume_choice(item["id"], chosen, a.actor, reason, refused)
     print("Resume here resolved by %s: %s." % (a.actor, reason))
-    print("%s stands." % standing)
+    if standing:
+        print("%s stands." % standing)
     print("The other text is kept as a note.")
+    if refused:
+        print(refused)
 
 
 def cmd_resolve(a):

@@ -5,7 +5,7 @@ level: task
 kind: feature
 milestone: REL-001
 parent: HH-S-026
-status: todo
+status: done
 priority: P1
 requirements:
   - FR-026
@@ -19,7 +19,7 @@ issue_url: "https://github.com/SpillwaveSolutions/harness-handoff/issues/89"
 
 # HH-T-026-1 Resolve a Resume here conflict without dropping either text
 
-The chosen text becomes the section. The other text is kept as a note. The sync report records who chose and why.
+Landed. The chosen text becomes the section. The other text is kept as a note, with who wrote it. The sync report records who chose and why. A resolution that would drop a text is refused.
 
 Parent story: HH-S-026. Proves FR-026.
 

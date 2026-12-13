@@ -344,7 +344,11 @@ class Dispatcher:
                 checkpoint.resume_block(body))
             if rev:
                 fields["resume_here_rev"] = rev
-        self.item_state(iid).update(fields)
+        state = self.item_state(iid)
+        # A recorded Resume here choice has been written. Later syncs compare
+        # hashes again, including a section that goes missing after this push.
+        state.pop("resume_here_choice", None)
+        state.update(fields)
 
     def resume_both_sides(self, item, key, payload_item):
         """HH-T-004-1. Both the tracker block and the local checkpoint differ
@@ -798,6 +802,11 @@ class Dispatcher:
         """
         if caps.get("system") not in ("github", "fake"):
             return False
+        # A recorded choice is how a missing section gets onto the tracker.
+        # Until that push lands, do not open the same conflict again.
+        if (self.state.get("items", {}).get(item["id"], {}) or {}).get(
+                "resume_here_choice"):
+            return False
         stored = (self.state.get("items", {}).get(item["id"], {}) or {}).get(
             "resume_here_hash")
         # A push that never wrote a block stores the hash of "". That is not
@@ -888,6 +897,13 @@ class Dispatcher:
                 continue
             closed = item.get("status") in CLOSED_STATUSES
             key = self.remembered_key(iid, ext)
+            choice = (self.state.get("items", {}).get(iid, {}) or {}).get(
+                "resume_here_choice") or {}
+            if choice and not closed:
+                print(checkpoint.choice_report(
+                    choice.get("by") or "", choice.get("reason") or ""))
+                if choice.get("refused"):
+                    print(choice["refused"])
             if not closed and key and self.missing_resume(item, key, caps):
                 continue
             if not closed and key:
@@ -1762,6 +1778,9 @@ class Dispatcher:
                 print("%s stands." % text)
             if item.get("resume_here_notes"):
                 print("The other text is kept as a note.")
+            refused = (res.get("refused") or "").strip()
+            if refused:
+                print(refused)
 
 
 def build_parser():
