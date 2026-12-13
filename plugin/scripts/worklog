@@ -767,6 +767,15 @@ def cmd_checkpoint(a):
             a.cleared_by, a.actor, recorded_at, _claim_holder(item),
             evidence=(a.evidence_check, a.evidence_result,
                       a.evidence_revision),
+            claim={
+                "holder": a.claim_holder,
+                "reader": a.claim_reader,
+                "match": a.claim_match,
+                "link": a.claim_link,
+                "as_of": a.claim_as_of,
+            },
+            gates=(a.gate_name, a.gate_link, a.gate_as_of),
+            prerequisites=(a.prereq_id, a.prereq_state, a.prereq_link),
             verdicts=(a.verdict_kind, a.verdict_by, a.verdict_result,
                       a.verdict_revision))
     except checkpoint.Refused as refused:
@@ -1880,6 +1889,22 @@ ck.add_argument("--evidence-check", action="append", default=None,
 ck.add_argument("--evidence-result", action="append", default=None)
 ck.add_argument("--evidence-revision", action="append", default=None,
                 help="full revision the evidence row ran on")
+ck.add_argument("--claim-holder", default="")
+ck.add_argument("--claim-reader", default="")
+ck.add_argument("--claim-match", default="", choices=["", "true", "false"])
+ck.add_argument("--claim-link", default="",
+                help="absolute URL of the claim record")
+ck.add_argument("--claim-as-of", default="",
+                help="when the claim was last brought back")
+ck.add_argument("--gate-name", action="append", default=None,
+                help="pending gate; pair with --gate-link and --gate-as-of")
+ck.add_argument("--gate-link", action="append", default=None)
+ck.add_argument("--gate-as-of", action="append", default=None,
+                help="when that gate was last brought back")
+ck.add_argument("--prereq-id", action="append", default=None,
+                help="prerequisite; pair with --prereq-state and --prereq-link")
+ck.add_argument("--prereq-state", action="append", default=None)
+ck.add_argument("--prereq-link", action="append", default=None)
 ck.add_argument("--verdict-kind", action="append", default=None,
                 choices=["verdict", "approval"],
                 help="verdict or approval; pair with --verdict-by, "

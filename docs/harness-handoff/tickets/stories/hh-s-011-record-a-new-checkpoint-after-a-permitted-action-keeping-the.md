@@ -5,7 +5,7 @@ level: story
 kind: feature
 milestone: REL-001
 parent: HH-E-001
-status: todo
+status: done
 priority: P1
 requirements:
   - FR-011
@@ -24,6 +24,8 @@ issue_url: "https://github.com/SpillwaveSolutions/harness-handoff/issues/14"
 ---
 
 # HH-S-011 Record a new checkpoint after a permitted action, keeping the earlier one in the ticket's history
+
+Landed. A permitted next action appends a checkpoint and keeps the earlier one in history. A worker who does not hold the claim is refused with "claim held by" and told they may record a blocker instead.
 
 As a resuming worker, I want to record a new checkpoint after a permitted action, keeping the earlier one in the ticket's history, so that the next worker starts from the latest state, and the trail stays.
 

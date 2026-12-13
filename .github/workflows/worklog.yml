@@ -88,6 +88,7 @@ jobs:
           python3 tests/test_cold_start.py
           python3 tests/test_smoke.py
           python3 tests/test_evidence.py
+          python3 tests/test_preaction.py
           python3 tests/test_prerequisites.py
           python3 tests/test_verdicts.py
           # Builds throwaway repos and runs real union merges across a

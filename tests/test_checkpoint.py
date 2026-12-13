@@ -250,6 +250,10 @@ class TestCheckpointCommand(Sandbox):
         self.assertEqual(shown["checkpoint_history"][0]["next"]["type"], "blocker")
 
     def test_action_by_someone_else_is_refused(self):
+        """HH-T-011-2 / #60. HH-S-011 / #14: a next-action write without the
+        claim is refused with 'claim held by' and the holder, and the worker
+        may record a blocker instead.
+        Design: docs/harness-handoff/design/checkpoint.md."""
         self.wl("update", self.item, "--owner", "bea")
         before = self.log()
         p = self.run_wl(
@@ -260,7 +264,31 @@ class TestCheckpointCommand(Sandbox):
             "--next-action", "write the fold")
         self.assertNotEqual(p.returncode, 0)
         self.assertIn("claim held by bea", p.stderr)
+        self.assertIn("you may record a blocker instead", p.stderr)
         self.assertEqual(self.log(), before)
+
+    def test_a_new_checkpoint_keeps_the_earlier_one(self):
+        """HH-T-011-1 / #59. HH-S-011 / #14: a permitted next action appends
+        a checkpoint, the ticket shows it, and the earlier checkpoint stays
+        in history after compaction.
+        Design: docs/harness-handoff/design/checkpoint.md."""
+        self.ok("--next-action", "draft the reader")
+        self.ok("--next-action", "write the fold")
+        shown = json.loads(self.wl("show", self.item))
+        history = shown["checkpoint_history"]
+        self.assertEqual(
+            [c["next"]["text"] for c in history],
+            ["draft the reader", "write the fold"])
+        self.assertIn("Next action: write the fold.", shown["checkpoint_words"])
+        self.assertNotIn("draft the reader", shown["checkpoint_words"])
+        self.wl("compact", "--yes")
+        shown = json.loads(self.wl("show", self.item))
+        self.assertEqual(
+            [c["next"]["text"] for c in shown["checkpoint_history"]],
+            ["draft the reader", "write the fold"])
+        self.assertIn("Next action: write the fold.", shown["checkpoint_words"])
+        self.assertEqual(shown["checkpoint_history"][0]["recorded_by"], "ada")
+        self.assertEqual(shown["checkpoint_history"][1]["recorded_by"], "ada")
 
 
 class TestResumeHere(unittest.TestCase):
