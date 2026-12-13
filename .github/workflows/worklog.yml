@@ -86,6 +86,7 @@ jobs:
           python3 tests/test_adapter_contract.py
           python3 tests/test_dispatch.py
           python3 tests/test_cold_start.py
+          python3 tests/test_smoke.py
           # Builds throwaway repos and runs real union merges across a
           # compaction, so it belongs here rather than in the fast step (#261).
           python3 tests/test_bug_merge.py
