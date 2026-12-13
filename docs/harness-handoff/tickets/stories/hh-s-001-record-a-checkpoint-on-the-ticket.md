@@ -5,7 +5,7 @@ level: story
 kind: feature
 milestone: REL-001
 parent: HH-E-001
-status: todo
+status: done
 priority: P1
 requirements:
   - FR-001
@@ -24,6 +24,8 @@ issue_url: "https://github.com/SpillwaveSolutions/harness-handoff/issues/4"
 ---
 
 # HH-S-001 Record a checkpoint on the ticket
+
+Both tasks are done. HH-T-001-1 stores and refuses. HH-T-001-2 shows the stored checkpoint in words on `worklog show`.
 
 As a holding worker, I want to record a checkpoint on the ticket, so that the next worker finds where the work stopped on the ticket itself, with one next action or one blocker.
 

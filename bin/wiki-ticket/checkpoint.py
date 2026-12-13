@@ -105,3 +105,49 @@ def build(actions, blockers, url, sha, baseline_revision, baseline_command,
         "revision": {"url": url.strip(), "sha": sha.strip()},
         "next": nxt,
     }
+
+
+EMPTY = "no checkpoint: ask the coordinator"
+
+
+def words(item):
+    """The latest checkpoint in words, or the empty-ticket sentence.
+
+    A missing history invents no next action. The caller shows this on the
+    ticket. A refused write never reaches here with a new record, so the
+    previous sentence stays.
+    """
+    history = []
+    if isinstance(item, dict):
+        history = item.get("checkpoint_history") or []
+    if not history or not isinstance(history[-1], dict):
+        return EMPTY
+    rec = history[-1]
+    when = (rec.get("recorded_at") or "").strip()
+    who = (rec.get("recorded_by") or "").strip()
+    nxt = rec.get("next") if isinstance(rec.get("next"), dict) else {}
+    kind = nxt.get("type")
+    text = (nxt.get("text") or "").strip()
+    link = (nxt.get("link") or "").strip()
+    rev = rec.get("revision") if isinstance(rec.get("revision"), dict) else {}
+    url = (rev.get("url") or "").strip()
+    sha = (rev.get("sha") or "").strip()
+    base = rec.get("baseline") if isinstance(rec.get("baseline"), dict) else {}
+    result = (base.get("result") or "").strip()
+    parts = []
+    if when or who:
+        parts.append("Recorded at %s by %s." % (when, who))
+    if kind == "blocker" and text:
+        if link:
+            parts.append("Blocker: %s (%s)." % (text, link))
+        else:
+            parts.append("Blocker: %s." % text)
+    elif text:
+        parts.append("Next action: %s." % text)
+    if url or sha:
+        parts.append("Revision: %s (%s)." % (url, sha))
+    if result:
+        parts.append("Baseline: %s." % result)
+    if not parts:
+        return EMPTY
+    return " ".join(parts)
