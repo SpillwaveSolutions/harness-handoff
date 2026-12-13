@@ -308,6 +308,7 @@ class TestPullEmitsUnmarked(unittest.TestCase):
         self.assertEqual(lines[0]["body"], "The actual description.")
         self.assertNotIn("resume-here", lines[0]["body"])
         self.assertNotIn("write the fold", lines[0]["body"])
+        self.assertEqual(lines[0]["resume_here"], block)
 
     def test_pull_emits_readable_body(self):
         issue = dict(MARKED)

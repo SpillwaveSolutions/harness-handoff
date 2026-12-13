@@ -168,6 +168,14 @@ def strip_resume(text):
     return _RESUME_BLOCK.sub("", text).strip()
 
 
+def resume_block(text):
+    """The delimited Resume here section, or empty when the text has none."""
+    if not text:
+        return ""
+    found = _RESUME_BLOCK.search(text)
+    return found.group(0) if found else ""
+
+
 def _latest(item):
     history = []
     if isinstance(item, dict):
