@@ -92,6 +92,44 @@ class TestCheckpointCommand(Sandbox):
         self.assertNotIn("transcript", rec)
         self.assertEqual(rec["revision"]["url"], URL)
         self.assertEqual(rec["baseline"]["result"], "green")
+        words = shown["checkpoint_words"]
+        self.assertIn(rec["recorded_at"], words)
+        self.assertIn("ada", words)
+        self.assertIn("Next action: write the fold.", words)
+        self.assertIn(URL, words)
+        self.assertIn(SHA, words)
+        self.assertIn("Baseline: green.", words)
+        self.assertNotIn("no checkpoint", words)
+
+    def test_empty_ticket_asks_the_coordinator(self):
+        shown = json.loads(self.wl("show", self.item))
+        self.assertEqual(
+            shown["checkpoint_words"], "no checkpoint: ask the coordinator")
+        self.assertNotIn("checkpoint_history", shown)
+        self.assertNotIn("Next action", shown["checkpoint_words"])
+        self.assertNotIn("Blocker", shown["checkpoint_words"])
+
+    def test_refused_write_leaves_the_previous_words(self):
+        self.ok("--next-action", "write the fold")
+        before = json.loads(self.wl("show", self.item))["checkpoint_words"]
+        p = self.run_wl(
+            "checkpoint", self.item,
+            "--url", URL, "--sha", SHA,
+            "--baseline-revision", SHA, "--baseline-command", "pytest -q",
+            "--baseline-result", "green",
+            "--next-action", "one", "--next-action", "two")
+        self.assertNotEqual(p.returncode, 0)
+        after = json.loads(self.wl("show", self.item))["checkpoint_words"]
+        self.assertEqual(after, before)
+
+    def test_blocker_is_named_in_words(self):
+        link = "https://github.com/SpillwaveSolutions/planning-board/issues/430"
+        self.ok("--blocker", "waiting on the board",
+                "--blocker-link", link, "--cleared-by", "bea")
+        words = json.loads(self.wl("show", self.item))["checkpoint_words"]
+        self.assertIn("Blocker: waiting on the board (%s)." % link, words)
+        self.assertIn("Baseline: green.", words)
+        self.assertNotIn("Next action", words)
 
     def test_two_next_actions_store_nothing(self):
         before = self.log()

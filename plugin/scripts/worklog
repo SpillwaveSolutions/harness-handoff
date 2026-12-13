@@ -627,7 +627,10 @@ def cmd_checkpoint(a):
 
 
 def cmd_show(a):
-    print(json.dumps(_resolve(a.item), indent=2))
+    import checkpoint
+    item = _resolve(a.item)
+    item["checkpoint_words"] = checkpoint.words(item)
+    print(json.dumps(item, indent=2))
 
 
 def cmd_fold(a):
