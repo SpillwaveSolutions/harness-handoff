@@ -5,7 +5,7 @@ level: story
 kind: feature
 milestone: REL-001
 parent: HH-E-001
-status: todo
+status: done
 priority: P1
 requirements:
   - FR-003
@@ -25,6 +25,8 @@ issue_url: "https://github.com/SpillwaveSolutions/harness-handoff/issues/6"
 ---
 
 # HH-S-003 Sync the checkpoint to the tracker ticket as a Resume here section that people can read
+
+Landed. A sync writes the Resume here section, and a sync that cannot reach the tracker says the ticket was not updated and leaves the recorded checkpoint unchanged.
 
 As a holding worker, I want to sync the checkpoint to the tracker ticket as a Resume here section that people can read, so that people see where the ticket stands in their usual tracker.
 

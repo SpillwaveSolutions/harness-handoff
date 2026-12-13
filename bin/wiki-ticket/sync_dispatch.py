@@ -478,19 +478,25 @@ class Dispatcher:
                     "worklog sync: %d tickets reported gone and not one "
                     "adapter call has succeeded — the project itself is "
                     "probably unreachable, not the tickets. Nothing was "
-                    "changed. Check WORKLOG_TICKET_PROJECT and the tracker "
-                    "credentials, then re-run." % len(self.pending_gone))
+                    "changed. The ticket was not updated and the local "
+                    "checkpoint is unchanged. Check WORKLOG_TICKET_PROJECT "
+                    "and the tracker credentials, then re-run."
+                    % len(self.pending_gone))
             self.note("%s: ticket %s reported gone remotely — not retried "
                       "automatically; run `worklog unlink %s` to clear the "
                       "link and file a fresh one" % (iid[:8], key, iid))
             self.counts["deferred"] += 1
         elif rc == 4:
-            self.note("rate limited on %s; deferred after 3 retries" % iid[:8])
+            self.note("rate limited on %s; deferred after 3 retries. "
+                      "The ticket was not updated and the local checkpoint "
+                      "is unchanged." % iid[:8])
             self.counts["deferred"] += 1
         elif rc == 5:
             self.remote_conflict(item)
         else:
-            self.note("adapter error (exit %d) on %s; continuing" % (rc, iid[:8]))
+            self.note("adapter error (exit %d) on %s. The ticket was not "
+                      "updated and the local checkpoint is unchanged."
+                      % (rc, iid[:8]))
         return False
 
     def remote_conflict(self, item):
@@ -796,7 +802,9 @@ class Dispatcher:
                 # A create here is exactly how the duplicates were minted.
                 if not self.probe_guard_said:
                     self.note("marker probe failed and this clone has no push "
-                              "memory; not creating tickets this run")
+                              "memory; not creating tickets this run. The "
+                              "ticket was not updated and the local checkpoint "
+                              "is unchanged.")
                     self.probe_guard_said = True
                 continue
             payload = {"op": op, "key": key,
