@@ -1535,6 +1535,13 @@ class Dispatcher:
             print("drift:")
             for line in self.drift:
                 print("  - " + line)
+        # HH-T-006-2 / FR-006. A run that writes no field says so in words.
+        # A create, update, or close wrote a field. A preview that named a
+        # field is in overwrites, so it does not take this line.
+        wrote = (self.counts["created"] or self.counts["updated"]
+                 or self.counts["closed"] or self.overwrites)
+        if not wrote:
+            print("no fields replaced")
 
 
 def build_parser():

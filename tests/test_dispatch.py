@@ -573,6 +573,28 @@ class TestPreviewReplacedFields(Sandbox):
             self.assertEqual(fh.read(), before_log)
 
 
+class TestNoFieldsReplaced(Sandbox):
+    """HH-T-006-2 / #50. HH-S-006: given a sync that changes nothing, when
+    it runs, the report says 'no fields replaced'.
+    Design: docs/harness-handoff/design/resume-here-sync.md."""
+
+    def test_an_unchanged_sync_says_no_fields_replaced(self):
+        self.wl("add", "Quiet ticket", "--priority", "P1")
+        first = self.sync("--push-only")
+        self.assertNotIn("no fields replaced", first)
+        second = self.sync("--push-only")
+        self.assertTrue(second.rstrip().endswith("no fields replaced"), second)
+        self.assertNotIn("overwrote live ticket fields", second)
+
+    def test_a_replaced_field_does_not_say_nothing_changed(self):
+        item = self.wl("add", "Before", "--priority", "P1").strip()
+        self.sync("--push-only")
+        self.wl("update", item, "--title", "After")
+        out = self.sync("--push-only")
+        self.assertIn("overwrote live ticket fields", out)
+        self.assertNotIn("no fields replaced", out)
+
+
 class TestUnreachableLeavesCheckpoint(Sandbox):
     """HH-T-003-2 / #44. HH-S-003: given the tracker cannot be reached, when
     the holding worker syncs, the report says the ticket was not updated and
