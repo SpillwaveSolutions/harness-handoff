@@ -388,13 +388,18 @@ class Dispatcher:
             self.counts["conflicts"] += 1
         print("conflict: Resume here on %s" % key)
         print("  tracker %s %s" % (remote_who, remote_when))
-        print("  %s" % remote_block)
+        if remote_block:
+            print("  %s" % remote_block)
+            missing = ""
+        else:
+            print("  The Resume here section is missing.")
+            missing = " The Resume here section is missing."
         print("  worker %s %s" % (local_who, local_when))
         print("  %s" % local_block)
         print("  tracker text unchanged")
-        self.note("conflict: Resume here on %s. Tracker %s %s. Worker %s %s. "
+        self.note("conflict: Resume here on %s.%s Tracker %s %s. Worker %s %s. "
                   "The tracker text is unchanged."
-                  % (key, remote_who, remote_when, local_who, local_when))
+                  % (key, missing, remote_who, remote_when, local_who, local_when))
         return True
 
     # --- process seams ---
@@ -728,7 +733,7 @@ class Dispatcher:
         in the checkpoint and do not write the tracker.
 
         GitHub Issues is the only tracker (OUT-004). The fake adapter stands
-        in for it in tests. A missing block is HH-T-005-2 and is left alone.
+        in for it in tests. A missing block is a conflict in missing_resume.
         """
         if caps.get("system") not in ("github", "fake"):
             return False
@@ -783,6 +788,57 @@ class Dispatcher:
         self.note(sentence)
         return True
 
+    def missing_resume(self, item, key, caps):
+        """HH-T-005-2. The block was pushed, the worker has not changed the
+        checkpoint, and the tracker section is gone. Open a conflict and do
+        not write a fresh block over the gap.
+
+        A snapshot that did not return the key is not a missing section.
+        GitHub Issues only (OUT-004); the fake adapter stands in for tests.
+        """
+        if caps.get("system") not in ("github", "fake"):
+            return False
+        stored = (self.state.get("items", {}).get(item["id"], {}) or {}).get(
+            "resume_here_hash")
+        # A push that never wrote a block stores the hash of "". That is not
+        # a section someone deleted.
+        if (not stored or stored == checkpoint.block_hash("")
+                or str(key) not in self.remote_before):
+            return False
+        before = self.remote_before.get(str(key)) or {}
+        local_block = checkpoint.resume_here(item) or ""
+        if (not local_block
+                or checkpoint.block_hash(local_block) != stored):
+            return False
+        if "resume_here" in before:
+            remote_block = before.get("resume_here") or ""
+        else:
+            remote_block = checkpoint.resume_block(before.get("body") or "")
+        if remote_block:
+            return False
+        rec = checkpoint._latest(item) or {}
+        local_who = (rec.get("recorded_by") or "").strip()
+        local_when = (rec.get("recorded_at") or "").strip()
+        rev = ((before.get("external") or {}).get("rev") or "")
+        if not self.dry_run:
+            self.worklog(
+                "conflict", item["id"], "--field", "resume_here",
+                "--local", local_block, "--remote", "",
+                "--remote-rev", rev or "unknown",
+                "--local-by", local_who, "--local-at", local_when,
+                "--remote-by", "tracker", "--remote-at", rev,
+                fatal=False)
+            self.counts["conflicts"] += 1
+        print("conflict: Resume here missing on %s" % key)
+        print("  The Resume here section is missing.")
+        print("  worker %s %s" % (local_who, local_when))
+        print("  %s" % local_block)
+        print("  tracker text unchanged")
+        self.note("conflict: Resume here missing on %s. The Resume here "
+                  "section is missing. Worker %s %s. tracker text unchanged."
+                  % (key, local_who, local_when))
+        return True
+
     def push_items(self, items, caps, keys):
         if keys:
             self.refuse_ambiguous_keys(items, keys)
@@ -832,6 +888,8 @@ class Dispatcher:
                 continue
             closed = item.get("status") in CLOSED_STATUSES
             key = self.remembered_key(iid, ext)
+            if not closed and key and self.missing_resume(item, key, caps):
+                continue
             if not closed and key:
                 self.keep_tracker_next(item, key, caps)
             payload_item = self.outbound(item, caps)

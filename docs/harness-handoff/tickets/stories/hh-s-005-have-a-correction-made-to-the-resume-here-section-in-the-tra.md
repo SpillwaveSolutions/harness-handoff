@@ -5,7 +5,7 @@ level: story
 kind: feature
 milestone: REL-001
 parent: HH-E-001
-status: todo
+status: done
 priority: P1
 requirements:
   - FR-005
@@ -25,6 +25,8 @@ issue_url: "https://github.com/SpillwaveSolutions/harness-handoff/issues/8"
 ---
 
 # HH-S-005 Have a correction made to the Resume here section in the tracker kept, so the next worker reads it
+
+Landed. A tracker-only next-action correction is kept and the resuming worker reads it. A missing Resume here section opens a conflict and is not restored.
 
 As a tracker reader, I want to have a correction made to the Resume here section in the tracker kept, so the next worker reads it, so that a person's correction survives the next sync and reaches the resuming worker.
 
