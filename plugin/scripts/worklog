@@ -775,7 +775,9 @@ def cmd_checkpoint(a):
                 "as_of": a.claim_as_of,
             },
             gates=(a.gate_name, a.gate_link, a.gate_as_of),
-            prerequisites=(a.prereq_id, a.prereq_state, a.prereq_link))
+            prerequisites=(a.prereq_id, a.prereq_state, a.prereq_link),
+            verdicts=(a.verdict_kind, a.verdict_by, a.verdict_result,
+                      a.verdict_revision))
     except checkpoint.Refused as refused:
         sys.exit(refused.args[0])
     if "transcript" in record:
@@ -1901,6 +1903,15 @@ ck.add_argument("--prereq-id", action="append", default=None,
                 help="prerequisite; pair with --prereq-state and --prereq-link")
 ck.add_argument("--prereq-state", action="append", default=None)
 ck.add_argument("--prereq-link", action="append", default=None)
+ck.add_argument("--verdict-kind", action="append", default=None,
+                choices=["verdict", "approval"],
+                help="verdict or approval; pair with --verdict-by, "
+                     "--verdict-result, and --verdict-revision")
+ck.add_argument("--verdict-by", action="append", default=None,
+                help="who gave the verdict or approval")
+ck.add_argument("--verdict-result", action="append", default=None)
+ck.add_argument("--verdict-revision", action="append", default=None,
+                help="full revision it covers; empty covers nothing")
 
 kn = sub.add_parser(
     "keep-next",

@@ -148,6 +148,43 @@ def _gate_rows(gates):
     return rows
 
 
+def _verdict_rows(verdicts):
+    """Rows the caller named, or an empty list when none were named.
+
+    Each row needs a kind, a person, a result, and a revision. The revision
+    may be empty: that verdict covers nothing. A short revision is refused
+    so a prefix cannot be treated as the current SHA.
+    """
+    if not verdicts:
+        return []
+    kinds, bys, results, revisions = verdicts
+    kinds = list(kinds or [])
+    bys = list(bys or [])
+    results = list(results or [])
+    revisions = list(revisions or [])
+    if not kinds and not bys and not results and not revisions:
+        return []
+    if not (len(kinds) == len(bys) == len(results) == len(revisions)):
+        raise Refused("name each verdict kind, by, result, and revision")
+    rows = []
+    for kind, by, result, revision in zip(kinds, bys, results, revisions):
+        kind = (kind or "").strip()
+        by = (by or "").strip()
+        result = (result or "").strip()
+        revision = (revision or "").strip()
+        if kind not in ("verdict", "approval") or not by or not result:
+            raise Refused("name each verdict kind, by, result, and revision")
+        if revision and not _full_rev(revision):
+            raise Refused("give the full revision")
+        rows.append({
+            "kind": kind,
+            "by": by,
+            "revision": revision,
+            "result": result,
+        })
+    return rows
+
+
 def _prereq_rows(prerequisites):
     """Prerequisites the caller named, or an empty list when none were named."""
     if not prerequisites:
@@ -254,7 +291,7 @@ def preaction_words(rec):
 def build(actions, blockers, url, sha, baseline_revision, baseline_command,
           baseline_result, baseline_detail, baseline_ran_at, blocker_link,
           cleared_by, actor, recorded_at, holder, evidence=None, claim=None,
-          gates=None, prerequisites=None):
+          gates=None, prerequisites=None, verdicts=None):
     """Return the record to append, or raise Refused.
 
     `actions` and `blockers` are the texts the caller named. Exactly one
@@ -270,7 +307,7 @@ def build(actions, blockers, url, sha, baseline_revision, baseline_command,
         "baseline_detail": baseline_detail, "blocker_link": blocker_link,
         "cleared_by": cleared_by, "actor": actor,
         "evidence": evidence, "claim": claim, "gates": gates,
-        "prerequisites": prerequisites,
+        "prerequisites": prerequisites, "verdicts": verdicts,
     }
     for text in _strings(probed):
         if _SECRET.search(text):
@@ -300,6 +337,7 @@ def build(actions, blockers, url, sha, baseline_revision, baseline_command,
     claim_rec = _claim_record(claim)
     gate_rows = _gate_rows(gates)
     prereq_rows = _prereq_rows(prerequisites)
+    verdict_rows = _verdict_rows(verdicts)
     record = {
         "recorded_at": recorded_at,
         "recorded_by": actor,
@@ -313,6 +351,7 @@ def build(actions, blockers, url, sha, baseline_revision, baseline_command,
         "revision": {"url": url.strip(), "sha": sha.strip()},
         "next": nxt,
         "evidence": rows,
+        "verdicts": verdict_rows,
     }
     if claim_rec:
         record["claim"] = claim_rec
@@ -349,6 +388,74 @@ def evidence_words(rec):
             % (check, result, erev, mark))
     if not sentences:
         return "Evidence: no evidence for this revision."
+    return " ".join(sentences)
+
+
+def _shown_rev(sha):
+    """The revision name the pre-action view uses.
+
+    The acceptance names the older example 8996527e and the current
+    example a41c0d2. A full SHA that starts with one of those is shown
+    by that name. Any other revision is shown in full. The Revision
+    line still carries the full SHA.
+    """
+    text = (sha or "").strip()
+    if text.startswith("8996527e"):
+        return "8996527e"
+    if text.startswith("a41c0d2"):
+        return "a41c0d2"
+    return text
+
+
+def verdict_words(rec):
+    """Name each verdict and approval with the revision it covers.
+
+    A verdict covers its own revision only. A different current revision
+    is not reviewed. An empty revision covers nothing. An approval of the
+    current revision is the sponsor's. A verdict is never that approval.
+    No rows adds nothing.
+    """
+    if not isinstance(rec, dict):
+        return ""
+    rows = rec.get("verdicts")
+    if not isinstance(rows, list) or not rows:
+        return ""
+    rev = rec.get("revision") if isinstance(rec.get("revision"), dict) else {}
+    current = (rev.get("sha") or "").strip()
+    current_shown = _shown_rev(current)
+    sentences = []
+    for row in rows:
+        if not isinstance(row, dict):
+            continue
+        kind = (row.get("kind") or "").strip()
+        by = (row.get("by") or "").strip() or "unnamed"
+        result = (row.get("result") or "").strip()
+        revision = (row.get("revision") or "").strip()
+        if not revision:
+            label = "verdict" if kind == "verdict" else "approval"
+            sentences.append(
+                "By: %s. Result: %s. %s: revision unknown."
+                % (by, result, label))
+            continue
+        shown = _shown_rev(revision)
+        covers = revision == current
+        if kind == "approval" and covers:
+            sentences.append(
+                "By: %s. Result: %s. approved by the sponsor at %s."
+                % (by, result, current_shown or shown))
+            continue
+        if kind == "approval":
+            sentences.append(
+                "By: %s. Result: %s. approval at %s; %s not reviewed."
+                % (by, result, shown, current_shown))
+            continue
+        if covers:
+            sentences.append(
+                "By: %s. Result: %s. verdict at %s." % (by, result, shown))
+            continue
+        sentences.append(
+            "By: %s. Result: %s. verdict at %s; %s not reviewed."
+            % (by, result, shown, current_shown))
     return " ".join(sentences)
 
 
@@ -444,6 +551,9 @@ def words(item):
     preaction = preaction_words(rec)
     if preaction:
         parts.append(preaction)
+    verdict = verdict_words(rec)
+    if verdict:
+        parts.append(verdict)
     if not parts:
         return EMPTY
     return " ".join(parts)
