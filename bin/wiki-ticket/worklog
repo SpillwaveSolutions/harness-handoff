@@ -2,7 +2,7 @@
 """
 worklog -- CLI entry point. WORKLOG-SPEC section 12.
 
-Implemented: add, update, close, reopen, link, checkpoint, show, list, fold, plan-capture,
+Implemented: add, update, close, reopen, link, checkpoint, show, smoke, list, fold, plan-capture,
              roadmap-render, roadmap-snapshot, wiki-add, wiki-record, wiki-get, wiki-plan,
              triggers, compact,
              status (daily|weekly|timecard),
@@ -767,6 +767,35 @@ def cmd_show(a):
     item = _resolve(a.item)
     item["checkpoint_words"] = checkpoint.words(item)
     print(json.dumps(item, indent=2))
+
+
+def cmd_smoke(a):
+    """Re-run the recorded smoke check at the baseline revision.
+
+    The checkpoint's baseline command is the check's name. The argv comes
+    from handoff.checks in .work/config.yml. show does not call this.
+    """
+    import checkpoint
+    import smoke
+    item = _resolve(a.item)
+    rec = checkpoint._latest(item)
+    if not rec:
+        print("no checkpoint: ask the coordinator")
+        sys.exit(1)
+    base = rec.get("baseline") or {}
+    name = str(base.get("command") or "").strip()
+    revision = str(base.get("revision") or "").strip()
+    if not name or not revision:
+        print("a checkpoint needs a baseline revision and its smoke check")
+        sys.exit(1)
+    argv = smoke.load_checks(os.path.join(".work", "config.yml")).get(name)
+    if not argv:
+        print("unknown check: %s" % name)
+        sys.exit(1)
+    code, text = smoke.rerun(".", revision, name, argv)
+    print(text)
+    if code:
+        sys.exit(code)
 
 
 def cmd_fold(a):
@@ -1813,6 +1842,13 @@ kn.add_argument("item")
 kn.add_argument("--text", required=True)
 
 s = sub.add_parser("show"); s.set_defaults(fn=cmd_show); s.add_argument("item")
+sm = sub.add_parser(
+    "smoke",
+    description="Re-run the recorded smoke check at the baseline revision. "
+                "The checkpoint names the check. The command is the one "
+                ".work/config.yml defines under handoff.checks.")
+sm.set_defaults(fn=cmd_smoke)
+sm.add_argument("item")
 sub.add_parser("fold").set_defaults(fn=cmd_fold)
 
 pc = sub.add_parser(
