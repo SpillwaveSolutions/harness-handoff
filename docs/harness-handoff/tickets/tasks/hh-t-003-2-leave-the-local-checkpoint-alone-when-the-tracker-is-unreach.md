@@ -5,7 +5,7 @@ level: task
 kind: feature
 milestone: REL-001
 parent: HH-S-003
-status: todo
+status: done
 priority: P1
 requirements:
   - FR-003
@@ -19,7 +19,7 @@ issue_url: "https://github.com/SpillwaveSolutions/harness-handoff/issues/44"
 
 # HH-T-003-2 Leave the local checkpoint alone when the tracker is unreachable
 
-If the push cannot reach the tracker, the report says the ticket was not updated and the stored checkpoint is byte-for-byte unchanged.
+Landed. If the push cannot reach the tracker, the report says the ticket was not updated and the local checkpoint is unchanged. The stored checkpoint stays byte-for-byte the same.
 
 Parent story: HH-S-003. Proves FR-003.
 

@@ -525,5 +525,54 @@ class TestOverwriteReporting(Sandbox):
         self.assertIn("Live work", out)
 
 
+SHA = "a" * 40
+URL = "https://github.com/SpillwaveSolutions/wiki_ticket_sdd/commit/" + SHA
+
+
+class TestUnreachableLeavesCheckpoint(Sandbox):
+    """HH-T-003-2 / #44. HH-S-003: given the tracker cannot be reached, when
+    the holding worker syncs, the report says the ticket was not updated and
+    the checkpoint the holding worker recorded is unchanged.
+    Design: docs/harness-handoff/design/resume-here-sync.md."""
+
+    def test_a_push_that_cannot_reach_leaves_the_checkpoint(self):
+        item = self.wl("add", "Resume the ticket", "--priority", "P1").strip()
+        self.wl(
+            "checkpoint", item,
+            "--url", URL, "--sha", SHA,
+            "--baseline-revision", SHA, "--baseline-command", "pytest -q",
+            "--baseline-result", "green",
+            "--next-action", "write the fold")
+        log_path = os.path.join(self.dir, ".work", "todo.jsonl")
+        with open(log_path, encoding="utf-8") as fh:
+            before = fh.read()
+        history = json.loads(self.wl("show", item))["checkpoint_history"]
+        wrapper = os.path.join(self.dir, "unreachable-adapter")
+        with open(wrapper, "w", encoding="utf-8") as fh:
+            fh.write(
+                "#!/usr/bin/env python3\n"
+                "import os, sys\n"
+                "fake = os.environ['WORKLOG_REAL_ADAPTER']\n"
+                "if len(sys.argv) > 1 and sys.argv[1] == 'push':\n"
+                "    sys.stderr.write('unreachable\\n')\n"
+                "    sys.exit(4)\n"
+                "os.execv(sys.executable, [sys.executable, fake, *sys.argv[1:]])\n")
+        os.chmod(wrapper, 0o755)
+        env = dict(self.env,
+                   WORKLOG_TICKET_ADAPTER=wrapper,
+                   WORKLOG_REAL_ADAPTER=self.adapter)
+        p = self.run_wl("sync", "--push-only", "--retry-base-delay", "0",
+                        env=env)
+        text = p.stdout + p.stderr
+        self.assertEqual(p.returncode, 0, text)
+        self.assertIn("The ticket was not updated", text)
+        self.assertIn("the local checkpoint is unchanged", text)
+        with open(log_path, encoding="utf-8") as fh:
+            self.assertEqual(fh.read(), before)
+        after = json.loads(self.wl("show", item))
+        self.assertEqual(after["checkpoint_history"], history)
+        self.assertEqual(self.fake("_count"), "0")
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)
