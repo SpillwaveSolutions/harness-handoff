@@ -1,0 +1,233 @@
+#!/usr/bin/env python3
+"""HH-S-009 / #12. Show gates and a claim mismatch before acting.
+
+The resuming worker reads the checkpoint with `worklog show`. A claim
+held under another identity names both identities and the claim record.
+A pending gate names itself and its link. Both carry the time they were
+last brought back. That time stands alone. The next action is permitted
+only when the baseline is green, the evidence is current, every
+prerequisite is done, no gate is pending, and the claim matches.
+"""
+import json
+import os
+import shutil
+import subprocess
+import sys
+import tempfile
+import unittest
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+CURRENT = "a41c0d20" + ("1" * 32)
+STALE = "8996527e" + ("0" * 32)
+URL = "https://github.com/SpillwaveSolutions/harness-handoff/commit/" + CURRENT
+CLAIM = "https://github.com/SpillwaveSolutions/planning-board/issues/430"
+GATE = "https://github.com/SpillwaveSolutions/harness-handoff/pull/12"
+PREREQ = "https://github.com/SpillwaveSolutions/harness-handoff/issues/7"
+
+
+class PreactionRead(unittest.TestCase):
+    def setUp(self):
+        self.dir = tempfile.mkdtemp(prefix="worklog-preaction-")
+        self.addCleanup(shutil.rmtree, self.dir, ignore_errors=True)
+        shutil.copytree(os.path.join(ROOT, "bin"), os.path.join(self.dir, "bin"))
+        os.makedirs(os.path.join(self.dir, ".work"))
+        self.wl_path = os.path.join(self.dir, "bin", "wiki-ticket", "worklog")
+        self.item = self.wl("add", "Resume the ticket")
+
+    def run_wl(self, *args):
+        env = dict(os.environ)
+        env["WORKLOG_NO_SESSION_WARN"] = "1"
+        return subprocess.run(
+            [sys.executable, self.wl_path, "--actor", "ada", *args],
+            cwd=self.dir, capture_output=True, text=True, env=env)
+
+    def wl(self, *args):
+        proc = self.run_wl(*args)
+        self.assertEqual(proc.returncode, 0, proc.stdout + proc.stderr)
+        return proc.stdout.strip()
+
+    def log_text(self):
+        path = os.path.join(self.dir, ".work", "todo.jsonl")
+        with open(path, encoding="utf-8") as fh:
+            return fh.read()
+
+    def checkpoint(self, *extra):
+        self.wl(
+            "checkpoint", self.item,
+            "--url", URL, "--sha", CURRENT,
+            "--baseline-revision", CURRENT,
+            "--baseline-command", "pytest -q",
+            "--baseline-result", "green",
+            "--next-action", "read the gates",
+            *extra)
+
+    def words(self):
+        shown = json.loads(self.wl("show", self.item))
+        return shown
+
+    def test_a_claim_held_by_someone_else_is_named_and_not_permitted(self):
+        self.checkpoint(
+            "--claim-holder", "bea",
+            "--claim-reader", "ada",
+            "--claim-match", "false",
+            "--claim-link", CLAIM,
+            "--claim-as-of", "09:45")
+        shown = self.words()
+        text = shown["checkpoint_words"]
+        claim = shown["checkpoint_history"][-1]["claim"]
+        self.assertEqual(claim["holder"], "bea")
+        self.assertEqual(claim["reader"], "ada")
+        self.assertIs(claim["match"], False)
+        self.assertEqual(claim["link"], CLAIM)
+        self.assertIn("claim mismatch", text)
+        self.assertIn("Holder: bea.", text)
+        self.assertIn("Reader: ada.", text)
+        self.assertIn(CLAIM, text)
+        self.assertIn("as of 09:45.", text)
+        self.assertIn("Next action: not permitted.", text)
+        self.assertNotIn("Next action: permitted.", text)
+        self.assertNotIn("too old", text)
+        self.assertNotIn("maximum age", text)
+
+    def test_a_pending_gate_is_named_with_its_link_and_time(self):
+        self.checkpoint(
+            "--claim-holder", "bea",
+            "--claim-reader", "ada",
+            "--claim-match", "false",
+            "--claim-link", CLAIM,
+            "--claim-as-of", "09:45",
+            "--gate-name", "review of a41c0d2",
+            "--gate-link", GATE,
+            "--gate-as-of", "09:45")
+        text = self.words()["checkpoint_words"]
+        self.assertIn("gate pending: review of a41c0d2", text)
+        self.assertIn(GATE, text)
+        self.assertEqual(text.count("as of 09:45."), 2)
+        self.assertIn("Next action: not permitted.", text)
+        self.assertNotIn("hours", text)
+
+    def test_a_clear_read_shows_the_next_action_permitted(self):
+        self.checkpoint(
+            "--evidence-check", "PR checks",
+            "--evidence-result", "green",
+            "--evidence-revision", CURRENT,
+            "--claim-holder", "ada",
+            "--claim-reader", "ada",
+            "--claim-match", "true",
+            "--claim-link", CLAIM,
+            "--claim-as-of", "09:45",
+            "--prereq-id", "HH-S-007",
+            "--prereq-state", "done",
+            "--prereq-link", PREREQ)
+        text = self.words()["checkpoint_words"]
+        self.assertIn("Baseline: green.", text)
+        self.assertIn("Mark: current.", text)
+        self.assertIn("Next action: permitted.", text)
+        self.assertNotIn("not permitted", text)
+        self.assertNotIn("claim mismatch", text)
+        self.assertNotIn("gate pending", text)
+        self.assertIn("as of 09:45.", text)
+
+    def test_stale_evidence_is_not_permitted(self):
+        self.checkpoint(
+            "--evidence-check", "PR checks",
+            "--evidence-result", "green",
+            "--evidence-revision", STALE,
+            "--claim-holder", "ada",
+            "--claim-reader", "ada",
+            "--claim-match", "true",
+            "--claim-link", CLAIM,
+            "--claim-as-of", "09:45",
+            "--prereq-id", "HH-S-007",
+            "--prereq-state", "done",
+            "--prereq-link", PREREQ)
+        text = self.words()["checkpoint_words"]
+        self.assertIn("Mark: stale.", text)
+        self.assertIn("Next action: not permitted.", text)
+
+    def test_a_waiting_prerequisite_is_not_permitted(self):
+        self.checkpoint(
+            "--evidence-check", "PR checks",
+            "--evidence-result", "green",
+            "--evidence-revision", CURRENT,
+            "--claim-holder", "ada",
+            "--claim-reader", "ada",
+            "--claim-match", "true",
+            "--claim-link", CLAIM,
+            "--claim-as-of", "09:45",
+            "--prereq-id", "HH-S-007",
+            "--prereq-state", "waiting",
+            "--prereq-link", PREREQ)
+        text = self.words()["checkpoint_words"]
+        self.assertIn("Next action: not permitted.", text)
+        self.assertNotIn("waiting on", text)
+
+    def test_a_red_baseline_is_not_permitted(self):
+        self.wl(
+            "checkpoint", self.item,
+            "--url", URL, "--sha", CURRENT,
+            "--baseline-revision", CURRENT,
+            "--baseline-command", "pytest -q",
+            "--baseline-result", "red",
+            "--baseline-detail", "test_preaction",
+            "--next-action", "read the gates",
+            "--evidence-check", "PR checks",
+            "--evidence-result", "green",
+            "--evidence-revision", CURRENT,
+            "--claim-holder", "ada",
+            "--claim-reader", "ada",
+            "--claim-match", "true",
+            "--claim-link", CLAIM,
+            "--claim-as-of", "09:45",
+            "--prereq-id", "HH-S-007",
+            "--prereq-state", "done",
+            "--prereq-link", PREREQ)
+        text = self.words()["checkpoint_words"]
+        self.assertIn("Baseline: red.", text)
+        self.assertIn("Next action: not permitted.", text)
+
+    def test_an_unpaired_gate_writes_nothing(self):
+        before = self.log_text()
+        proc = self.run_wl(
+            "checkpoint", self.item,
+            "--url", URL, "--sha", CURRENT,
+            "--baseline-revision", CURRENT,
+            "--baseline-command", "pytest -q",
+            "--baseline-result", "green",
+            "--next-action", "read the gates",
+            "--gate-name", "review of a41c0d2")
+        self.assertNotEqual(proc.returncode, 0)
+        self.assertIn(
+            "name each gate, its link, and when it was brought back",
+            proc.stderr)
+        self.assertEqual(self.log_text(), before)
+
+    def test_a_bare_claim_link_writes_nothing(self):
+        before = self.log_text()
+        proc = self.run_wl(
+            "checkpoint", self.item,
+            "--url", URL, "--sha", CURRENT,
+            "--baseline-revision", CURRENT,
+            "--baseline-command", "pytest -q",
+            "--baseline-result", "green",
+            "--next-action", "read the gates",
+            "--claim-holder", "bea",
+            "--claim-reader", "ada",
+            "--claim-match", "false",
+            "--claim-link", "PR #5",
+            "--claim-as-of", "09:45")
+        self.assertNotEqual(proc.returncode, 0)
+        self.assertIn("give the full link", proc.stderr)
+        self.assertEqual(self.log_text(), before)
+
+    def test_a_checkpoint_without_a_claim_or_gate_keeps_its_sentence(self):
+        self.checkpoint()
+        text = self.words()["checkpoint_words"]
+        self.assertIn("Next action: read the gates.", text)
+        self.assertNotIn("not permitted", text)
+        self.assertNotIn("claim mismatch", text)
+        self.assertNotIn("as of", text)
+
+
+if __name__ == "__main__":
+    unittest.main()
