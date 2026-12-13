@@ -5,7 +5,7 @@ level: story
 kind: feature
 milestone: REL-001
 parent: HH-E-001
-status: todo
+status: done
 priority: P1
 requirements:
   - FR-006
@@ -25,6 +25,8 @@ issue_url: "https://github.com/SpillwaveSolutions/harness-handoff/issues/9"
 ---
 
 # HH-S-006 Read, in every sync report, each tracker field about to be replaced, with its old and new value
+
+Landed. A dry run names each field that would change, with the old value and the new value. A run that replaces nothing says no fields replaced.
 
 As a holding worker, I want to read, in every sync report, each tracker field about to be replaced, with its old and new value, so that every overwrite of a live ticket is visible before or as it happens.
 

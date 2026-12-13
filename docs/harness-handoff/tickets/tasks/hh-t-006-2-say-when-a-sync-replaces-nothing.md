@@ -5,7 +5,7 @@ level: task
 kind: feature
 milestone: REL-001
 parent: HH-S-006
-status: todo
+status: done
 priority: P1
 requirements:
   - FR-006
@@ -19,7 +19,7 @@ issue_url: "https://github.com/SpillwaveSolutions/harness-handoff/issues/50"
 
 # HH-T-006-2 Say when a sync replaces nothing
 
-A run that writes no field ends with the line 'no fields replaced'.
+Landed. A run that writes no field ends with the line 'no fields replaced'. A run that names a replaced field does not say that.
 
 Parent story: HH-S-006. Proves FR-006.
 
