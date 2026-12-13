@@ -125,7 +125,8 @@ def build(actions, blockers, url, sha, baseline_revision, baseline_command,
                "link": blocker_link.strip(), "cleared_by": cleared_by.strip()}
     else:
         if holder and actor != holder:
-            raise Refused("claim held by %s" % holder)
+            raise Refused("claim held by %s\n"
+                          "you may record a blocker instead" % holder)
         nxt = {"type": "action", "text": actions[0].strip(),
                "link": "", "cleared_by": ""}
 

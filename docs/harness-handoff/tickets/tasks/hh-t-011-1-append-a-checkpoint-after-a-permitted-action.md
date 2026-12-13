@@ -5,7 +5,7 @@ level: task
 kind: feature
 milestone: REL-001
 parent: HH-S-011
-status: todo
+status: done
 priority: P1
 requirements:
   - FR-011
@@ -18,6 +18,8 @@ issue_url: "https://github.com/SpillwaveSolutions/harness-handoff/issues/59"
 ---
 
 # HH-T-011-1 Append a checkpoint after a permitted action
+
+Landed. A new checkpoint is what the ticket shows, and the earlier checkpoint stays in history after compaction.
 
 Write a new checkpoint for the new revision and keep every earlier checkpoint addressable on the item. Compaction must not drop them while the item is open.
 
