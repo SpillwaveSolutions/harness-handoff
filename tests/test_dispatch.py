@@ -595,6 +595,66 @@ class TestNoFieldsReplaced(Sandbox):
         self.assertNotIn("no fields replaced", out)
 
 
+class TestResumeBothSides(Sandbox):
+    """HH-T-004-1 / #45. HH-S-004 first acceptance bullet: the section changed
+    in the tracker and by the holding worker, so the sync shows a conflict
+    with both texts, authors, and times, and the tracker text is unchanged.
+    Design: docs/harness-handoff/design/resume-here-sync.md."""
+
+    def test_both_sides_records_the_conflict_and_skips_the_push(self):
+        item = self.wl(
+            "add", "Resume the ticket", "--priority", "P1",
+            "--body", "The description.").strip()
+        self.wl(
+            "checkpoint", item,
+            "--url", URL, "--sha", SHA,
+            "--baseline-revision", SHA, "--baseline-command", "pytest -q",
+            "--baseline-result", "green",
+            "--next-action", "write the fold")
+        self.sync("--push-only")
+        with open(self.fake_state, encoding="utf-8") as fh:
+            state = json.load(fh)
+        (key, ticket), = state["tickets"].items()
+        remote_block = (
+            "<!-- resume-here -->\n"
+            "Resume here (Rick, 09:10)\n"
+            "Next: hold until Rick decides\n"
+            "<!-- /resume-here -->")
+        ticket["item"]["body"] = "The description.\n\n" + remote_block
+        with open(self.fake_state, "w", encoding="utf-8") as fh:
+            json.dump(state, fh)
+        self.wl(
+            "checkpoint", item,
+            "--url", URL, "--sha", SHA,
+            "--baseline-revision", SHA, "--baseline-command", "pytest -q",
+            "--baseline-result", "green",
+            "--next-action", "route review to the worker")
+        rec = json.loads(self.wl("show", item))["checkpoint_history"][-1]
+        out = self.sync("--push-only")
+        self.assertIn("conflict: Resume here", out)
+        self.assertIn("Rick", out)
+        self.assertIn("09:10", out)
+        self.assertIn(rec["recorded_by"], out)
+        self.assertIn(rec["recorded_at"], out)
+        self.assertIn("hold until Rick decides", out)
+        self.assertIn("route review to the worker", out)
+        self.assertIn("tracker text unchanged", out)
+        with open(self.fake_state, encoding="utf-8") as fh:
+            after = json.load(fh)
+        body = after["tickets"][key]["item"]["body"]
+        self.assertIn("hold until Rick decides", body)
+        self.assertNotIn("route review to the worker", body)
+        self.assertEqual(after["counters"]["updates"], 0)
+        conflict = json.loads(self.wl("show", item))["_conflicts"][-1]
+        self.assertEqual(conflict["field"], "resume_here")
+        self.assertEqual(conflict["remote_author"], "Rick")
+        self.assertEqual(conflict["remote_time"], "09:10")
+        self.assertEqual(conflict["local_author"], rec["recorded_by"])
+        self.assertEqual(conflict["local_time"], rec["recorded_at"])
+        self.assertIn("hold until Rick decides", conflict["remote"])
+        self.assertIn("route review to the worker", conflict["local"])
+
+
 class TestUnreachableLeavesCheckpoint(Sandbox):
     """HH-T-003-2 / #44. HH-S-003: given the tracker cannot be reached, when
     the holding worker syncs, the report says the ticket was not updated and
