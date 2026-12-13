@@ -1,5 +1,5 @@
 {
- "git_hash": "0302483",
+ "git_hash": "f8b16e5",
  "pages": [
   {
    "frozen": false,
@@ -25,7 +25,7 @@
    "frozen": false,
    "page_name": "Index-Releases",
    "render": "as-is",
-   "render_hash": "65bfe63d202e",
+   "render_hash": "8788d96066a8",
    "source": "docs/.index/rendered/releases.md",
    "title": "Releases Index",
    "truth_state": "current",
@@ -45,7 +45,7 @@
    "frozen": false,
    "page_name": "Index-Traceability",
    "render": "as-is",
-   "render_hash": "4ed946f0d792",
+   "render_hash": "00532500dba6",
    "source": "docs/.index/rendered/traceability.md",
    "title": "Traceability Index",
    "truth_state": "current",
@@ -875,7 +875,7 @@
    "frozen": false,
    "page_name": "Release-v0.25.0",
    "render": "as-is",
-   "render_hash": "78956cb904fd",
+   "render_hash": "ba7b50aaa1d3",
    "source": "docs/.index/rendered/releases/v0.25.0.md",
    "title": "Release v0.25.0",
    "truth_state": "shipped",
@@ -5092,6 +5092,16 @@
    "wiki_key": "item/01M9Q5TJQ1450XFGQWDTR1KCGF"
   },
   {
+   "frozen": false,
+   "page_name": "Ticket-01M9R5TBC15Z01AJAAGATSMNZK",
+   "render": "as-is",
+   "render_hash": "9bf42064905c",
+   "source": "docs/.index/rendered/tickets/01M9R5TBC15Z01AJAAGATSMNZK.md",
+   "title": "Bring the v0.25.0 design freeze branch current with main",
+   "truth_state": "done",
+   "wiki_key": "item/01M9R5TBC15Z01AJAAGATSMNZK"
+  },
+  {
    "banner": "> **Current** : this is the living version. Historical snapshots are linked from [[Index-Releases]].",
    "frozen": false,
    "page_name": "ADR-0001-event-log-fold-union-merge",
@@ -6028,11 +6038,11 @@
    "wiki_key": "plugin-guide"
   },
   {
-   "banner": "> **Current** : this is the living version; regenerated at 2026-12-13T07:45:45Z. Historical snapshots are linked from [[Index-Releases]].",
+   "banner": "> **Current** : this is the living version; regenerated at 2026-12-13T17:06:08Z. Historical snapshots are linked from [[Index-Releases]].",
    "frozen": false,
    "page_name": "Roadmap",
    "render": "doc+banner",
-   "render_hash": "aefaea49d7e6",
+   "render_hash": "9cc3df545602",
    "source": "docs/roadmap.md",
    "source_hash": "718dc17528ad",
    "title": "Roadmap",
