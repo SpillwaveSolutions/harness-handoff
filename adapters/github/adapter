@@ -223,10 +223,10 @@ def to_line(issue):
         line["body"] = readable
     # The block is not part of the description. Keep it beside body so a
     # dry run can show the old Resume here section against the new one.
-    found = re.search(
+    found = re.findall(
         r"<!-- resume-here -->.*?<!-- /resume-here -->", body, flags=re.S)
     if found:
-        line["resume_here"] = found.group(0)
+        line["resume_here"] = found[0]
     if issue.get("url"):
         line["external"]["url"] = issue["url"]
     if (issue.get("state") or "").upper() == "CLOSED":
