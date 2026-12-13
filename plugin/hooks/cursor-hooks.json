@@ -1,0 +1,26 @@
+{
+  "version": 1,
+  "description": "Cursor-native hook port of Claude Code hooks.json. Shared scripts; event names mapped. Paths resolve against the plugin root (marketplace source: ./plugin).",
+  "hooks": {
+    "beforeSubmitPrompt": [
+      {
+        "command": "./hooks/scripts/prompt-reminder.sh"
+      }
+    ],
+    "stop": [
+      {
+        "command": "./hooks/scripts/stop-worklog-check.sh"
+      }
+    ],
+    "sessionStart": [
+      {
+        "command": "./hooks/scripts/session-doctor.sh"
+      }
+    ],
+    "sessionEnd": [
+      {
+        "command": "./hooks/scripts/session-end.sh"
+      }
+    ]
+  }
+}
