@@ -21,6 +21,7 @@ import time
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from canonical import HASH_FIELDS, canonical_hash
+import checkpoint
 from fold import external_owners
 
 BIN = os.path.dirname(os.path.abspath(__file__))
@@ -420,6 +421,13 @@ class Dispatcher:
         out.setdefault("type", item.get("level", item.get("type")) or "task")
         if caps["types"].get(out["type"]) is None:
             out["type"] = "story" if caps["types"].get("story") is not None else "task"
+        # The Resume here block is part of the pushed body, not a new hash
+        # field. HASH_FIELDS stays as it is. A checkpoint change still dirties
+        # the item because the rendered body changed.
+        block = checkpoint.resume_here(item)
+        if block:
+            prose = checkpoint.strip_resume(out.get("body") or "")
+            out["body"] = (prose + "\n\n" + block).strip() if prose else block
         return out
 
     # --- push side ---

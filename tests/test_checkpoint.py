@@ -203,6 +203,77 @@ class TestCheckpointCommand(Sandbox):
         self.assertEqual(self.log(), before)
 
 
+class TestResumeHere(unittest.TestCase):
+    """HH-T-003-1 / #43. HH-S-003: given a checkpoint, when the holding
+    worker syncs, the tracker ticket shows the same Resume here section.
+    Design: docs/harness-handoff/design/resume-here-sync.md (WF-001)."""
+
+    def setUp(self):
+        sys.path.insert(0, os.path.join(ROOT, "bin", "wiki-ticket"))
+        self.dir = tempfile.mkdtemp(prefix="worklog-resume-")
+        self.addCleanup(shutil.rmtree, self.dir, ignore_errors=True)
+        self.here = os.getcwd()
+        os.chdir(self.dir)
+        self.addCleanup(os.chdir, self.here)
+
+    def record(self, **extra):
+        rec = {
+            "recorded_at": "2026-12-13T02:17:00Z",
+            "recorded_by": "ada",
+            "baseline": {"revision": SHA, "command": "pytest -q",
+                         "result": "green", "detail": "", "ran_at": "t"},
+            "revision": {"url": URL, "sha": SHA},
+            "next": {"type": "action", "text": "write the fold",
+                     "link": "", "cleared_by": ""},
+        }
+        rec.update(extra)
+        return rec
+
+    def test_section_names_the_checkpoint(self):
+        import checkpoint
+        link = "https://github.com/SpillwaveSolutions/planning-board/issues/430"
+        item = {"checkpoint_history": [self.record(
+            next={"type": "blocker", "text": "claim mismatch",
+                  "link": link, "cleared_by": "bea"},
+            evidence=[{"check": "PR checks", "result": "green",
+                       "revision": SHA, "link": URL},
+                      {"check": "old run", "result": "green",
+                       "revision": "b" * 40, "link": URL}])]}
+        text = checkpoint.resume_here(item)
+        self.assertTrue(text.startswith("<!-- resume-here -->"))
+        self.assertTrue(text.endswith("<!-- /resume-here -->"))
+        self.assertIn("Resume here (ada, 2026-12-13T02:17:00Z)", text)
+        self.assertIn("Baseline: %s smoke check: green" % SHA, text)
+        self.assertIn("Artifact: %s" % URL, text)
+        self.assertIn("revision %s" % SHA, text)
+        self.assertIn("Next: BLOCKED claim mismatch (%s)" % link, text)
+        self.assertIn("PR checks green @ %s current" % SHA, text)
+        self.assertIn("old run green @ %s stale" % ("b" * 40), text)
+        self.assertIsNone(checkpoint.resume_here({"title": "empty"}))
+
+    def test_sync_body_carries_the_section_and_leaves_the_item(self):
+        import canonical
+        import sync_dispatch
+        item = {"id": "01AAAAAAAAAAAAAAAAAAAAAAAA", "title": "Resume",
+                "body": "The description.", "level": "task",
+                "checkpoint_history": [self.record()]}
+        caps = {"types": {"task": "Issue", "story": "Issue", "epic": None}}
+        disp = sync_dispatch.Dispatcher(adapter="/bin/true")
+        plain = {"id": item["id"], "title": item["title"],
+                 "body": item["body"], "level": "task"}
+        before = canonical.canonical_hash(
+            disp.outbound(plain, caps))
+        pushed = disp.outbound(item, caps)
+        self.assertEqual(item["body"], "The description.")
+        self.assertIn("The description.", pushed["body"])
+        self.assertIn("Next: write the fold", pushed["body"])
+        self.assertIn("<!-- resume-here -->", pushed["body"])
+        self.assertNotEqual(before, canonical.canonical_hash(pushed))
+        again = disp.outbound(item, caps)
+        self.assertEqual(canonical.canonical_hash(pushed),
+                         canonical.canonical_hash(again))
+
+
 class TestCitationRoots(unittest.TestCase):
     def test_src_is_cited_when_git_tracks_it(self):
         sys.path.insert(0, os.path.join(ROOT, "bin", "wiki-ticket"))

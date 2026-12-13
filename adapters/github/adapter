@@ -196,9 +196,13 @@ def build_body(marker, item):
 
 
 def readable_body(body):
-    """Body a local item can store: strip the marker and the worklog-id line."""
+    """Body a local item can store: strip the marker, the Resume here block, and the worklog-id line."""
     if not body:
         return None
+    # Same delimiters as checkpoint.resume_here. The block is a rendering,
+    # not the item's prose, so a pull must not store it as the description.
+    body = re.sub(
+        r"<!-- resume-here -->.*?<!-- /resume-here -->", "", body, flags=re.S)
     body = re.sub(r"<!--\s*worklog:[0-9A-Z]{26}\s*-->", "", body)
     body = re.sub(r"worklog:[0-9A-Z]{26}", "", body)
     body = re.sub(r"\n*worklog id `[0-9A-HJKMNP-TV-Z]{26}`\s*", "\n", body)
