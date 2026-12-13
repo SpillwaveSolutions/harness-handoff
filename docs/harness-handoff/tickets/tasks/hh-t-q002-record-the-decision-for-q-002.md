@@ -5,7 +5,7 @@ level: task
 kind: triage
 milestone: REL-001
 parent: HH-S-Q002
-status: todo
+status: done
 priority: P1
 requirements:
   - FR-001
@@ -19,6 +19,8 @@ issue_url: "https://github.com/SpillwaveSolutions/harness-handoff/issues/95"
 ---
 
 # HH-T-Q002 Record the decision for Q-002
+
+Recorded in `plans/harness-handoff-build.plan.md` on 2026-12-12. The code tree is `SpillwaveSolutions/harness-handoff`. The base is wiki_ticket_sdd `v0.24.14` (`cf7aab6c7b9beff2c61f9efe338bf421de141a7e`), imported at `5964d42cae847e2c7d7cd257180e95c0b274330e`.
 
 Write down the sponsor's answer to Q-002 where the builders of HH-E-001 will read it: the choice, the date, and who decided. Do not start the build this question blocks before that note exists.
 

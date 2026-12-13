@@ -5,7 +5,7 @@ level: story
 kind: triage
 milestone: REL-001
 parent: HH-E-001
-status: todo
+status: done
 priority: P1
 requirements:
   - FR-001
@@ -19,6 +19,8 @@ issue_url: "https://github.com/SpillwaveSolutions/harness-handoff/issues/32"
 ---
 
 # HH-S-Q002 Decide whether Harness Handoff is a fork or an upstream change
+
+Decided 2026-12-12. One-time move into `SpillwaveSolutions/harness-handoff`, base wiki_ticket_sdd `v0.24.14`. The record is `plans/harness-handoff-build.plan.md`.
 
 As a sponsor, I want a recorded choice of fork or upstream, including the repository and the base commit, so that release 1 has one tree to build in.
 
