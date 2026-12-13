@@ -28,7 +28,7 @@ On the next sync, read the delimited block from the tracker:
 
 A dry run (FR-006) computes the same table and writes nothing. The report lists every tracker field that would change, old value then new value, including the ticket text and the Resume here section.
 
-A resolution (FR-026) stores the chosen text as the next action, stores the other text as a note on the conflict, and requires a non-empty reason. The sync report names who chose and why. A resolution that drops the other text is refused with "keep the other text as a note". When the remote text is the sponsor's, the holding worker's own text does not stand.
+A resolution (FR-026) stores the chosen text as the next action, stores the other text as a note on the conflict, and requires a non-empty reason. A missing reason and a whitespace-only reason are the same refusal: the report says "give a reason", the conflict stays open, and both texts remain. The sync report names who chose and why. A resolution that drops the other text is refused with "keep the other text as a note". When the remote text is the sponsor's, the holding worker's own text does not stand. Another field still resolves without a reason.
 
 ## Same-field fold
 
