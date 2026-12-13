@@ -22,6 +22,8 @@ issue_url: "https://github.com/SpillwaveSolutions/harness-handoff/issues/38"
 
 As a sponsor, I want a recorded staleness rule: as of the last sync, or no older than a set number of hours, so that an offline resume knows when it must stop and sync.
 
+The sponsor, Richard Hightower, chose that the pre-action view's as-of line stands alone on 2026-12-13.
+
 This is a decision spike for Q-017. Decider: Richard Hightower, sponsor. By: 2027-01-31.
 
 Until this is answered, FR-009 shows the last-sync time and does not invent a maximum age. NFR-003 requires the cold start to finish with no network.
@@ -29,6 +31,8 @@ Until this is answered, FR-009 shows the last-sync time and does not invent a ma
 Source: [planning-board #430](https://github.com/SpillwaveSolutions/planning-board/issues/430).
 
 ## Acceptance
+
+The sponsor, Richard Hightower, chose that the pre-action view's as-of line stands alone on 2026-12-13.
 
 - Given the sponsor's choice, when a builder opens the decision, then the pre-action view's 'as of' line either stands alone or also names a maximum age.
 
