@@ -257,7 +257,7 @@
    "tag": "v0.11.0",
    "title": "Worklog \u2014 Code Walkthrough",
    "truth_state": "snapshot",
-   "wiki": "https://github.com/SpillwaveSolutions/wiki_ticket_sdd/wiki/Code-Walkthrough-2026-07-19_v0.11.0-release",
+   "wiki": "https://github.com/SpillwaveSolutions/harness-handoff/wiki/Code-Walkthrough-2026-07-19_v0.11.0-release",
    "wiki_key": "design/2026-07-19_v0.11.0-release-code-walkthrough"
   },
   {
@@ -275,7 +275,7 @@
    "tag": "v0.11.0",
    "title": "Worklog \u2014 Software Design Document",
    "truth_state": "snapshot",
-   "wiki": "https://github.com/SpillwaveSolutions/wiki_ticket_sdd/wiki/Design-Doc-2026-07-19_v0.11.0-release",
+   "wiki": "https://github.com/SpillwaveSolutions/harness-handoff/wiki/Design-Doc-2026-07-19_v0.11.0-release",
    "wiki_key": "design/2026-07-19_v0.11.0-release-design-doc"
   },
   {
@@ -293,7 +293,7 @@
    "tag": "v0.12.0",
    "title": "Worklog \u2014 Code Walkthrough",
    "truth_state": "snapshot",
-   "wiki": "https://github.com/SpillwaveSolutions/wiki_ticket_sdd/wiki/Code-Walkthrough-2026-07-21_v0.12.0-release",
+   "wiki": "https://github.com/SpillwaveSolutions/harness-handoff/wiki/Code-Walkthrough-2026-07-21_v0.12.0-release",
    "wiki_key": "design/2026-07-21_v0.12.0-release-code-walkthrough"
   },
   {
@@ -311,7 +311,7 @@
    "tag": "v0.12.0",
    "title": "Worklog \u2014 Software Design Document",
    "truth_state": "snapshot",
-   "wiki": "https://github.com/SpillwaveSolutions/wiki_ticket_sdd/wiki/Design-Doc-2026-07-21_v0.12.0-release",
+   "wiki": "https://github.com/SpillwaveSolutions/harness-handoff/wiki/Design-Doc-2026-07-21_v0.12.0-release",
    "wiki_key": "design/2026-07-21_v0.12.0-release-design-doc"
   },
   {
@@ -329,7 +329,7 @@
    "tag": "v0.12.1",
    "title": "Worklog \u2014 Code Walkthrough",
    "truth_state": "snapshot",
-   "wiki": "https://github.com/SpillwaveSolutions/wiki_ticket_sdd/wiki/Code-Walkthrough-2026-07-21_v0.12.1-release",
+   "wiki": "https://github.com/SpillwaveSolutions/harness-handoff/wiki/Code-Walkthrough-2026-07-21_v0.12.1-release",
    "wiki_key": "design/2026-07-21_v0.12.1-release-code-walkthrough"
   },
   {
@@ -347,7 +347,7 @@
    "tag": "v0.12.1",
    "title": "Worklog \u2014 Software Design Document",
    "truth_state": "snapshot",
-   "wiki": "https://github.com/SpillwaveSolutions/wiki_ticket_sdd/wiki/Design-Doc-2026-07-21_v0.12.1-release",
+   "wiki": "https://github.com/SpillwaveSolutions/harness-handoff/wiki/Design-Doc-2026-07-21_v0.12.1-release",
    "wiki_key": "design/2026-07-21_v0.12.1-release-design-doc"
   },
   {
@@ -365,7 +365,7 @@
    "tag": "v0.13.0",
    "title": "Worklog \u2014 Code Walkthrough",
    "truth_state": "snapshot",
-   "wiki": "https://github.com/SpillwaveSolutions/wiki_ticket_sdd/wiki/Code-Walkthrough-2026-07-23_v0.13.0-release",
+   "wiki": "https://github.com/SpillwaveSolutions/harness-handoff/wiki/Code-Walkthrough-2026-07-23_v0.13.0-release",
    "wiki_key": "design/2026-07-23_v0.13.0-release-code-walkthrough"
   },
   {
@@ -383,7 +383,7 @@
    "tag": "v0.13.0",
    "title": "Worklog \u2014 Software Design Document",
    "truth_state": "snapshot",
-   "wiki": "https://github.com/SpillwaveSolutions/wiki_ticket_sdd/wiki/Design-Doc-2026-07-23_v0.13.0-release",
+   "wiki": "https://github.com/SpillwaveSolutions/harness-handoff/wiki/Design-Doc-2026-07-23_v0.13.0-release",
    "wiki_key": "design/2026-07-23_v0.13.0-release-design-doc"
   },
   {
@@ -401,7 +401,7 @@
    "tag": "v0.14.0",
    "title": "Worklog \u2014 Code Walkthrough",
    "truth_state": "snapshot",
-   "wiki": "https://github.com/SpillwaveSolutions/wiki_ticket_sdd/wiki/Code-Walkthrough-2026-07-24_v0.14.0-release",
+   "wiki": "https://github.com/SpillwaveSolutions/harness-handoff/wiki/Code-Walkthrough-2026-07-24_v0.14.0-release",
    "wiki_key": "design/2026-07-24_v0.14.0-release-code-walkthrough"
   },
   {
@@ -419,7 +419,7 @@
    "tag": "v0.14.0",
    "title": "Worklog \u2014 Software Design Document",
    "truth_state": "snapshot",
-   "wiki": "https://github.com/SpillwaveSolutions/wiki_ticket_sdd/wiki/Design-Doc-2026-07-24_v0.14.0-release",
+   "wiki": "https://github.com/SpillwaveSolutions/harness-handoff/wiki/Design-Doc-2026-07-24_v0.14.0-release",
    "wiki_key": "design/2026-07-24_v0.14.0-release-design-doc"
   },
   {
@@ -437,7 +437,7 @@
    "tag": "v0.15.0",
    "title": "Worklog \u2014 Code Walkthrough",
    "truth_state": "snapshot",
-   "wiki": "https://github.com/SpillwaveSolutions/wiki_ticket_sdd/wiki/Code-Walkthrough-2026-07-25_v0.15.0-release",
+   "wiki": "https://github.com/SpillwaveSolutions/harness-handoff/wiki/Code-Walkthrough-2026-07-25_v0.15.0-release",
    "wiki_key": "design/2026-07-25_v0.15.0-release-code-walkthrough"
   },
   {
@@ -455,7 +455,7 @@
    "tag": "v0.15.0",
    "title": "Worklog \u2014 Software Design Document",
    "truth_state": "snapshot",
-   "wiki": "https://github.com/SpillwaveSolutions/wiki_ticket_sdd/wiki/Design-Doc-2026-07-25_v0.15.0-release",
+   "wiki": "https://github.com/SpillwaveSolutions/harness-handoff/wiki/Design-Doc-2026-07-25_v0.15.0-release",
    "wiki_key": "design/2026-07-25_v0.15.0-release-design-doc"
   },
   {
@@ -473,7 +473,7 @@
    "tag": "v0.16.0",
    "title": "Worklog \u2014 Code Walkthrough",
    "truth_state": "snapshot",
-   "wiki": "https://github.com/SpillwaveSolutions/wiki_ticket_sdd/wiki/Code-Walkthrough-2026-07-26_v0.16.0-release",
+   "wiki": "https://github.com/SpillwaveSolutions/harness-handoff/wiki/Code-Walkthrough-2026-07-26_v0.16.0-release",
    "wiki_key": "design/2026-07-26_v0.16.0-release-code-walkthrough"
   },
   {
@@ -491,7 +491,7 @@
    "tag": "v0.16.0",
    "title": "Worklog \u2014 Software Design Document",
    "truth_state": "snapshot",
-   "wiki": "https://github.com/SpillwaveSolutions/wiki_ticket_sdd/wiki/Design-Doc-2026-07-26_v0.16.0-release",
+   "wiki": "https://github.com/SpillwaveSolutions/harness-handoff/wiki/Design-Doc-2026-07-26_v0.16.0-release",
    "wiki_key": "design/2026-07-26_v0.16.0-release-design-doc"
   },
   {
@@ -509,7 +509,7 @@
    "tag": "v0.17.0",
    "title": "Worklog \u2014 Code Walkthrough",
    "truth_state": "snapshot",
-   "wiki": "https://github.com/SpillwaveSolutions/wiki_ticket_sdd/wiki/Code-Walkthrough-2026-07-27_v0.17.0-release",
+   "wiki": "https://github.com/SpillwaveSolutions/harness-handoff/wiki/Code-Walkthrough-2026-07-27_v0.17.0-release",
    "wiki_key": "design/2026-07-27_v0.17.0-release-code-walkthrough"
   },
   {
@@ -527,7 +527,7 @@
    "tag": "v0.17.0",
    "title": "Worklog \u2014 Software Design Document",
    "truth_state": "snapshot",
-   "wiki": "https://github.com/SpillwaveSolutions/wiki_ticket_sdd/wiki/Design-Doc-2026-07-27_v0.17.0-release",
+   "wiki": "https://github.com/SpillwaveSolutions/harness-handoff/wiki/Design-Doc-2026-07-27_v0.17.0-release",
    "wiki_key": "design/2026-07-27_v0.17.0-release-design-doc"
   },
   {
@@ -545,7 +545,7 @@
    "tag": "v0.17.1",
    "title": "Worklog \u2014 Code Walkthrough",
    "truth_state": "snapshot",
-   "wiki": "https://github.com/SpillwaveSolutions/wiki_ticket_sdd/wiki/Code-Walkthrough-2026-07-28_v0.17.1-release",
+   "wiki": "https://github.com/SpillwaveSolutions/harness-handoff/wiki/Code-Walkthrough-2026-07-28_v0.17.1-release",
    "wiki_key": "design/2026-07-28_v0.17.1-release-code-walkthrough"
   },
   {
@@ -563,7 +563,7 @@
    "tag": "v0.17.1",
    "title": "Worklog \u2014 Software Design Document",
    "truth_state": "snapshot",
-   "wiki": "https://github.com/SpillwaveSolutions/wiki_ticket_sdd/wiki/Design-Doc-2026-07-28_v0.17.1-release",
+   "wiki": "https://github.com/SpillwaveSolutions/harness-handoff/wiki/Design-Doc-2026-07-28_v0.17.1-release",
    "wiki_key": "design/2026-07-28_v0.17.1-release-design-doc"
   },
   {
@@ -581,7 +581,7 @@
    "tag": "v0.18.0",
    "title": "Worklog \u2014 Code Walkthrough",
    "truth_state": "snapshot",
-   "wiki": "https://github.com/SpillwaveSolutions/wiki_ticket_sdd/wiki/Code-Walkthrough-2026-07-29_v0.18.0-release",
+   "wiki": "https://github.com/SpillwaveSolutions/harness-handoff/wiki/Code-Walkthrough-2026-07-29_v0.18.0-release",
    "wiki_key": "design/2026-07-29_v0.18.0-release-code-walkthrough"
   },
   {
@@ -599,7 +599,7 @@
    "tag": "v0.18.0",
    "title": "Worklog \u2014 Software Design Document",
    "truth_state": "snapshot",
-   "wiki": "https://github.com/SpillwaveSolutions/wiki_ticket_sdd/wiki/Design-Doc-2026-07-29_v0.18.0-release",
+   "wiki": "https://github.com/SpillwaveSolutions/harness-handoff/wiki/Design-Doc-2026-07-29_v0.18.0-release",
    "wiki_key": "design/2026-07-29_v0.18.0-release-design-doc"
   },
   {
@@ -617,7 +617,7 @@
    "tag": "v0.19.1",
    "title": "Worklog \u2014 Code Walkthrough",
    "truth_state": "snapshot",
-   "wiki": "https://github.com/SpillwaveSolutions/wiki_ticket_sdd/wiki/Code-Walkthrough-2026-08-02_v0.19.1-release",
+   "wiki": "https://github.com/SpillwaveSolutions/harness-handoff/wiki/Code-Walkthrough-2026-08-02_v0.19.1-release",
    "wiki_key": "design/2026-08-02_v0.19.1-release-code-walkthrough"
   },
   {
@@ -635,7 +635,7 @@
    "tag": "v0.19.1",
    "title": "Worklog \u2014 Software Design Document",
    "truth_state": "snapshot",
-   "wiki": "https://github.com/SpillwaveSolutions/wiki_ticket_sdd/wiki/Design-Doc-2026-08-02_v0.19.1-release",
+   "wiki": "https://github.com/SpillwaveSolutions/harness-handoff/wiki/Design-Doc-2026-08-02_v0.19.1-release",
    "wiki_key": "design/2026-08-02_v0.19.1-release-design-doc"
   },
   {
@@ -653,7 +653,7 @@
    "tag": "v0.20.0",
    "title": "Worklog \u2014 Code Walkthrough",
    "truth_state": "snapshot",
-   "wiki": "https://github.com/SpillwaveSolutions/wiki_ticket_sdd/wiki/Code-Walkthrough-2026-08-03_v0.20.0-release",
+   "wiki": "https://github.com/SpillwaveSolutions/harness-handoff/wiki/Code-Walkthrough-2026-08-03_v0.20.0-release",
    "wiki_key": "design/2026-08-03_v0.20.0-release-code-walkthrough"
   },
   {
@@ -671,7 +671,7 @@
    "tag": "v0.20.0",
    "title": "Worklog \u2014 Software Design Document",
    "truth_state": "snapshot",
-   "wiki": "https://github.com/SpillwaveSolutions/wiki_ticket_sdd/wiki/Design-Doc-2026-08-03_v0.20.0-release",
+   "wiki": "https://github.com/SpillwaveSolutions/harness-handoff/wiki/Design-Doc-2026-08-03_v0.20.0-release",
    "wiki_key": "design/2026-08-03_v0.20.0-release-design-doc"
   },
   {
@@ -689,7 +689,7 @@
    "tag": "v0.21.0",
    "title": "Worklog \u2014 Code Walkthrough",
    "truth_state": "snapshot",
-   "wiki": "https://github.com/SpillwaveSolutions/wiki_ticket_sdd/wiki/Code-Walkthrough-2026-08-04_v0.21.0-release",
+   "wiki": "https://github.com/SpillwaveSolutions/harness-handoff/wiki/Code-Walkthrough-2026-08-04_v0.21.0-release",
    "wiki_key": "design/2026-08-04_v0.21.0-release-code-walkthrough"
   },
   {
@@ -707,7 +707,7 @@
    "tag": "v0.21.0",
    "title": "Worklog \u2014 Software Design Document",
    "truth_state": "snapshot",
-   "wiki": "https://github.com/SpillwaveSolutions/wiki_ticket_sdd/wiki/Design-Doc-2026-08-04_v0.21.0-release",
+   "wiki": "https://github.com/SpillwaveSolutions/harness-handoff/wiki/Design-Doc-2026-08-04_v0.21.0-release",
    "wiki_key": "design/2026-08-04_v0.21.0-release-design-doc"
   },
   {
@@ -725,7 +725,7 @@
    "tag": "v0.22.1",
    "title": "Worklog \u2014 Code Walkthrough",
    "truth_state": "snapshot",
-   "wiki": "https://github.com/SpillwaveSolutions/wiki_ticket_sdd/wiki/Code-Walkthrough-2026-08-06_v0.22.1-release",
+   "wiki": "https://github.com/SpillwaveSolutions/harness-handoff/wiki/Code-Walkthrough-2026-08-06_v0.22.1-release",
    "wiki_key": "design/2026-08-06_v0.22.1-release-code-walkthrough"
   },
   {
@@ -743,7 +743,7 @@
    "tag": "v0.22.1",
    "title": "Worklog \u2014 Software Design Document",
    "truth_state": "snapshot",
-   "wiki": "https://github.com/SpillwaveSolutions/wiki_ticket_sdd/wiki/Design-Doc-2026-08-06_v0.22.1-release",
+   "wiki": "https://github.com/SpillwaveSolutions/harness-handoff/wiki/Design-Doc-2026-08-06_v0.22.1-release",
    "wiki_key": "design/2026-08-06_v0.22.1-release-design-doc"
   },
   {
@@ -761,7 +761,7 @@
    "tag": "v0.24.3",
    "title": "Worklog \u2014 Code Walkthrough",
    "truth_state": "snapshot",
-   "wiki": "https://github.com/SpillwaveSolutions/wiki_ticket_sdd/wiki/Code-Walkthrough-2026-08-18_v0.24.3-release",
+   "wiki": "https://github.com/SpillwaveSolutions/harness-handoff/wiki/Code-Walkthrough-2026-08-18_v0.24.3-release",
    "wiki_key": "design/2026-08-18_v0.24.3-release-code-walkthrough"
   },
   {
@@ -779,7 +779,7 @@
    "tag": "v0.24.3",
    "title": "Worklog \u2014 Software Design Document",
    "truth_state": "snapshot",
-   "wiki": "https://github.com/SpillwaveSolutions/wiki_ticket_sdd/wiki/Design-Doc-2026-08-18_v0.24.3-release",
+   "wiki": "https://github.com/SpillwaveSolutions/harness-handoff/wiki/Design-Doc-2026-08-18_v0.24.3-release",
    "wiki_key": "design/2026-08-18_v0.24.3-release-design-doc"
   },
   {
@@ -799,7 +799,7 @@
    "tag": "v0.24.10",
    "title": "Design freeze: v0.24.10",
    "truth_state": "snapshot",
-   "wiki": "https://github.com/SpillwaveSolutions/wiki_ticket_sdd/wiki/Design-Freeze-2026-09-19_v0.24.10-release",
+   "wiki": "https://github.com/SpillwaveSolutions/harness-handoff/wiki/Design-Freeze-2026-09-19_v0.24.10-release",
    "wiki_key": "design/2026-09-19_v0.24.10-release"
   },
   {
@@ -819,7 +819,7 @@
    "tag": "v0.24.11",
    "title": "Design freeze: v0.24.11",
    "truth_state": "snapshot",
-   "wiki": "https://github.com/SpillwaveSolutions/wiki_ticket_sdd/wiki/Design-Freeze-2026-09-19_v0.24.11-release",
+   "wiki": "https://github.com/SpillwaveSolutions/harness-handoff/wiki/Design-Freeze-2026-09-19_v0.24.11-release",
    "wiki_key": "design/2026-09-19_v0.24.11-release"
   },
   {
@@ -839,7 +839,7 @@
    "tag": "v0.24.12",
    "title": "Design freeze: v0.24.12",
    "truth_state": "snapshot",
-   "wiki": "https://github.com/SpillwaveSolutions/wiki_ticket_sdd/wiki/Design-Freeze-2026-09-19_v0.24.12-release",
+   "wiki": "https://github.com/SpillwaveSolutions/harness-handoff/wiki/Design-Freeze-2026-09-19_v0.24.12-release",
    "wiki_key": "design/2026-09-19_v0.24.12-release"
   },
   {
@@ -859,6 +859,7 @@
    "tag": "v0.24.13",
    "title": "Design freeze: v0.24.13",
    "truth_state": "snapshot",
+   "wiki": "https://github.com/SpillwaveSolutions/harness-handoff/wiki/Design-Freeze-2026-11-10_v0.24.13-release",
    "wiki_key": "design/2026-11-10_v0.24.13-release"
   },
   {
@@ -878,6 +879,7 @@
    "tag": "v0.24.14",
    "title": "Design freeze: v0.24.14",
    "truth_state": "snapshot",
+   "wiki": "https://github.com/SpillwaveSolutions/harness-handoff/wiki/Design-Freeze-2026-12-13_v0.24.14-release",
    "wiki_key": "design/2026-12-13_v0.24.14-release"
   },
   {
@@ -1591,17 +1593,17 @@
    "source": "docs/user_guide/plugin-guide.md",
    "title": "WikiTicket SDD \u2014 Plugin Guide",
    "truth_state": "current",
-   "wiki": "https://github.com/SpillwaveSolutions/wiki_ticket_sdd/wiki/Plugin-Guide",
+   "wiki": "https://github.com/SpillwaveSolutions/harness-handoff/wiki/Plugin-Guide",
    "wiki_key": "plugin-guide"
   },
   {
    "canonical_key": "roadmap",
    "doc_type": "roadmap",
-   "generated_at": "2026-12-13T17:06:08Z",
-   "git_hash": "f8b16e5",
+   "generated_at": "2026-12-13T18:05:55Z",
+   "git_hash": "fef7017",
    "slug": "roadmap",
    "source": "docs/roadmap.md",
-   "source_hash": "a20d1211",
+   "source_hash": 38731318,
    "title": "Roadmap",
    "truth_state": "current",
    "wiki": "https://github.com/SpillwaveSolutions/wiki_ticket_sdd/wiki/Roadmap",
