@@ -1,8 +1,8 @@
 # Backlog
 
-Existing GitHub issues, in the order [the generated roadmap](Roadmap) lists them. No new issues. Closed items are omitted from the open tables: [#4](https://github.com/SpillwaveSolutions/harness-handoff/issues/4), [#6](https://github.com/SpillwaveSolutions/harness-handoff/issues/6), [#7](https://github.com/SpillwaveSolutions/harness-handoff/issues/7), [#8](https://github.com/SpillwaveSolutions/harness-handoff/issues/8), [#9](https://github.com/SpillwaveSolutions/harness-handoff/issues/9), [#10](https://github.com/SpillwaveSolutions/harness-handoff/issues/10), [#11](https://github.com/SpillwaveSolutions/harness-handoff/issues/11), [#32](https://github.com/SpillwaveSolutions/harness-handoff/issues/32), [#39](https://github.com/SpillwaveSolutions/harness-handoff/issues/39), [#40](https://github.com/SpillwaveSolutions/harness-handoff/issues/40), [#43](https://github.com/SpillwaveSolutions/harness-handoff/issues/43), [#44](https://github.com/SpillwaveSolutions/harness-handoff/issues/44), [#45](https://github.com/SpillwaveSolutions/harness-handoff/issues/45), [#46](https://github.com/SpillwaveSolutions/harness-handoff/issues/46), [#47](https://github.com/SpillwaveSolutions/harness-handoff/issues/47), [#48](https://github.com/SpillwaveSolutions/harness-handoff/issues/48), [#49](https://github.com/SpillwaveSolutions/harness-handoff/issues/49), [#50](https://github.com/SpillwaveSolutions/harness-handoff/issues/50), [#51](https://github.com/SpillwaveSolutions/harness-handoff/issues/51), [#52](https://github.com/SpillwaveSolutions/harness-handoff/issues/52), [#53](https://github.com/SpillwaveSolutions/harness-handoff/issues/53), [#54](https://github.com/SpillwaveSolutions/harness-handoff/issues/54), [#89](https://github.com/SpillwaveSolutions/harness-handoff/issues/89), [#95](https://github.com/SpillwaveSolutions/harness-handoff/issues/95), [#96](https://github.com/SpillwaveSolutions/harness-handoff/issues/96).
+Existing GitHub issues, in the order [the generated roadmap](Roadmap) lists them. No new issues. Closed items are omitted from the open tables: [#4](https://github.com/SpillwaveSolutions/harness-handoff/issues/4), [#6](https://github.com/SpillwaveSolutions/harness-handoff/issues/6), [#7](https://github.com/SpillwaveSolutions/harness-handoff/issues/7), [#8](https://github.com/SpillwaveSolutions/harness-handoff/issues/8), [#9](https://github.com/SpillwaveSolutions/harness-handoff/issues/9), [#10](https://github.com/SpillwaveSolutions/harness-handoff/issues/10), [#11](https://github.com/SpillwaveSolutions/harness-handoff/issues/11), [#29](https://github.com/SpillwaveSolutions/harness-handoff/issues/29), [#32](https://github.com/SpillwaveSolutions/harness-handoff/issues/32), [#39](https://github.com/SpillwaveSolutions/harness-handoff/issues/39), [#40](https://github.com/SpillwaveSolutions/harness-handoff/issues/40), [#43](https://github.com/SpillwaveSolutions/harness-handoff/issues/43), [#44](https://github.com/SpillwaveSolutions/harness-handoff/issues/44), [#45](https://github.com/SpillwaveSolutions/harness-handoff/issues/45), [#46](https://github.com/SpillwaveSolutions/harness-handoff/issues/46), [#47](https://github.com/SpillwaveSolutions/harness-handoff/issues/47), [#48](https://github.com/SpillwaveSolutions/harness-handoff/issues/48), [#49](https://github.com/SpillwaveSolutions/harness-handoff/issues/49), [#50](https://github.com/SpillwaveSolutions/harness-handoff/issues/50), [#51](https://github.com/SpillwaveSolutions/harness-handoff/issues/51), [#52](https://github.com/SpillwaveSolutions/harness-handoff/issues/52), [#53](https://github.com/SpillwaveSolutions/harness-handoff/issues/53), [#54](https://github.com/SpillwaveSolutions/harness-handoff/issues/54), [#89](https://github.com/SpillwaveSolutions/harness-handoff/issues/89), [#90](https://github.com/SpillwaveSolutions/harness-handoff/issues/90), [#95](https://github.com/SpillwaveSolutions/harness-handoff/issues/95), [#96](https://github.com/SpillwaveSolutions/harness-handoff/issues/96).
 
-Pull request 122 is merged as `b2ef036` and closed issue 89. Issue 90 stays open and is no longer blocked by 89. Issue 29 stays open. Pull request 123 is merged as `50f2720` and closed issue 11. That smoke command is on main and is not listed as open work. Issues 53 and 54 are closed because that same command already met them, so they leave the open tables. Issue 41 is no longer blocked by 54.
+Pull request 122 is merged as `b2ef036` and closed issue 89. Pull request 126 is merged as `7522055` and closed issue 90 and story 29. Both leave the open tables. Issue 51 stays off the open tables because it was already closed. Pull request 123 is merged as `50f2720` and closed issue 11. That smoke command is on main and is not listed as open work. Issues 53 and 54 are closed because that same command already met them, so they leave the open tables. Issue 41 is no longer blocked by 54.
 
 The build plan's import of Wiki Ticket SDD at `5964d42` has no GitHub issue. It comes before the first open item. Epics [#1](https://github.com/SpillwaveSolutions/harness-handoff/issues/1), [#2](https://github.com/SpillwaveSolutions/harness-handoff/issues/2), and [#3](https://github.com/SpillwaveSolutions/harness-handoff/issues/3) stay open until their release exits.
 
@@ -16,43 +16,41 @@ Nothing is in progress.
 
 ### Safe handoff
 
-1. [90](https://github.com/SpillwaveSolutions/harness-handoff/issues/90) Refuse a Resume here resolution that has no reason (task, P1, todo; blocked by none)
+1. [5](https://github.com/SpillwaveSolutions/harness-handoff/issues/5) See each piece of evidence marked current or stale for the ticket's current revision (story, P1, todo; blocked by none)
 
-2. [5](https://github.com/SpillwaveSolutions/harness-handoff/issues/5) See each piece of evidence marked current or stale for the ticket's current revision (story, P1, todo; blocked by none)
+2. [41](https://github.com/SpillwaveSolutions/harness-handoff/issues/41) Mark evidence current or stale against the current revision (task, P1, todo; blocked by none)
 
-3. [41](https://github.com/SpillwaveSolutions/harness-handoff/issues/41) Mark evidence current or stale against the current revision (task, P1, todo; blocked by none)
+3. [42](https://github.com/SpillwaveSolutions/harness-handoff/issues/42) Show an empty evidence list plainly (task, P1, todo; blocked by [41](https://github.com/SpillwaveSolutions/harness-handoff/issues/41))
 
-4. [42](https://github.com/SpillwaveSolutions/harness-handoff/issues/42) Show an empty evidence list plainly (task, P1, todo; blocked by [41](https://github.com/SpillwaveSolutions/harness-handoff/issues/41))
+4. [30](https://github.com/SpillwaveSolutions/harness-handoff/issues/30) See whether each prerequisite of the ticket is done, including prerequisites closed long ago (story, P1, todo; blocked by none)
 
-5. [30](https://github.com/SpillwaveSolutions/harness-handoff/issues/30) See whether each prerequisite of the ticket is done, including prerequisites closed long ago (story, P1, todo; blocked by none)
+5. [91](https://github.com/SpillwaveSolutions/harness-handoff/issues/91) Resolve open, closed, and archived prerequisites (task, P1, todo; blocked by [42](https://github.com/SpillwaveSolutions/harness-handoff/issues/42))
 
-6. [91](https://github.com/SpillwaveSolutions/harness-handoff/issues/91) Resolve open, closed, and archived prerequisites (task, P1, todo; blocked by [42](https://github.com/SpillwaveSolutions/harness-handoff/issues/42))
+6. [92](https://github.com/SpillwaveSolutions/harness-handoff/issues/92) Name the unfinished prerequisite and block the next action (task, P1, todo; blocked by [91](https://github.com/SpillwaveSolutions/harness-handoff/issues/91))
 
-7. [92](https://github.com/SpillwaveSolutions/harness-handoff/issues/92) Name the unfinished prerequisite and block the next action (task, P1, todo; blocked by [91](https://github.com/SpillwaveSolutions/harness-handoff/issues/91))
+7. [12](https://github.com/SpillwaveSolutions/harness-handoff/issues/12) See each pending gate and any claim mismatch, with a link, before acting (story, P1, todo; blocked by none)
 
-8. [12](https://github.com/SpillwaveSolutions/harness-handoff/issues/12) See each pending gate and any claim mismatch, with a link, before acting (story, P1, todo; blocked by none)
+8. [55](https://github.com/SpillwaveSolutions/harness-handoff/issues/55) Show gates and a claim mismatch with their links (task, P1, todo; blocked by [92](https://github.com/SpillwaveSolutions/harness-handoff/issues/92))
 
-9. [55](https://github.com/SpillwaveSolutions/harness-handoff/issues/55) Show gates and a claim mismatch with their links (task, P1, todo; blocked by [92](https://github.com/SpillwaveSolutions/harness-handoff/issues/92))
+9. [56](https://github.com/SpillwaveSolutions/harness-handoff/issues/56) Stamp claim and gates with the last sync time (task, P1, todo; blocked by [55](https://github.com/SpillwaveSolutions/harness-handoff/issues/55))
 
-10. [56](https://github.com/SpillwaveSolutions/harness-handoff/issues/56) Stamp claim and gates with the last sync time (task, P1, todo; blocked by [55](https://github.com/SpillwaveSolutions/harness-handoff/issues/55))
+10. [13](https://github.com/SpillwaveSolutions/harness-handoff/issues/13) See every verdict and approval with the revision it covers (story, P1, todo; blocked by none)
 
-11. [13](https://github.com/SpillwaveSolutions/harness-handoff/issues/13) See every verdict and approval with the revision it covers (story, P1, todo; blocked by none)
+11. [57](https://github.com/SpillwaveSolutions/harness-handoff/issues/57) Bind each verdict and approval to one revision (task, P1, todo; blocked by [56](https://github.com/SpillwaveSolutions/harness-handoff/issues/56))
 
-12. [57](https://github.com/SpillwaveSolutions/harness-handoff/issues/57) Bind each verdict and approval to one revision (task, P1, todo; blocked by [56](https://github.com/SpillwaveSolutions/harness-handoff/issues/56))
+12. [58](https://github.com/SpillwaveSolutions/harness-handoff/issues/58) Show a revision-less verdict as covering nothing (task, P1, todo; blocked by [57](https://github.com/SpillwaveSolutions/harness-handoff/issues/57))
 
-13. [58](https://github.com/SpillwaveSolutions/harness-handoff/issues/58) Show a revision-less verdict as covering nothing (task, P1, todo; blocked by [57](https://github.com/SpillwaveSolutions/harness-handoff/issues/57))
+13. [14](https://github.com/SpillwaveSolutions/harness-handoff/issues/14) Record a new checkpoint after a permitted action, keeping the earlier one in the ticket's history (story, P1, todo; blocked by none)
 
-14. [14](https://github.com/SpillwaveSolutions/harness-handoff/issues/14) Record a new checkpoint after a permitted action, keeping the earlier one in the ticket's history (story, P1, todo; blocked by none)
+14. [59](https://github.com/SpillwaveSolutions/harness-handoff/issues/59) Append a checkpoint after a permitted action (task, P1, todo; blocked by [58](https://github.com/SpillwaveSolutions/harness-handoff/issues/58))
 
-15. [59](https://github.com/SpillwaveSolutions/harness-handoff/issues/59) Append a checkpoint after a permitted action (task, P1, todo; blocked by [58](https://github.com/SpillwaveSolutions/harness-handoff/issues/58))
+15. [60](https://github.com/SpillwaveSolutions/harness-handoff/issues/60) Refuse a next-action write from a worker who does not hold the claim (task, P1, todo; blocked by [59](https://github.com/SpillwaveSolutions/harness-handoff/issues/59))
 
-16. [60](https://github.com/SpillwaveSolutions/harness-handoff/issues/60) Refuse a next-action write from a worker who does not hold the claim (task, P1, todo; blocked by [59](https://github.com/SpillwaveSolutions/harness-handoff/issues/59))
+16. [15](https://github.com/SpillwaveSolutions/harness-handoff/issues/15) Stop at a blocker by recording it, its link, and who can clear it (story, P1, todo; blocked by none)
 
-17. [15](https://github.com/SpillwaveSolutions/harness-handoff/issues/15) Stop at a blocker by recording it, its link, and who can clear it (story, P1, todo; blocked by none)
+17. [61](https://github.com/SpillwaveSolutions/harness-handoff/issues/61) Record a blocker without holding the claim (task, P1, todo; blocked by [60](https://github.com/SpillwaveSolutions/harness-handoff/issues/60))
 
-18. [61](https://github.com/SpillwaveSolutions/harness-handoff/issues/61) Record a blocker without holding the claim (task, P1, todo; blocked by [60](https://github.com/SpillwaveSolutions/harness-handoff/issues/60))
-
-19. [62](https://github.com/SpillwaveSolutions/harness-handoff/issues/62) Refuse a blocker that has no link (task, P1, todo; blocked by [61](https://github.com/SpillwaveSolutions/harness-handoff/issues/61))
+18. [62](https://github.com/SpillwaveSolutions/harness-handoff/issues/62) Refuse a blocker that has no link (task, P1, todo; blocked by [61](https://github.com/SpillwaveSolutions/harness-handoff/issues/61))
 
 ## Later
 
