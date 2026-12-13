@@ -2,6 +2,8 @@
 
 ## 0.24.14 — 2026-12-13
 
+- **`worklog show` names each verdict and approval with the revision it covers.** A passing verdict on an older revision says `verdict at` that revision and that the current revision is `not reviewed`. The sponsor's approval of the current revision says `approved by the sponsor at` that revision. A verdict with no revision says `verdict: revision unknown` and covers nothing. A verdict is never shown as the sponsor's approval. Rows are recorded with `--verdict-kind`, `--verdict-by`, `--verdict-result`, and `--verdict-revision`. A checkpoint with no verdicts keeps the words it already had.
+
 - **`worklog show` names each prerequisite.** A prerequisite whose status is done, including one closed 30 days ago and later moved to the archive, is named done, and the next action is `dependency-ready` when every prerequisite is done. An unfinished prerequisite is `waiting on` that item with its link, and the next action is `not permitted`. A ticket with no prerequisites keeps the checkpoint words it already had.
 
 - **`worklog show` marks each evidence row current or stale.** The mark compares the row's revision with the checkpoint's current revision. A match is current. Anything else is stale. The words name the check, the result, the revision, and the mark. A checkpoint with no evidence rows says `no evidence for this revision` and does not invent a result. Rows are recorded with `--evidence-check`, `--evidence-result`, and `--evidence-revision`.
