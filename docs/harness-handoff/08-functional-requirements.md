@@ -82,6 +82,8 @@ requirements:
       A person's correction survives the next sync and reaches the resuming worker.
     acceptance:
       - >-
+        The sponsor chose read-back on 2026-12-12: the worker reads the tracker text before it writes.
+      - >-
         Given the next action was corrected in the tracker and no worker has changed it since the last sync, when the next sync runs, then the tracker still shows the correction and the resuming worker reads the correction.
       - >-
         Given the whole section is missing from the tracker, when the next sync runs, then a conflict is shown instead of the section being restored silently.
@@ -803,6 +805,8 @@ Every item in this document, with each of its fields.
 **Outcome:** A person's correction survives the next sync and reaches the resuming worker.
 
 **Acceptance:**
+
+The sponsor chose read-back on 2026-12-12: the worker reads the tracker text before it writes.
 
 1. Given the next action was corrected in the tracker and no worker has changed it since the last sync, when the next sync runs, then the tracker still shows the correction and the resuming worker reads the correction.
 2. Given the whole section is missing from the tracker, when the next sync runs, then a conflict is shown instead of the section being restored silently.
