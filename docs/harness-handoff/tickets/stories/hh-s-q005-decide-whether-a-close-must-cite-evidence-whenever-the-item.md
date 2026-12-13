@@ -23,6 +23,8 @@ issue_url: "https://github.com/SpillwaveSolutions/harness-handoff/issues/35"
 
 As a sponsor, I want a recorded yes or no for evidence on close, so that the close command knows whether a missing citation is a refusal.
 
+The sponsor, Richard Hightower, chose that a close requires a citation for the revision closed on 2026-12-13.
+
 This is a decision spike for Q-005. Decider: Richard Hightower, sponsor. By: 2027-01-15.
 
 FR-028 already refuses a parent close on open or stale subtasks. This question is whether every close, not only a parent's, must cite evidence.
@@ -30,6 +32,8 @@ FR-028 already refuses a parent close on open or stale subtasks. This question i
 Source: [planning-board #430](https://github.com/SpillwaveSolutions/planning-board/issues/430).
 
 ## Acceptance
+
+The sponsor, Richard Hightower, chose that a close requires a citation for the revision closed on 2026-12-13.
 
 - Given the sponsor's choice, when a builder opens the decision, then close either requires a citation for the revision closed or it does not, and FR-028 still refuses stale parent closes either way.
 
