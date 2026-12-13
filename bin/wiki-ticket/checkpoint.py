@@ -52,9 +52,43 @@ def _full_rev(value):
     return isinstance(value, str) and bool(_FULL_REV.match(value.strip()))
 
 
+def _evidence_rows(evidence):
+    """Rows the caller named, or an empty list when none were named.
+
+    Each row needs a check, a result, and a full revision. A different
+    count of those three is a refusal, and a short revision is a refusal.
+    """
+    if not evidence:
+        return []
+    checks, results, revisions = evidence
+    checks = list(checks or [])
+    results = list(results or [])
+    revisions = list(revisions or [])
+    if not checks and not results and not revisions:
+        return []
+    if len(checks) != len(results) or len(checks) != len(revisions):
+        raise Refused("name each evidence check, result, and revision")
+    rows = []
+    for check, result, revision in zip(checks, results, revisions):
+        check = (check or "").strip()
+        result = (result or "").strip()
+        revision = (revision or "").strip()
+        if not check or not result:
+            raise Refused("name each evidence check, result, and revision")
+        if not _full_rev(revision):
+            raise Refused("give the full revision")
+        rows.append({
+            "check": check,
+            "result": result,
+            "revision": revision,
+            "link": "",
+        })
+    return rows
+
+
 def build(actions, blockers, url, sha, baseline_revision, baseline_command,
           baseline_result, baseline_detail, baseline_ran_at, blocker_link,
-          cleared_by, actor, recorded_at, holder):
+          cleared_by, actor, recorded_at, holder, evidence=None):
     """Return the record to append, or raise Refused.
 
     `actions` and `blockers` are the texts the caller named. Exactly one
@@ -69,6 +103,7 @@ def build(actions, blockers, url, sha, baseline_revision, baseline_command,
         "baseline_command": baseline_command,
         "baseline_detail": baseline_detail, "blocker_link": blocker_link,
         "cleared_by": cleared_by, "actor": actor,
+        "evidence": evidence,
     }
     for text in _strings(probed):
         if _SECRET.search(text):
@@ -94,6 +129,7 @@ def build(actions, blockers, url, sha, baseline_revision, baseline_command,
         nxt = {"type": "action", "text": actions[0].strip(),
                "link": "", "cleared_by": ""}
 
+    rows = _evidence_rows(evidence)
     return {
         "recorded_at": recorded_at,
         "recorded_by": actor,
@@ -106,7 +142,37 @@ def build(actions, blockers, url, sha, baseline_revision, baseline_command,
         },
         "revision": {"url": url.strip(), "sha": sha.strip()},
         "next": nxt,
+        "evidence": rows,
     }
+
+
+def evidence_words(rec):
+    """Name each evidence row against the checkpoint's current revision.
+
+    A row whose revision is that SHA is current. Any other row is stale.
+    No rows yields the empty sentence and no result.
+    """
+    if not isinstance(rec, dict):
+        return "Evidence: no evidence for this revision."
+    rev = rec.get("revision") if isinstance(rec.get("revision"), dict) else {}
+    current = (rev.get("sha") or "").strip()
+    rows = rec.get("evidence")
+    if not isinstance(rows, list):
+        rows = []
+    sentences = []
+    for row in rows:
+        if not isinstance(row, dict):
+            continue
+        erev = (row.get("revision") or "").strip()
+        mark = "current" if erev and erev == current else "stale"
+        check = (row.get("check") or "").strip() or "unnamed"
+        result = (row.get("result") or "").strip()
+        sentences.append(
+            "Evidence: %s. Result: %s. Revision: %s. Mark: %s."
+            % (check, result, erev, mark))
+    if not sentences:
+        return "Evidence: no evidence for this revision."
+    return " ".join(sentences)
 
 
 EMPTY = "no checkpoint: ask the coordinator"
@@ -150,6 +216,7 @@ def words(item):
         parts.append("Revision: %s (%s)." % (url, sha))
     if result:
         parts.append("Baseline: %s." % result)
+    parts.append(evidence_words(rec))
     if not parts:
         return EMPTY
     return " ".join(parts)

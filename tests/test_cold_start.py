@@ -47,7 +47,8 @@ def expected_words(rec):
         action = "Next action: %s." % nxt["text"]
     rev = rec["revision"]
     return (
-        "Recorded at %s by %s. %s Revision: %s (%s). Baseline: %s."
+        "Recorded at %s by %s. %s Revision: %s (%s). Baseline: %s. "
+        "Evidence: no evidence for this revision."
         % (rec["recorded_at"], rec["recorded_by"], action,
            rev["url"], rev["sha"], rec["baseline"]["result"]))
 

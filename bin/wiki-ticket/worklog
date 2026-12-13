@@ -764,7 +764,9 @@ def cmd_checkpoint(a):
             a.next_action, a.blocker, a.url, a.sha,
             a.baseline_revision, a.baseline_command, a.baseline_result,
             a.baseline_detail, a.baseline_ran_at, a.blocker_link,
-            a.cleared_by, a.actor, recorded_at, _claim_holder(item))
+            a.cleared_by, a.actor, recorded_at, _claim_holder(item),
+            evidence=(a.evidence_check, a.evidence_result,
+                      a.evidence_revision))
     except checkpoint.Refused as refused:
         sys.exit(refused.args[0])
     if "transcript" in record:
@@ -1863,6 +1865,12 @@ ck.add_argument("--blocker", action="append", default=None,
                 help="the one blocker, instead of a next action")
 ck.add_argument("--blocker-link", default="")
 ck.add_argument("--cleared-by", default="")
+ck.add_argument("--evidence-check", action="append", default=None,
+                help="evidence check name; pair with --evidence-result "
+                     "and --evidence-revision, once per row")
+ck.add_argument("--evidence-result", action="append", default=None)
+ck.add_argument("--evidence-revision", action="append", default=None,
+                help="full revision the evidence row ran on")
 
 kn = sub.add_parser(
     "keep-next",
