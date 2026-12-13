@@ -568,9 +568,9 @@ class Dispatcher:
 
     # --- overwrite reporting (#238) ---
 
-    # What a reader would notice being replaced on a live ticket. Deliberately
-    # not every ingest field: `body` is long enough to bury the line that
-    # matters, and this exists to make damage visible at a glance.
+    # Short fields a reader notices at a glance (#238). Ticket text and the
+    # Resume here section are compared beside these (HH-T-006-1 / FR-006),
+    # split so a long description does not hide the section.
     OVERWRITE_FIELDS = ("title", "status", "priority", "milestone", "assignee")
 
     def _keys_at_risk(self, items, caps, keys, blocked):
@@ -640,6 +640,19 @@ class Dispatcher:
             old, new = before.get(f), payload_item.get(f)
             if old != new:
                 changed.append("%s: %r -> %r" % (f, old, new))
+        old_body = before.get("body") or ""
+        new_body = payload_item.get("body") or ""
+        old_text = checkpoint.strip_resume(old_body)
+        new_text = checkpoint.strip_resume(new_body)
+        if old_text != new_text:
+            changed.append("ticket text: %r -> %r" % (old_text, new_text))
+        if "resume_here" in before:
+            old_resume = before.get("resume_here") or ""
+        else:
+            old_resume = checkpoint.resume_block(old_body)
+        new_resume = checkpoint.resume_block(new_body)
+        if old_resume != new_resume:
+            changed.append("Resume here: %r -> %r" % (old_resume, new_resume))
         if changed:
             self.overwrites.append("%s (%s): %s"
                                    % (key, iid[:8], "; ".join(changed)))

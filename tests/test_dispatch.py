@@ -529,6 +529,50 @@ SHA = "a" * 40
 URL = "https://github.com/SpillwaveSolutions/wiki_ticket_sdd/commit/" + SHA
 
 
+class TestPreviewReplacedFields(Sandbox):
+    """HH-T-006-1 / #49. HH-S-006 first acceptance bullet: a dry run names
+    the ticket text that would change, with before and after, and writes
+    nothing. The Resume here section is named the same way.
+    Design: docs/harness-handoff/design/resume-here-sync.md."""
+
+    def test_dry_run_names_ticket_text_and_resume_here(self):
+        item = self.wl(
+            "add", "Resume the ticket", "--priority", "P1",
+            "--body", "Original description").strip()
+        self.sync("--push-only")
+        with open(self.fake_state, encoding="utf-8") as fh:
+            remote = json.load(fh)
+        (ticket,) = remote["tickets"].values()
+        self.assertEqual(ticket["item"]["body"], "Original description")
+        self.assertEqual(remote["counters"]["updates"], 0)
+        self.wl("update", item, "--body", "Replacement description")
+        self.wl(
+            "checkpoint", item,
+            "--url", URL, "--sha", SHA,
+            "--baseline-revision", SHA, "--baseline-command", "pytest -q",
+            "--baseline-result", "green",
+            "--next-action", "write the fold")
+        log_path = os.path.join(self.dir, ".work", "todo.jsonl")
+        with open(log_path, encoding="utf-8") as fh:
+            before_log = fh.read()
+        out = self.sync("--push-only", "--dry-run")
+        self.assertIn("ticket text:", out)
+        self.assertIn("Original description", out)
+        self.assertIn("Replacement description", out)
+        self.assertIn("Resume here:", out)
+        self.assertIn("write the fold", out)
+        self.assertIn("->", out)
+        with open(self.fake_state, encoding="utf-8") as fh:
+            after = json.load(fh)
+        (ticket,) = after["tickets"].values()
+        self.assertEqual(ticket["item"]["body"], "Original description")
+        self.assertNotIn("resume-here", ticket["item"]["body"])
+        self.assertEqual(after["counters"]["updates"], 0)
+        self.assertEqual(after["counters"]["creates"], 1)
+        with open(log_path, encoding="utf-8") as fh:
+            self.assertEqual(fh.read(), before_log)
+
+
 class TestUnreachableLeavesCheckpoint(Sandbox):
     """HH-T-003-2 / #44. HH-S-003: given the tracker cannot be reached, when
     the holding worker syncs, the report says the ticket was not updated and
