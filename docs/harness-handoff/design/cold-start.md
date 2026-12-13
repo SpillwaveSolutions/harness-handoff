@@ -14,7 +14,7 @@ Derived from PRD draft 0.3.0 and [planning-board #430](https://github.com/Spillw
 
 ## Offline
 
-The checkpoint read finishes with no network (NFR-003). Claim, gates, and the current revision are as of the last sync. Q-017 decides whether a maximum age applies as well (HH-S-Q017). Until that decision, show the time ("as of 09:45") and do not present the view as live.
+The checkpoint read is `worklog show`. It finishes with no network and does not start the tracker adapter (NFR-003). Claim, gates, and the current revision are as of the last sync. Q-017 decides whether a maximum age applies as well (HH-S-Q017). Until that decision, show the time ("as of 09:45") and do not present the view as live.
 
 Opening the pre-action view on a log of 1,000 items takes at most 5 seconds at the 95th percentile, not counting the smoke check's own run (NFR-001).
 

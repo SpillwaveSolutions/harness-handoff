@@ -319,7 +319,10 @@ class ColdStart(Sandbox, unittest.TestCase):
 
 
 class TrackerCorrection(Sandbox, unittest.TestCase):
-    """The Next: correction PR #113 already keeps, then a fresh offline read."""
+    """HH-T-007-1 / #51. HH-S-007: a checkpoint written 20 days ago is shown
+    unchanged, and a tracker correction synced back is what the fresh session
+    reads. Design: docs/harness-handoff/design/cold-start.md.
+    The empty ticket is HH-T-007-2 / #52 and is not this task."""
 
     def setUp(self):
         super().setUp()
@@ -331,6 +334,38 @@ class TrackerCorrection(Sandbox, unittest.TestCase):
             "WORKLOG_TICKET_ADAPTER": self.fake_adapter,
             "WORKLOG_FAKE_STATE": self.fake_state,
         }
+
+    def test_a_20_day_checkpoint_survives_a_round_trip_and_compaction(self):
+        item = self.wl(
+            "add", "Resume the ticket", "--priority", "P1",
+            "--body", "The description.", env=self.sync_env)
+        self.checkpoint(item, action="draft the reader")
+        self.checkpoint(item, action="write the fold")
+        when = (datetime.datetime.now(datetime.timezone.utc)
+                - datetime.timedelta(days=20)).strftime("%Y-%m-%dT%H:%M:%SZ")
+        self.patch_recorded_at(item, when)
+        before = self.show_offline(item)
+        earlier = before["checkpoint_history"]
+        self.wl("sync", "--retry-base-delay", "0", "--push-only",
+                env=self.sync_env)
+        back = self.wl("sync", "--retry-base-delay", "0", "--push-only",
+                       env=self.sync_env)
+        self.assertNotIn("hold until Rick decides", back)
+        self.compact()
+        shown = self.show_offline(item)
+        self.assertEqual(shown["checkpoint_history"], earlier)
+        rec = shown["checkpoint_history"][-1]
+        self.assertEqual(rec["recorded_at"], when)
+        self.assertGreaterEqual(_age_days(rec["recorded_at"]), 20)
+        self.assertLess(_age_days(rec["recorded_at"]), 21)
+        self.assertEqual(
+            [c["next"]["text"] for c in shown["checkpoint_history"]],
+            ["draft the reader", "write the fold"])
+        self.assertEqual(shown["checkpoint_words"], expected_words(rec))
+        self.assertIn("Next action: write the fold.", shown["checkpoint_words"])
+        self.assertIn("Recorded at %s" % when, shown["checkpoint_words"])
+        self.assertNotIn("live", shown["checkpoint_words"].lower())
+        self.assertTrue(_no_transcript(shown))
 
     def test_synced_correction_is_what_the_fresh_session_reads(self):
         item = self.wl(
