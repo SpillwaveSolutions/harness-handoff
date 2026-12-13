@@ -649,7 +649,13 @@ class Dispatcher:
                 continue
             h = canonical_hash(self.outbound(item, caps))
             forced = bool(keys) and (item["id"] in keys or key in keys)
-            if self.is_dirty(item["id"], h, ext) or forced:
+            # HH-T-005-1: a clean item can still carry a tracker correction of
+            # the next action. Read those tickets too. GitHub Issues only
+            # (OUT-004); the fake adapter is the stand-in that can edit a body.
+            stored = (self.state.get("items", {}).get(item["id"], {}) or {}).get(
+                "resume_here_hash")
+            read_back = (caps.get("system") in ("github", "fake") and stored)
+            if self.is_dirty(item["id"], h, ext) or forced or read_back:
                 at_risk.append(str(key))
         return at_risk
 
@@ -716,6 +722,67 @@ class Dispatcher:
             self.overwrites.append("%s (%s): %s"
                                    % (key, iid[:8], "; ".join(changed)))
 
+    def keep_tracker_next(self, item, key, caps):
+        """HH-T-005-1. The worker has not changed the checkpoint, and the
+        tracker block differs only in the next-action line. Keep that text
+        in the checkpoint and do not write the tracker.
+
+        GitHub Issues is the only tracker (OUT-004). The fake adapter stands
+        in for it in tests. A missing block is HH-T-005-2 and is left alone.
+        """
+        if caps.get("system") not in ("github", "fake"):
+            return False
+        stored = (self.state.get("items", {}).get(item["id"], {}) or {}).get(
+            "resume_here_hash")
+        if not stored or str(key) not in self.remote_before:
+            return False
+        before = self.remote_before.get(str(key)) or {}
+        local_block = checkpoint.resume_here(item) or ""
+        if checkpoint.block_hash(local_block) != stored:
+            return False
+        if "resume_here" in before:
+            remote_block = before.get("resume_here") or ""
+        else:
+            remote_block = checkpoint.resume_block(before.get("body") or "")
+        if (not remote_block
+                or checkpoint.block_hash(remote_block) == stored):
+            return False
+        text = checkpoint.only_next_action(local_block, remote_block)
+        if not text:
+            return False
+        rec = checkpoint._latest(item) or {}
+        old = ((rec.get("next") or {}).get("text") or "").strip()
+        sentence = ("read the tracker's next action on %s: %r -> %r. "
+                    "The tracker text is unchanged." % (key, old, text))
+        if self.dry_run:
+            print("would " + sentence)
+            self.note("would " + sentence)
+            return False
+        copied = checkpoint.adopt_next_action(rec, text)
+        if not copied:
+            return False
+        was_clean = canonical_hash(self.outbound(item, caps)) == (
+            (self.state.get("items", {}).get(item["id"], {}) or {}).get(
+                "last_pushed_hash"))
+        if self.worklog("keep-next", item["id"], "--text", text,
+                        fatal=False) is None:
+            self.note("could not keep the tracker's next action on %s"
+                      % key)
+            return False
+        item.setdefault("checkpoint_history", []).append(copied)
+        payload = self.outbound(item, caps)
+        if was_clean:
+            rev = ((before.get("external") or {}).get("rev") or "")
+            self.record_push(item["id"], canonical_hash(payload), key,
+                             body=payload.get("body") or "", rev=rev or None)
+        else:
+            self.item_state(item["id"])["resume_here_hash"] = (
+                checkpoint.block_hash(checkpoint.resume_block(
+                    payload.get("body") or "")))
+        print(sentence)
+        self.note(sentence)
+        return True
+
     def push_items(self, items, caps, keys):
         if keys:
             self.refuse_ambiguous_keys(items, keys)
@@ -764,9 +831,11 @@ class Dispatcher:
                           % (iid[:8], gone_key, iid))
                 continue
             closed = item.get("status") in CLOSED_STATUSES
+            key = self.remembered_key(iid, ext)
+            if not closed and key:
+                self.keep_tracker_next(item, key, caps)
             payload_item = self.outbound(item, caps)
             h = canonical_hash(payload_item)
-            key = self.remembered_key(iid, ext)
             relink = bool(key) and not ext.get("key")
             forced = bool(keys) and (iid in keys or ext.get("key") in keys
                                      or (key in keys if key else False))

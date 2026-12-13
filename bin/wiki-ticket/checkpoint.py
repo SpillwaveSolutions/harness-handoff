@@ -6,6 +6,7 @@ stores nothing: the caller must not append when build() raises Refused.
 The record has no transcript field. History is a list the fold appends to.
 """
 import hashlib
+import json
 import re
 
 _FULL_REV = re.compile(r"^[0-9a-fA-F]{40}$|^[0-9a-fA-F]{64}$")
@@ -180,6 +181,54 @@ def resume_block(text):
 def block_hash(text):
     """Hash of one Resume here block. The same text always hashes the same."""
     return hashlib.sha256((text or "").encode("utf-8")).hexdigest()
+
+
+def only_next_action(local_block, remote_block):
+    """The tracker's next-action text when that line is the only change.
+
+    None when a block is missing, the blocks match, a blocker line changed,
+    or any other line differs. A missing block is a conflict of its own
+    (HH-T-005-2) and is not decided here.
+    """
+    if not local_block or not remote_block:
+        return None
+    local_lines = local_block.splitlines()
+    remote_lines = remote_block.splitlines()
+    if len(local_lines) != len(remote_lines):
+        return None
+    diffs = [(old, new) for old, new in zip(local_lines, remote_lines)
+             if old != new]
+    if len(diffs) != 1:
+        return None
+    old, new = diffs[0]
+    prefix = "Next: "
+    if not old.startswith(prefix) or not new.startswith(prefix):
+        return None
+    if old.startswith("Next: BLOCKED ") or new.startswith("Next: BLOCKED "):
+        return None
+    text = new[len(prefix):].strip()
+    if not text or text == old[len(prefix):].strip():
+        return None
+    return text
+
+
+def adopt_next_action(record, text):
+    """Copy of a checkpoint whose next-action text is the tracker's correction.
+
+    Author, time, baseline, and revision stay, so the rendered block matches
+    the section the person edited.
+    """
+    if not isinstance(record, dict):
+        return None
+    nxt = record.get("next")
+    if not isinstance(nxt, dict) or nxt.get("type") == "blocker":
+        return None
+    text = (text or "").strip()
+    if not text or text == (nxt.get("text") or "").strip():
+        return None
+    copied = json.loads(json.dumps(record))
+    copied["next"]["text"] = text
+    return copied
 
 
 def block_who_when(text):
