@@ -1,0 +1,27 @@
+{
+  "name": "worklog",
+  "version": "0.24.14",
+  "description": "WikiTicket SDD (worklog): git-native plans, tickets, roadmaps, and wiki publishing. Multi-host bindings plus worklog-vs-knowledge isolation.",
+  "author": {
+    "name": "Rick Hightower"
+  },
+  "homepage": "https://github.com/SpillwaveSolutions/wiki_ticket_sdd",
+  "repository": "https://github.com/SpillwaveSolutions/wiki_ticket_sdd",
+  "license": "MIT",
+  "keywords": [
+    "worklog",
+    "okf",
+    "isolation",
+    "agent-plugins",
+    "claude-code",
+    "grok-build",
+    "codex",
+    "deep-agents",
+    "grok-bot",
+    "cursor",
+    "second-brain"
+  ],
+  "skills": ".claude/skills/",
+  "rules": ".cursor/rules/",
+  "hooks": "./plugin/hooks/cursor-hooks.json"
+}
