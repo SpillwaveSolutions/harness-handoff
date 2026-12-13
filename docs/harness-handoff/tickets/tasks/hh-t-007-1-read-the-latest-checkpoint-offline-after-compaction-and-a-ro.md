@@ -5,7 +5,7 @@ level: task
 kind: feature
 milestone: REL-001
 parent: HH-S-007
-status: todo
+status: done
 priority: P1
 requirements:
   - FR-007
@@ -18,6 +18,8 @@ issue_url: "https://github.com/SpillwaveSolutions/harness-handoff/issues/51"
 ---
 
 # HH-T-007-1 Read the latest checkpoint offline after compaction and a round trip
+
+Landed. Opening the ticket with the network off, after a tracker round trip and compaction, shows a checkpoint written 20 days ago unchanged. A correction ingested from the tracker is what that read shows. Earlier checkpoints stay in history.
 
 Opening a ticket with the network off shows the latest checkpoint, including a correction ingested by FR-005, after housekeeping has run. Earlier checkpoints remain in history (NFR-004). The read does not wait on the tracker.
 
