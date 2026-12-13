@@ -5,7 +5,7 @@ level: task
 kind: feature
 milestone: REL-001
 parent: HH-S-011
-status: todo
+status: done
 priority: P1
 requirements:
   - FR-011
@@ -18,6 +18,8 @@ issue_url: "https://github.com/SpillwaveSolutions/harness-handoff/issues/60"
 ---
 
 # HH-T-011-2 Refuse a next-action write from a worker who does not hold the claim
+
+Landed. A next-action write by someone else is refused with "claim held by" and the holder, and says "you may record a blocker instead". Nothing is stored.
 
 The refusal says 'claim held by' and names the holder, and tells the worker it may record a blocker instead.
 
