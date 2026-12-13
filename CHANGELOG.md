@@ -2,6 +2,8 @@
 
 ## 0.24.14 — 2026-12-13
 
+- **`worklog show` names each prerequisite.** A prerequisite whose status is done, including one closed 30 days ago and later moved to the archive, is named done, and the next action is `dependency-ready` when every prerequisite is done. An unfinished prerequisite is `waiting on` that item with its link, and the next action is `not permitted`. A ticket with no prerequisites keeps the checkpoint words it already had.
+
 - **`worklog show` marks each evidence row current or stale.** The mark compares the row's revision with the checkpoint's current revision. A match is current. Anything else is stale. The words name the check, the result, the revision, and the mark. A checkpoint with no evidence rows says `no evidence for this revision` and does not invent a result. Rows are recorded with `--evidence-check`, `--evidence-result`, and `--evidence-revision`.
 
 - **`worklog smoke` re-runs the recorded smoke check at the baseline revision.** The checkpoint names the check. The command that runs is the argv `.work/config.yml` defines under `handoff.checks`, in a detached worktree at that revision. The worktree is removed when the run finishes. A pass prints `baseline green` and the revision. A failure prints `baseline red: stop new work` and the failing check. An unknown name is refused, and the checkpoint text is never executed as a shell command. A revision that is not already in this clone is refused without fetching. `worklog show` does not run the check.

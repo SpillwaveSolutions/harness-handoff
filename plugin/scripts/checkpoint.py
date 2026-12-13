@@ -175,6 +175,53 @@ def evidence_words(rec):
     return " ".join(sentences)
 
 
+def prerequisite_words(item, items):
+    """Name each prerequisite against the folded items, including the archive.
+
+    A closed prerequisite is done. An unfinished one is waiting on, with its
+    link, and the next action is not permitted. Every prerequisite done means
+    the next action is dependency-ready. No checkpoint, or no prerequisites,
+    adds nothing: the empty-ticket sentence stays the only words.
+    """
+    if not isinstance(item, dict) or _latest(item) is None:
+        return ""
+    deps = item.get("depends_on") or []
+    if not isinstance(deps, list) or not deps:
+        return ""
+    catalog = items if isinstance(items, dict) else {}
+    sentences = []
+    ready = True
+    for dep in deps:
+        other = catalog.get(dep)
+        if isinstance(other, dict) and other.get("_orphan"):
+            other = None
+        if not isinstance(other, dict):
+            ready = False
+            sentences.append(
+                "waiting on: %s. Link: none. Status: missing." % dep)
+            continue
+        title = (other.get("title") or dep).strip()
+        ext = other.get("external") if isinstance(other.get("external"), dict) else {}
+        link = (ext.get("url") or ext.get("key") or "none").strip() or "none"
+        status = (other.get("status") or "").strip()
+        if status == "done":
+            sentences.append(
+                "Prerequisite: %s. Status: done. Link: %s." % (title, link))
+        elif status == "cancelled":
+            sentences.append(
+                "Prerequisite: %s. Status: cancelled. Link: %s." % (title, link))
+        else:
+            ready = False
+            sentences.append(
+                "waiting on: %s. Link: %s. Status: %s."
+                % (title, link, status or "unknown"))
+    if ready:
+        sentences.append("Next action: dependency-ready.")
+    else:
+        sentences.append("Next action: not permitted.")
+    return " ".join(sentences)
+
+
 EMPTY = "no checkpoint: ask the coordinator"
 
 
