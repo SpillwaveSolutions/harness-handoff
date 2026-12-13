@@ -503,9 +503,141 @@ def cmd_conflict(a):
     append(ev)
 
 
+def _resume_next_from_block(block, author):
+    """The next object named by one Resume here block.
+
+    Returns (next, had_line). A block with no Next line has no standing
+    action. A blocker with no link is the same refusal checkpoint.build uses.
+    """
+    line = ""
+    for raw in (block or "").splitlines():
+        stripped = raw.strip()
+        if stripped.startswith("Next:"):
+            line = stripped
+            break
+    if not line:
+        return None, False
+    if line.startswith("Next: BLOCKED"):
+        body = line[len("Next: BLOCKED"):].strip()
+        found = re.match(r"^(.*?)\s+\((https?://[^)]+)\)\s*$", body)
+        if not found:
+            sys.exit("link the authoritative record")
+        text = found.group(1).strip()
+        if not text:
+            sys.exit("name one next action or one blocker")
+        who = (author or "").strip()
+        if not who:
+            sys.exit("name who can clear it")
+        return {
+            "type": "blocker",
+            "text": text,
+            "link": found.group(2).strip(),
+            "cleared_by": who,
+        }, True
+    return {
+        "type": "action",
+        "text": line[len("Next:"):].strip(),
+        "link": "",
+        "cleared_by": "",
+    }, True
+
+
+def _remember_resume_choice(iid, standing, actor, reason, refused):
+    """Store the standing block's hash and the choice the next sync reports.
+
+    Clearing last_pushed_hash makes that sync write the standing block.
+    The resolve command itself does not push.
+    """
+    import checkpoint
+    path = os.path.join(".work", "sync-state.json")
+    state = {"items": {}}
+    if os.path.exists(path):
+        with open(path, encoding="utf-8") as fh:
+            state = json.load(fh)
+    st = state.setdefault("items", {}).setdefault(iid, {})
+    st["resume_here_hash"] = checkpoint.block_hash(standing or "")
+    st["resume_here_choice"] = {
+        "by": actor,
+        "reason": reason,
+        "refused": refused or "",
+    }
+    st.pop("last_pushed_hash", None)
+    os.makedirs(os.path.dirname(path) or ".", exist_ok=True)
+    with open(path, "w", encoding="utf-8") as fh:
+        json.dump(state, fh)
+        fh.write("\n")
+
+
+def _resolve_resume_here(a):
+    """HH-T-026-1. The chosen text becomes the next action. The other text
+    stays as a note, with who wrote it. A command that would drop a text
+    appends nothing.
+
+    The remote block is the sponsor's text. Choosing the worker's own text
+    while that sponsor text is present is refused, and the sponsor's text
+    stands with the worker's as the note (TR-002). An empty remote block is
+    not a sponsor text.
+    """
+    import checkpoint
+    reason = (getattr(a, "reason", None) or "").strip()
+    if not reason:
+        sys.exit(checkpoint.KEEP_THE_NOTE)
+    item = _resolve(a.item)
+    open_c = [c for c in item.get("_conflicts", [])
+              if c.get("field") == "resume_here"]
+    if not open_c:
+        sys.exit(f"worklog: no open conflict on resume_here for {a.item}")
+    holder = _claim_holder(item)
+    if holder and a.actor != holder:
+        sys.exit("claim held by %s" % holder)
+    conflict = open_c[-1]
+    remote = conflict.get("remote") or ""
+    local = conflict.get("local") or ""
+    take = a.take
+    refused = ""
+    if take == "local" and remote.strip():
+        take = "remote"
+        refused = checkpoint.SPONSOR_STANDS
+    if take == "remote":
+        standing = remote
+        note_text = local
+        note_author = conflict.get("local_author") or ""
+        side_author = conflict.get("remote_author") or ""
+    else:
+        standing = local
+        note_text = remote
+        note_author = conflict.get("remote_author") or ""
+        side_author = conflict.get("local_author") or ""
+    nxt, had_line = _resume_next_from_block(standing, side_author)
+    if not had_line:
+        nxt = {"type": "action", "text": "", "link": "", "cleared_by": ""}
+    latest = checkpoint._latest(item)
+    copied = checkpoint.adopt_resume_choice(latest, nxt) if latest else None
+    if copied:
+        ev = base(item["id"], "checkpoint", a.actor)
+        ev["set"] = copied
+        append(ev)
+        item = _resolve(a.item)
+    notes = list(item.get("notes") or [])
+    notes.append({
+        "about": "resume_here",
+        "author": note_author,
+        "text": note_text,
+    })
+    ev = base(item["id"], "update", a.actor)
+    ev["set"] = {"resume_here": standing, "notes": notes}
+    append(ev)
+    _remember_resume_choice(item["id"], standing, a.actor, reason, refused)
+    print(checkpoint.choice_report(a.actor, reason))
+    if refused:
+        print(refused)
+
+
 def cmd_resolve(a):
     """Resolve the last open conflict on a field with a normal update event.
     The update outsorts the conflict, so the fold clears it (section 10.6)."""
+    if a.field == "resume_here":
+        return _resolve_resume_here(a)
     _check_conflictable_field(a.field)
     item = _resolve(a.item)
     open_c = [c for c in item.get("_conflicts", []) if c.get("field") == a.field]
@@ -1613,6 +1745,8 @@ rv = sub.add_parser("resolve"); rv.set_defaults(fn=cmd_resolve)
 rv.add_argument("item")
 rv.add_argument("--field", required=True)
 rv.add_argument("--take", required=True, choices=["local", "remote"])
+rv.add_argument("--reason", default="",
+                help="why this Resume here text stands; the other text is kept as a note")
 
 wa = sub.add_parser("wiki-add"); wa.set_defaults(fn=cmd_wiki_add)
 wa.add_argument("file")
