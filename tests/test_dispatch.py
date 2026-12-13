@@ -776,6 +776,192 @@ class TestTrackerNextAction(Sandbox):
                          len(kept["checkpoint_history"]))
 
 
+class TestMissingResumeConflict(Sandbox):
+    """HH-T-005-2 / #48. HH-S-005 second acceptance bullet: the whole Resume
+    here section is missing from the tracker, so the sync shows a conflict
+    and does not restore the section.
+    Design: docs/harness-handoff/design/resume-here-sync.md.
+    The seven checks are the acceptance for this task."""
+
+    def _checkpoint(self, item, action):
+        self.wl(
+            "checkpoint", item,
+            "--url", URL, "--sha", SHA,
+            "--baseline-revision", SHA, "--baseline-command", "pytest -q",
+            "--baseline-result", "green",
+            "--next-action", action)
+
+    def _seed(self):
+        item = self.wl(
+            "add", "Resume the ticket", "--priority", "P1",
+            "--body", "The description.").strip()
+        self._checkpoint(item, "write the fold")
+        self.sync("--push-only")
+        return item
+
+    def _stored_hash(self, item):
+        path = os.path.join(self.dir, ".work", "sync-state.json")
+        with open(path, encoding="utf-8") as fh:
+            return json.load(fh)["items"][item]["resume_here_hash"]
+
+    def _rewrite_body(self, body):
+        with open(self.fake_state, encoding="utf-8") as fh:
+            state = json.load(fh)
+        (key, ticket), = state["tickets"].items()
+        block = ""
+        start = ticket["item"]["body"].find("<!-- resume-here -->")
+        end = ticket["item"]["body"].find("<!-- /resume-here -->")
+        if start >= 0 and end > start:
+            block = ticket["item"]["body"][start:end + len("<!-- /resume-here -->")]
+        rev = ticket["rev"]
+        ticket["item"]["body"] = body
+        with open(self.fake_state, "w", encoding="utf-8") as fh:
+            json.dump(state, fh)
+        return key, rev, block
+
+    def _assert_gap_report(self, out, action):
+        self.assertIn("conflict: Resume here", out)
+        self.assertIn("The Resume here section is missing.", out)
+        self.assertIn(action, out)
+        self.assertIn("tracker text unchanged", out)
+        self.assertIn("conflicts=1", out)
+        self.assertIn("updated=0", out)
+
+    def test_clean_item_whole_section_deleted(self):
+        item = self._seed()
+        before = self.show(item)
+        stored = self._stored_hash(item)
+        key, rev, block = self._rewrite_body("The description.")
+        self.assertTrue(block)
+        out = self.sync("--push-only")
+        self._assert_gap_report(out, "write the fold")
+        with open(self.fake_state, encoding="utf-8") as fh:
+            after = json.load(fh)
+        body = after["tickets"][key]["item"]["body"]
+        self.assertEqual(body, "The description.")
+        self.assertNotIn("<!-- resume-here -->", body)
+        self.assertEqual(after["counters"]["updates"], 0)
+        shown = self.show(item)
+        self.assertEqual(shown["checkpoint_history"], before["checkpoint_history"])
+        self.assertEqual(self._stored_hash(item), stored)
+        conflicts = shown["_conflicts"]
+        self.assertEqual(len(conflicts), 1)
+        conflict = conflicts[0]
+        original = before["checkpoint_history"][-1]
+        self.assertEqual(conflict["field"], "resume_here")
+        self.assertEqual(conflict["local"], block)
+        self.assertEqual(conflict["remote"], "")
+        self.assertEqual(conflict["local_author"], original["recorded_by"])
+        self.assertEqual(conflict["local_time"], original["recorded_at"])
+        self.assertEqual(conflict["remote_author"], "tracker")
+        self.assertEqual(conflict["remote_time"], rev)
+
+    def test_dirty_item_still_does_not_push(self):
+        item = self._seed()
+        key, rev, block = self._rewrite_body("The description.")
+        self.wl("update", item, "--title", "Renamed during the gap")
+        out = self.sync("--push-only")
+        self._assert_gap_report(out, "write the fold")
+        with open(self.fake_state, encoding="utf-8") as fh:
+            after = json.load(fh)
+        ticket = after["tickets"][key]
+        self.assertEqual(ticket["item"]["body"], "The description.")
+        self.assertNotIn("<!-- resume-here -->", ticket["item"]["body"])
+        self.assertEqual(ticket["item"]["title"], "Resume the ticket")
+        self.assertEqual(after["counters"]["updates"], 0)
+        conflict = self.show(item)["_conflicts"][-1]
+        self.assertEqual(conflict["local"], block)
+        self.assertEqual(conflict["remote"], "")
+        self.assertEqual(conflict["remote_time"], rev)
+
+    def test_one_marker_left_is_the_same_conflict(self):
+        item = self._seed()
+        stored = self._stored_hash(item)
+        before = self.show(item)["checkpoint_history"]
+        key, _, _ = self._rewrite_body("The description.\n<!-- resume-here -->")
+        out = self.sync("--push-only")
+        self._assert_gap_report(out, "write the fold")
+        with open(self.fake_state, encoding="utf-8") as fh:
+            body = json.load(fh)["tickets"][key]["item"]["body"]
+        self.assertEqual(body, "The description.\n<!-- resume-here -->")
+        self.assertNotIn("<!-- /resume-here -->", body)
+        self.assertEqual(self._stored_hash(item), stored)
+        self.assertEqual(self.show(item)["checkpoint_history"], before)
+        self.assertEqual(self.show(item)["_conflicts"][-1]["remote"], "")
+
+    def test_missing_block_and_a_new_local_checkpoint(self):
+        item = self._seed()
+        key, _, _ = self._rewrite_body("The description.")
+        self._checkpoint(item, "route review to the worker")
+        out = self.sync("--push-only")
+        self.assertIn("conflict: Resume here", out)
+        self.assertIn("The Resume here section is missing.", out)
+        self.assertIn("route review to the worker", out)
+        self.assertIn("tracker text unchanged", out)
+        with open(self.fake_state, encoding="utf-8") as fh:
+            body = json.load(fh)["tickets"][key]["item"]["body"]
+        self.assertEqual(body, "The description.")
+        self.assertNotIn("<!-- resume-here -->", body)
+        conflict = self.show(item)["_conflicts"][-1]
+        self.assertEqual(conflict["remote"], "")
+        self.assertIn("route review to the worker", conflict["local"])
+
+    def test_dry_run_writes_nothing(self):
+        item = self._seed()
+        key, _, _ = self._rewrite_body("The description.")
+        log_path = os.path.join(self.dir, ".work", "todo.jsonl")
+        with open(log_path, encoding="utf-8") as fh:
+            before_log = fh.read()
+        out = self.sync("--push-only", "--dry-run")
+        self.assertIn("conflict: Resume here", out)
+        self.assertIn("The Resume here section is missing.", out)
+        self.assertIn("write the fold", out)
+        self.assertIn("tracker text unchanged", out)
+        with open(log_path, encoding="utf-8") as fh:
+            self.assertEqual(fh.read(), before_log)
+        with open(self.fake_state, encoding="utf-8") as fh:
+            after = json.load(fh)
+        self.assertEqual(after["tickets"][key]["item"]["body"], "The description.")
+        self.assertEqual(after["counters"]["updates"], 0)
+        self.assertFalse(self.show(item).get("_conflicts"))
+
+    def test_a_later_sync_still_does_not_restore(self):
+        item = self._seed()
+        history = self.show(item)["checkpoint_history"]
+        key, _, _ = self._rewrite_body("The description.")
+        self.sync("--push-only")
+        first = self.show(item)["_conflicts"]
+        self.assertEqual(len(first), 1)
+        again = self.sync("--push-only")
+        self.assertIn("The Resume here section is missing.", again)
+        with open(self.fake_state, encoding="utf-8") as fh:
+            after = json.load(fh)
+        body = after["tickets"][key]["item"]["body"]
+        self.assertNotIn("<!-- resume-here -->", body)
+        self.assertEqual(after["counters"]["updates"], 0)
+        shown = self.show(item)
+        self.assertEqual(shown["checkpoint_history"], history)
+        self.assertGreaterEqual(len(shown["_conflicts"]), 1)
+        self.assertEqual(shown["_conflicts"][0]["field"], "resume_here")
+        self.assertEqual(shown["_conflicts"][0]["remote"], "")
+
+    def test_no_stored_block_is_not_a_deletion(self):
+        item = self.wl(
+            "add", "Plain ticket", "--priority", "P1",
+            "--body", "The description.").strip()
+        first = self.sync("--push-only")
+        self.assertNotIn("The Resume here section is missing.", first)
+        self.assertFalse(self.show(item).get("_conflicts"))
+        self._checkpoint(item, "write the fold")
+        second = self.sync("--push-only")
+        self.assertNotIn("The Resume here section is missing.", second)
+        self.assertFalse(self.show(item).get("_conflicts"))
+        with open(self.fake_state, encoding="utf-8") as fh:
+            (ticket,) = json.load(fh)["tickets"].values()
+        self.assertIn("<!-- resume-here -->", ticket["item"]["body"])
+        self.assertIn("write the fold", ticket["item"]["body"])
+
+
 class TestUnreachableLeavesCheckpoint(Sandbox):
     """HH-T-003-2 / #44. HH-S-003: given the tracker cannot be reached, when
     the holding worker syncs, the report says the ticket was not updated and

@@ -5,7 +5,7 @@ level: task
 kind: feature
 milestone: REL-001
 parent: HH-S-005
-status: todo
+status: done
 priority: P1
 requirements:
   - FR-005
@@ -19,7 +19,7 @@ issue_url: "https://github.com/SpillwaveSolutions/harness-handoff/issues/48"
 
 # HH-T-005-2 Treat a missing Resume here section as a conflict
 
-If the delimited block is gone, open a conflict and do not write a fresh block over the gap.
+Landed. When the delimited block is gone and the worker has not changed the checkpoint, the sync opens a conflict and does not write a fresh block over the gap.
 
 Parent story: HH-S-005. Proves FR-005.
 
