@@ -30,6 +30,8 @@ Landed. A tracker-only next-action correction is kept and the resuming worker re
 
 As a tracker reader, I want to have a correction made to the Resume here section in the tracker kept, so the next worker reads it, so that a person's correction survives the next sync and reaches the resuming worker.
 
+The sponsor chose read-back on 2026-12-12: the worker reads the tracker text before it writes.
+
 Source: [planning-board #430](https://github.com/SpillwaveSolutions/planning-board/issues/430). Traces FR-005 (IN-003, ST-003, O-002).
 
 **Design:** `docs/harness-handoff/design/resume-here-sync.md`
@@ -37,6 +39,8 @@ Source: [planning-board #430](https://github.com/SpillwaveSolutions/planning-boa
 **Wireframes:** WF-001
 
 ## Acceptance
+
+The sponsor chose read-back on 2026-12-12: the worker reads the tracker text before it writes.
 
 - Given the next action was corrected in the tracker and no worker has changed it since the last sync, when the next sync runs, then the tracker still shows the correction and the resuming worker reads the correction.
 - Given the whole section is missing from the tracker, when the next sync runs, then a conflict is shown instead of the section being restored silently.

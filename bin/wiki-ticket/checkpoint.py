@@ -283,6 +283,17 @@ def block_who_when(text):
     return "", ""
 
 
+def next_line(text):
+    """The Next line of a Resume here block, without the 'Next:' label."""
+    if not text:
+        return ""
+    for line in text.splitlines():
+        line = line.strip()
+        if line.startswith("Next:"):
+            return line[len("Next:"):].strip()
+    return ""
+
+
 def _latest(item):
     history = []
     if isinstance(item, dict):

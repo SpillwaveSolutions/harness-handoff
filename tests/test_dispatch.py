@@ -963,6 +963,198 @@ class TestMissingResumeConflict(Sandbox):
         self.assertIn("write the fold", ticket["item"]["body"])
 
 
+
+class TestResumeResolve(Sandbox):
+    """HH-S-026 / #29. The holding worker chooses the sponsor's Resume here
+    text. That next action stands, the worker's block stays as a note with
+    the worker's name, and both the resolve run and the next sync name who
+    chose, the reason, the standing text, and the note. A resolution with
+    no reason is refused with 'give a reason' and leaves the conflict open.
+    Design: docs/harness-handoff/design/resume-here-sync.md."""
+
+    def _open_conflict(self):
+        item = self.wl(
+            "add", "Resume the ticket", "--priority", "P1",
+            "--body", "The description.").strip()
+        self.wl(
+            "checkpoint", item,
+            "--url", URL, "--sha", SHA,
+            "--baseline-revision", SHA, "--baseline-command", "pytest -q",
+            "--baseline-result", "green",
+            "--next-action", "write the fold")
+        self.sync("--push-only")
+        with open(self.fake_state, encoding="utf-8") as fh:
+            state = json.load(fh)
+        (key, ticket), = state["tickets"].items()
+        remote_block = (
+            "<!-- resume-here -->\n"
+            "Resume here (Rick, 09:10)\n"
+            "Next: hold until Rick decides\n"
+            "<!-- /resume-here -->")
+        ticket["item"]["body"] = "The description.\n\n" + remote_block
+        with open(self.fake_state, "w", encoding="utf-8") as fh:
+            json.dump(state, fh)
+        self.wl(
+            "checkpoint", item,
+            "--url", URL, "--sha", SHA,
+            "--baseline-revision", SHA, "--baseline-command", "pytest -q",
+            "--baseline-result", "green",
+            "--next-action", "route review to the worker")
+        self.sync("--push-only")
+        return item, key
+
+    def _rendered(self, item):
+        sys.path.insert(0, os.path.join(ROOT, "bin", "wiki-ticket"))
+        import checkpoint
+        return checkpoint.resume_here(self.show(item))
+
+    def test_sponsor_text_stands_and_the_report_names_who_chose(self):
+        item, key = self._open_conflict()
+        before = self.show(item)
+        prev = before["checkpoint_history"][-1]
+        conflict = before["_conflicts"][-1]
+        worker = conflict["local_author"]
+        with open(self.fake_state, encoding="utf-8") as fh:
+            body_before = json.load(fh)["tickets"][key]["item"]["body"]
+        counters_before = self.fake("_counters")
+        resolved = self.wl(
+            "--actor", "holding-worker",
+            "resolve", item, "--field", "resume_here", "--take", "remote",
+            "--reason", "Rick is deciding")
+        self.assertIn(
+            "Resume here resolved by holding-worker: Rick is deciding.",
+            resolved)
+        self.assertIn("hold until Rick decides stands.", resolved)
+        self.assertIn("The other text is kept as a note.", resolved)
+        self.assertNotIn("give a reason", resolved)
+        self.assertEqual(self.fake("_counters"), counters_before)
+        with open(self.fake_state, encoding="utf-8") as fh:
+            self.assertEqual(
+                json.load(fh)["tickets"][key]["item"]["body"], body_before)
+        shown = self.show(item)
+        self.assertFalse(shown.get("_conflicts"))
+        note = shown["resume_here_notes"][-1]
+        self.assertEqual(note["text"], conflict["local"])
+        self.assertIn("route review to the worker", note["text"])
+        self.assertEqual(note["by"], worker)
+        self.assertEqual(shown["resume_here_resolution"]["by"], "holding-worker")
+        self.assertEqual(shown["resume_here_resolution"]["why"], "Rick is deciding")
+        self.assertEqual(
+            shown["resume_here_resolution"]["text"], "hold until Rick decides")
+        latest = shown["checkpoint_history"][-1]
+        self.assertEqual(latest["next"]["text"], "hold until Rick decides")
+        self.assertEqual(latest["recorded_by"], prev["recorded_by"])
+        self.assertEqual(latest["recorded_at"], prev["recorded_at"])
+        self.assertEqual(latest.get("baseline"), prev.get("baseline"))
+        self.assertEqual(latest.get("revision"), prev.get("revision"))
+        self.assertEqual(latest.get("evidence"), prev.get("evidence"))
+        self.assertEqual(shown["checkpoint_history"][-2], prev)
+        rendered = self._rendered(item)
+        self.assertIn("hold until Rick decides", rendered)
+        self.assertNotIn("route review to the worker", rendered)
+        self.assertNotIn(note["text"], rendered)
+        log_path = os.path.join(self.dir, ".work", "todo.jsonl")
+        with open(log_path, encoding="utf-8") as fh:
+            events = [json.loads(line) for line in fh if line.strip()]
+        self.assertTrue(any(
+            e.get("op") == "conflict"
+            and (e.get("set") or {}).get("field") == "resume_here"
+            for e in events))
+        sys.path.insert(0, os.path.join(ROOT, "bin", "wiki-ticket"))
+        import checkpoint
+        with open(os.path.join(self.dir, ".work", "sync-state.json"),
+                  encoding="utf-8") as fh:
+            stored = json.load(fh)["items"][item]["resume_here_hash"]
+        self.assertEqual(stored, checkpoint.block_hash(conflict["remote"]))
+        out = self.sync("--push-only")
+        self.assertIn(
+            "Resume here resolved by holding-worker: Rick is deciding.", out)
+        self.assertIn("hold until Rick decides stands.", out)
+        self.assertIn("The other text is kept as a note.", out)
+        self.assertNotIn("conflict: Resume here", out)
+        self.assertIn("conflicts=0", out)
+        with open(self.fake_state, encoding="utf-8") as fh:
+            after = json.load(fh)
+        body = after["tickets"][key]["item"]["body"]
+        self.assertIn("hold until Rick decides", body)
+        self.assertNotIn("route review to the worker", body)
+
+    def test_the_worker_cannot_override_the_sponsor(self):
+        item, key = self._open_conflict()
+        prev = self.show(item)["checkpoint_history"][-1]
+        out = self.wl(
+            "--actor", "holding-worker",
+            "resolve", item, "--field", "resume_here", "--take", "local",
+            "--reason", "the worker already has the review")
+        self.assertIn("refused: a text the sponsor wrote stands", out)
+        self.assertIn("hold until Rick decides stands.", out)
+        self.assertIn("The other text is kept as a note.", out)
+        shown = self.show(item)
+        note = shown["resume_here_notes"][-1]
+        self.assertIn("route review to the worker", note["text"])
+        self.assertEqual(note["by"], prev["recorded_by"])
+        latest = shown["checkpoint_history"][-1]
+        self.assertEqual(latest["next"]["text"], "hold until Rick decides")
+        self.assertNotEqual(latest["next"]["text"], "route review to the worker")
+        self.assertEqual(latest["recorded_by"], prev["recorded_by"])
+        self.assertEqual(latest["recorded_at"], prev["recorded_at"])
+        nxt = self.sync("--push-only")
+        self.assertIn("refused: a text the sponsor wrote stands", nxt)
+        self.assertNotIn("conflict: Resume here", nxt)
+        with open(self.fake_state, encoding="utf-8") as fh:
+            after = json.load(fh)
+        body = after["tickets"][key]["item"]["body"]
+        self.assertIn("hold until Rick decides", body)
+        self.assertNotIn("route review to the worker", body)
+
+    def test_a_resolution_with_no_reason_is_refused(self):
+        item, key = self._open_conflict()
+        log_path = os.path.join(self.dir, ".work", "todo.jsonl")
+        with open(log_path, encoding="utf-8") as fh:
+            before = fh.read()
+        shown = self.show(item)
+        conflicts = shown["_conflicts"]
+        history = shown["checkpoint_history"]
+        with open(self.fake_state, encoding="utf-8") as fh:
+            body_before = json.load(fh)["tickets"][key]["item"]["body"]
+        counters_before = self.fake("_counters")
+        reasons = [None, "", "   ", "\t\t", "\n"]
+        for reason in reasons:
+            args = ["resolve", item, "--field", "resume_here", "--take", "remote"]
+            if reason is not None:
+                args.extend(["--reason", reason])
+            p = self.run_wl(*args)
+            report = p.stdout + p.stderr
+            self.assertNotEqual(p.returncode, 0, report)
+            self.assertIn("give a reason", report)
+            self.assertIn("The conflict is still open.", report)
+            self.assertIn("Both texts remain.", report)
+        with open(log_path, encoding="utf-8") as fh:
+            self.assertEqual(fh.read(), before)
+        after = self.show(item)
+        self.assertEqual(after["_conflicts"], conflicts)
+        self.assertEqual(after["checkpoint_history"], history)
+        self.assertEqual(after["_conflicts"][-1]["local"], conflicts[-1]["local"])
+        self.assertEqual(after["_conflicts"][-1]["remote"], conflicts[-1]["remote"])
+        self.assertEqual(
+            after["_conflicts"][-1]["local_author"], conflicts[-1]["local_author"])
+        self.assertEqual(
+            after["_conflicts"][-1]["remote_author"], conflicts[-1]["remote_author"])
+        self.assertEqual(
+            after["_conflicts"][-1]["local_time"], conflicts[-1]["local_time"])
+        self.assertEqual(
+            after["_conflicts"][-1]["remote_time"], conflicts[-1]["remote_time"])
+        with open(self.fake_state, encoding="utf-8") as fh:
+            self.assertEqual(
+                json.load(fh)["tickets"][key]["item"]["body"], body_before)
+        self.assertEqual(self.fake("_counters"), counters_before)
+        kept = self.wl(
+            "--actor", "holding-worker",
+            "resolve", item, "--field", "resume_here", "--take", "remote",
+            "--reason", "Rick is deciding")
+        self.assertNotIn("give a reason", kept)
+
+
 class TestUnreachableLeavesCheckpoint(Sandbox):
     """HH-T-003-2 / #44. HH-S-003: given the tracker cannot be reached, when
     the holding worker syncs, the report says the ticket was not updated and
@@ -1127,7 +1319,7 @@ class TestResolveResumeConflict(Sandbox):
         out = self._resolve(item, "remote")
         self.assertIn(HOLDER, out)
         self.assertIn(REASON, out)
-        self.assertIn("The other text is a note.", out)
+        self.assertIn("The other text is kept as a note.", out)
         self.assertEqual(self._updates(), 0)
         shown = self.show(item)
         rec = shown["checkpoint_history"][-1]
@@ -1138,9 +1330,9 @@ class TestResolveResumeConflict(Sandbox):
         self.assertEqual(rec["baseline"], before_rec["baseline"])
         self.assertEqual(rec["revision"], before_rec["revision"])
         self.assertEqual(rec.get("evidence"), before_rec.get("evidence"))
-        note = shown["notes"][-1]
-        self.assertEqual(note["author"], conflict["local_author"])
-        self.assertEqual(note["author"], before_rec["recorded_by"])
+        note = shown["resume_here_notes"][-1]
+        self.assertEqual(note["by"], conflict["local_author"])
+        self.assertEqual(note["by"], before_rec["recorded_by"])
         self.assertIn("route review to the worker", note["text"])
         rendered = self._render(item)
         self.assertIn("hold until Rick decides", rendered)
@@ -1155,7 +1347,7 @@ class TestResolveResumeConflict(Sandbox):
         nxt = self.sync("--push-only")
         self.assertIn(HOLDER, nxt)
         self.assertIn(REASON, nxt)
-        self.assertIn("The other text is a note.", nxt)
+        self.assertIn("The other text is kept as a note.", nxt)
         self.assertNotIn("conflict: Resume here", nxt)
         body = self._body(key)
         self.assertIn("hold until Rick decides", body)
@@ -1167,14 +1359,14 @@ class TestResolveResumeConflict(Sandbox):
         self.assertIn("refused: a text the sponsor wrote stands", out)
         self.assertIn(HOLDER, out)
         self.assertIn(REASON, out)
-        self.assertIn("The other text is a note.", out)
+        self.assertIn("The other text is kept as a note.", out)
         shown = self.show(item)
         rec = shown["checkpoint_history"][-1]
         self.assertEqual(rec["next"]["text"], "hold until Rick decides")
         self.assertNotEqual(rec["next"]["text"], "route review to the worker")
-        note = shown["notes"][-1]
+        note = shown["resume_here_notes"][-1]
         self.assertIn("route review to the worker", note["text"])
-        self.assertEqual(note["author"], HOLDER)
+        self.assertEqual(note["by"], HOLDER)
         rendered = self._render(item)
         self.assertIn("hold until Rick decides", rendered)
         self.assertNotIn("route review to the worker", rendered)
@@ -1184,7 +1376,7 @@ class TestResolveResumeConflict(Sandbox):
             hashlib.sha256(remote.encode("utf-8")).hexdigest())
         nxt = self.sync("--push-only")
         self.assertIn("refused: a text the sponsor wrote stands", nxt)
-        self.assertIn("The other text is a note.", nxt)
+        self.assertIn("The other text is kept as a note.", nxt)
         self.assertNotIn("conflict: Resume here", nxt)
         self.assertIn("hold until Rick decides", self._body(key))
         self.assertNotIn("route review to the worker", self._body(key))
@@ -1215,7 +1407,7 @@ class TestResolveResumeConflict(Sandbox):
         conflict = before["_conflicts"][-1]
         before_rec = before["checkpoint_history"][-1]
         out = self._resolve(item, "local", reason="the tracker lost the section")
-        self.assertIn("The other text is a note.", out)
+        self.assertIn("The other text is kept as a note.", out)
         self.assertIn("the tracker lost the section", out)
         self.assertEqual(self._updates(), 0)
         shown = self.show(item)
@@ -1225,8 +1417,8 @@ class TestResolveResumeConflict(Sandbox):
         self.assertEqual(rec["recorded_at"], before_rec["recorded_at"])
         self.assertEqual(rec["baseline"], before_rec["baseline"])
         self.assertEqual(rec["revision"], before_rec["revision"])
-        note = shown["notes"][-1]
-        self.assertEqual(note["author"], "tracker")
+        note = shown["resume_here_notes"][-1]
+        self.assertEqual(note["by"], "tracker")
         self.assertEqual(note["text"], "")
         self.assertNotIn("_conflicts", shown)
         self.assertEqual(
@@ -1234,7 +1426,7 @@ class TestResolveResumeConflict(Sandbox):
             hashlib.sha256(conflict["local"].encode("utf-8")).hexdigest())
         nxt = self.sync("--push-only")
         self.assertNotIn("conflict: Resume here", nxt)
-        self.assertIn("The other text is a note.", nxt)
+        self.assertIn("The other text is kept as a note.", nxt)
         body = self._body(key)
         self.assertIn("<!-- resume-here -->", body)
         self.assertIn("write the fold", body)
@@ -1244,12 +1436,12 @@ class TestResolveResumeConflict(Sandbox):
         item, key = self._missing()
         conflict = self.show(item)["_conflicts"][-1]
         out = self._resolve(item, "remote", reason="the tracker side was empty")
-        self.assertIn("The other text is a note.", out)
+        self.assertIn("The other text is kept as a note.", out)
         self.assertEqual(self._updates(), 0)
         shown = self.show(item)
-        note = shown["notes"][-1]
+        note = shown["resume_here_notes"][-1]
         self.assertEqual(note["text"], conflict["local"])
-        self.assertEqual(note["author"], conflict["local_author"])
+        self.assertEqual(note["by"], conflict["local_author"])
         self.assertIn("write the fold", note["text"])
         rendered = self._render(item)
         self.assertNotIn("write the fold", rendered)
@@ -1259,8 +1451,8 @@ class TestResolveResumeConflict(Sandbox):
         nxt = self.sync("--push-only")
         self.assertNotIn("conflict: Resume here", nxt)
         after = self.show(item)
-        self.assertEqual(after["notes"][-1]["text"], conflict["local"])
-        self.assertEqual(after["notes"][-1]["author"], conflict["local_author"])
+        self.assertEqual(after["resume_here_notes"][-1]["text"], conflict["local"])
+        self.assertEqual(after["resume_here_notes"][-1]["by"], conflict["local_author"])
         self.assertNotIn("write the fold", self._body(key))
 
     def test_someone_who_does_not_hold_the_claim_is_refused(self):
@@ -1306,7 +1498,7 @@ class TestResolveResumeConflict(Sandbox):
         before = self.show(item)
         before_rec = before["checkpoint_history"][-1]
         out = self._resolve(item, "remote")
-        self.assertIn("The other text is a note.", out)
+        self.assertIn("The other text is kept as a note.", out)
         shown = self.show(item)
         rec = shown["checkpoint_history"][-1]
         self.assertEqual(rec["next"]["type"], "blocker")
@@ -1315,9 +1507,9 @@ class TestResolveResumeConflict(Sandbox):
         self.assertEqual(rec["next"]["cleared_by"], "Rick")
         self.assertEqual(rec["recorded_by"], before_rec["recorded_by"])
         self.assertEqual(rec["recorded_at"], before_rec["recorded_at"])
-        note = shown["notes"][-1]
+        note = shown["resume_here_notes"][-1]
         self.assertIn("route review to the worker", note["text"])
-        self.assertEqual(note["author"], before_rec["recorded_by"])
+        self.assertEqual(note["by"], before_rec["recorded_by"])
         rendered = self._render(item)
         self.assertIn("BLOCKED", rendered)
         self.assertIn(link, rendered)
