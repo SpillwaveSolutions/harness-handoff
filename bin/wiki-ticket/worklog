@@ -806,8 +806,13 @@ def cmd_keep_next(a):
 
 def cmd_show(a):
     import checkpoint
-    item = _resolve(a.item)
-    item["checkpoint_words"] = checkpoint.words(item)
+    folded = fold(PATHS)
+    item = _resolve(a.item, folded)
+    words = checkpoint.words(item)
+    extra = checkpoint.prerequisite_words(item, folded.items)
+    if extra:
+        words = words + " " + extra
+    item["checkpoint_words"] = words
     print(json.dumps(item, indent=2))
 
 

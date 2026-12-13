@@ -5,7 +5,7 @@ level: story
 kind: feature
 milestone: REL-001
 parent: HH-E-001
-status: todo
+status: done
 priority: P1
 requirements:
   - FR-007
@@ -26,6 +26,8 @@ issue_url: "https://github.com/SpillwaveSolutions/harness-handoff/issues/10"
 ---
 
 # HH-S-007 Open a ticket in a fresh session and read its checkpoint with no transcript
+
+Landed. A fresh session reads the checkpoint from the ticket alone. A checkpoint written 20 days ago is unchanged after compaction and a round trip. A tracker correction is what that read shows. A ticket with no checkpoint says "no checkpoint: ask the coordinator" and invents no next action.
 
 As a resuming worker, I want to open a ticket in a fresh session and read its checkpoint with no transcript, so that the resuming worker starts from the ticket alone.
 
