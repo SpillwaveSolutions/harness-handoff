@@ -230,6 +230,9 @@ class ColdStart(Sandbox, unittest.TestCase):
                       shown["checkpoint_words"])
 
     def test_no_checkpoint_invents_no_next_action(self):
+        """HH-T-007-2 / #52. HH-S-007: a ticket with no checkpoint shows
+        'no checkpoint: ask the coordinator' and invents no next action.
+        Design: docs/harness-handoff/design/cold-start.md."""
         item = self.wl("add", "Resume the ticket")
         self.compact()
         shown = self.show_offline(item)

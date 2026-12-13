@@ -5,7 +5,7 @@ level: task
 kind: feature
 milestone: REL-001
 parent: HH-S-007
-status: todo
+status: done
 priority: P1
 requirements:
   - FR-007
@@ -18,6 +18,8 @@ issue_url: "https://github.com/SpillwaveSolutions/harness-handoff/issues/52"
 ---
 
 # HH-T-007-2 Refuse to invent a next action when no checkpoint exists
+
+Landed. Main already does this. A ticket with no checkpoint shows "no checkpoint: ask the coordinator" and invents no next action.
 
 A ticket with no checkpoint shows 'no checkpoint: ask the coordinator' and offers no next action.
 
