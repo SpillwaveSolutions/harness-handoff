@@ -113,11 +113,6 @@ GitHub issues that are not in plans/harness-handoff-build.plan.md. Defaults stan
 
 ## Milestones
 
-### REL-001
-
-| # | Item | Type | Priority | Status | Blocked by |
-|---|---|---|---|---|---|
-
 ### REL-002
 
 | # | Item | Type | Priority | Status | Blocked by |

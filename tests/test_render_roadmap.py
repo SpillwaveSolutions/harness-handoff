@@ -131,6 +131,28 @@ class TestEpicProgress(unittest.TestCase):
         ])])
         self.assertIn("1 of 2 done", out)
 
+    def test_finished_epic_stays_on_next_as_44_of_44_with_empty_table(self):
+        events = [ev(0, "E1", "create", set={
+            "level": "epic", "kind": "feature", "title": "Safe handoff",
+            "status": "todo", "priority": "P1",
+        })]
+        for n in range(1, 45):
+            tid = f"T{n:02d}"
+            events.append(ev(n, tid, "create", set={
+                "level": "task", "kind": "feature", "title": f"Task {n}",
+                "status": "todo", "priority": "P1", "parent": "E1",
+            }))
+            events.append(ev(100 + n, tid, "close", set={"status": "done"}))
+        out = render([write_log(events)])
+        nxt = out.split("## Next", 1)[1].split("## Later", 1)[0]
+        self.assertIn("### Safe handoff  ·  P1  ·  44 of 44 done", nxt)
+        block = nxt.split("### Safe handoff", 1)[1]
+        rows = [ln for ln in block.splitlines() if ln.startswith("|")]
+        self.assertEqual(rows, [
+            "| # | Item | Type | Priority | Status | Blocked by |",
+            "|---|---|---|---|---|---|",
+        ])
+
 
 class TestNeedsAttention(unittest.TestCase):
     def test_conflict_is_surfaced_with_resolve_hint(self):

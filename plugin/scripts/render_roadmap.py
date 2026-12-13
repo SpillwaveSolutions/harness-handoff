@@ -124,6 +124,27 @@ def epic_members(eid, items):
             and root_epic_id(i["id"], items) == eid]
 
 
+def finished_epic_ids(items, sec, prereqs):
+    """Open epics in this section whose members are all done.
+
+    Those epics have no open rows, so they never enter the open-item bucket.
+    Keep the heading: "N of N done" and an empty table.
+    """
+    found = []
+    for item in items.values():
+        if item.get("level") != "epic" or item.get("status") not in OPEN_STATUSES:
+            continue
+        if section(item, prereqs) != sec:
+            continue
+        members = epic_members(item["id"], items)
+        if not members:
+            continue
+        if any(m.get("status") in OPEN_STATUSES for m in members):
+            continue
+        found.append(item["id"])
+    return found
+
+
 def kind_mix(members):
     """'feature 4 / bug 2' segment; '' when everything is feature (the common case)."""
     counts = [(k, sum(1 for i in members if i.get("kind") == k)) for k in KINDS]
@@ -221,12 +242,14 @@ def render(paths=PATHS, viz="deps,hierarchy", archive_paths=None):
     for sec in ("Now", "Next", "Later"):
         bucket = [i for i in open_non_epic if section(i, prereqs) == sec]
         lines += ["", f"## {sec}"]
-        if not bucket:
-            lines += ["", "_Nothing here._"]
-            continue
         groups = {}
         for i in bucket:
             groups.setdefault(root_epic_id(i["id"], items), []).append(i)
+        for eid in finished_epic_ids(items, sec, prereqs):
+            groups.setdefault(eid, [])
+        if not groups:
+            lines += ["", "_Nothing here._"]
+            continue
         for eid in sorted(groups, key=lambda e: e or "~"):  # "~" sorts no-epic last
             epic = items.get(eid) if eid else None
             lines.append("")
