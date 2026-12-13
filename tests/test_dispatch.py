@@ -655,6 +655,57 @@ class TestResumeBothSides(Sandbox):
         self.assertIn("route review to the worker", conflict["local"])
 
 
+class TestResumeWorkerOnly(Sandbox):
+    """HH-T-004-2 / #46. HH-S-004 second acceptance bullet: only the holding
+    worker changed the section, so the sync shows no conflict and the tracker
+    shows the worker's text.
+    Design: docs/harness-handoff/design/resume-here-sync.md."""
+
+    def test_a_worker_only_change_pushes_and_skips_the_conflict(self):
+        item = self.wl(
+            "add", "Resume the ticket", "--priority", "P1",
+            "--body", "The description.").strip()
+        self.wl(
+            "checkpoint", item,
+            "--url", URL, "--sha", SHA,
+            "--baseline-revision", SHA, "--baseline-command", "pytest -q",
+            "--baseline-result", "green",
+            "--next-action", "write the fold")
+        self.sync("--push-only")
+        with open(os.path.join(self.dir, ".work", "sync-state.json"),
+                  encoding="utf-8") as fh:
+            stored = json.load(fh)["items"][item].get("resume_here_hash")
+        self.assertTrue(stored)
+        with open(self.fake_state, encoding="utf-8") as fh:
+            state = json.load(fh)
+        (key, ticket), = state["tickets"].items()
+        self.assertIn("write the fold", ticket["item"]["body"])
+        self.wl(
+            "checkpoint", item,
+            "--url", URL, "--sha", SHA,
+            "--baseline-revision", SHA, "--baseline-command", "pytest -q",
+            "--baseline-result", "green",
+            "--next-action", "route review to the worker")
+        out = self.sync("--push-only")
+        self.assertNotIn("conflict:", out)
+        self.assertIn("conflicts=0", out)
+        self.assertIn("updated=1", out)
+        self.assertIn("route review to the worker", out)
+        with open(self.fake_state, encoding="utf-8") as fh:
+            after = json.load(fh)
+        body = after["tickets"][key]["item"]["body"]
+        self.assertIn("route review to the worker", body)
+        self.assertNotIn("write the fold", body)
+        self.assertEqual(after["counters"]["updates"], 1)
+        shown = self.show(item)
+        self.assertFalse(shown.get("_conflicts"))
+        with open(os.path.join(self.dir, ".work", "sync-state.json"),
+                  encoding="utf-8") as fh:
+            later = json.load(fh)["items"][item].get("resume_here_hash")
+        self.assertTrue(later)
+        self.assertNotEqual(later, stored)
+
+
 class TestUnreachableLeavesCheckpoint(Sandbox):
     """HH-T-003-2 / #44. HH-S-003: given the tracker cannot be reached, when
     the holding worker syncs, the report says the ticket was not updated and

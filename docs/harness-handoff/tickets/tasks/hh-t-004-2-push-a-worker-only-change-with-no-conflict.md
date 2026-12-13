@@ -5,7 +5,7 @@ level: task
 kind: feature
 milestone: REL-001
 parent: HH-S-004
-status: todo
+status: done
 priority: P1
 requirements:
   - FR-004
@@ -19,7 +19,7 @@ issue_url: "https://github.com/SpillwaveSolutions/harness-handoff/issues/46"
 
 # HH-T-004-2 Push a worker-only change with no conflict
 
-If the tracker block still matches the stored hash, render the worker's checkpoint and do not open a conflict.
+Landed. When the tracker block still matches the hash stored at the last successful push, the sync writes the worker's checkpoint and does not open a conflict.
 
 Parent story: HH-S-004. Proves FR-004.
 

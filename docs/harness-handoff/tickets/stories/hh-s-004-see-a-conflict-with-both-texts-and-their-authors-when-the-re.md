@@ -5,7 +5,7 @@ level: story
 kind: feature
 milestone: REL-001
 parent: HH-E-001
-status: todo
+status: done
 priority: P1
 requirements:
   - FR-004
@@ -25,6 +25,8 @@ issue_url: "https://github.com/SpillwaveSolutions/harness-handoff/issues/7"
 ---
 
 # HH-S-004 See a conflict, with both texts and their authors, when the Resume here section changed on both sides
+
+Landed. A both-sides change opens a conflict and leaves the tracker text unchanged. A worker-only change writes the worker's text and opens no conflict.
 
 As a holding worker, I want to see a conflict, with both texts and their authors, when the Resume here section changed on both sides, so that no one's text is replaced without a report.
 

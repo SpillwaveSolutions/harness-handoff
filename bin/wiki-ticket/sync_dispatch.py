@@ -365,6 +365,8 @@ class Dispatcher:
             remote_block = checkpoint.resume_block(before.get("body") or "")
         if (checkpoint.block_hash(local_block) == stored
                 or checkpoint.block_hash(remote_block) == stored):
+            # HH-T-004-2: the tracker block still matches the stored hash, so
+            # this update writes the worker's checkpoint and opens no conflict.
             return False
         remote_who, remote_when = checkpoint.block_who_when(remote_block)
         rev = ((before.get("external") or {}).get("rev") or "")
