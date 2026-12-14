@@ -8037,6 +8037,11 @@
    "status": "done",
    "title": "Publish the guide, roadmap, designs, requirements, and technical requirements to the wiki"
   },
+  "item/01M9VFCR76F6A7HA11DYNSFREQ": {
+   "doc_type": "item",
+   "status": "done",
+   "title": "Bring the EPCC reading copies onto current main"
+  },
   "plan/2026-07-17_worklog-core_plan": {
    "doc_type": "plan",
    "source": "docs/plans/2026-07-17_worklog-core_plan.md",
