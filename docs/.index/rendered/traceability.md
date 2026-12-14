@@ -2,6 +2,9 @@
 
 _The evidence chain: plan → item → ticket → code → release, forward and backward. Generated from `docs/.index/_graph.json`; do not edit._
 
+### Bring the EPCC reading copies onto current main
+`01M9VFCR76F6A7HA11DYNSFREQ` · status: done
+
 ### Publish the guide, roadmap, designs, requirements, and technical requirements to the wiki
 `01M9R950VST8MECKKMYHTCC95J` · status: done
 

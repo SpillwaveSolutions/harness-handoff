@@ -1,0 +1,129 @@
+# Backlog
+
+Existing GitHub issues, in the order [the generated roadmap](Roadmap) lists them. No new issues. Closed items are omitted from the open tables: [#4](https://github.com/SpillwaveSolutions/harness-handoff/issues/4), [#5](https://github.com/SpillwaveSolutions/harness-handoff/issues/5), [#6](https://github.com/SpillwaveSolutions/harness-handoff/issues/6), [#7](https://github.com/SpillwaveSolutions/harness-handoff/issues/7), [#8](https://github.com/SpillwaveSolutions/harness-handoff/issues/8), [#9](https://github.com/SpillwaveSolutions/harness-handoff/issues/9), [#10](https://github.com/SpillwaveSolutions/harness-handoff/issues/10), [#11](https://github.com/SpillwaveSolutions/harness-handoff/issues/11), [#12](https://github.com/SpillwaveSolutions/harness-handoff/issues/12), [#13](https://github.com/SpillwaveSolutions/harness-handoff/issues/13), [#14](https://github.com/SpillwaveSolutions/harness-handoff/issues/14), [#15](https://github.com/SpillwaveSolutions/harness-handoff/issues/15), [#29](https://github.com/SpillwaveSolutions/harness-handoff/issues/29), [#30](https://github.com/SpillwaveSolutions/harness-handoff/issues/30), [#32](https://github.com/SpillwaveSolutions/harness-handoff/issues/32), [#39](https://github.com/SpillwaveSolutions/harness-handoff/issues/39), [#40](https://github.com/SpillwaveSolutions/harness-handoff/issues/40), [#41](https://github.com/SpillwaveSolutions/harness-handoff/issues/41), [#42](https://github.com/SpillwaveSolutions/harness-handoff/issues/42), [#43](https://github.com/SpillwaveSolutions/harness-handoff/issues/43), [#44](https://github.com/SpillwaveSolutions/harness-handoff/issues/44), [#45](https://github.com/SpillwaveSolutions/harness-handoff/issues/45), [#46](https://github.com/SpillwaveSolutions/harness-handoff/issues/46), [#47](https://github.com/SpillwaveSolutions/harness-handoff/issues/47), [#48](https://github.com/SpillwaveSolutions/harness-handoff/issues/48), [#49](https://github.com/SpillwaveSolutions/harness-handoff/issues/49), [#50](https://github.com/SpillwaveSolutions/harness-handoff/issues/50), [#51](https://github.com/SpillwaveSolutions/harness-handoff/issues/51), [#52](https://github.com/SpillwaveSolutions/harness-handoff/issues/52), [#53](https://github.com/SpillwaveSolutions/harness-handoff/issues/53), [#54](https://github.com/SpillwaveSolutions/harness-handoff/issues/54), [#55](https://github.com/SpillwaveSolutions/harness-handoff/issues/55), [#56](https://github.com/SpillwaveSolutions/harness-handoff/issues/56), [#57](https://github.com/SpillwaveSolutions/harness-handoff/issues/57), [#58](https://github.com/SpillwaveSolutions/harness-handoff/issues/58), [#59](https://github.com/SpillwaveSolutions/harness-handoff/issues/59), [#60](https://github.com/SpillwaveSolutions/harness-handoff/issues/60), [#61](https://github.com/SpillwaveSolutions/harness-handoff/issues/61), [#62](https://github.com/SpillwaveSolutions/harness-handoff/issues/62), [#89](https://github.com/SpillwaveSolutions/harness-handoff/issues/89), [#90](https://github.com/SpillwaveSolutions/harness-handoff/issues/90), [#91](https://github.com/SpillwaveSolutions/harness-handoff/issues/91), [#92](https://github.com/SpillwaveSolutions/harness-handoff/issues/92), [#95](https://github.com/SpillwaveSolutions/harness-handoff/issues/95), [#96](https://github.com/SpillwaveSolutions/harness-handoff/issues/96), [#98](https://github.com/SpillwaveSolutions/harness-handoff/issues/98), [#99](https://github.com/SpillwaveSolutions/harness-handoff/issues/99), [#101](https://github.com/SpillwaveSolutions/harness-handoff/issues/101).
+
+Pull request 128 is merged as `a2413c7` and closed issue 5. Issues 41 and 42 are closed because that same command already met them, so they leave the open tables. Pull request 131 is merged as `77ad9a5` and closed issue 30. Issues 91 and 92 are closed because that same command already met them, so they leave the open tables. Pull request 135 is merged as `97b3e24` and closed issue 12, so it leaves the open tables. Issues 55 and 56 are closed because that same merge already met them, including the as-of time on issue 56. Pull request 136 is merged as `6a40e95` and closed issue 13. Issues 57 and 58 are closed because that same merge already met them, so they leave the open tables. Pull request 137 is merged as `a537447` and closed issues 14, 59, and 60, so they leave the open tables. Pull request 138 is merged as `102fc7f` and closed issue 15. Issues 61 and 62 closed against that same merge, with no new product commit, so they leave the open tables. Safe handoff is 44 of 44 done. Next and REL-001 do not list them as open rows.
+
+The build plan's import of Wiki Ticket SDD at `5964d42` has no GitHub issue. It comes before the first open item. Epics [#1](https://github.com/SpillwaveSolutions/harness-handoff/issues/1), [#2](https://github.com/SpillwaveSolutions/harness-handoff/issues/2), and [#3](https://github.com/SpillwaveSolutions/harness-handoff/issues/3) stay open until their release exits.
+
+Work proceeds through Now, then Next. Later starts when the build plan says the previous release has exited. The remaining out-of-scope questions stay unstarted. Their defaults are in the build plan.
+
+## Now
+
+Nothing is in progress.
+
+## Next
+
+### Safe handoff
+
+Safe handoff is 44 of 44 done. The Next table has no open rows.
+
+### Safe parallel updates
+
+1. [16](https://github.com/SpillwaveSolutions/harness-handoff/issues/16) Delegate subtasks under a parent, each with its own holder and its own checkpoint (story, P2, todo; blocked by none)
+
+2. [63](https://github.com/SpillwaveSolutions/harness-handoff/issues/63) Create subtasks that name a parent, a holder, and an empty checkpoint (task, P2, todo; blocked by none)
+
+3. [17](https://github.com/SpillwaveSolutions/harness-handoff/issues/17) Change different fields of the same item in parallel and have every change kept (story, P2, todo; blocked by none)
+
+4. [18](https://github.com/SpillwaveSolutions/harness-handoff/issues/18) See a conflict whenever parallel work gives one field two different values (story, P2, todo; blocked by none)
+
+5. [19](https://github.com/SpillwaveSolutions/harness-handoff/issues/19) Resolve a same-field conflict by choosing a value and recording who chose it and why (story, P2, todo; blocked by none)
+
+6. [20](https://github.com/SpillwaveSolutions/harness-handoff/issues/20) Have a late change reach an open item, or come back as a decision if the item has closed (story, P2, todo; blocked by none)
+
+7. [21](https://github.com/SpillwaveSolutions/harness-handoff/issues/21) Read, in the same sync run, any duplicate tracker ticket a race created (story, P2, todo; blocked by none)
+
+8. [22](https://github.com/SpillwaveSolutions/harness-handoff/issues/22) See, for each subtask under review, the evidence for the revision named in the review request (story, P2, todo; blocked by none)
+
+9. [23](https://github.com/SpillwaveSolutions/harness-handoff/issues/23) See, before approving a parent's close, each subtask's state, its verdict, and whether its evidence is current (story, P2, todo; blocked by none)
+
+10. [31](https://github.com/SpillwaveSolutions/harness-handoff/issues/31) Have a parent's close refused while any subtask is open or rests on stale evidence (story, P2, todo; blocked by none)
+
+## Later
+
+### Safe parallel updates
+
+1. [64](https://github.com/SpillwaveSolutions/harness-handoff/issues/64) Refuse an unknown holder (task, P2, todo; blocked by [63](https://github.com/SpillwaveSolutions/harness-handoff/issues/63))
+
+2. [65](https://github.com/SpillwaveSolutions/harness-handoff/issues/65) Keep distinct-field writes in either fold order (task, P2, todo; blocked by [64](https://github.com/SpillwaveSolutions/harness-handoff/issues/64))
+
+3. [66](https://github.com/SpillwaveSolutions/harness-handoff/issues/66) Stop the combine when one worker's changes cannot be read (task, P2, todo; blocked by [65](https://github.com/SpillwaveSolutions/harness-handoff/issues/65))
+
+4. [67](https://github.com/SpillwaveSolutions/harness-handoff/issues/67) Record a same-field conflict when two writes share a base and differ (task, P2, todo; blocked by [66](https://github.com/SpillwaveSolutions/harness-handoff/issues/66))
+
+5. [68](https://github.com/SpillwaveSolutions/harness-handoff/issues/68) Skip the conflict when both workers wrote the same value (task, P2, todo; blocked by [67](https://github.com/SpillwaveSolutions/harness-handoff/issues/67))
+
+6. [69](https://github.com/SpillwaveSolutions/harness-handoff/issues/69) Resolve a conflict with a value, a person, and a reason (task, P2, todo; blocked by [68](https://github.com/SpillwaveSolutions/harness-handoff/issues/68))
+
+7. [70](https://github.com/SpillwaveSolutions/harness-handoff/issues/70) Refuse a resolution that has no reason (task, P2, todo; blocked by [69](https://github.com/SpillwaveSolutions/harness-handoff/issues/69))
+
+8. [71](https://github.com/SpillwaveSolutions/harness-handoff/issues/71) Apply a late event onto an item that is still open (task, P2, todo; blocked by [70](https://github.com/SpillwaveSolutions/harness-handoff/issues/70))
+
+9. [72](https://github.com/SpillwaveSolutions/harness-handoff/issues/72) Hold a late event for a closed item as a decision (task, P2, todo; blocked by [71](https://github.com/SpillwaveSolutions/harness-handoff/issues/71))
+
+10. [73](https://github.com/SpillwaveSolutions/harness-handoff/issues/73) Report both tickets and a proposed survivor in the same run (task, P2, todo; blocked by [72](https://github.com/SpillwaveSolutions/harness-handoff/issues/72))
+
+11. [74](https://github.com/SpillwaveSolutions/harness-handoff/issues/74) Say when duplicates could not be checked (task, P2, todo; blocked by [73](https://github.com/SpillwaveSolutions/harness-handoff/issues/73))
+
+12. [75](https://github.com/SpillwaveSolutions/harness-handoff/issues/75) Show the reviewer evidence judged against the requested revision (task, P2, todo; blocked by [74](https://github.com/SpillwaveSolutions/harness-handoff/issues/74))
+
+13. [76](https://github.com/SpillwaveSolutions/harness-handoff/issues/76) Name the revision when no evidence matches it (task, P2, todo; blocked by [75](https://github.com/SpillwaveSolutions/harness-handoff/issues/75))
+
+14. [77](https://github.com/SpillwaveSolutions/harness-handoff/issues/77) Assemble the parent-close view (task, P2, todo; blocked by [76](https://github.com/SpillwaveSolutions/harness-handoff/issues/76))
+
+15. [78](https://github.com/SpillwaveSolutions/harness-handoff/issues/78) Show a missing verdict as 'no verdict' (task, P2, todo; blocked by [77](https://github.com/SpillwaveSolutions/harness-handoff/issues/77))
+
+16. [93](https://github.com/SpillwaveSolutions/harness-handoff/issues/93) Refuse a parent close for an open or stale subtask (task, P2, todo; blocked by [78](https://github.com/SpillwaveSolutions/harness-handoff/issues/78))
+
+17. [94](https://github.com/SpillwaveSolutions/harness-handoff/issues/94) Close the parent only with the sponsor's approval (task, P2, todo; blocked by [93](https://github.com/SpillwaveSolutions/harness-handoff/issues/93))
+
+### Sponsor steering
+
+18. [24](https://github.com/SpillwaveSolutions/harness-handoff/issues/24) See recent activity across tickets for a chosen window, 14 days by default (story, P2, todo; blocked by [94](https://github.com/SpillwaveSolutions/harness-handoff/issues/94))
+
+19. [79](https://github.com/SpillwaveSolutions/harness-handoff/issues/79) Build a read-only activity view over existing events (task, P2, todo; blocked by [94](https://github.com/SpillwaveSolutions/harness-handoff/issues/94))
+
+20. [80](https://github.com/SpillwaveSolutions/harness-handoff/issues/80) Show the empty window in words (task, P2, todo; blocked by [79](https://github.com/SpillwaveSolutions/harness-handoff/issues/79))
+
+21. [25](https://github.com/SpillwaveSolutions/harness-handoff/issues/25) Leave a note on a published snapshot and receive an acknowledgement with an identifier (story, P2, todo; blocked by [94](https://github.com/SpillwaveSolutions/harness-handoff/issues/94))
+
+22. [81](https://github.com/SpillwaveSolutions/harness-handoff/issues/81) Acknowledge a note on a published snapshot with an identifier (task, P2, todo; blocked by [80](https://github.com/SpillwaveSolutions/harness-handoff/issues/80))
+
+23. [82](https://github.com/SpillwaveSolutions/harness-handoff/issues/82) Point a note on a replaced snapshot at the newer one (task, P2, todo; blocked by [81](https://github.com/SpillwaveSolutions/harness-handoff/issues/81))
+
+24. [26](https://github.com/SpillwaveSolutions/harness-handoff/issues/26) Turn open annotations into a proposed change to the source document (story, P2, todo; blocked by [94](https://github.com/SpillwaveSolutions/harness-handoff/issues/94))
+
+25. [83](https://github.com/SpillwaveSolutions/harness-handoff/issues/83) Propose a source change whose parts name their annotations (task, P2, todo; blocked by [82](https://github.com/SpillwaveSolutions/harness-handoff/issues/82))
+
+26. [84](https://github.com/SpillwaveSolutions/harness-handoff/issues/84) Turn a note that needs a decision into an open question (task, P2, todo; blocked by [83](https://github.com/SpillwaveSolutions/harness-handoff/issues/83))
+
+27. [27](https://github.com/SpillwaveSolutions/harness-handoff/issues/27) Accept or decline each part of a proposed change, giving a reason for each decline (story, P2, todo; blocked by [94](https://github.com/SpillwaveSolutions/harness-handoff/issues/94))
+
+28. [85](https://github.com/SpillwaveSolutions/harness-handoff/issues/85) Record accept or decline per part (task, P2, todo; blocked by [84](https://github.com/SpillwaveSolutions/harness-handoff/issues/84))
+
+29. [86](https://github.com/SpillwaveSolutions/harness-handoff/issues/86) Refuse a decline that has no reason (task, P2, todo; blocked by [85](https://github.com/SpillwaveSolutions/harness-handoff/issues/85))
+
+30. [28](https://github.com/SpillwaveSolutions/harness-handoff/issues/28) Read a republished snapshot that shows every annotation still unresolved (story, P2, todo; blocked by [94](https://github.com/SpillwaveSolutions/harness-handoff/issues/94))
+
+31. [87](https://github.com/SpillwaveSolutions/harness-handoff/issues/87) Carry unresolved annotations onto the new snapshot (task, P2, todo; blocked by [86](https://github.com/SpillwaveSolutions/harness-handoff/issues/86))
+
+32. [88](https://github.com/SpillwaveSolutions/harness-handoff/issues/88) List notes whose text moved (task, P2, todo; blocked by [87](https://github.com/SpillwaveSolutions/harness-handoff/issues/87))
+
+### Out of scope for now
+
+33. [33](https://github.com/SpillwaveSolutions/harness-handoff/issues/33) Decide who owns the Resume here text in the tracker (story, P3, todo; blocked by none)
+
+34. [34](https://github.com/SpillwaveSolutions/harness-handoff/issues/34) Decide how long a closed item's checkpoint stays in the local log (story, P3, todo; blocked by none)
+
+35. [35](https://github.com/SpillwaveSolutions/harness-handoff/issues/35) Decide whether a close must cite evidence whenever the item has acceptance criteria (story, P3, todo; blocked by none)
+
+36. [36](https://github.com/SpillwaveSolutions/harness-handoff/issues/36) Decide whether the wiki annotation loop is in release 3 (story, P3, todo; blocked by none)
+
+37. [37](https://github.com/SpillwaveSolutions/harness-handoff/issues/37) Decide whether any parallel-safety work moves into release 1 (story, P3, todo; blocked by none)
+
+38. [38](https://github.com/SpillwaveSolutions/harness-handoff/issues/38) Decide how stale a claim, a gate, and the current revision may be when resuming offline (story, P3, todo; blocked by none)
+
+39. [97](https://github.com/SpillwaveSolutions/harness-handoff/issues/97) Record the decision for Q-004 (task, P3, todo; blocked by none)
+
+40. [100](https://github.com/SpillwaveSolutions/harness-handoff/issues/100) Record the decision for Q-016 (task, P3, todo; blocked by none)
