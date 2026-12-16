@@ -5683,6 +5683,12 @@
    "title": "Bot PRs land through the merge gate with a PAT identity",
    "truth_state": "current"
   },
+  "adr/0012-harness-handoff-replaces-wiki-ticket-sdd": {
+   "doc_type": "adr",
+   "source": "docs/adr/0012-harness-handoff-replaces-wiki-ticket-sdd.md",
+   "title": "harness-handoff replaces wiki_ticket_sdd in a one-time move",
+   "truth_state": "current"
+  },
   "cli-reference": {
    "doc_type": "guide",
    "source": "docs/user_guide/cli-reference.md",

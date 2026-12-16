@@ -1,5 +1,23 @@
 # Changelog
 
+## 0.25.1 — unreleased
+
+Fixes from the review of the 0.25.0 handoff work.
+
+- **A failing evidence row blocks the next action (#145).** `worklog show` said `Next action: permitted` when an evidence row at the current revision had failed, because the gate compared revisions and never read the result. A row now counts only when its result is `green`, `pass`, `passed`, `ok`, or `success`.
+
+- **Revisions are shown by their first 8 characters (#146).** The pre-action words no longer special-case the acceptance example SHAs. Any full revision is shown as its first 8 characters; the Revision line still carries the full SHA.
+
+- **`worklog keep-next` needs the claim and names the editor (#147).** A tracker correction of the next action by someone other than the claim holder is refused with "claim held by". `--edited-by` is required and recorded on the checkpoint with `edited_via: tracker`. Sync passes the name the block shows, marked `(unverified)`, or `tracker` when there is none, until the adapter can report the tracker's own edit history (US-041).
+
+- **The claim match follows from the identities (#149).** `--claim-match` may be omitted; it is computed from holder and reader, and a flag that contradicts them is refused. `--claim-reader` must be the actor writing the checkpoint. `worklog show --require-permitted` exits 2 when the next action is not permitted, so a hook or agent loop can stop on it. Refusing the write itself is still an open question on #149.
+
+- **`worklog show` gives one verdict, counting `depends_on` (#152).** When the checkpoint has pre-action facts, an unfinished `depends_on` prerequisite in the log makes the single verdict `not permitted`. The separate `dependency-ready` sentence appears only when the checkpoint has no pre-action facts.
+
+- **A Resume here resolution is reported once (#151).** Sync used to print every resolution ever recorded on every run. It now prints each one on the first sync after it is recorded and keeps a hash of it in `.work/sync-state.json`.
+
+- **ADR-0012 records the Q-002 decision (#150),** and `13-open-questions.md` marks Q-002 to Q-006 and Q-017 decided (#153).
+
 ## 0.25.0 — 2026-12-13
 
 - **`worklog checkpoint` records a blocker without holding the claim.** The ticket status becomes `blocked`. The command and `worklog show` name the status, the blocker text, its link, and who can clear it. A blocker with no link is still refused with "link the authoritative record" and the status stays as it was. The claim holder is not changed.

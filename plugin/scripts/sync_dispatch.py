@@ -767,14 +767,19 @@ class Dispatcher:
             print("would " + sentence)
             self.note("would " + sentence)
             return False
-        copied = checkpoint.adopt_next_action(rec, text)
+        # The editor is what the block names until the adapter can report
+        # the tracker's own edit history (US-041). Without a name it is
+        # recorded as the tracker, never as the worker.
+        editor, _when = checkpoint.block_who_when(remote_block)
+        editor = "%s (unverified)" % editor if editor else "tracker"
+        copied = checkpoint.adopt_next_action(rec, text, edited_by=editor)
         if not copied:
             return False
         was_clean = canonical_hash(self.outbound(item, caps)) == (
             (self.state.get("items", {}).get(item["id"], {}) or {}).get(
                 "last_pushed_hash"))
         if self.worklog("keep-next", item["id"], "--text", text,
-                        fatal=False) is None:
+                        "--edited-by", editor, fatal=False) is None:
             self.note("could not keep the tracker's next action on %s"
                       % key)
             return False
@@ -1753,6 +1758,9 @@ class Dispatcher:
             print("no fields replaced")
 
     def _report_resume_resolution(self):
+        """Print each Resume here resolution once: on the first sync after
+        it is recorded. The hash of what was printed is kept per item, so a
+        later sync stays quiet until a new resolution replaces it."""
         raw = self.worklog("fold", fatal=False)
         if not raw:
             return
@@ -1762,6 +1770,7 @@ class Dispatcher:
             return
         if not isinstance(items, list):
             return
+        marked = False
         for item in items:
             if not isinstance(item, dict):
                 continue
@@ -1772,6 +1781,12 @@ class Dispatcher:
             why = (res.get("why") or "").strip()
             if not who or not why:
                 continue
+            seen = checkpoint.block_hash(json.dumps(res, sort_keys=True))
+            slot = self.item_state(item.get("id") or "")
+            if slot.get("resume_here_reported") == seen:
+                continue
+            slot["resume_here_reported"] = seen
+            marked = True
             print("Resume here resolved by %s: %s." % (who, why))
             text = (res.get("text") or "").strip()
             if text:
@@ -1781,6 +1796,8 @@ class Dispatcher:
             refused = (res.get("refused") or "").strip()
             if refused:
                 print(refused)
+        if marked:
+            self._save_state()
 
 
 def build_parser():
