@@ -16,6 +16,8 @@ Fixes from the review of the 0.25.0 handoff work.
 
 - **A Resume here resolution is reported once (#151).** Sync used to print every resolution ever recorded on every run. It now prints each one on the first sync after it is recorded and keeps a hash of it in `.work/sync-state.json`.
 
+- **A checkpoint records what a workflow import resolved to (#156).** `worklog checkpoint` takes `--factory-spec`, `--factory-revision` and `--factory-stage`, plus `--factory-import NAME=RESOLVED` for the version or digest each imported worker or blueprint resolved to and `--factory-gate` for each gate that applied. Both are optional; a checkpoint without them is unchanged. On resume, `worklog show --factory-import NAME=RESOLVED` names what the import resolves to now. A different resolution says "evidence and verdicts recorded for A do not cover B", and the next action is not permitted. No Open Factory Spec runtime is involved (OUT-003).
+
 - **ADR-0012 records the Q-002 decision (#150),** and `13-open-questions.md` marks Q-002 to Q-006 and Q-017 decided (#153).
 
 ## 0.25.0 — 2026-12-13

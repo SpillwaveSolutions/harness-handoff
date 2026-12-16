@@ -31,7 +31,7 @@ Shown before acting, from records the checkpoint points at:
 
 Optional:
 
-- **factory_ref.** A workflow stage reference. The product does not run the workflow (OUT-003).
+- **factory_ref.** A workflow stage reference. The product does not run the workflow (OUT-003). It may also record what each imported worker or blueprint resolved to on that run, and which gates applied (#156), so evidence for blueprint A is never read as covering blueprint B.
 - **links.** PRD, ADR, design.
 
 ## Rules

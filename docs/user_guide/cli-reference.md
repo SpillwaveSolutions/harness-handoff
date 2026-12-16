@@ -399,6 +399,14 @@ checkpoint.
 | `--verdict-result` | with the kind | result text |
 | `--verdict-revision` | with the kind | full revision it covers. Empty covers nothing |
 
+`--factory-spec`, `--factory-revision` and `--factory-stage` record the
+workflow stage the work stopped at. `--factory-import NAME=RESOLVED` (repeat
+per import) records the version or digest each imported worker or blueprint
+resolved to on this run, and `--factory-gate NAME` (repeat) each gate that
+applied. On resume, `worklog show --factory-import NAME=RESOLVED` names what
+the import resolves to now; a different resolution is shown as not covered by
+the recorded evidence, and the next action is not permitted.
+
 `--baseline-command` is a lookup name. The checkpoint text is never executed
 as a shell command. `worklog smoke` resolves the name through
 `handoff.checks`.

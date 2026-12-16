@@ -783,7 +783,10 @@ def cmd_checkpoint(a):
             gates=(a.gate_name, a.gate_link, a.gate_as_of),
             prerequisites=(a.prereq_id, a.prereq_state, a.prereq_link),
             verdicts=(a.verdict_kind, a.verdict_by, a.verdict_result,
-                      a.verdict_revision))
+                      a.verdict_revision),
+            factory={"spec": a.factory_spec, "revision": a.factory_revision,
+                     "stage": a.factory_stage, "imports": a.factory_import,
+                     "gates_applied": a.factory_gate})
     except checkpoint.Refused as refused:
         sys.exit(refused.args[0])
     if "transcript" in record:
@@ -825,7 +828,11 @@ def cmd_show(a):
     import checkpoint
     folded = fold(PATHS)
     item = _resolve(a.item, folded)
-    words, permitted = checkpoint.show_words(item, folded.items)
+    try:
+        imports_now = checkpoint.parse_imports(getattr(a, "factory_import", None))
+    except checkpoint.Refused as refused:
+        sys.exit(refused.args[0])
+    words, permitted = checkpoint.show_words(item, folded.items, imports_now)
     item["checkpoint_words"] = words
     print(json.dumps(item, indent=2))
     # A hook or an agent loop can stop on this exit code instead of parsing
@@ -1928,6 +1935,17 @@ ck.add_argument("--verdict-by", action="append", default=None,
 ck.add_argument("--verdict-result", action="append", default=None)
 ck.add_argument("--verdict-revision", action="append", default=None,
                 help="full revision it covers; empty covers nothing")
+ck.add_argument("--factory-spec", default="",
+                help="workflow definition this stage belongs to (#156)")
+ck.add_argument("--factory-revision", default="",
+                help="revision of the consuming workflow definition")
+ck.add_argument("--factory-stage", default="")
+ck.add_argument("--factory-import", action="append", default=None,
+                metavar="NAME=RESOLVED",
+                help="an imported worker or blueprint and the version or "
+                     "digest it resolved to on this run; repeat per import")
+ck.add_argument("--factory-gate", action="append", default=None,
+                help="a gate that applied on this run; repeat per gate")
 
 kn = sub.add_parser(
     "keep-next",
@@ -1942,6 +1960,10 @@ kn.add_argument("--edited-by", dest="edited_by", default="",
 s = sub.add_parser("show"); s.set_defaults(fn=cmd_show); s.add_argument("item")
 s.add_argument("--require-permitted", action="store_true",
                help="exit 2 when the next action is not permitted")
+s.add_argument("--factory-import", action="append", default=None,
+               metavar="NAME=RESOLVED",
+               help="what an import resolves to now, on resume; evidence "
+                    "recorded for another resolution does not cover it")
 sm = sub.add_parser(
     "smoke",
     description="Re-run the recorded smoke check at the baseline revision. "
