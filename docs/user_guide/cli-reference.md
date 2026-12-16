@@ -238,8 +238,13 @@ Refuses a key another item already owns (same rule as `link`).
 Record a remote-originated change (pull side). The event ID is
 deterministic — built from `--system/--key/--rev` — so identical polls
 dedupe across clones. Accepts `level`, `kind`, and `milestone` (plus
-status, priority, title, …) in `--set FIELD=VALUE`. Normally the sync
-dispatcher runs this, not you.
+status, priority, title, …) in `--set FIELD=VALUE`. `--edited-by` names the
+tracker account that made the change and becomes the event's actor; without
+it the actor is the system. Normally the sync dispatcher runs this, not you.
+
+Sync ingests only from the item's own linked ticket. Another ticket that
+carries the item's marker is named in the sync report ("carries the marker
+of ... nothing ingested") and nothing from it reaches the log.
 
 ```bash
 bin/wiki-ticket/worklog ingest 01J8X0M2QQ --system github --key "owner/repo#412" \

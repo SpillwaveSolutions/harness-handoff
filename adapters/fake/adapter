@@ -70,6 +70,9 @@ def ticket_line(key, t):
             line[field] = value
     if t.get("closed"):
         line["status"] = "done"  # platform "closed" translated, nothing more
+    if t.get("edited_by"):
+        # US-041: the tracker account that last edited the ticket.
+        line["edited_by"] = t["edited_by"]
     return line
 
 

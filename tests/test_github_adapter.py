@@ -208,6 +208,10 @@ if argv[:2] == ["issue", "view"]:
     r = table.get("issue view", {})
     sys.stdout.write(r.get("out", ""))
     sys.exit(r.get("rc", 0))
+if argv[:2] == ["api", "graphql"]:
+    r = table.get("api graphql", {})
+    sys.stdout.write(r.get("out", ""))
+    sys.exit(r.get("rc", 0))
 sys.exit(0)
 """
 
@@ -325,6 +329,61 @@ class TestPullEmitsUnmarked(unittest.TestCase):
         lines = [json.loads(l) for l in p.stdout.splitlines() if l.strip()]
         self.assertEqual(lines[0]["body"], "The actual description.")
         self.assertNotIn("worklog:", lines[0]["body"])
+
+    def pull_lines(self, table):
+        with open(self.responses, "w", encoding="utf-8") as fh:
+            json.dump(table, fh)
+        p = subprocess.run(
+            [sys.executable, ADAPTER, "pull", "--since", "1970-01-01T00:00:00Z"],
+            capture_output=True, text=True, env=self.env)
+        self.assertEqual(p.returncode, 0, p.stdout + p.stderr)
+        return {l["external"]["key"]: l for l in
+                (json.loads(x) for x in p.stdout.splitlines() if x.strip())}
+
+    def test_pull_names_the_last_editor_of_a_marked_issue(self):
+        """US-041: the login that last edited the body, else the author."""
+        other = dict(MARKED, number=11)
+        lines = self.pull_lines({
+            "issue list search": {"out": json.dumps([MARKED, other])},
+            "issue list open": {"out": json.dumps([MARKED, other, UNMARKED])},
+            "api graphql": {"out": json.dumps({"data": {"repository": {
+                "i10": {"lastEditedBy": {"login": "bea"},
+                        "author": {"login": "ada"}},
+                "i11": {"lastEditedBy": None, "author": {"login": "ada"}},
+            }}})},
+        })
+        self.assertEqual(lines["10"]["edited_by"], "bea")
+        self.assertEqual(lines["11"]["edited_by"], "ada")
+        self.assertNotIn("edited_by", lines["93"])
+        with open(self.calls, encoding="utf-8") as fh:
+            calls = [json.loads(l) for l in fh if l.strip()]
+        (gql,) = [c for c in calls if c[:2] == ["api", "graphql"]]
+        query = [a for a in gql if a.startswith("query=")][0]
+        self.assertIn("i10: issue(number: 10)", query)
+        self.assertNotIn("number: 93", query)
+
+    def test_a_failed_editor_lookup_omits_edited_by(self):
+        lines = self.pull_lines({
+            "issue list search": {"out": json.dumps([MARKED])},
+            "issue list open": {"out": json.dumps([MARKED])},
+            "api graphql": {"out": "", "rc": 1},
+        })
+        self.assertNotIn("edited_by", lines["10"])
+
+    def test_get_names_the_editor(self):
+        with open(self.responses, "w", encoding="utf-8") as fh:
+            json.dump({
+                "issue view": {"out": json.dumps(MARKED)},
+                "api graphql": {"out": json.dumps({"data": {"repository": {
+                    "i10": {"lastEditedBy": {"login": "bea"}}}}})},
+            }, fh)
+        p = subprocess.run([sys.executable, ADAPTER, "get", "10"],
+                           capture_output=True, text=True, env=self.env)
+        self.assertEqual(p.returncode, 0, p.stdout + p.stderr)
+        self.assertEqual(json.loads(p.stdout)["edited_by"], "bea")
+        p = subprocess.run([sys.executable, ADAPTER, "pull", "--keys", "10"],
+                           capture_output=True, text=True, env=self.env)
+        self.assertEqual(json.loads(p.stdout)["edited_by"], "bea")
 
     def test_listing_cap_warns_at_1000(self):
         issues = [dict(MARKED, number=i) for i in range(1000)]

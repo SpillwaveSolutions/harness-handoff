@@ -16,6 +16,8 @@ Fixes from the review of the 0.25.0 handoff work.
 
 - **A Resume here resolution is reported once (#151).** Sync used to print every resolution ever recorded on every run. It now prints each one on the first sync after it is recorded and keeps a hash of it in `.work/sync-state.json`.
 
+- **Tracker text comes only from the item's own linked ticket (US-041, #118).** A pull used to ingest title, text, status and a close from any issue whose body carried an item's marker. Now a ticket that is not the item's linked ticket (the log's link, else this clone's last push) is named in the sync report, "ticket N carries the marker of X, whose linked ticket is M; nothing ingested from N", and nothing from it reaches the log. An ingested change records the tracker account that made it: adapters may report `edited_by` on a pull line (GitHub: the issue body's last editor, else its author, through one GraphQL call per 50 issues), and `worklog ingest --edited-by` makes it the event's actor. A kept tracker next action names that account instead of the "(unverified)" name from the block; the block name stays the fallback when the adapter cannot say.
+
 - **ADR-0012 records the Q-002 decision (#150),** and `13-open-questions.md` marks Q-002 to Q-006 and Q-017 decided (#153).
 
 ## 0.25.0 — 2026-12-13
