@@ -228,6 +228,105 @@ class PreactionRead(unittest.TestCase):
         self.assertNotIn("claim mismatch", text)
         self.assertNotIn("as of", text)
 
+    def _clear(self, *extra):
+        return (
+            "--evidence-check", "PR checks",
+            "--evidence-revision", CURRENT,
+            "--claim-holder", "ada",
+            "--claim-reader", "ada",
+            "--claim-link", CLAIM,
+            "--claim-as-of", "09:45") + extra
+
+    def test_failing_evidence_at_the_current_revision_is_not_permitted(self):
+        # #145: a current row that did not pass blocks the next action.
+        self.checkpoint(*self._clear("--evidence-result", "fail"))
+        text = self.words()["checkpoint_words"]
+        self.assertIn("Mark: current.", text)
+        self.assertIn("Next action: not permitted.", text)
+        proc = self.run_wl("show", self.item, "--require-permitted")
+        self.assertEqual(proc.returncode, 2, proc.stderr)
+
+    def test_require_permitted_exits_zero_on_a_clear_read(self):
+        self.checkpoint(*self._clear("--evidence-result", "green"))
+        proc = self.run_wl("show", self.item, "--require-permitted")
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+
+    def test_the_claim_match_follows_from_the_identities(self):
+        # #149: an omitted match is computed, a contradicting one refused.
+        self.checkpoint(*self._clear("--evidence-result", "green"))
+        claim = self.words()["checkpoint_history"][-1]["claim"]
+        self.assertIs(claim["match"], True)
+        before = self.log_text()
+        proc = self.run_wl(
+            "checkpoint", self.item,
+            "--url", URL, "--sha", CURRENT,
+            "--baseline-revision", CURRENT,
+            "--baseline-command", "pytest -q",
+            "--baseline-result", "green",
+            "--next-action", "read the gates",
+            "--claim-holder", "bea", "--claim-reader", "ada",
+            "--claim-match", "true",
+            "--claim-link", CLAIM, "--claim-as-of", "09:45")
+        self.assertNotEqual(proc.returncode, 0)
+        self.assertIn("does not agree with the identities", proc.stderr)
+        self.assertEqual(self.log_text(), before)
+
+    def test_a_claim_read_for_someone_else_is_refused(self):
+        before = self.log_text()
+        proc = self.run_wl(
+            "checkpoint", self.item,
+            "--url", URL, "--sha", CURRENT,
+            "--baseline-revision", CURRENT,
+            "--baseline-command", "pytest -q",
+            "--baseline-result", "green",
+            "--next-action", "read the gates",
+            "--claim-holder", "bea", "--claim-reader", "bea",
+            "--claim-link", CLAIM, "--claim-as-of", "09:45")
+        self.assertNotEqual(proc.returncode, 0)
+        self.assertIn("the claim reader is you: ada", proc.stderr)
+        self.assertEqual(self.log_text(), before)
+
+    def test_an_unfinished_dependency_gives_one_verdict(self):
+        # #152: depends_on and the pre-action facts give a single verdict.
+        dep = self.wl("add", "Finish the prerequisite")
+        self.wl("update", self.item, "--add-depends-on", dep)
+        self.checkpoint(*self._clear("--evidence-result", "green"))
+        text = self.words()["checkpoint_words"]
+        self.assertIn("waiting on: Finish the prerequisite.", text)
+        self.assertEqual(text.count("Next action: "), 2)  # the action + one verdict
+        self.assertIn("Next action: not permitted.", text)
+        self.assertNotIn("Next action: permitted.", text)
+        self.wl("close", dep)
+        text = self.words()["checkpoint_words"]
+        self.assertIn("Next action: permitted.", text)
+        self.assertNotIn("dependency-ready", text)
+
+    def test_keep_next_by_someone_else_is_refused(self):
+        # #147: the tracker correction needs the claim.
+        self.checkpoint(*self._clear("--evidence-result", "green"))
+        before = self.log_text()
+        proc = subprocess.run(
+            [sys.executable, self.wl_path, "--actor", "bea", "keep-next",
+             self.item, "--text", "do something else",
+             "--edited-by", "bea"],
+            cwd=self.dir, capture_output=True, text=True,
+            env=dict(os.environ, WORKLOG_NO_SESSION_WARN="1"))
+        self.assertNotEqual(proc.returncode, 0)
+        self.assertIn("claim held by ada", proc.stderr)
+        self.assertEqual(self.log_text(), before)
+
+    def test_keep_next_names_the_editor(self):
+        self.checkpoint(*self._clear("--evidence-result", "green"))
+        proc = self.run_wl("keep-next", self.item, "--text", "rerun")
+        self.assertNotEqual(proc.returncode, 0)
+        self.assertIn("name who edited the tracker text", proc.stderr)
+        self.wl("keep-next", self.item, "--text", "rerun",
+                "--edited-by", "Rick")
+        nxt = self.words()["checkpoint_history"][-1]["next"]
+        self.assertEqual(nxt["text"], "rerun")
+        self.assertEqual(nxt["edited_by"], "Rick")
+        self.assertEqual(nxt["edited_via"], "tracker")
+
 
 if __name__ == "__main__":
     unittest.main()

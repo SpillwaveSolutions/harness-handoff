@@ -67,7 +67,7 @@ class VerdictRead(unittest.TestCase):
             "--verdict-result", "pass",
             "--verdict-revision", STALE)
         text = self.words()
-        self.assertIn("verdict at 8996527e; a41c0d2 not reviewed", text)
+        self.assertIn("verdict at 8996527e; a41c0d20 not reviewed", text)
         self.assertIn("By: worker1_elon.", text)
         self.assertIn("Result: pass.", text)
         self.assertNotIn("approved by the sponsor", text)
@@ -80,7 +80,7 @@ class VerdictRead(unittest.TestCase):
             "--verdict-result", "approved",
             "--verdict-revision", CURRENT)
         text = self.words()
-        self.assertIn("approved by the sponsor at a41c0d2", text)
+        self.assertIn("approved by the sponsor at a41c0d20", text)
         self.assertIn("By: sponsor.", text)
         self.assertIn("Result: approved.", text)
         self.assertNotIn("not reviewed", text)
@@ -105,7 +105,7 @@ class VerdictRead(unittest.TestCase):
             "--verdict-result", "pass",
             "--verdict-revision", CURRENT)
         text = self.words()
-        self.assertIn("verdict at a41c0d2.", text)
+        self.assertIn("verdict at a41c0d20.", text)
         self.assertNotIn("approved by the sponsor", text)
         self.assertNotIn("not reviewed", text)
 
@@ -116,8 +116,8 @@ class VerdictRead(unittest.TestCase):
             "--verdict-result", "approved",
             "--verdict-revision", STALE)
         text = self.words()
-        self.assertIn("approval at 8996527e; a41c0d2 not reviewed", text)
-        self.assertNotIn("approved by the sponsor at a41c0d2", text)
+        self.assertIn("approval at 8996527e; a41c0d20 not reviewed", text)
+        self.assertNotIn("approved by the sponsor at a41c0d20", text)
 
     def test_another_revisions_verdict_is_shown_in_full(self):
         self.checkpoint(
@@ -127,7 +127,7 @@ class VerdictRead(unittest.TestCase):
             "--verdict-revision", OTHER)
         text = self.words()
         self.assertIn(
-            "verdict at %s; a41c0d2 not reviewed" % OTHER, text)
+            "verdict at %s; a41c0d20 not reviewed" % OTHER[:8], text)
         self.assertNotIn("approved by the sponsor", text)
 
     def test_no_verdict_adds_no_verdict_sentence(self):

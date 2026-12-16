@@ -24,6 +24,17 @@ _SECRET = re.compile(
 )
 
 
+# Evidence results that count as a pass. Anything else (fail, red, error,
+# skipped, an empty string) is not a pass, so the next action is not
+# permitted even when the row ran on the current revision.
+PASSING = ("green", "pass", "passed", "ok", "success")
+
+
+def is_passing(result):
+    """True when an evidence result names a pass."""
+    return (result or "").strip().lower() in PASSING
+
+
 class Refused(Exception):
     """The write is refused. args[0] is the phrase the requirement names."""
 
@@ -103,8 +114,14 @@ def _claim_record(claim):
         return None
     if not holder or not reader:
         raise Refused("name both identities")
-    if match not in ("true", "false"):
+    # The match follows from the two identities. A flag that says otherwise
+    # is refused instead of stored, so the record cannot claim a match the
+    # identities do not show.
+    computed = holder == reader
+    if match and match not in ("true", "false"):
         raise Refused("say whether the claim matches")
+    if match and (match == "true") != computed:
+        raise Refused("the claim match does not agree with the identities")
     if not _full_link(link):
         raise Refused("give the full link")
     if not as_of:
@@ -112,7 +129,7 @@ def _claim_record(claim):
     return {
         "holder": holder,
         "reader": reader,
-        "match": match == "true",
+        "match": computed,
         "link": link,
         "as_of": as_of,
     }
@@ -218,13 +235,20 @@ def _dict_rows(value):
     return [row for row in value if isinstance(row, dict)]
 
 
-def next_is_permitted(rec):
+def next_is_permitted(rec, deps_ready=None):
     """True only when every pre-action fact the story names is clear.
 
-    Green baseline, every evidence row current, every prerequisite done,
-    no pending gate, and a matching claim. Anything else is not permitted.
-    The as-of time is shown and is not turned into a maximum age.
+    Green baseline, every evidence row current and passing, every
+    prerequisite done, no pending gate, and a matching claim. Anything else
+    is not permitted. The as-of time is shown and is not turned into a
+    maximum age.
+
+    `deps_ready` is the state of the item's depends_on in the folded log
+    (see deps_ready()). False makes the action not permitted whatever the
+    checkpoint copied; None means the item has no depends_on.
     """
+    if deps_ready is False:
+        return False
     if not isinstance(rec, dict):
         return False
     base = rec.get("baseline") if isinstance(rec.get("baseline"), dict) else {}
@@ -238,6 +262,8 @@ def next_is_permitted(rec):
     for row in rows:
         if (row.get("revision") or "").strip() != current:
             return False
+        if not is_passing(row.get("result")):
+            return False
     for pre in _dict_rows(rec.get("prerequisites")):
         if (pre.get("state") or "").strip() != "done":
             return False
@@ -247,7 +273,7 @@ def next_is_permitted(rec):
     return claim.get("match") is True
 
 
-def preaction_words(rec):
+def preaction_words(rec, deps_ready=None):
     """Claim, each pending gate, and whether the next action is permitted.
 
     Empty when the record has no claim, no gate, and no prerequisite, so
@@ -284,7 +310,8 @@ def preaction_words(rec):
         parts.append(sentence)
     parts.append(
         "Next action: %s."
-        % ("permitted" if next_is_permitted(rec) else "not permitted"))
+        % ("permitted" if next_is_permitted(rec, deps_ready)
+           else "not permitted"))
     return " ".join(parts)
 
 
@@ -392,20 +419,14 @@ def evidence_words(rec):
     return " ".join(sentences)
 
 
-def _shown_rev(sha):
-    """The revision name the pre-action view uses.
+SHORT_REV = 8
 
-    The acceptance names the older example 8996527e and the current
-    example a41c0d2. A full SHA that starts with one of those is shown
-    by that name. Any other revision is shown in full. The Revision
-    line still carries the full SHA.
-    """
+
+def _shown_rev(sha):
+    """The short revision name the pre-action view uses: its first 8
+    characters. The Revision line still carries the full SHA."""
     text = (sha or "").strip()
-    if text.startswith("8996527e"):
-        return "8996527e"
-    if text.startswith("a41c0d2"):
-        return "a41c0d2"
-    return text
+    return text[:SHORT_REV] if _full_rev(text) else text
 
 
 def verdict_words(rec):
@@ -460,7 +481,28 @@ def verdict_words(rec):
     return " ".join(sentences)
 
 
-def prerequisite_words(item, items):
+def deps_ready(item, items):
+    """Whether every depends_on target is closed in the folded log.
+
+    None when the item has no depends_on. A target that resolves nowhere
+    is not ready. This is the one source the pre-action verdict uses.
+    """
+    if not isinstance(item, dict):
+        return None
+    deps = item.get("depends_on") or []
+    if not isinstance(deps, list) or not deps:
+        return None
+    catalog = items if isinstance(items, dict) else {}
+    for dep in deps:
+        other = catalog.get(dep)
+        if not isinstance(other, dict) or other.get("_orphan"):
+            return False
+        if (other.get("status") or "").strip() not in ("done", "cancelled"):
+            return False
+    return True
+
+
+def prerequisite_words(item, items, verdict=True):
     """Name each prerequisite against the folded items, including the archive.
 
     A closed prerequisite is done. An unfinished one is waiting on, with its
@@ -500,10 +542,11 @@ def prerequisite_words(item, items):
             sentences.append(
                 "waiting on: %s. Link: %s. Status: %s."
                 % (title, link, status or "unknown"))
-    if ready:
-        sentences.append("Next action: dependency-ready.")
-    else:
-        sentences.append("Next action: not permitted.")
+    if verdict:
+        if ready:
+            sentences.append("Next action: dependency-ready.")
+        else:
+            sentences.append("Next action: not permitted.")
     return " ".join(sentences)
 
 
@@ -528,7 +571,7 @@ def blocker_words(nxt):
     return "Status: blocked. Blocker: %s. Who can clear it: %s." % (text, clearer)
 
 
-def words(item):
+def words(item, deps=None):
     """The latest checkpoint in words, or the empty-ticket sentence.
 
     A missing history invents no next action. The caller shows this on the
@@ -564,7 +607,7 @@ def words(item):
     if result:
         parts.append("Baseline: %s." % result)
     parts.append(evidence_words(rec))
-    preaction = preaction_words(rec)
+    preaction = preaction_words(rec, deps)
     if preaction:
         parts.append(preaction)
     verdict = verdict_words(rec)
@@ -573,6 +616,27 @@ def words(item):
     if not parts:
         return EMPTY
     return " ".join(parts)
+
+
+def show_words(item, items):
+    """The words `worklog show` prints and whether the next action is
+    permitted. Exactly one Next action verdict appears.
+
+    When the checkpoint carries pre-action facts, that verdict also counts
+    the folded depends_on. Otherwise the prerequisite sentence gives it.
+    """
+    ready = deps_ready(item, items)
+    text = words(item, ready)
+    rec = _latest(item)
+    has_preaction = bool(rec and preaction_words(rec, ready))
+    extra = prerequisite_words(item, items, verdict=not has_preaction)
+    if extra:
+        text = text + " " + extra
+    if has_preaction:
+        permitted = next_is_permitted(rec, ready)
+    else:
+        permitted = ready is not False and bool(rec) and next_is_permitted(rec, ready)
+    return text, permitted
 
 
 RESUME_START = "<!-- resume-here -->"
@@ -632,7 +696,7 @@ def only_next_action(local_block, remote_block):
     return text
 
 
-def adopt_next_action(record, text):
+def adopt_next_action(record, text, edited_by=""):
     """Copy of a checkpoint whose next-action text is the tracker's correction.
 
     Author, time, baseline, and revision stay, so the rendered block matches
@@ -648,6 +712,9 @@ def adopt_next_action(record, text):
         return None
     copied = json.loads(json.dumps(record))
     copied["next"]["text"] = text
+    if (edited_by or "").strip():
+        copied["next"]["edited_by"] = edited_by.strip()
+        copied["next"]["edited_via"] = "tracker"
     return copied
 
 
@@ -712,6 +779,11 @@ def next_line(text):
         if line.startswith("Next:"):
             return line[len("Next:"):].strip()
     return ""
+
+
+def latest(item):
+    """The latest checkpoint record, or None."""
+    return _latest(item)
 
 
 def _latest(item):

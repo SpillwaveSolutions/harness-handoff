@@ -15,7 +15,7 @@
    "frozen": false,
    "page_name": "Index-Decisions",
    "render": "as-is",
-   "render_hash": "754e81dab115",
+   "render_hash": "0a2ae065e322",
    "source": "docs/.index/rendered/decisions.md",
    "title": "Decisions Index",
    "truth_state": "current",
@@ -5256,6 +5256,18 @@
   {
    "banner": "> **Current** : this is the living version. Historical snapshots are linked from [[Index-Releases]].",
    "frozen": false,
+   "page_name": "ADR-0012-harness-handoff-replaces-wiki-ticket-sdd",
+   "render": "doc+banner",
+   "render_hash": "f1940ba1b179",
+   "source": "docs/adr/0012-harness-handoff-replaces-wiki-ticket-sdd.md",
+   "source_hash": "61809872eae9",
+   "title": "harness-handoff replaces wiki_ticket_sdd in a one-time move",
+   "truth_state": "current",
+   "wiki_key": "adr/0012-harness-handoff-replaces-wiki-ticket-sdd"
+  },
+  {
+   "banner": "> **Current** : this is the living version. Historical snapshots are linked from [[Index-Releases]].",
+   "frozen": false,
    "page_name": "CLI-Reference",
    "render": "doc+banner",
    "render_hash": "115e9e290df1",
@@ -6611,7 +6623,7 @@
   }
  ],
  "sidebar": {
-  "render_hash": "f910cf5b3546",
+  "render_hash": "ff9cb60da020",
   "source": "docs/.index/rendered/_Sidebar.md"
  },
  "version": 1

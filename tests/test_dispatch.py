@@ -771,6 +771,10 @@ class TestTrackerNextAction(Sandbox):
         self.assertEqual(rec["recorded_at"], original["recorded_at"])
         self.assertEqual(len(kept["checkpoint_history"]),
                          len(first["checkpoint_history"]) + 1)
+        # #147: the record names who edited the tracker text, and the name
+        # taken from the block is marked unverified.
+        self.assertEqual(rec["next"]["edited_via"], "tracker")
+        self.assertIn("unverified", rec["next"]["edited_by"])
         again = self.sync("--push-only")
         self.assertNotIn("read the tracker's next action", again)
         self.assertEqual(len(self.show(item)["checkpoint_history"]),
@@ -1079,6 +1083,9 @@ class TestResumeResolve(Sandbox):
         body = after["tickets"][key]["item"]["body"]
         self.assertIn("hold until Rick decides", body)
         self.assertNotIn("route review to the worker", body)
+        # #151: a later sync does not repeat a resolution already reported.
+        again = self.sync("--push-only")
+        self.assertNotIn("Resume here resolved by", again)
 
     def test_the_worker_cannot_override_the_sponsor(self):
         item, key = self._open_conflict()

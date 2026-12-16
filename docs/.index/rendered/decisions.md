@@ -17,6 +17,7 @@ _Why things are the way they are: ADRs (rules adopted) and plans (designs execut
 | [[ADR-0009-a-frozen-document-s-fabricated-citations]] A frozen document's fabricated citations are reported, never gated | accepted | 2026-08-13 | — |
 | [[ADR-0010-native-auto-merge-once-required-checks-e]] Native auto-merge once required checks exist | superseded | 2026-08-30 | — |
 | [[ADR-0011-bot-prs-land-through-the-merge-gate-with]] Bot PRs land through the merge gate with a PAT identity | accepted | 2026-09-19 | 10 |
+| [[ADR-0012-harness-handoff-replaces-wiki-ticket-sdd]] harness-handoff replaces wiki_ticket_sdd in a one-time move | accepted | 2026-12-16 | — |
 
 ## Plans
 

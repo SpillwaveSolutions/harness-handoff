@@ -4,7 +4,7 @@ kind: open-questions
 schema: prd-forge/open-questions@1
 title: Open questions
 status: draft
-updated: 2026-12-12
+updated: 2026-12-16
 domain: multi-agent software delivery and work tracking
 section: 12
 order: 130
@@ -25,6 +25,9 @@ questions:
       Is Harness Handoff a fork of Wiki Ticket SDD, or are these changes made upstream in Wiki Ticket SDD itself?
     decider: Richard Hightower, sponsor
     by: 2027-01-15
+    decided: 2026-12-12
+    decision: >-
+      One-time move: cut a final release of Wiki Ticket SDD, then move all work to this repository. No more upstream changes and no fork that keeps merging. Recorded in plans/harness-handoff-build.plan.md and ADR-0012.
     blocks: [FR-015, FR-017, FR-020]
     spike: List which requirements are also upstream bug fixes; time-boxed to 2 days.
   - id: Q-003
@@ -32,6 +35,9 @@ questions:
       Who owns the ticket text in the tracker: does the product read the Resume here section back and check it for conflicts (recommended), or stay push-only and refuse tracker edits?
     decider: Richard Hightower, sponsor
     by: 2027-01-15
+    decided: 2026-12-12
+    decision: >-
+      Read-back: the worker reads the tracker text before it writes, and checks it for conflicts.
     blocks: [FR-004, FR-005]
     spike: >-
       Round-trip 20 edits through the test tracker under each option; time-boxed to 3 days.
@@ -40,6 +46,9 @@ questions:
       How long do closed items' checkpoints stay in the local log: a rolling window of 14 days, until the next release, or both; and what is kept when no tracker is configured?
     decider: Richard Hightower, sponsor
     by: 2027-01-31
+    decided: 2026-12-13
+    decision: >-
+      Both a rolling window and release-bound retention.
     blocks: [NFR-005]
     spike: >-
       Measure log size and lookups under each option on the current log; time-boxed to 2 days.
@@ -48,6 +57,9 @@ questions:
       Must a close cite evidence for the revision closed whenever the item has acceptance criteria?
     decider: Richard Hightower, sponsor
     by: 2027-01-15
+    decided: 2026-12-13
+    decision: >-
+      A close requires a citation for the revision closed.
     blocks: [FR-020]
     spike: >-
       Options: a close of an item with acceptance criteria must cite the revision, or a close may say only that the work is done. Not chosen.
@@ -55,6 +67,9 @@ questions:
     question: Is the wiki annotation loop (FR-022 to FR-025) in release 3, or later?
     decider: Richard Hightower, sponsor
     by: 2027-03-31
+    decided: 2026-12-13
+    decision: >-
+      FR-022 through FR-025 are in release 3. FR-021 stays in release 3.
     blocks: [FR-022, FR-023, FR-024, FR-025]
     spike: >-
       Options: the annotation loop ships in release 3, or it waits for a later release. Not chosen.
@@ -140,6 +155,9 @@ questions:
       How stale may the claim, the pending gates and the current revision be when a worker resumes offline: as of the last sync, or no older than a set number of hours?
     decider: Richard Hightower, sponsor
     by: 2027-01-31
+    decided: 2026-12-13
+    decision: >-
+      The pre-action view's as-of line stands alone, with no maximum age.
     blocks: [FR-009, NFR-003]
     spike: >-
       Options: a copy from the last sync is fresh at any age if its time is shown, or a copy older than a limit the sponsor sets is not fresh enough and the next action stays not permitted. Not chosen. The product does not pick the limit.
@@ -158,11 +176,11 @@ links:
 | ID | Question | Decider | By |
 | --- | --- | --- | --- |
 | Q-001 | Who approves this PRD, and is the sponsor the decider for every other open question and the owner of each objective, risk and assumption? | Richard Hightower, sponsor | 2027-01-08 |
-| Q-002 | Is Harness Handoff a fork of Wiki Ticket SDD, or are these changes made upstream in Wiki Ticket SDD itself? | Richard Hightower, sponsor | 2027-01-15 |
-| Q-003 | Who owns the ticket text in the tracker: does the product read the Resume here section back and check it for conflicts (recommended), or stay push-only and refuse tracker edits? | Richard Hightower, sponsor | 2027-01-15 |
-| Q-004 | How long do closed items' checkpoints stay in the local log: a rolling window of 14 days, until the next release, or both; and what is kept when no tracker is configured? | Richard Hightower, sponsor | 2027-01-31 |
-| Q-005 | Must a close cite evidence for the revision closed whenever the item has acceptance criteria? | Richard Hightower, sponsor | 2027-01-15 |
-| Q-006 | Is the wiki annotation loop (FR-022 to FR-025) in release 3, or later? | Richard Hightower, sponsor | 2027-03-31 |
+| Q-002 | **Decided, see details.** Is Harness Handoff a fork of Wiki Ticket SDD, or are these changes made upstream in Wiki Ticket SDD itself? | Richard Hightower, sponsor | 2027-01-15 |
+| Q-003 | **Decided, see details.** Who owns the ticket text in the tracker: does the product read the Resume here section back and check it for conflicts (recommended), or stay push-only and refuse tracker edits? | Richard Hightower, sponsor | 2027-01-15 |
+| Q-004 | **Decided, see details.** How long do closed items' checkpoints stay in the local log: a rolling window of 14 days, until the next release, or both; and what is kept when no tracker is configured? | Richard Hightower, sponsor | 2027-01-31 |
+| Q-005 | **Decided, see details.** Must a close cite evidence for the revision closed whenever the item has acceptance criteria? | Richard Hightower, sponsor | 2027-01-15 |
+| Q-006 | **Decided, see details.** Is the wiki annotation loop (FR-022 to FR-025) in release 3, or later? | Richard Hightower, sponsor | 2027-03-31 |
 | Q-007 | Confirm OUT-002: the product reports a claim mismatch and links the board's claim process, and the sponsor reconciles it (TR-006). Or is reconciling in scope? | Richard Hightower, sponsor | 2027-01-15 |
 | Q-008 | What share of cold-start runs reach the correct next action today, from the current ticket snapshot with no checkpoint? | Richard Hightower, sponsor | 2027-02-15 |
 | Q-009 | How many duplicate tickets does the two-syncer race produce today in 50 runs, and how many are reported? | Richard Hightower, sponsor | 2027-02-15 |
@@ -173,7 +191,7 @@ links:
 | Q-014 | How often does a ticket change hands, per week, on the board? | Richard Hightower, sponsor | 2027-01-31 |
 | Q-015 | Which teams beyond the planning board would use Harness Handoff, and how many? | Richard Hightower, sponsor | 2027-03-31 |
 | Q-016 | Release 1 is the golden thread only, so same-field conflicts in parallel work, late changes, duplicate reporting and the parent close (FR-013 to FR-020 and FR-028) wait for release 2. Must any of them move into release 1? | Richard Hightower, sponsor | 2027-01-31 |
-| Q-017 | How stale may the claim, the pending gates and the current revision be when a worker resumes offline: as of the last sync, or no older than a set number of hours? | Richard Hightower, sponsor | 2027-01-31 |
+| Q-017 | **Decided, see details.** How stale may the claim, the pending gates and the current revision be when a worker resumes offline: as of the last sync, or no older than a set number of hours? | Richard Hightower, sponsor | 2027-01-31 |
 
 ## Q-001
 
@@ -263,6 +281,8 @@ Every item in this document, with each of its fields.
 
 ### Q-002
 
+**Decided:** 2026-12-12 by Richard Hightower, sponsor. One-time move: cut a final release of Wiki Ticket SDD, then move all work to this repository. No more upstream changes and no fork that keeps merging. Recorded in plans/harness-handoff-build.plan.md and ADR-0012.
+
 **Question:** Is Harness Handoff a fork of Wiki Ticket SDD, or are these changes made upstream in Wiki Ticket SDD itself?
 
 **Decider:** Richard Hightower, sponsor
@@ -274,6 +294,8 @@ Every item in this document, with each of its fields.
 **Spike:** List which requirements are also upstream bug fixes; time-boxed to 2 days.
 
 ### Q-003
+
+**Decided:** 2026-12-12 by Richard Hightower, sponsor. Read-back: the worker reads the tracker text before it writes, and checks it for conflicts.
 
 **Question:** Who owns the ticket text in the tracker: does the product read the Resume here section back and check it for conflicts (recommended), or stay push-only and refuse tracker edits?
 
@@ -287,6 +309,8 @@ Every item in this document, with each of its fields.
 
 ### Q-004
 
+**Decided:** 2026-12-13 by Richard Hightower, sponsor. Both a rolling window and release-bound retention.
+
 **Question:** How long do closed items' checkpoints stay in the local log: a rolling window of 14 days, until the next release, or both; and what is kept when no tracker is configured?
 
 **Decider:** Richard Hightower, sponsor
@@ -299,6 +323,8 @@ Every item in this document, with each of its fields.
 
 ### Q-005
 
+**Decided:** 2026-12-13 by Richard Hightower, sponsor. A close requires a citation for the revision closed.
+
 **Question:** Must a close cite evidence for the revision closed whenever the item has acceptance criteria?
 
 **Decider:** Richard Hightower, sponsor
@@ -310,6 +336,8 @@ Every item in this document, with each of its fields.
 **Spike:** Options: a close of an item with acceptance criteria must cite the revision, or a close may say only that the work is done. Not chosen.
 
 ### Q-006
+
+**Decided:** 2026-12-13 by Richard Hightower, sponsor. FR-022 through FR-025 are in release 3. FR-021 stays in release 3.
 
 **Question:** Is the wiki annotation loop (FR-022 to FR-025) in release 3, or later?
 
@@ -442,6 +470,8 @@ Every item in this document, with each of its fields.
 **Spike:** Options: leave FR-014, FR-015 and FR-018 in release 2, or move any of them into release 1. Not chosen.
 
 ### Q-017
+
+**Decided:** 2026-12-13 by Richard Hightower, sponsor. The pre-action view's as-of line stands alone, with no maximum age.
 
 **Question:** How stale may the claim, the pending gates and the current revision be when a worker resumes offline: as of the last sync, or no older than a set number of hours?
 

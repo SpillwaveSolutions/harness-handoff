@@ -759,6 +759,12 @@ def cmd_checkpoint(a):
     import checkpoint
     item = _resolve(a.item)
     recorded_at = _time.strftime("%Y-%m-%dT%H:%M:%SZ", _time.gmtime())
+    # The reader of a claim is whoever is writing this checkpoint. A claim
+    # read on someone else's behalf is refused, so the match is not a
+    # second-hand report.
+    reader = (a.claim_reader or "").strip()
+    if reader and reader != a.actor:
+        sys.exit("the claim reader is you: %s" % a.actor)
     try:
         record = checkpoint.build(
             a.next_action, a.blocker, a.url, a.sha,
@@ -799,7 +805,14 @@ def cmd_keep_next(a):
     """
     import checkpoint
     item = _resolve(a.item)
-    copied = checkpoint.adopt_next_action(checkpoint._latest(item), a.text)
+    holder = _claim_holder(item)
+    if holder and a.actor != holder:
+        sys.exit("claim held by %s" % holder)
+    editor = (a.edited_by or "").strip()
+    if not editor:
+        sys.exit("name who edited the tracker text")
+    copied = checkpoint.adopt_next_action(
+        checkpoint.latest(item), a.text, edited_by=editor)
     if not copied:
         sys.exit("worklog: no next action to keep")
     ev = base(item["id"], "checkpoint", a.actor)
@@ -812,12 +825,13 @@ def cmd_show(a):
     import checkpoint
     folded = fold(PATHS)
     item = _resolve(a.item, folded)
-    words = checkpoint.words(item)
-    extra = checkpoint.prerequisite_words(item, folded.items)
-    if extra:
-        words = words + " " + extra
+    words, permitted = checkpoint.show_words(item, folded.items)
     item["checkpoint_words"] = words
     print(json.dumps(item, indent=2))
+    # A hook or an agent loop can stop on this exit code instead of parsing
+    # the words. show never changes the log either way.
+    if getattr(a, "require_permitted", False) and not permitted:
+        sys.exit(2)
 
 
 def cmd_smoke(a):
@@ -1922,8 +1936,12 @@ kn = sub.add_parser(
 kn.set_defaults(fn=cmd_keep_next)
 kn.add_argument("item")
 kn.add_argument("--text", required=True)
+kn.add_argument("--edited-by", dest="edited_by", default="",
+                help="who edited the tracker text; recorded on the checkpoint")
 
 s = sub.add_parser("show"); s.set_defaults(fn=cmd_show); s.add_argument("item")
+s.add_argument("--require-permitted", action="store_true",
+               help="exit 2 when the next action is not permitted")
 sm = sub.add_parser(
     "smoke",
     description="Re-run the recorded smoke check at the baseline revision. "

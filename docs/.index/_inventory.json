@@ -230,6 +230,26 @@
    "wiki_key": "adr/0011-bot-prs-land-through-the-merge-gate-with"
   },
   {
+   "canonical_key": "adr/0012-harness-handoff-replaces-wiki-ticket-sdd",
+   "date": "2026-12-16",
+   "deciders": [
+    "rick"
+   ],
+   "doc_type": "adr",
+   "git_hash": "8d3186ee6e37636f6785995103011a6b5fdc6108",
+   "id": 12,
+   "slug": "harness-handoff-replaces-wiki-ticket-sdd",
+   "source": "docs/adr/0012-harness-handoff-replaces-wiki-ticket-sdd.md",
+   "status": "accepted",
+   "tags": [
+    "fork",
+    "process"
+   ],
+   "title": "harness-handoff replaces wiki_ticket_sdd in a one-time move",
+   "truth_state": "current",
+   "wiki_key": "adr/0012-harness-handoff-replaces-wiki-ticket-sdd"
+  },
+  {
    "aliases": [
     "cli-reference"
    ],
