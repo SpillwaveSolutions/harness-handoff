@@ -38,6 +38,9 @@ Epics are sub-issues of planning-board #430. Stories are sub-issues of an epic. 
 | story | HH-S-025 | Read a republished snapshot that shows every annotation still unresolved | REL-003 | feature | HH-E-003 | [#28](https://github.com/SpillwaveSolutions/harness-handoff/issues/28) |
 | story | HH-S-026 | Resolve a conflict on the Resume here section by choosing which text stands | REL-001 | feature | HH-E-001 | [#29](https://github.com/SpillwaveSolutions/harness-handoff/issues/29) |
 | story | HH-S-027 | See whether each prerequisite of the ticket is done, including prerequisites closed long ago | REL-001 | feature | HH-E-001 | [#30](https://github.com/SpillwaveSolutions/harness-handoff/issues/30) |
+| story | HH-S-029 | See whether the next action is permitted before acting | REL-001 | feature | HH-E-001 | [#157](https://github.com/SpillwaveSolutions/harness-handoff/issues/157) |
+| story | HH-S-030 | Keep the Resume here text that was not chosen, as a note on the ticket | REL-001 | feature | HH-E-001 | [#158](https://github.com/SpillwaveSolutions/harness-handoff/issues/158) |
+| story | HH-S-032 | Be asked, when a session ends, for a checkpoint on every in-progress ticket the session changed | REL-001 | feature | HH-E-001 | [#159](https://github.com/SpillwaveSolutions/harness-handoff/issues/159) |
 | story | HH-S-028 | Have a parent's close refused while any subtask is open or rests on stale evidence | REL-002 | feature | HH-E-002 | [#31](https://github.com/SpillwaveSolutions/harness-handoff/issues/31) |
 | story | HH-S-Q002 | Decide whether Harness Handoff is a fork or an upstream change | REL-001 | triage | HH-E-001 | [#32](https://github.com/SpillwaveSolutions/harness-handoff/issues/32) |
 | story | HH-S-Q003 | Decide who owns the Resume here text in the tracker | REL-001 | triage | HH-E-001 | [#33](https://github.com/SpillwaveSolutions/harness-handoff/issues/33) |
@@ -100,6 +103,8 @@ Epics are sub-issues of planning-board #430. Stories are sub-issues of an epic. 
 | task | HH-T-026-2 | Refuse a Resume here resolution that has no reason | REL-001 | feature | HH-S-026 | [#90](https://github.com/SpillwaveSolutions/harness-handoff/issues/90) |
 | task | HH-T-027-1 | Resolve open, closed, and archived prerequisites | REL-001 | feature | HH-S-027 | [#91](https://github.com/SpillwaveSolutions/harness-handoff/issues/91) |
 | task | HH-T-027-2 | Name the unfinished prerequisite and block the next action | REL-001 | feature | HH-S-027 | [#92](https://github.com/SpillwaveSolutions/harness-handoff/issues/92) |
+| task | HH-T-032-1 | Name each in-progress ticket a session changed, and whether it has a checkpoint | REL-001 | feature | HH-S-032 | [#160](https://github.com/SpillwaveSolutions/harness-handoff/issues/160) |
+| task | HH-T-032-2 | Mark the ticket and tell the next session when no checkpoint was recorded | REL-001 | feature | HH-S-032 | [#161](https://github.com/SpillwaveSolutions/harness-handoff/issues/161) |
 | task | HH-T-028-1 | Refuse a parent close for an open or stale subtask | REL-002 | feature | HH-S-028 | [#93](https://github.com/SpillwaveSolutions/harness-handoff/issues/93) |
 | task | HH-T-028-2 | Close the parent only with the sponsor's approval | REL-002 | feature | HH-S-028 | [#94](https://github.com/SpillwaveSolutions/harness-handoff/issues/94) |
 | task | HH-T-Q002 | Record the decision for Q-002 | REL-001 | triage | HH-S-Q002 | [#95](https://github.com/SpillwaveSolutions/harness-handoff/issues/95) |
