@@ -26,7 +26,7 @@ releases:
       - >-
         When a session ends, the coordinator sees which in-progress tickets that session changed have no checkpoint
     journey_stages: [ST-001, ST-002, ST-003, ST-004, ST-005, ST-006]
-    requirements: [FR-001, FR-002, FR-003, FR-004, FR-005, FR-006, FR-007, FR-008, FR-009, FR-010, FR-011, FR-012, FR-026, FR-027, FR-029, FR-030, FR-032]
+    requirements: [FR-001, FR-002, FR-003, FR-004, FR-005, FR-006, FR-007, FR-008, FR-009, FR-010, FR-011, FR-012, FR-026, FR-027, FR-029, FR-030, FR-032, FR-033]
     objectives: [O-001, O-002, O-004]
     depends_on: [D-001, D-002, D-003, D-004, D-005]
     exit_criteria:
@@ -120,7 +120,7 @@ Every item in this document, with each of its fields.
 
 **Journey stages:** ST-001, ST-002, ST-003, ST-004, ST-005, ST-006
 
-**Requirements:** FR-001, FR-002, FR-003, FR-004, FR-005, FR-006, FR-007, FR-008, FR-009, FR-010, FR-011, FR-012, FR-026, FR-027, FR-029, FR-030, FR-032
+**Requirements:** FR-001, FR-002, FR-003, FR-004, FR-005, FR-006, FR-007, FR-008, FR-009, FR-010, FR-011, FR-012, FR-026, FR-027, FR-029, FR-030, FR-032, FR-033
 
 **Objectives:** O-001, O-002, O-004
 
