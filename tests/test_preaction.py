@@ -220,6 +220,24 @@ class PreactionRead(unittest.TestCase):
         self.assertIn("give the full link", proc.stderr)
         self.assertEqual(self.log_text(), before)
 
+    def test_an_http_claim_link_writes_nothing(self):
+        # #174: claim links must be https.
+        before = self.log_text()
+        proc = self.run_wl(
+            "checkpoint", self.item,
+            "--url", URL, "--sha", CURRENT,
+            "--baseline-revision", CURRENT,
+            "--baseline-command", "pytest -q",
+            "--baseline-result", "green",
+            "--next-action", "read the gates",
+            "--claim-holder", "bea",
+            "--claim-reader", "ada",
+            "--claim-link", "http://example.com/issues/430",
+            "--claim-as-of", "09:45")
+        self.assertNotEqual(proc.returncode, 0)
+        self.assertIn("https://", proc.stderr)
+        self.assertEqual(self.log_text(), before)
+
     def test_a_checkpoint_without_a_claim_or_gate_keeps_its_sentence(self):
         self.checkpoint()
         text = self.words()["checkpoint_words"]

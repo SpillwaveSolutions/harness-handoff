@@ -35,6 +35,36 @@ def is_passing(result):
     return (result or "").strip().lower() in PASSING
 
 
+_SECRET_KINDS = (
+    (re.compile(r"(?i)^(?:ghp|gho|ghu|ghs|github_pat)_"), "a GitHub token"),
+    (re.compile(r"(?i)^-----BEGIN"), "a private key block"),
+    (re.compile(r"(?i)^sk-"), "an 'sk-' API key"),
+    (re.compile(r"(?i)^xox"), "a Slack token"),
+    (re.compile(r"(?i)^AKIA"), "an AWS access key id"),
+)
+_SECRET_WORD = re.compile(r"(?i)^(api[_-]?key|password|secret|token)\s*([:=])")
+
+
+def _secret_words(matched):
+    """The refusal for a secret match: which pattern hit and how to reword.
+
+    The matched value itself is never echoed, only the keyword or kind.
+    """
+    word = _SECRET_WORD.match(matched)
+    if word:
+        keyword, sep = word.group(1).lower(), word.group(2)
+        return ("remove the secret: the text has '%s' followed by '%s' and "
+                "a value, which reads as a credential. If this is prose, "
+                "reword it so '%s' is not followed by ':' or '=' (for "
+                "example 'rotate the %s after merge')."
+                % (keyword, sep, keyword, keyword))
+    for pattern, kind in _SECRET_KINDS:
+        if pattern.match(matched):
+            return ("remove the secret: the text contains what looks like "
+                    "%s. Leave it out of the checkpoint." % kind)
+    return "remove the secret"
+
+
 class Refused(Exception):
     """The write is refused. args[0] is the phrase the requirement names."""
 
@@ -57,6 +87,11 @@ def _full_link(value):
     if not text or _BARE.match(text):
         return False
     return text.startswith("https://") or text.startswith("http://")
+
+
+def _plain_http(value):
+    """True when a link is plain http://. Claim and blocker links need https."""
+    return isinstance(value, str) and value.strip().lower().startswith("http://")
 
 
 def _full_rev(value):
@@ -124,6 +159,8 @@ def _claim_record(claim):
         raise Refused("the claim match does not agree with the identities")
     if not _full_link(link):
         raise Refused("give the full link")
+    if _plain_http(link):
+        raise Refused("give the full link: the claim link must start with https://")
     if not as_of:
         raise Refused("name when the claim was brought back")
     return {
@@ -337,8 +374,9 @@ def build(actions, blockers, url, sha, baseline_revision, baseline_command,
         "prerequisites": prerequisites, "verdicts": verdicts,
     }
     for text in _strings(probed):
-        if _SECRET.search(text):
-            raise Refused("remove the secret")
+        found = _SECRET.search(text)
+        if found:
+            raise Refused(_secret_words(found.group(0)))
 
     if len(actions) + len(blockers) != 1:
         raise Refused("name one next action or one blocker")
@@ -350,6 +388,9 @@ def build(actions, blockers, url, sha, baseline_revision, baseline_command,
     if blockers:
         if not _full_link(blocker_link):
             raise Refused("link the authoritative record")
+        if _plain_http(blocker_link):
+            raise Refused("link the authoritative record: "
+                          "the blocker link must start with https://")
         if not (cleared_by or "").strip():
             raise Refused("name who can clear it")
         nxt = {"type": "blocker", "text": blockers[0].strip(),

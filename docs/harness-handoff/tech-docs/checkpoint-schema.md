@@ -77,8 +77,10 @@ Refuse the write, store nothing new, and use these words:
 | --- | --- |
 | `next` names more than one action, or both an action and a blocker | name one next action or one blocker |
 | `revision.url` is missing or is a bare number | give the full link |
-| Any string matches a credential or token pattern | remove the secret |
+| Any string matches a credential or token pattern | remove the secret (followed by the matched keyword or token kind and how to reword; the value is never echoed) |
 | `next.type` is blocker and `next.link` is empty | link the authoritative record |
+| `next.link` (blocker) starts with `http://` | link the authoritative record: the blocker link must start with https:// |
+| `claim.link` starts with `http://` | give the full link: the claim link must start with https:// |
 | The writer does not hold the claim and `next.type` is action | claim held by {holder} |
 
 A blocker write is allowed when the writer does not hold the claim.
