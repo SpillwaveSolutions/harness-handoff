@@ -780,7 +780,8 @@ def cmd_checkpoint(a):
                 "link": a.claim_link,
                 "as_of": a.claim_as_of,
             },
-            gates=(a.gate_name, a.gate_link, a.gate_as_of),
+            gates=(a.gate_name, a.gate_link, a.gate_as_of,
+                   a.gate_state, a.gate_revision),
             prerequisites=(a.prereq_id, a.prereq_state, a.prereq_link),
             verdicts=(a.verdict_kind, a.verdict_by, a.verdict_result,
                       a.verdict_revision))
@@ -1911,10 +1912,17 @@ ck.add_argument("--claim-link", default="",
 ck.add_argument("--claim-as-of", default="",
                 help="when the claim was last brought back")
 ck.add_argument("--gate-name", action="append", default=None,
-                help="pending gate; pair with --gate-link and --gate-as-of")
+                help="gate; pair with --gate-link and --gate-as-of")
 ck.add_argument("--gate-link", action="append", default=None)
 ck.add_argument("--gate-as-of", action="append", default=None,
                 help="when that gate was last brought back")
+ck.add_argument("--gate-state", action="append", default=None,
+                choices=["pending", "passed"],
+                help="pending or passed, once per gate; omitted means "
+                     "every gate is pending")
+ck.add_argument("--gate-revision", action="append", default=None,
+                help="full revision the gate passed on, once per gate "
+                     "when given; required for a passed gate")
 ck.add_argument("--prereq-id", action="append", default=None,
                 help="prerequisite; pair with --prereq-state and --prereq-link")
 ck.add_argument("--prereq-state", action="append", default=None)

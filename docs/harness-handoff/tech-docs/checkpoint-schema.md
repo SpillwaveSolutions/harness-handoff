@@ -38,6 +38,8 @@ checkpoint_history:
         revision: full revision
     gates:
       - name: string
+        state: pending | passed    # absent in older records: pending
+        revision: full revision    # written only when named; required when passed
         link: absolute URL
         as_of: timestamp
     claim:
@@ -94,6 +96,7 @@ Gates, claim, prerequisites, and verdicts are copied from their authoritative re
 - A prerequisite with `state: waiting` makes the next action not permitted and displays "waiting on" plus `link`.
 - `claim.match: false` displays "claim mismatch", both identities, and `claim.link`, and the next action is not permitted.
 - A non-empty pending gate displays "gate pending: {name}" and its link, and the next action is not permitted.
+- A passed gate displays "gate passed: {name} at {revision}" and its link. It clears the next action only when `gates.revision` equals `revision.sha`; a gate passed on another revision also displays "{current} not checked", and the next action is not permitted.
 
 ## Empty checkpoint
 

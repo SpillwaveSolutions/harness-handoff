@@ -274,6 +274,80 @@ class PreactionRead(unittest.TestCase):
         self.assertIn("PR checks green @ %s current" % CURRENT,
                       checkpoint.resume_here({"checkpoint_history": [rec]}))
 
+    def test_a_passed_gate_is_listed_and_permits(self):
+        # #176: a gate recorded as passed on the current revision is shown
+        # and does not block the next action.
+        self.checkpoint(*self._clear(
+            "--evidence-result", "green",
+            "--gate-name", "review", "--gate-link", GATE,
+            "--gate-as-of", "09:45", "--gate-state", "passed",
+            "--gate-revision", CURRENT))
+        shown = self.words()
+        gate = shown["checkpoint_history"][-1]["gates"][0]
+        self.assertEqual(gate["state"], "passed")
+        self.assertEqual(gate["revision"], CURRENT)
+        text = shown["checkpoint_words"]
+        self.assertIn("gate passed: review at %s (%s)." % (CURRENT[:8], GATE),
+                      text)
+        self.assertNotIn("gate pending", text)
+        self.assertIn("Next action: permitted.", text)
+
+    def test_a_pending_gate_beside_a_passed_one_is_not_permitted(self):
+        # #176: a pending gate still blocks the next action.
+        self.checkpoint(*self._clear(
+            "--evidence-result", "green",
+            "--gate-name", "review", "--gate-link", GATE,
+            "--gate-as-of", "09:45", "--gate-state", "passed",
+            "--gate-revision", CURRENT,
+            "--gate-name", "security", "--gate-link", GATE,
+            "--gate-as-of", "09:45", "--gate-state", "pending",
+            "--gate-revision", ""))
+        text = self.words()["checkpoint_words"]
+        self.assertIn("gate passed: review", text)
+        self.assertIn("gate pending: security", text)
+        self.assertIn("Next action: not permitted.", text)
+
+    def test_a_gate_passed_on_another_revision_is_not_permitted(self):
+        self.checkpoint(*self._clear(
+            "--evidence-result", "green",
+            "--gate-name", "review", "--gate-link", GATE,
+            "--gate-as-of", "09:45", "--gate-state", "passed",
+            "--gate-revision", STALE))
+        text = self.words()["checkpoint_words"]
+        self.assertIn("gate passed: review at %s; %s not checked"
+                      % (STALE[:8], CURRENT[:8]), text)
+        self.assertIn("Next action: not permitted.", text)
+
+    def test_bad_gate_states_write_nothing(self):
+        before = self.log_text()
+        cases = [
+            (("--gate-state", "passed"),
+             "a passed gate names the full revision"),
+            (("--gate-state", "passed", "--gate-revision", "a41c0d2"),
+             "give the full revision"),
+            (("--gate-state", "pending", "--gate-state", "passed"),
+             "name each gate's state and revision"),
+        ]
+        for extra, words in cases:
+            proc = self.run_wl(
+                "checkpoint", self.item,
+                "--url", URL, "--sha", CURRENT,
+                "--baseline-revision", CURRENT,
+                "--baseline-command", "pytest -q",
+                "--baseline-result", "green",
+                "--next-action", "read the gates",
+                "--gate-name", "review", "--gate-link", GATE,
+                "--gate-as-of", "09:45", *extra)
+            self.assertNotEqual(proc.returncode, 0)
+            self.assertIn(words, proc.stderr)
+        sys.path.insert(0, os.path.join(ROOT, "bin", "wiki-ticket"))
+        import checkpoint
+        with self.assertRaises(checkpoint.Refused) as refused:
+            checkpoint._gate_rows((["g"], [GATE], ["09:45"], ["done"], None))
+        self.assertIn("pending or passed", refused.exception.args[0])
+        self.assertEqual(checkpoint._gate_rows(([], [], [], [], [])), [])
+        self.assertEqual(self.log_text(), before)
+
     def test_a_checkpoint_without_a_claim_or_gate_keeps_its_sentence(self):
         self.checkpoint()
         text = self.words()["checkpoint_words"]
