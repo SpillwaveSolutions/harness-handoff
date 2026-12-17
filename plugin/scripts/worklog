@@ -614,6 +614,18 @@ def _resolve_resume_here(a, item, conflict):
     }
     if refused:
         resolution["refused"] = refused
+    # Three writes, ordered so a failure between them can be retried (#178).
+    # The update closes the conflict, so it goes last: until it lands the
+    # conflict stays open and the same resolve can run again. A retry finds
+    # its own checkpoint as the latest record and does not append it twice.
+    # The sync-state write replaces the file, so repeating it is harmless.
+    record = copy.deepcopy(latest) if isinstance(latest, dict) else {}
+    record["next"] = nxt
+    if record != latest:
+        cev = base(item["id"], "checkpoint", a.actor)
+        cev["set"] = record
+        append(cev)
+    _remember_resume_choice(item["id"], chosen, a.actor, reason, refused)
     ev = base(item["id"], "update", a.actor)
     ev["set"] = {
         "resume_here": chosen,
@@ -621,12 +633,6 @@ def _resolve_resume_here(a, item, conflict):
         "resume_here_resolution": resolution,
     }
     append(ev)
-    record = copy.deepcopy(latest) if isinstance(latest, dict) else {}
-    record["next"] = nxt
-    cev = base(item["id"], "checkpoint", a.actor)
-    cev["set"] = record
-    append(cev)
-    _remember_resume_choice(item["id"], chosen, a.actor, reason, refused)
     print("Resume here resolved by %s: %s." % (a.actor, reason))
     if standing:
         print("%s stands." % standing)

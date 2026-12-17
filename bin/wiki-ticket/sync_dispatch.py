@@ -65,9 +65,19 @@ CAPABILITIES_SCHEMA = {
             "description": "Canonical field -> platform mapping, or the string \"unsupported\" (dispatcher reports drift, never errors).",
             "type": "object"
         },
-        "max_title": {"type": "integer"}
+        "max_title": {"type": "integer"},
+        "resume_here_readback": {
+            "type": "boolean",
+            "description": "True when the tracker keeps a Resume here section a person can edit, so the dispatcher reads it back before each push. Absent or false skips read-back."
+        }
     }
 }
+
+
+def resume_here_readback(caps):
+    """True when the adapter declares the tracker's Resume here section can
+    be read back (#177). The dispatcher never branches on a tracker name."""
+    return caps.get("resume_here_readback") is True
 
 
 class ContractError(Exception):
@@ -659,11 +669,11 @@ class Dispatcher:
             h = canonical_hash(self.outbound(item, caps))
             forced = bool(keys) and (item["id"] in keys or key in keys)
             # HH-T-005-1: a clean item can still carry a tracker correction of
-            # the next action. Read those tickets too. GitHub Issues only
-            # (OUT-004); the fake adapter is the stand-in that can edit a body.
+            # the next action. Read those tickets too, when the adapter
+            # declares resume_here_readback (GitHub Issues and the fake).
             stored = (self.state.get("items", {}).get(item["id"], {}) or {}).get(
                 "resume_here_hash")
-            read_back = (caps.get("system") in ("github", "fake") and stored)
+            read_back = resume_here_readback(caps) and stored
             if self.is_dirty(item["id"], h, ext) or forced or read_back:
                 at_risk.append(str(key))
         return at_risk
@@ -736,10 +746,10 @@ class Dispatcher:
         tracker block differs only in the next-action line. Keep that text
         in the checkpoint and do not write the tracker.
 
-        GitHub Issues is the only tracker (OUT-004). The fake adapter stands
-        in for it in tests. A missing block is a conflict in missing_resume.
+        Only for an adapter that declares resume_here_readback (#177).
+        A missing block is a conflict in missing_resume.
         """
-        if caps.get("system") not in ("github", "fake"):
+        if not resume_here_readback(caps):
             return False
         stored = (self.state.get("items", {}).get(item["id"], {}) or {}).get(
             "resume_here_hash")
@@ -803,9 +813,9 @@ class Dispatcher:
         not write a fresh block over the gap.
 
         A snapshot that did not return the key is not a missing section.
-        GitHub Issues only (OUT-004); the fake adapter stands in for tests.
+        Only for an adapter that declares resume_here_readback (#177).
         """
-        if caps.get("system") not in ("github", "fake"):
+        if not resume_here_readback(caps):
             return False
         # A recorded choice is how a missing section gets onto the tracker.
         # Until that push lands, do not open the same conflict again.
