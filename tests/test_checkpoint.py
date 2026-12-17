@@ -204,6 +204,62 @@ class TestCheckpointCommand(Sandbox):
         self.assertEqual(shown["status"], "todo")
         self.assertNotIn("checkpoint_history", shown)
 
+    def test_an_http_blocker_link_stores_nothing(self):
+        # #174: blocker links must be https.
+        before = self.log()
+        p = self.run_wl(
+            "checkpoint", self.item,
+            "--url", URL, "--sha", SHA,
+            "--baseline-revision", SHA, "--baseline-command", "pytest -q",
+            "--baseline-result", "green",
+            "--blocker", "waiting on the board",
+            "--blocker-link", "http://example.com/board/430",
+            "--cleared-by", "bea")
+        self.assertNotEqual(p.returncode, 0)
+        self.assertIn("link the authoritative record", p.stderr)
+        self.assertIn("https://", p.stderr)
+        self.assertEqual(self.log(), before)
+
+    def test_prose_that_looks_like_a_secret_names_the_keyword(self):
+        # #175: the refusal names the matched keyword and how to reword.
+        before = self.log()
+        p = self.run_wl(
+            "checkpoint", self.item,
+            "--url", URL, "--sha", SHA,
+            "--baseline-revision", SHA, "--baseline-command", "pytest -q",
+            "--baseline-result", "green",
+            "--next-action", "token: rotate-after-merge")
+        self.assertNotEqual(p.returncode, 0)
+        self.assertIn("remove the secret", p.stderr)
+        self.assertIn("'token'", p.stderr)
+        self.assertIn("reword", p.stderr)
+        self.assertNotIn("rotate-after-merge", p.stderr)
+        self.assertEqual(self.log(), before)
+        self.ok("--next-action", "rotate the token after merge")
+
+    def test_secret_refusal_names_the_kind_not_the_value(self):
+        # #175: token-shaped matches name their kind and never echo the value.
+        sys.path.insert(0, os.path.join(ROOT, "bin", "wiki-ticket"))
+        import checkpoint
+        cases = {
+            "ghp_abcdefghijk": "GitHub token",
+            "-----BEGIN RSA PRIVATE KEY-----": "private key",
+            "sk-abcdefghijkl": "'sk-' API key",
+            "xoxb-12345678": "Slack token",
+            "AKIAABCDEFGHIJKLMNOP": "AWS access key",
+            "PASSWORD = hunter22": "'password'",
+        }
+        for text, kind in cases.items():
+            with self.assertRaises(checkpoint.Refused) as refused:
+                checkpoint.build(
+                    [text], [], URL, SHA, SHA, "pytest -q", "green", "",
+                    None, "", "", "ada", "t", None)
+            words = refused.exception.args[0]
+            self.assertTrue(words.startswith("remove the secret"), words)
+            self.assertIn(kind, words)
+            self.assertNotIn(text, words)
+        self.assertEqual(checkpoint._secret_words("other"), "remove the secret")
+
     def test_claim_mismatch_records_the_blocker(self):
         """HH-S-012. A resuming worker who does not hold the claim records
         the stop. The ticket shows status blocked, the text, the link, and

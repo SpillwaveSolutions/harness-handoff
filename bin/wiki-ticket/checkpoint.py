@@ -35,6 +35,36 @@ def is_passing(result):
     return (result or "").strip().lower() in PASSING
 
 
+_SECRET_KINDS = (
+    (re.compile(r"(?i)^(?:ghp|gho|ghu|ghs|github_pat)_"), "a GitHub token"),
+    (re.compile(r"(?i)^-----BEGIN"), "a private key block"),
+    (re.compile(r"(?i)^sk-"), "an 'sk-' API key"),
+    (re.compile(r"(?i)^xox"), "a Slack token"),
+    (re.compile(r"(?i)^AKIA"), "an AWS access key id"),
+)
+_SECRET_WORD = re.compile(r"(?i)^(api[_-]?key|password|secret|token)\s*([:=])")
+
+
+def _secret_words(matched):
+    """The refusal for a secret match: which pattern hit and how to reword.
+
+    The matched value itself is never echoed, only the keyword or kind.
+    """
+    word = _SECRET_WORD.match(matched)
+    if word:
+        keyword, sep = word.group(1).lower(), word.group(2)
+        return ("remove the secret: the text has '%s' followed by '%s' and "
+                "a value, which reads as a credential. If this is prose, "
+                "reword it so '%s' is not followed by ':' or '=' (for "
+                "example 'rotate the %s after merge')."
+                % (keyword, sep, keyword, keyword))
+    for pattern, kind in _SECRET_KINDS:
+        if pattern.match(matched):
+            return ("remove the secret: the text contains what looks like "
+                    "%s. Leave it out of the checkpoint." % kind)
+    return "remove the secret"
+
+
 class Refused(Exception):
     """The write is refused. args[0] is the phrase the requirement names."""
 
@@ -57,6 +87,11 @@ def _full_link(value):
     if not text or _BARE.match(text):
         return False
     return text.startswith("https://") or text.startswith("http://")
+
+
+def _plain_http(value):
+    """True when a link is plain http://. Claim and blocker links need https."""
+    return isinstance(value, str) and value.strip().lower().startswith("http://")
 
 
 def _full_rev(value):
@@ -92,7 +127,6 @@ def _evidence_rows(evidence):
             "check": check,
             "result": result,
             "revision": revision,
-            "link": "",
         })
     return rows
 
@@ -124,6 +158,8 @@ def _claim_record(claim):
         raise Refused("the claim match does not agree with the identities")
     if not _full_link(link):
         raise Refused("give the full link")
+    if _plain_http(link):
+        raise Refused("give the full link: the claim link must start with https://")
     if not as_of:
         raise Refused("name when the claim was brought back")
     return {
@@ -136,33 +172,61 @@ def _claim_record(claim):
 
 
 def _gate_rows(gates):
-    """Pending gates the caller named, or an empty list when none were named."""
+    """Gates the caller named, or an empty list when none were named.
+
+    `gates` is (names, links, as_ofs) with optional states and revisions.
+    A state is pending or passed; with no states named, every gate is
+    pending. A passed gate needs the full revision it passed on. A
+    revision is stored only when named, so no row carries an empty one.
+    """
     if not gates:
         return []
-    names, links, as_ofs = gates
+    names, links, as_ofs = gates[0], gates[1], gates[2]
+    states = list(gates[3] or []) if len(gates) > 3 else []
+    revisions = list(gates[4] or []) if len(gates) > 4 else []
     names = list(names or [])
     links = list(links or [])
     as_ofs = list(as_ofs or [])
-    if not names and not links and not as_ofs:
+    if not names and not links and not as_ofs and not states and not revisions:
         return []
     if len(names) != len(links) or len(names) != len(as_ofs):
         raise Refused("name each gate, its link, and when it was brought back")
+    if (states and len(states) != len(names)) or (
+            revisions and len(revisions) != len(names)):
+        raise Refused("name each gate's state and revision, once per gate")
+    states = states or ["pending"] * len(names)
+    revisions = revisions or [""] * len(names)
     rows = []
-    for name, link, as_of in zip(names, links, as_ofs):
+    for name, link, as_of, state, revision in zip(
+            names, links, as_ofs, states, revisions):
         name = (name or "").strip()
         link = (link or "").strip()
         as_of = (as_of or "").strip()
+        state = (state or "pending").strip()
+        revision = (revision or "").strip()
         if not name or not as_of:
             raise Refused("name each gate, its link, and when it was brought back")
         if not _full_link(link):
             raise Refused("give the full link")
-        rows.append({
-            "name": name,
-            "revision": "",
-            "link": link,
-            "as_of": as_of,
-        })
+        if state not in ("pending", "passed"):
+            raise Refused("a gate is pending or passed")
+        if state == "passed" and not revision:
+            raise Refused("a passed gate names the full revision it passed on")
+        if revision and not _full_rev(revision):
+            raise Refused("give the full revision")
+        row = {"name": name, "state": state, "link": link, "as_of": as_of}
+        if revision:
+            row["revision"] = revision
+        rows.append(row)
     return rows
+
+
+def _gate_passed(gate, current):
+    """A gate clears the next action only when it passed on the current
+    revision. A row with no state is an older pending gate."""
+    if (gate.get("state") or "pending").strip() != "passed":
+        return False
+    return (gate.get("revision") or "").strip() == current
 
 
 def _verdict_rows(verdicts):
@@ -239,7 +303,8 @@ def next_is_permitted(rec, deps_ready=None):
     """True only when every pre-action fact the story names is clear.
 
     Green baseline, every evidence row current and passing, every
-    prerequisite done, no pending gate, and a matching claim. Anything else
+    prerequisite done, every gate passed on the current revision (no
+    pending gate), and a matching claim. Anything else
     is not permitted. The as-of time is shown and is not turned into a
     maximum age.
 
@@ -267,14 +332,16 @@ def next_is_permitted(rec, deps_ready=None):
     for pre in _dict_rows(rec.get("prerequisites")):
         if (pre.get("state") or "").strip() != "done":
             return False
-    if _dict_rows(rec.get("gates")):
-        return False
+    for gate in _dict_rows(rec.get("gates")):
+        if not _gate_passed(gate, current):
+            return False
     claim = rec.get("claim") if isinstance(rec.get("claim"), dict) else {}
     return claim.get("match") is True
 
 
 def preaction_words(rec, deps_ready=None):
-    """Claim, each pending gate, and whether the next action is permitted.
+    """Claim, each gate (pending or passed), and whether the next action
+    is permitted.
 
     Empty when the record has no claim, no gate, and no prerequisite, so
     an older checkpoint keeps its sentence.
@@ -300,11 +367,21 @@ def preaction_words(rec, deps_ready=None):
         if as_of:
             bits.append("as of %s." % as_of)
         parts.append(" ".join(bits))
+    rev = rec.get("revision") if isinstance(rec.get("revision"), dict) else {}
+    current = (rev.get("sha") or "").strip()
     for gate in gates:
         name = (gate.get("name") or "").strip()
         link = (gate.get("link") or "").strip()
         as_of = (gate.get("as_of") or "").strip()
-        sentence = "Gate: gate pending: %s (%s)." % (name, link)
+        grev = (gate.get("revision") or "").strip()
+        if (gate.get("state") or "pending").strip() != "passed":
+            sentence = "Gate: gate pending: %s (%s)." % (name, link)
+        elif grev == current:
+            sentence = "Gate: gate passed: %s at %s (%s)." % (
+                name, _shown_rev(grev), link)
+        else:
+            sentence = "Gate: gate passed: %s at %s; %s not checked (%s)." % (
+                name, _shown_rev(grev), _shown_rev(current), link)
         if as_of:
             sentence += " as of %s." % as_of
         parts.append(sentence)
@@ -337,8 +414,9 @@ def build(actions, blockers, url, sha, baseline_revision, baseline_command,
         "prerequisites": prerequisites, "verdicts": verdicts,
     }
     for text in _strings(probed):
-        if _SECRET.search(text):
-            raise Refused("remove the secret")
+        found = _SECRET.search(text)
+        if found:
+            raise Refused(_secret_words(found.group(0)))
 
     if len(actions) + len(blockers) != 1:
         raise Refused("name one next action or one blocker")
@@ -350,6 +428,9 @@ def build(actions, blockers, url, sha, baseline_revision, baseline_command,
     if blockers:
         if not _full_link(blocker_link):
             raise Refused("link the authoritative record")
+        if _plain_http(blocker_link):
+            raise Refused("link the authoritative record: "
+                          "the blocker link must start with https://")
         if not (cleared_by or "").strip():
             raise Refused("name who can clear it")
         nxt = {"type": "blocker", "text": blockers[0].strip(),
