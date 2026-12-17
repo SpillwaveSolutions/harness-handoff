@@ -4,3 +4,5 @@
 .work/published.jsonl merge=union
 docs/roadmap.md merge=ours
 docs/.index/** merge=ours
+docs/.index/** linguist-generated
+docs/harness-handoff/tickets/** linguist-generated
