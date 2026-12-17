@@ -36,10 +36,8 @@ checkpoint_history:
       - check: string
         result: string
         revision: full revision
-        link: absolute URL
     gates:
       - name: string
-        revision: full revision | empty
         link: absolute URL
         as_of: timestamp
     claim:
@@ -66,6 +64,8 @@ checkpoint_history:
       adr: absolute URL | empty
       design: absolute URL | empty
 ```
+
+No field is written when it would always be empty. Records written before #173 may carry `evidence[].link` and `gates[].revision` as empty strings; readers ignore both.
 
 The latest entry is the one WF-001 and WF-002 render. Older entries stay addressable for FR-011.
 

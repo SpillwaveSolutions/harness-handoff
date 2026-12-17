@@ -127,7 +127,6 @@ def _evidence_rows(evidence):
             "check": check,
             "result": result,
             "revision": revision,
-            "link": "",
         })
     return rows
 
@@ -195,7 +194,6 @@ def _gate_rows(gates):
             raise Refused("give the full link")
         rows.append({
             "name": name,
-            "revision": "",
             "link": link,
             "as_of": as_of,
         })

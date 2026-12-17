@@ -238,6 +238,42 @@ class PreactionRead(unittest.TestCase):
         self.assertIn("https://", proc.stderr)
         self.assertEqual(self.log_text(), before)
 
+    def test_no_written_field_is_always_empty(self):
+        # #173: evidence rows carry no link; a pending gate with no
+        # revision carries no revision field.
+        self.checkpoint(*self._clear(
+            "--evidence-result", "green",
+            "--gate-name", "review", "--gate-link", GATE,
+            "--gate-as-of", "09:45"))
+        rec = self.words()["checkpoint_history"][-1]
+        self.assertNotIn("link", rec["evidence"][0])
+        self.assertNotIn("revision", rec["gates"][0])
+
+    def test_an_old_record_with_empty_fields_still_reads(self):
+        # #173: records written before the fix carry "" and still read.
+        sys.path.insert(0, os.path.join(ROOT, "bin", "wiki-ticket"))
+        import checkpoint
+        rec = {
+            "recorded_at": "t", "recorded_by": "ada",
+            "baseline": {"revision": CURRENT, "command": "pytest -q",
+                         "result": "green"},
+            "revision": {"url": URL, "sha": CURRENT},
+            "next": {"type": "action", "text": "go", "link": "",
+                     "cleared_by": ""},
+            "evidence": [{"check": "PR checks", "result": "green",
+                          "revision": CURRENT, "link": ""}],
+            "gates": [{"name": "review", "revision": "", "link": GATE,
+                       "as_of": "09:45"}],
+            "claim": {"holder": "ada", "reader": "ada", "match": True,
+                      "link": CLAIM, "as_of": "09:45"},
+        }
+        text = checkpoint.words({"checkpoint_history": [rec]})
+        self.assertIn("Mark: current.", text)
+        self.assertIn("gate pending: review (%s)." % GATE, text)
+        self.assertIn("Next action: not permitted.", text)
+        self.assertIn("PR checks green @ %s current" % CURRENT,
+                      checkpoint.resume_here({"checkpoint_history": [rec]}))
+
     def test_a_checkpoint_without_a_claim_or_gate_keeps_its_sentence(self):
         self.checkpoint()
         text = self.words()["checkpoint_words"]
