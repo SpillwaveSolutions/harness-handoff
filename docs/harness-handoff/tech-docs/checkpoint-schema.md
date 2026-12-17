@@ -61,6 +61,10 @@ checkpoint_history:
       spec: string
       revision: string
       stage: string
+    gate_override:               # optional (#149); present only when used
+      by: worker id
+      at: timestamp
+      reason: string
     links:                       # optional
       prd: absolute URL | empty
       adr: absolute URL | empty
@@ -80,6 +84,7 @@ Refuse the write, store nothing new, and use these words:
 | Any string matches a credential or token pattern | remove the secret |
 | `next.type` is blocker and `next.link` is empty | link the authoritative record |
 | The writer does not hold the claim and `next.type` is action | claim held by {holder} |
+| `next.type` is action and the latest checkpoint's read said not permitted, with no `--override-gate` (#149) | the gate says not permitted: record a blocker, or pass --override-gate with a reason |
 
 A blocker write is allowed when the writer does not hold the claim.
 

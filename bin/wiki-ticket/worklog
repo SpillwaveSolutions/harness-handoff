@@ -757,7 +757,8 @@ def cmd_checkpoint(a):
     """Validate and append one checkpoint. A refusal writes nothing."""
     import time as _time
     import checkpoint
-    item = _resolve(a.item)
+    folded = fold(PATHS)
+    item = _resolve(a.item, folded)
     recorded_at = _time.strftime("%Y-%m-%dT%H:%M:%SZ", _time.gmtime())
     # The reader of a claim is whoever is writing this checkpoint. A claim
     # read on someone else's behalf is refused, so the match is not a
@@ -788,6 +789,22 @@ def cmd_checkpoint(a):
         sys.exit(refused.args[0])
     if "transcript" in record:
         sys.exit("remove the secret")
+    # #149 (Rick, 2026-12-17): a next action that follows a not-permitted
+    # read is refused. A blocker, and so a red baseline recorded as one,
+    # stays recordable. --override-gate lets it through and is logged on
+    # the record, with who and why.
+    reason = (a.override_gate or "").strip()
+    if a.override_gate is not None and not reason:
+        sys.exit("give a reason for --override-gate")
+    if (record.get("next") or {}).get("type") == "action" \
+            and not checkpoint.gate_permits_write(item, folded.items):
+        if not reason:
+            sys.exit(checkpoint.GATE_REFUSAL)
+        if checkpoint._SECRET.search(reason):
+            sys.exit("remove the secret")
+        record["gate_override"] = {"by": a.actor, "at": recorded_at,
+                                   "reason": reason}
+        print("gate overridden: %s" % reason, file=sys.stderr)
     ev = base(item["id"], "checkpoint", a.actor)
     ev["set"] = record
     append(ev)
@@ -1928,6 +1945,10 @@ ck.add_argument("--verdict-by", action="append", default=None,
 ck.add_argument("--verdict-result", action="append", default=None)
 ck.add_argument("--verdict-revision", action="append", default=None,
                 help="full revision it covers; empty covers nothing")
+ck.add_argument("--override-gate", default=None, metavar="REASON",
+                help="record a next action even though the last read said "
+                     "not permitted; the reason, who and when are logged "
+                     "on the checkpoint (#149)")
 
 kn = sub.add_parser(
     "keep-next",

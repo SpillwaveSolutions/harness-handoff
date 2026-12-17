@@ -399,6 +399,12 @@ checkpoint.
 | `--verdict-result` | with the kind | result text |
 | `--verdict-revision` | with the kind | full revision it covers. Empty covers nothing |
 
+A next action that follows a not-permitted read (the latest checkpoint's
+`worklog show` said `Next action: not permitted`) is refused with
+`the gate says not permitted: record a blocker, or pass --override-gate with a
+reason`. `--override-gate REASON` records it anyway and logs who, when and why
+on the checkpoint as `gate_override`. A blocker is never gated.
+
 `--baseline-command` is a lookup name. The checkpoint text is never executed
 as a shell command. `worklog smoke` resolves the name through
 `handoff.checks`.

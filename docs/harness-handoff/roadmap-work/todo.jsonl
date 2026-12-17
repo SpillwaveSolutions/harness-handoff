@@ -285,3 +285,5 @@
 {"actor":"claude","ev":"01MA00PFRYJBRYVQQ56DYXRGBD","item":"01MA0062DWFKG4EAR89PS2Y0G8","op":"update","set":{"status":"in_progress"},"ts":"2026-12-16T18:09:10Z"}
 {"actor":"claude","ev":"01MA00PFVF0VPGEPS34TGHTJ4D","item":"01MA006264C5P78FTW7KD77S4E","op":"update","set":{"status":"in_progress"},"ts":"2026-12-16T18:09:10Z"}
 {"actor":"claude","ev":"01MA00PFY2WPWCCMKEVB0CVS70","item":"01MA0062DWFKG4EAR89PS2Y0G8","op":"close","set":{"resolution":"Issues 33 to 36, 38, and 97 closed; 13-open-questions.md marks Q-002 to Q-006 and Q-017 decided.","status":"done"},"ts":"2026-12-16T18:09:10Z"}
+{"actor":"claude","ev":"01MA2X528JYCW3VWPBGR12194G","item":"01MA006264C5P78FTW7KD77S4E","op":"update","set":{"kind":"feature"},"ts":"2026-12-17T21:04:57Z"}
+{"actor":"claude","ev":"01MA2X52B31V5PB2FKRA32SD1T","item":"01MA006264C5P78FTW7KD77S4E","op":"close","set":{"resolution":"Claim and prerequisites come from the log (#155); a next-action write after a not-permitted read is refused unless --override-gate, which is logged (Rick's decision 2026-12-17); tests/test_gate_write.py.","status":"done"},"ts":"2026-12-17T21:04:57Z"}
