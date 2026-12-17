@@ -839,7 +839,9 @@ def cmd_smoke(a):
 
     The checkpoint's baseline command is the check's name. The argv comes
     from handoff.checks in .work/config.yml. show does not call this.
+    --record appends the observed result as the checkpoint's baseline.
     """
+    import time as _time
     import checkpoint
     import smoke
     item = _resolve(a.item)
@@ -847,20 +849,28 @@ def cmd_smoke(a):
     if not rec:
         print("no checkpoint: ask the coordinator")
         sys.exit(1)
-    base = rec.get("baseline") or {}
-    name = str(base.get("command") or "").strip()
-    revision = str(base.get("revision") or "").strip()
+    baseline = rec.get("baseline") or {}
+    name = str(baseline.get("command") or "").strip()
+    revision = str(baseline.get("revision") or "").strip()
     if not name or not revision:
         print("a checkpoint needs a baseline revision and its smoke check")
         sys.exit(1)
-    argv = smoke.load_checks(os.path.join(".work", "config.yml")).get(name)
+    config = os.path.join(".work", "config.yml")
+    argv = smoke.load_checks(config).get(name)
     if not argv:
         print("unknown check: %s" % name)
         sys.exit(1)
-    code, text = smoke.rerun(".", revision, name, argv)
-    print(text)
-    if code:
-        sys.exit(code)
+    outcome = smoke.run_check(".", revision, name, argv,
+                              timeout=smoke.load_timeout(config, name))
+    print(outcome["text"])
+    if getattr(a, "record", False) and outcome["result"]:
+        ran_at = _time.strftime("%Y-%m-%dT%H:%M:%SZ", _time.gmtime())
+        ev = base(item["id"], "checkpoint", a.actor)
+        ev["set"] = smoke.baseline_record(rec, outcome, a.actor, ran_at)
+        append(ev)
+        print("Recorded baseline %s on %s" % (outcome["result"], item["id"]))
+    if outcome["code"]:
+        sys.exit(outcome["code"])
 
 
 def cmd_fold(a):
@@ -1949,6 +1959,8 @@ sm = sub.add_parser(
                 ".work/config.yml defines under handoff.checks.")
 sm.set_defaults(fn=cmd_smoke)
 sm.add_argument("item")
+sm.add_argument("--record", action="store_true",
+                help="append the result as the checkpoint's baseline")
 sub.add_parser("fold").set_defaults(fn=cmd_fold)
 
 pc = sub.add_parser(

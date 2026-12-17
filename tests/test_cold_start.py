@@ -50,6 +50,7 @@ def expected_words(rec):
     rev = rec["revision"]
     return (
         "Recorded at %s by %s. %s Revision: %s (%s). Baseline: %s. "
+        "Baseline source: typed by hand. "
         "Evidence: no evidence for this revision."
         % (rec["recorded_at"], rec["recorded_by"], action,
            rev["url"], rev["sha"], rec["baseline"]["result"]))

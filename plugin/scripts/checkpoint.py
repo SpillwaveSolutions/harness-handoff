@@ -419,6 +419,15 @@ def evidence_words(rec):
     return " ".join(sentences)
 
 
+def is_full_revision(value):
+    """The one revision rule (#169): a full 40 or 64 hex SHA, either case.
+
+    smoke.py imports this, so a revision a checkpoint accepts is one
+    `worklog smoke` accepts. Do not copy the rule into another module.
+    """
+    return _full_rev(value)
+
+
 SHORT_REV = 8
 
 
@@ -606,6 +615,7 @@ def words(item, deps=None):
         parts.append("Revision: %s (%s)." % (url, sha))
     if result:
         parts.append("Baseline: %s." % result)
+        parts.append(baseline_source_words(base))
     parts.append(evidence_words(rec))
     preaction = preaction_words(rec, deps)
     if preaction:
@@ -616,6 +626,18 @@ def words(item, deps=None):
     if not parts:
         return EMPTY
     return " ".join(parts)
+
+
+def baseline_source_words(base):
+    """Say whether the baseline result was observed or typed (#172).
+
+    `worklog smoke --record` writes source "smoke" and the time it ran.
+    Anything else was typed on `worklog checkpoint` and is shown as typed.
+    """
+    if (base.get("source") or "").strip() == "smoke":
+        return "Baseline source: worklog smoke at %s." % (
+            (base.get("ran_at") or "").strip())
+    return "Baseline source: typed by hand."
 
 
 def show_words(item, items):
