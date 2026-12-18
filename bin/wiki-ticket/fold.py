@@ -357,6 +357,8 @@ def fold(paths: Iterable[str] = ("todo.jsonl", "done.jsonl")) -> FoldResult:
             record = ev.get("set") or {}
             if record:
                 item.setdefault("checkpoint_history", []).append(record)
+                # FR-032: a checkpoint answers the session-end check's mark.
+                item.pop("checkpoint_missing", None)
                 nxt = record.get("next") if isinstance(record.get("next"), dict) else {}
                 if nxt.get("type") == "blocker":
                     item["status"] = "blocked"

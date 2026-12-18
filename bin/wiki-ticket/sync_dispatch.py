@@ -247,6 +247,7 @@ class Dispatcher:
         # #385: first-class drift, reported even on --push-only.
         self.unmarked = []          # (key, title, system)
         self.remote_closed = []     # (iid, key, title)
+        self.foreign = []           # US-041: marker on a ticket not linked
         self.skip_push_ids = set()  # do not push; would rewrite a closed remote
         # #412: marker probe. What the remote already holds for each ULID,
         # filled by observe_remote before any push decision is made.
@@ -316,6 +317,34 @@ class Dispatcher:
             self.probe_hits.add(iid)
             return str(probed)
         return None
+
+    def linked_key(self, iid, item):
+        """The ticket this item is linked to, or None.
+
+        Only the log's link and this clone's own last push count. Unlike
+        remembered_key this never trusts the marker probe: a ticket that
+        merely carries the marker is not thereby the item's ticket.
+        """
+        ext = item.get("external") or {}
+        if ext.get("key"):
+            return str(ext["key"])
+        prev = self.state.get("items", {}).get(iid, {}).get("last_pushed_key")
+        return str(prev) if prev else None
+
+    def foreign_marker(self, iid, key, linked):
+        """Name a ticket that carries an item's marker but is not its
+        linked ticket. Nothing from it is ingested."""
+        if linked:
+            line = ("ticket %s carries the marker of %s, whose linked ticket "
+                    "is %s; nothing ingested from %s"
+                    % (key, iid[:8], linked, key))
+        else:
+            line = ("ticket %s carries the marker of %s, which is linked to "
+                    "no ticket; nothing ingested from %s"
+                    % (key, iid[:8], key))
+        if line not in self.foreign:
+            self.foreign.append(line)
+            self.note(line)
 
     def is_dirty(self, iid, h, ext):
         """Content changed, OR the ticket this item points at changed.
@@ -767,11 +796,13 @@ class Dispatcher:
             print("would " + sentence)
             self.note("would " + sentence)
             return False
-        # The editor is what the block names until the adapter can report
-        # the tracker's own edit history (US-041). Without a name it is
-        # recorded as the tracker, never as the worker.
-        editor, _when = checkpoint.block_who_when(remote_block)
-        editor = "%s (unverified)" % editor if editor else "tracker"
+        # US-041: the editor is the tracker account the adapter reports.
+        # An adapter that cannot say falls back to the name the block shows,
+        # marked unverified, or to the tracker; never to the worker.
+        editor = str(before.get("edited_by") or "").strip()
+        if not editor:
+            named, _when = checkpoint.block_who_when(remote_block)
+            editor = "%s (unverified)" % named if named else "tracker"
         copied = checkpoint.adopt_next_action(rec, text, edited_by=editor)
         if not copied:
             return False
@@ -1147,6 +1178,13 @@ class Dispatcher:
                 self.note("pull: key %s carries unknown item %s"
                           % (ext.get("key"), iid[:8]))
                 continue
+            # US-041 (#118): a marker is only a claim. Text, status and a
+            # close come only from the item's own linked ticket; any other
+            # ticket that carries the marker is named and read as data.
+            linked = self.linked_key(iid, local)
+            if linked is None or str(ext.get("key")) != linked:
+                self.foreign_marker(iid, ext.get("key"), linked)
+                continue
             last = self.last_pushed(iid)
             if canonical_hash(line) == last:
                 continue  # echo of our own push (spec §10.3)
@@ -1185,6 +1223,8 @@ class Dispatcher:
                 ing = ["ingest", iid, "--system", system,
                        "--key", str(ext.get("key")), "--rev", rev or "",
                        "--rev-ts-ms", str(rev_to_ms(rev))]
+                if line.get("edited_by"):
+                    ing += ["--edited-by", str(line["edited_by"])]
                 for f in changed:
                     ing += ["--set", "%s=%s" % (f, line[f])]
                 if self.worklog(*ing, fatal=False) is not None:

@@ -2,7 +2,7 @@
 wiki_key: roadmap
 doc_type: roadmap
 truth_state: current
-source_hash: bcf91fb7
+source_hash: 767fb790
 generated_at: 2026-12-16T23:26:22Z
 ---
 
@@ -17,7 +17,7 @@ _4 epic(s) in flight, 53 open item(s), 32 blocked, 3 unclassified._
 
 ## Now
 
-### Safe handoff  ·  P1  ·  45 of 51 done  ·  feature 43 / bug 5 / triage 3  ·  → REL-001
+### Safe handoff  ·  P1  ·  51 of 57 done  ·  feature 48 / bug 6 / triage 3  ·  → REL-001
 
 | # | Item | Type | Priority | Status | Blocked by |
 |---|---|---|---|---|---|
