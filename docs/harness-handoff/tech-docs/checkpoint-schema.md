@@ -66,6 +66,10 @@ checkpoint_history:
           resolved: version | digest   # what the import resolved to on this run
       gates_applied:             # optional (#156)
         - string                 # each gate that actually applied on this run
+    gate_override:               # optional (#149); present only when used
+      by: worker id
+      at: timestamp
+      reason: string
     links:                       # optional
       prd: absolute URL | empty
       adr: absolute URL | empty
@@ -89,6 +93,7 @@ Refuse the write, store nothing new, and use these words:
 | `next.link` (blocker) starts with `http://` | link the authoritative record: the blocker link must start with https:// |
 | `claim.link` starts with `http://` | give the full link: the claim link must start with https:// |
 | The writer does not hold the claim and `next.type` is action | claim held by {holder} |
+| `next.type` is action and the latest checkpoint's read said not permitted, with no `--override-gate` (#149) | the gate says not permitted: record a blocker, or pass --override-gate with a reason |
 
 A blocker write is allowed when the writer does not hold the claim.
 
