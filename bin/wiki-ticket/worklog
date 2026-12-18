@@ -2,7 +2,8 @@
 """
 worklog -- CLI entry point. WORKLOG-SPEC section 12.
 
-Implemented: add, update, close, reopen, link, checkpoint, show, smoke, list, fold, plan-capture,
+Implemented: add, update, close, reopen, link, checkpoint, show, smoke,
+             session-check, list, fold, plan-capture,
              roadmap-render, roadmap-snapshot, wiki-add, wiki-record, wiki-get, wiki-plan,
              triggers, compact,
              status (daily|weekly|timecard),
@@ -439,8 +440,11 @@ def cmd_ingest(a):
     is the REMOTE clock, so two devs polling the same change append
     byte-identical lines and the fold dedupes them to one."""
     _require_item(a.item)
+    # US-041: the actor is the tracker account that made the edit, as the
+    # adapter reports it, and the system only when the adapter cannot say.
+    actor = (a.edited_by or "").strip() or a.system
     ev = {"ev": ulid.deterministic(a.system, a.key, a.rev, a.rev_ts_ms),
-          "ts": _rfc3339(a.rev_ts_ms), "actor": a.system, "item": a.item,
+          "ts": _rfc3339(a.rev_ts_ms), "actor": actor, "item": a.item,
           "op": "update",
           "src": {"system": a.system, "key": a.key, "rev": a.rev}}
     sets = {}
@@ -784,7 +788,10 @@ def cmd_checkpoint(a):
             gates=(a.gate_name, a.gate_link, a.gate_as_of),
             prerequisites=(a.prereq_id, a.prereq_state, a.prereq_link),
             verdicts=(a.verdict_kind, a.verdict_by, a.verdict_result,
-                      a.verdict_revision))
+                      a.verdict_revision),
+            factory={"spec": a.factory_spec, "revision": a.factory_revision,
+                     "stage": a.factory_stage, "imports": a.factory_import,
+                     "gates_applied": a.factory_gate})
     except checkpoint.Refused as refused:
         sys.exit(refused.args[0])
     if "transcript" in record:
@@ -842,7 +849,11 @@ def cmd_show(a):
     import checkpoint
     folded = fold(PATHS)
     item = _resolve(a.item, folded)
-    words, permitted = checkpoint.show_words(item, folded.items)
+    try:
+        imports_now = checkpoint.parse_imports(getattr(a, "factory_import", None))
+    except checkpoint.Refused as refused:
+        sys.exit(refused.args[0])
+    words, permitted = checkpoint.show_words(item, folded.items, imports_now)
     item["checkpoint_words"] = words
     print(json.dumps(item, indent=2))
     # A hook or an agent loop can stop on this exit code instead of parsing
@@ -878,6 +889,82 @@ def cmd_smoke(a):
     print(text)
     if code:
         sys.exit(code)
+
+
+def _events_since(rev):
+    """Events in .work/todo.jsonl that were not in it at `rev`.
+
+    A log that did not exist at `rev`, or a rev git cannot read, counts as
+    empty there, so every event in the file is new.
+    """
+    import subprocess
+    before = set()
+    try:
+        p = subprocess.run(["git", "show", "%s:%s" % (rev, LOG)],
+                           capture_output=True, text=True)
+        if p.returncode == 0:
+            for line in p.stdout.splitlines():
+                try:
+                    ev = json.loads(line)
+                except ValueError:
+                    continue
+                if isinstance(ev, dict) and ev.get("ev"):
+                    before.add(ev["ev"])
+    except OSError:
+        pass
+    new = []
+    try:
+        with open(LOG, encoding="utf-8") as fh:
+            for line in fh:
+                try:
+                    ev = json.loads(line)
+                except ValueError:
+                    continue
+                if isinstance(ev, dict) and ev.get("ev") not in before:
+                    new.append(ev)
+    except OSError:
+        pass
+    return new
+
+
+def cmd_session_check(a):
+    """FR-032. At session end, name each in-progress ticket the session
+    changed and whether the session recorded a checkpoint on it.
+
+    The session's changes are the events added to .work/todo.jsonl since
+    the commit the session started from (--since, else the session
+    registry's base for --session, else HEAD). With --record, each ticket
+    without a checkpoint gets a mark the ticket shows until the next
+    checkpoint. Exits 1 when any ticket has no checkpoint.
+    """
+    import checkpoint
+    rev = a.since
+    if not rev and a.session:
+        try:
+            import session
+            rev = session.base(a.session)
+        except Exception:
+            rev = None
+    rev = rev or "HEAD"
+    folded = fold(PATHS)
+    with_cp, without = checkpoint.session_check(_events_since(rev),
+                                                folded.items)
+    for line in checkpoint.session_check_words(with_cp, without):
+        print(line)
+    if a.record and without:
+        at = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
+        for item in without:
+            mark = item.get(checkpoint.MARKER)
+            if isinstance(mark, dict) and mark.get("since") == rev:
+                continue
+            ev = base(item["id"], "update", a.actor)
+            ev["set"] = {checkpoint.MARKER: {"at": at, "by": a.actor,
+                                             "since": rev}}
+            append(ev)
+        print("The coordinator is told: each ticket above without a "
+              "checkpoint now shows 'no checkpoint from the last session'.")
+    if without:
+        sys.exit(1)
 
 
 def cmd_fold(a):
@@ -1816,6 +1903,8 @@ ig.add_argument("--rev-ts-ms", dest="rev_ts_ms", type=int, required=True)
 ig.add_argument("--set", action="append", metavar="FIELD=VALUE")
 ig.add_argument("--add-label", dest="add_label")
 ig.add_argument("--del-label", dest="del_label")
+ig.add_argument("--edited-by", help="tracker account that made the edit "
+                                    "(recorded as the event's actor)")
 
 cf = sub.add_parser("conflict"); cf.set_defaults(fn=cmd_conflict)
 cf.add_argument("item")
@@ -1949,6 +2038,17 @@ ck.add_argument("--override-gate", default=None, metavar="REASON",
                 help="record a next action even though the last read said "
                      "not permitted; the reason, who and when are logged "
                      "on the checkpoint (#149)")
+ck.add_argument("--factory-spec", default="",
+                help="workflow definition this stage belongs to (#156)")
+ck.add_argument("--factory-revision", default="",
+                help="revision of the consuming workflow definition")
+ck.add_argument("--factory-stage", default="")
+ck.add_argument("--factory-import", action="append", default=None,
+                metavar="NAME=RESOLVED",
+                help="an imported worker or blueprint and the version or "
+                     "digest it resolved to on this run; repeat per import")
+ck.add_argument("--factory-gate", action="append", default=None,
+                help="a gate that applied on this run; repeat per gate")
 
 kn = sub.add_parser(
     "keep-next",
@@ -1963,6 +2063,10 @@ kn.add_argument("--edited-by", dest="edited_by", default="",
 s = sub.add_parser("show"); s.set_defaults(fn=cmd_show); s.add_argument("item")
 s.add_argument("--require-permitted", action="store_true",
                help="exit 2 when the next action is not permitted")
+s.add_argument("--factory-import", action="append", default=None,
+               metavar="NAME=RESOLVED",
+               help="what an import resolves to now, on resume; evidence "
+                    "recorded for another resolution does not cover it")
 sm = sub.add_parser(
     "smoke",
     description="Re-run the recorded smoke check at the baseline revision. "
@@ -1970,6 +2074,19 @@ sm = sub.add_parser(
                 ".work/config.yml defines under handoff.checks.")
 sm.set_defaults(fn=cmd_smoke)
 sm.add_argument("item")
+sc = sub.add_parser(
+    "session-check",
+    description="FR-032. Name each ticket still in progress that this "
+                "session changed, and whether the session recorded a "
+                "checkpoint on it. Exits 1 when any has none.")
+sc.set_defaults(fn=cmd_session_check)
+sc.add_argument("--since", help="commit the session started from "
+                                "(default: the session registry's base, "
+                                "else HEAD)")
+sc.add_argument("--session", help="session id from the hook payload")
+sc.add_argument("--record", action="store_true",
+                help="mark each ticket without a checkpoint so the ticket "
+                     "and the next session show it")
 sub.add_parser("fold").set_defaults(fn=cmd_fold)
 
 pc = sub.add_parser(

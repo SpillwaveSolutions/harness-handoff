@@ -31,7 +31,7 @@ Shown before acting, from records the checkpoint points at:
 
 Optional:
 
-- **factory_ref.** A workflow stage reference. The product does not run the workflow (OUT-003).
+- **factory_ref.** A workflow stage reference. The product does not run the workflow (OUT-003). It may also record what each imported worker or blueprint resolved to on that run, and which gates applied (#156), so evidence for blueprint A is never read as covering blueprint B.
 - **links.** PRD, ADR, design.
 
 ## Rules
@@ -42,5 +42,6 @@ Optional:
 - Recording a next action requires the claim. The refusal names the holder and says the worker may record a blocker instead (FR-011). Recording a blocker does not require the claim (FR-012). A blocker with no link is refused with "link the authoritative record".
 - A new checkpoint is appended. Earlier checkpoints stay on the item (FR-011). Compaction keeps them for an open item, and also keeps open conflicts, unresolved blockers, unsynced changes, and referenced prerequisites (NFR-004). Issue 430's earlier note that compaction would keep only the latest checkpoint is superseded by FR-011 and NFR-004.
 - A ticket with no checkpoint reads "no checkpoint: ask the coordinator". The product invents no next action (FR-007).
+- When a session ends, every ticket still in progress that the session changed either has a checkpoint from that session or is marked "no checkpoint" until its next checkpoint, and the next session is told (FR-032). The session's changes are the log events added since the commit it started from. The mark is an event in the log, so it survives a round trip and reaches the coordinator through the same log.
 - Public fixtures use the Northstar and Lumenfield sample names and carry no live client facts (C-003). Planning-board #270 is the shape of the cold-start fixture (a bare pull-request number and a claim mismatch), not text to copy.
 - Q-004 still decides how long a closed item's last checkpoint stays in the local log. Until then, NFR-005's provisional bar stands: recoverable on day 7 inside a 14-day window, and on day 30 from the archive. The archive is never deleted (C-004).
