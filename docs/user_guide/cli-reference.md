@@ -403,6 +403,24 @@ checkpoint.
 as a shell command. `worklog smoke` resolves the name through
 `handoff.checks`.
 
+### delegate
+
+Create subtasks under a parent (HH-S-013). Each `--title` pairs with a
+`--holder`. Every child names the parent and its holder and starts with an
+empty checkpoint. Holders are checked first: one not in `handoff.workers`
+(or, with no list configured, not seen in the log) is refused with
+`unknown holder: NAME` and nothing is written.
+
+```bash
+bin/wiki-ticket/worklog delegate 01J8X0M2 --title "Fold" --holder ada --title "Render" --holder bea
+```
+
+```yaml
+# .work/config.yml
+handoff:
+  workers: [ada, bea, cy, dee]
+```
+
 ### show
 
 Print one item's full folded state as JSON, including `checkpoint_words`

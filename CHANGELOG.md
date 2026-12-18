@@ -4,6 +4,8 @@
 
 Fixes from the review of the 0.25.0 handoff work.
 
+- **`worklog delegate` creates subtasks with their own holder and an empty checkpoint (HH-S-013, #16).** `worklog delegate PARENT --title T --holder H` (repeat in pairs) writes one child per pair, one level below the parent, inheriting its kind, milestone and priority. Each child names the parent, its holder (as owner, so only the holder may record a next action), and an empty checkpoint, which reads "no checkpoint: ask the coordinator". A holder not in `handoff.workers` in `.work/config.yml`, or, when that is not set, not a worker the log has seen, is refused with "unknown holder: NAME" and nothing is written. The product records the holder the coordinator names and never picks one (TR-008).
+
 - **A failing evidence row blocks the next action (#145).** `worklog show` said `Next action: permitted` when an evidence row at the current revision had failed, because the gate compared revisions and never read the result. A row now counts only when its result is `green`, `pass`, `passed`, `ok`, or `success`.
 
 - **Revisions are shown by their first 8 characters (#146).** The pre-action words no longer special-case the acceptance example SHAs. Any full revision is shown as its first 8 characters; the Revision line still carries the full SHA.

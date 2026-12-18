@@ -553,6 +553,70 @@ def prerequisite_words(item, items, verdict=True):
 EMPTY = "no checkpoint: ask the coordinator"
 
 
+def load_workers(path):
+    """HH-S-013. Names under a top-level `handoff:` block's `workers:` key.
+
+    Either a block list (`- ada`) or an inline list (`[ada, bea]`). None
+    when the key is absent, so the caller can fall back; an empty list
+    when it is present and empty.
+    """
+    try:
+        with open(path, encoding="utf-8") as fh:
+            lines = fh.read().splitlines()
+    except OSError:
+        return None
+    in_handoff = in_workers = False
+    workers_indent = None
+    found = None
+    for raw in lines:
+        if not raw.strip() or raw.lstrip().startswith("#"):
+            continue
+        indent = len(raw) - len(raw.lstrip(" "))
+        body = raw.split(" #", 1)[0].strip()
+        if indent == 0:
+            in_handoff = body.startswith("handoff:")
+            in_workers = False
+            continue
+        if not in_handoff:
+            continue
+        if body.startswith("workers:"):
+            found = []
+            rest = body[len("workers:"):].strip()
+            if rest.startswith("[") and rest.endswith("]"):
+                found = [w.strip().strip("'\"") for w in rest[1:-1].split(",")
+                         if w.strip()]
+                in_workers = False
+            else:
+                in_workers = True
+                workers_indent = indent
+            continue
+        if in_workers:
+            if indent <= workers_indent or not body.startswith("-"):
+                in_workers = False
+                continue
+            name = body[1:].strip().strip("'\"")
+            if name:
+                found.append(name)
+    return found
+
+
+def known_workers(items, config_path):
+    """Who may hold a subtask: `handoff.workers` when configured, else
+    every actor and owner the log has seen. The product records the
+    holder the coordinator names; it never picks one (TR-008)."""
+    listed = load_workers(config_path)
+    if listed is not None:
+        return set(listed)
+    seen = set()
+    for item in (items or {}).values():
+        if (item.get("owner") or "").strip():
+            seen.add(item["owner"].strip())
+        for rec in item.get("checkpoint_history") or []:
+            if isinstance(rec, dict) and (rec.get("recorded_by") or "").strip():
+                seen.add(rec["recorded_by"].strip())
+    return seen
+
+
 def blocker_words(nxt):
     """Status, text, link, and who can clear a recorded blocker.
 

@@ -285,3 +285,6 @@
 {"actor":"claude","ev":"01MA00PFRYJBRYVQQ56DYXRGBD","item":"01MA0062DWFKG4EAR89PS2Y0G8","op":"update","set":{"status":"in_progress"},"ts":"2026-12-16T18:09:10Z"}
 {"actor":"claude","ev":"01MA00PFVF0VPGEPS34TGHTJ4D","item":"01MA006264C5P78FTW7KD77S4E","op":"update","set":{"status":"in_progress"},"ts":"2026-12-16T18:09:10Z"}
 {"actor":"claude","ev":"01MA00PFY2WPWCCMKEVB0CVS70","item":"01MA0062DWFKG4EAR89PS2Y0G8","op":"close","set":{"resolution":"Issues 33 to 36, 38, and 97 closed; 13-open-questions.md marks Q-002 to Q-006 and Q-017 decided.","status":"done"},"ts":"2026-12-16T18:09:10Z"}
+{"actor":"claude","ev":"01MA5FCEVMEXHDYNM9F5NJDPYF","item":"01M9PHYRTYAQ34VKBY5DXDSVHA","op":"close","set":{"resolution":"worklog delegate; tests/test_delegate.py","status":"done"},"ts":"2026-12-18T21:02:02Z"}
+{"actor":"claude","ev":"01MA5FCEXS2V4NZKY6KC1XRE8Y","item":"01M9PHYRZSG1C9AGVFD10M2VVW","op":"close","set":{"resolution":"worklog delegate; tests/test_delegate.py","status":"done"},"ts":"2026-12-18T21:02:02Z"}
+{"actor":"claude","ev":"01MA5FCEZVQ0S7VR7H9XH7VNYY","item":"01M9PHYRP5AJ31NKWNDECB0ZCE","op":"close","set":{"resolution":"HH-S-013 landed: worklog delegate (#63, #64).","status":"done"},"ts":"2026-12-18T21:02:02Z"}
