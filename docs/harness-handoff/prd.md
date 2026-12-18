@@ -11,7 +11,7 @@ blocking: 0
 graded: 2026-12-12
 product: Harness Handoff
 slug: harness-handoff
-version: "0.4.0"
+version: "0.4.1"
 owner: Richard Hightower, sponsor (proposed; Q-001)
 stakeholders:
   - Sponsor and backlog owner (Richard Hightower)
