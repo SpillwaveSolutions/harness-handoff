@@ -44,6 +44,8 @@ Further review findings (#166 to #179):
 
 - **The plugin's copies are generated (#184).** `python3 bin/wiki-ticket/plugin_sync.py` writes `plugin/scripts/`, `plugin/hooks/scripts/` and `.claude/skills/` from their sources, and `--check` fails CI on a missing or hand-edited copy. It is the one list of mirrored files; `tests/test_plugin.py` reads it. Edit the source, then run it.
 
+- **Bot compaction commits pass the commit-message check (#187).** Ported from Wiki Ticket after the import. `hooks/commit-msg` accepts a commit with no ULID or ticket only when `worklog-bot` authored it and every path is a work log or a file under `docs/`. CI calls it as `commit-msg --commit <sha>` so the decision reads the commit, not its subject line.
+
 - **Hygiene.** `.work/config.yml` points ticketing and the wiki at harness-handoff (#166). The post-merge job also regenerates the harness roadmap and documents its `WORKLOG_BOT_PAT` need (#167). Generated reading copies are marked `linguist-generated` (#168).
 
 ## 0.25.0 — 2026-12-13
