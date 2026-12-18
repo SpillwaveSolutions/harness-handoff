@@ -94,6 +94,17 @@ changes:
       - 13
       - 14
       - 15
+  - version: "0.4.1"
+    date: 2026-12-17
+    title: Workflow import resolution on the checkpoint
+    author: >-
+      Claude, for Rick (harness-handoff PR 164)
+    summary: >-
+      Added FR-033 (release 1, must): a checkpoint records the version or digest each workflow import resolved to and the gates that applied, and evidence recorded for one resolution does not cover another. This was the one point from planning-board 430's 2026-12-15 comment not yet in the PRD; filed as harness-handoff 156. Rick chose to add this entry and to keep the next action not permitted on drift (2026-12-17).
+    sections:
+      - 8
+      - 14
+      - 15
 links:
   parent: { id: harness-handoff, kind: prd, path: ./prd.md, title: "Harness Handoff PRD" }
   prev: { id: harness-handoff-glossary, kind: glossary, path: ./15-glossary.md, title: "Glossary" }
@@ -101,6 +112,10 @@ links:
 ---
 
 # Change log and approvals
+
+## 0.4.1 — 2026-12-17
+
+Added FR-033 (release 1, must): a checkpoint records the version or digest each workflow import resolved to and the gates that applied, and evidence recorded for one resolution does not cover another. This was the one point from planning-board 430's 2026-12-15 comment not yet in the PRD; filed as harness-handoff 156. Rick chose to add this entry and to keep the next action not permitted on drift (2026-12-17).
 
 ## 0.4.0 — 2026-12-12
 
@@ -175,5 +190,17 @@ Every item in this document, with each of its fields.
 **Author:** Draft author: Grok Build worker bc-c5fa3f50, following prd-forge 0.14.0
 
 **Sections:** 1, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15
+
+### 0.4.1
+
+**Summary:** Added FR-033 (release 1, must): a checkpoint records the version or digest each workflow import resolved to and the gates that applied, and evidence recorded for one resolution does not cover another. This was the one point from planning-board 430's 2026-12-15 comment not yet in the PRD; filed as harness-handoff 156. Rick chose to add this entry and to keep the next action not permitted on drift (2026-12-17).
+
+**Date:** 2026-12-17
+
+**Title:** Workflow import resolution on the checkpoint
+
+**Author:** Claude, for Rick (harness-handoff PR 164)
+
+**Sections:** 8, 14, 15
 
 <!-- /prd-forge:details -->

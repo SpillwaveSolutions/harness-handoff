@@ -2,7 +2,7 @@
 wiki_key: roadmap
 doc_type: roadmap
 truth_state: current
-source_hash: fe38d7f0
+source_hash: 6e784135
 generated_at: 2026-12-18T21:02:02Z
 ---
 
@@ -13,18 +13,17 @@ generated_at: 2026-12-18T21:02:02Z
 
 # Roadmap
 
-_4 epic(s) in flight, 50 open item(s), 30 blocked, 3 unclassified._
+_4 epic(s) in flight, 49 open item(s), 30 blocked, 2 unclassified._
 
 ## Now
 
-### Safe handoff  ·  P1  ·  44 of 50 done  ·  feature 42 / bug 5 / triage 3  ·  → REL-001
+### Safe handoff  ·  P1  ·  52 of 57 done  ·  feature 49 / bug 6 / triage 2  ·  → REL-001
 
 | # | Item | Type | Priority | Status | Blocked by |
 |---|---|---|---|---|---|
 | [145](https://github.com/SpillwaveSolutions/harness-handoff/issues/145) | Refuse permitted when an evidence row at the current revision did not pass | task | P1 | in progress | — |
 | [146](https://github.com/SpillwaveSolutions/harness-handoff/issues/146) | Show a revision by its first 8 characters instead of matching the example SHAs | task | P1 | in progress | — |
 | [147](https://github.com/SpillwaveSolutions/harness-handoff/issues/147) | Require the claim and record the editor when keeping a tracker next action | task | P1 | in progress | — |
-| [149](https://github.com/SpillwaveSolutions/harness-handoff/issues/149) | Derive the claim and prerequisites from the log and enforce the gate on write | story | P1 | in progress | — |
 | [151](https://github.com/SpillwaveSolutions/harness-handoff/issues/151) | Report only Resume here resolutions made since the last sync | task | P2 | in progress | — |
 | [152](https://github.com/SpillwaveSolutions/harness-handoff/issues/152) | Use one source of truth for prerequisites in worklog show | task | P2 | in progress | — |
 
@@ -111,7 +110,6 @@ GitHub issues that are not in plans/harness-handoff-build.plan.md. Defaults stan
 
 - [37](https://github.com/SpillwaveSolutions/harness-handoff/issues/37) Decide whether any parallel-safety work moves into release 1 (story)
 - [100](https://github.com/SpillwaveSolutions/harness-handoff/issues/100) Record the decision for Q-016 (task)
-- [149](https://github.com/SpillwaveSolutions/harness-handoff/issues/149) Derive the claim and prerequisites from the log and enforce the gate on write (story)
 
 ## Milestones
 
@@ -123,7 +121,6 @@ GitHub issues that are not in plans/harness-handoff-build.plan.md. Defaults stan
 | [146](https://github.com/SpillwaveSolutions/harness-handoff/issues/146) | Show a revision by its first 8 characters instead of matching the example SHAs | task | P1 | in progress | — |
 | [147](https://github.com/SpillwaveSolutions/harness-handoff/issues/147) | Require the claim and record the editor when keeping a tracker next action | task | P1 | in progress | — |
 | [148](https://github.com/SpillwaveSolutions/harness-handoff/issues/148) | Set WORKLOG_BOT_PAT so the nightly compaction runs | task | P1 | todo | — |
-| [149](https://github.com/SpillwaveSolutions/harness-handoff/issues/149) | Derive the claim and prerequisites from the log and enforce the gate on write | story | P1 | in progress | — |
 | [150](https://github.com/SpillwaveSolutions/harness-handoff/issues/150) | Record an ADR on how harness-handoff relates to wiki_ticket_sdd | task | P2 | in progress | — |
 | [151](https://github.com/SpillwaveSolutions/harness-handoff/issues/151) | Report only Resume here resolutions made since the last sync | task | P2 | in progress | — |
 | [152](https://github.com/SpillwaveSolutions/harness-handoff/issues/152) | Use one source of truth for prerequisites in worklog show | task | P2 | in progress | — |
@@ -226,11 +223,11 @@ graph TD
     01M9PHYXH728T6Q7X5H5WB6NT7["📦 Point a note on a replaced sna"]
     01M9PHYXP39GBPD5JVAVDMVM3Z["📦 Turn open annotations into a p"]
     01M9PHYXTZ3S5M6TF8K3HTNRH8["📦 Propose a source change whose"]
+    01M9PHYXZMVEX2NRBT1TA9M6W3["📦 Turn a note that needs a decis"]
     01MA0061Y03B5NH3S4E6X0AEC6["🐛 Refuse permitted when an evide"]
     01MA006203C98TDKZRJPKKSR30["🐛 Show a revision by its first 8"]
     01MA0062203NR9FM9KSDZ3RBWB["🐛 Require the claim and record t"]
     01MA0062433Y3VF7JQSKVCMH4Q["🔧 Set WORKLOG_BOT_PAT so the nig"]
-    01MA006264C5P78FTW7KD77S4E["❓ Derive the claim and prerequis"]
     01M9PHYJ4A818GEJHEDCK9XEF8 --> 01M9PHYS4EB5BWSNN5PVPQTSKV
     01M9PHYS4EB5BWSNN5PVPQTSKV --> 01M9PHYS98H17994A7PX588M5E
     01M9PHYS4EB5BWSNN5PVPQTSKV --> 01M9PHYSE4N65SBTBEYWNWP8PY
@@ -263,10 +260,10 @@ graph TD
     01M9PHYX5JPY11T2JK1FSE31YA --> 01M9PHYXH728T6Q7X5H5WB6NT7
     01M9PHYJ8Z36ACMEM7Q7CDCY36 --> 01M9PHYXP39GBPD5JVAVDMVM3Z
     01M9PHYXP39GBPD5JVAVDMVM3Z --> 01M9PHYXTZ3S5M6TF8K3HTNRH8
+    01M9PHYXP39GBPD5JVAVDMVM3Z --> 01M9PHYXZMVEX2NRBT1TA9M6W3
     01M9PHYHZDHW5K25V8HP2HEYE0 --> 01MA0061Y03B5NH3S4E6X0AEC6
     01M9PHYHZDHW5K25V8HP2HEYE0 --> 01MA006203C98TDKZRJPKKSR30
     01M9PHYHZDHW5K25V8HP2HEYE0 --> 01MA0062203NR9FM9KSDZ3RBWB
-    01M9PHYHZDHW5K25V8HP2HEYE0 --> 01MA006264C5P78FTW7KD77S4E
     01M9PHYS98H17994A7PX588M5E -.-> 01M9PHYSE4N65SBTBEYWNWP8PY
     01M9PHYSE4N65SBTBEYWNWP8PY -.-> 01M9PHYSQKHWND2BF9WEN375W0
     01M9PHYSQKHWND2BF9WEN375W0 -.-> 01M9PHYSW9M7D6CGSQAH68S9WF
@@ -290,13 +287,14 @@ graph TD
     01M9PHYXBN856TPZNRTPMJ4S4A -.-> 01M9PHYXH728T6Q7X5H5WB6NT7
     01M9PHYWJJCSJNY2XXBDHWJAA1 -.-> 01M9PHYXP39GBPD5JVAVDMVM3Z
     01M9PHYXH728T6Q7X5H5WB6NT7 -.-> 01M9PHYXTZ3S5M6TF8K3HTNRH8
+    01M9PHYXTZ3S5M6TF8K3HTNRH8 -.-> 01M9PHYXZMVEX2NRBT1TA9M6W3
     classDef todo fill:#f4f4f4,stroke:#999999
-    class 01M9PHYHZDHW5K25V8HP2HEYE0,01M9PHYJ4A818GEJHEDCK9XEF8,01M9PHYJ8Z36ACMEM7Q7CDCY36,01M9PHYS4EB5BWSNN5PVPQTSKV,01M9PHYS98H17994A7PX588M5E,01M9PHYSE4N65SBTBEYWNWP8PY,01M9PHYSJXK3Y3HPNMS5HEKJDG,01M9PHYSQKHWND2BF9WEN375W0,01M9PHYSW9M7D6CGSQAH68S9WF,01M9PHYT0W1HXDAN8H3Z488J1Z,01M9PHYT5V2JE5BQ8M272D106P,01M9PHYTAS9XK52HB9XH9TRE58,01M9PHYTFH1MSNWSJ0FP1TSFJQ,01M9PHYTM7YRKW2N1W725XAX9P,01M9PHYTS492VRCEEY87JV63KE,01M9PHYTY1H05TM6MX53KD8H64,01M9PHYV2PVBHR5C6DRCFHHEFW,01M9PHYV7AG4SKKHFJ0YWRK914,01M9PHYVBZRA7923J4WYY1F72C,01M9PHYVH0S9HZFH01YYEC2R01,01M9PHYVNR3PM5SAPCC1EH4G2A,01M9PHYVTKX0GKP3D96HTK5324,01M9PHYVZ7HJXX46GD4ZMMR6AC,01M9PHYW3W7G5SDB38MPV31P37,01M9PHYW8M9FE8W7S9WHM9NK5C,01M9PHYWDMHKQTD4S2555FWDBN,01M9PHYWJJCSJNY2XXBDHWJAA1,01M9PHYWQFPMJ16ZE35G44TW48,01M9PHYWW8QSKMCBGHEE676EMP,01M9PHYX0XK304Y5SPDYG3MKGD,01M9PHYX5JPY11T2JK1FSE31YA,01M9PHYXBN856TPZNRTPMJ4S4A,01M9PHYXH728T6Q7X5H5WB6NT7,01M9PHYXP39GBPD5JVAVDMVM3Z,01M9PHYXTZ3S5M6TF8K3HTNRH8,01MA0062433Y3VF7JQSKVCMH4Q todo
+    class 01M9PHYHZDHW5K25V8HP2HEYE0,01M9PHYJ4A818GEJHEDCK9XEF8,01M9PHYJ8Z36ACMEM7Q7CDCY36,01M9PHYS4EB5BWSNN5PVPQTSKV,01M9PHYS98H17994A7PX588M5E,01M9PHYSE4N65SBTBEYWNWP8PY,01M9PHYSJXK3Y3HPNMS5HEKJDG,01M9PHYSQKHWND2BF9WEN375W0,01M9PHYSW9M7D6CGSQAH68S9WF,01M9PHYT0W1HXDAN8H3Z488J1Z,01M9PHYT5V2JE5BQ8M272D106P,01M9PHYTAS9XK52HB9XH9TRE58,01M9PHYTFH1MSNWSJ0FP1TSFJQ,01M9PHYTM7YRKW2N1W725XAX9P,01M9PHYTS492VRCEEY87JV63KE,01M9PHYTY1H05TM6MX53KD8H64,01M9PHYV2PVBHR5C6DRCFHHEFW,01M9PHYV7AG4SKKHFJ0YWRK914,01M9PHYVBZRA7923J4WYY1F72C,01M9PHYVH0S9HZFH01YYEC2R01,01M9PHYVNR3PM5SAPCC1EH4G2A,01M9PHYVTKX0GKP3D96HTK5324,01M9PHYVZ7HJXX46GD4ZMMR6AC,01M9PHYW3W7G5SDB38MPV31P37,01M9PHYW8M9FE8W7S9WHM9NK5C,01M9PHYWDMHKQTD4S2555FWDBN,01M9PHYWJJCSJNY2XXBDHWJAA1,01M9PHYWQFPMJ16ZE35G44TW48,01M9PHYWW8QSKMCBGHEE676EMP,01M9PHYX0XK304Y5SPDYG3MKGD,01M9PHYX5JPY11T2JK1FSE31YA,01M9PHYXBN856TPZNRTPMJ4S4A,01M9PHYXH728T6Q7X5H5WB6NT7,01M9PHYXP39GBPD5JVAVDMVM3Z,01M9PHYXTZ3S5M6TF8K3HTNRH8,01M9PHYXZMVEX2NRBT1TA9M6W3,01MA0062433Y3VF7JQSKVCMH4Q todo
     classDef in_progress fill:#d9f2d9,stroke:#2e7d32
-    class 01MA0061Y03B5NH3S4E6X0AEC6,01MA006203C98TDKZRJPKKSR30,01MA0062203NR9FM9KSDZ3RBWB,01MA006264C5P78FTW7KD77S4E in_progress
+    class 01MA0061Y03B5NH3S4E6X0AEC6,01MA006203C98TDKZRJPKKSR30,01MA0062203NR9FM9KSDZ3RBWB in_progress
 ```
 
-_+14 more items not shown_
+_+13 more items not shown_
 
 ### Hierarchy
 
@@ -337,11 +335,11 @@ graph TD
     01M9PHYXH728T6Q7X5H5WB6NT7["📦 Point a note on a replaced sna"]
     01M9PHYXP39GBPD5JVAVDMVM3Z["📦 Turn open annotations into a p"]
     01M9PHYXTZ3S5M6TF8K3HTNRH8["📦 Propose a source change whose"]
+    01M9PHYXZMVEX2NRBT1TA9M6W3["📦 Turn a note that needs a decis"]
     01MA0061Y03B5NH3S4E6X0AEC6["🐛 Refuse permitted when an evide"]
     01MA006203C98TDKZRJPKKSR30["🐛 Show a revision by its first 8"]
     01MA0062203NR9FM9KSDZ3RBWB["🐛 Require the claim and record t"]
     01MA0062433Y3VF7JQSKVCMH4Q["🔧 Set WORKLOG_BOT_PAT so the nig"]
-    01MA006264C5P78FTW7KD77S4E["❓ Derive the claim and prerequis"]
     01M9PHYJ4A818GEJHEDCK9XEF8 --> 01M9PHYS4EB5BWSNN5PVPQTSKV
     01M9PHYS4EB5BWSNN5PVPQTSKV --> 01M9PHYS98H17994A7PX588M5E
     01M9PHYS4EB5BWSNN5PVPQTSKV --> 01M9PHYSE4N65SBTBEYWNWP8PY
@@ -374,10 +372,10 @@ graph TD
     01M9PHYX5JPY11T2JK1FSE31YA --> 01M9PHYXH728T6Q7X5H5WB6NT7
     01M9PHYJ8Z36ACMEM7Q7CDCY36 --> 01M9PHYXP39GBPD5JVAVDMVM3Z
     01M9PHYXP39GBPD5JVAVDMVM3Z --> 01M9PHYXTZ3S5M6TF8K3HTNRH8
+    01M9PHYXP39GBPD5JVAVDMVM3Z --> 01M9PHYXZMVEX2NRBT1TA9M6W3
     01M9PHYHZDHW5K25V8HP2HEYE0 --> 01MA0061Y03B5NH3S4E6X0AEC6
     01M9PHYHZDHW5K25V8HP2HEYE0 --> 01MA006203C98TDKZRJPKKSR30
     01M9PHYHZDHW5K25V8HP2HEYE0 --> 01MA0062203NR9FM9KSDZ3RBWB
-    01M9PHYHZDHW5K25V8HP2HEYE0 --> 01MA006264C5P78FTW7KD77S4E
 ```
 
-_+14 more items not shown_
+_+13 more items not shown_

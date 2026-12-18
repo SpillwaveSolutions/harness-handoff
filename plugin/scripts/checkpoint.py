@@ -235,7 +235,108 @@ def _dict_rows(value):
     return [row for row in value if isinstance(row, dict)]
 
 
-def next_is_permitted(rec, deps_ready=None):
+def parse_imports(pairs):
+    """NAME=RESOLVED pairs into {name: resolved}, or raise Refused."""
+    found = {}
+    for pair in pairs or []:
+        name, eq, resolved = (pair or "").partition("=")
+        name, resolved = name.strip(), resolved.strip()
+        if not eq or not name or not resolved:
+            raise Refused("name each import as NAME=RESOLVED, where RESOLVED "
+                          "is the version or digest it resolved to")
+        found[name] = resolved
+    return found
+
+
+def _factory_ref(factory):
+    """#156. The workflow reference, or None when the caller named none.
+
+    spec, revision and stage name where in the workflow the work stopped.
+    imports record what each imported worker or blueprint resolved to on
+    this run, and gates_applied the gates that actually applied. Both are
+    optional, so a checkpoint without workflow imports is unchanged.
+    """
+    if not factory:
+        return None
+    spec = (factory.get("spec") or "").strip()
+    revision = (factory.get("revision") or "").strip()
+    stage = (factory.get("stage") or "").strip()
+    imports = parse_imports(factory.get("imports"))
+    gates = [g.strip() for g in factory.get("gates_applied") or []
+             if g and g.strip()]
+    if not (spec or revision or stage or imports or gates):
+        return None
+    if not spec or not stage:
+        raise Refused("name the workflow spec and stage")
+    ref = {"spec": spec, "revision": revision, "stage": stage}
+    if imports:
+        ref["imports"] = [{"name": n, "resolved": imports[n]}
+                          for n in sorted(imports)]
+    if gates:
+        ref["gates_applied"] = gates
+    return ref
+
+
+def import_drift(rec, imports_now):
+    """#156. Imports that resolve differently now than when recorded.
+
+    imports_now is {name: resolved} from the reader. Returns a list of
+    (name, recorded, now) with recorded None when the checkpoint never
+    recorded that import. Empty when the reader named nothing.
+    """
+    if not imports_now or not isinstance(rec, dict):
+        return []
+    ref = rec.get("factory_ref") if isinstance(rec.get("factory_ref"), dict) else {}
+    recorded = {(r.get("name") or "").strip(): (r.get("resolved") or "").strip()
+                for r in _dict_rows(ref.get("imports"))}
+    drift = []
+    for name in sorted(imports_now):
+        now = imports_now[name]
+        then = recorded.get(name)
+        if then != now:
+            drift.append((name, then, now))
+    return drift
+
+
+def factory_words(rec, imports_now=None):
+    """The workflow reference in words, and any import that moved since.
+
+    Empty for a checkpoint with no factory_ref and no reader imports.
+    """
+    if not isinstance(rec, dict):
+        return ""
+    ref = rec.get("factory_ref") if isinstance(rec.get("factory_ref"), dict) else {}
+    drift = import_drift(rec, imports_now)
+    if not ref and not drift:
+        return ""
+    parts = []
+    if ref:
+        head = "Workflow: %s" % (ref.get("spec") or "").strip()
+        rev = (ref.get("revision") or "").strip()
+        if rev:
+            head += " at %s" % _shown_rev(rev)
+        head += ", stage %s." % (ref.get("stage") or "").strip()
+        parts.append(head)
+        for row in _dict_rows(ref.get("imports")):
+            parts.append("Import %s resolved to %s when recorded."
+                         % (row.get("name"), row.get("resolved")))
+        gates = ref.get("gates_applied") or []
+        if gates:
+            parts.append("Gates applied: %s." % ", ".join(gates))
+    for name, then, now in drift:
+        if then:
+            parts.append(
+                "Import %s now resolves to %s, not %s: evidence and verdicts "
+                "recorded for %s do not cover %s." % (name, now, then, then, now))
+        else:
+            parts.append(
+                "Import %s now resolves to %s and was not recorded on this "
+                "checkpoint: its evidence and verdicts do not cover %s."
+                % (name, now, now))
+    return " ".join(parts)
+
+
+def next_is_permitted(rec, deps_ready=None, imports_now=None):
     """True only when every pre-action fact the story names is clear.
 
     Green baseline, every evidence row current and passing, every
@@ -250,6 +351,8 @@ def next_is_permitted(rec, deps_ready=None):
     if deps_ready is False:
         return False
     if not isinstance(rec, dict):
+        return False
+    if import_drift(rec, imports_now):
         return False
     base = rec.get("baseline") if isinstance(rec.get("baseline"), dict) else {}
     if (base.get("result") or "").strip() != "green":
@@ -273,7 +376,7 @@ def next_is_permitted(rec, deps_ready=None):
     return claim.get("match") is True
 
 
-def preaction_words(rec, deps_ready=None):
+def preaction_words(rec, deps_ready=None, imports_now=None):
     """Claim, each pending gate, and whether the next action is permitted.
 
     Empty when the record has no claim, no gate, and no prerequisite, so
@@ -284,7 +387,7 @@ def preaction_words(rec, deps_ready=None):
     claim = rec.get("claim") if isinstance(rec.get("claim"), dict) else {}
     gates = _dict_rows(rec.get("gates"))
     prereqs = _dict_rows(rec.get("prerequisites"))
-    if not claim and not gates and not prereqs:
+    if not claim and not gates and not prereqs and not imports_now:
         return ""
     parts = []
     if claim:
@@ -310,7 +413,7 @@ def preaction_words(rec, deps_ready=None):
         parts.append(sentence)
     parts.append(
         "Next action: %s."
-        % ("permitted" if next_is_permitted(rec, deps_ready)
+        % ("permitted" if next_is_permitted(rec, deps_ready, imports_now)
            else "not permitted"))
     return " ".join(parts)
 
@@ -318,7 +421,7 @@ def preaction_words(rec, deps_ready=None):
 def build(actions, blockers, url, sha, baseline_revision, baseline_command,
           baseline_result, baseline_detail, baseline_ran_at, blocker_link,
           cleared_by, actor, recorded_at, holder, evidence=None, claim=None,
-          gates=None, prerequisites=None, verdicts=None):
+          gates=None, prerequisites=None, verdicts=None, factory=None):
     """Return the record to append, or raise Refused.
 
     `actions` and `blockers` are the texts the caller named. Exactly one
@@ -335,6 +438,7 @@ def build(actions, blockers, url, sha, baseline_revision, baseline_command,
         "cleared_by": cleared_by, "actor": actor,
         "evidence": evidence, "claim": claim, "gates": gates,
         "prerequisites": prerequisites, "verdicts": verdicts,
+        "factory": factory,
     }
     for text in _strings(probed):
         if _SECRET.search(text):
@@ -366,6 +470,7 @@ def build(actions, blockers, url, sha, baseline_revision, baseline_command,
     gate_rows = _gate_rows(gates)
     prereq_rows = _prereq_rows(prerequisites)
     verdict_rows = _verdict_rows(verdicts)
+    factory_ref = _factory_ref(factory)
     record = {
         "recorded_at": recorded_at,
         "recorded_by": actor,
@@ -387,6 +492,8 @@ def build(actions, blockers, url, sha, baseline_revision, baseline_command,
         record["gates"] = gate_rows
     if prereq_rows:
         record["prerequisites"] = prereq_rows
+    if factory_ref:
+        record["factory_ref"] = factory_ref
     return record
 
 
@@ -635,7 +742,7 @@ def blocker_words(nxt):
     return "Status: blocked. Blocker: %s. Who can clear it: %s." % (text, clearer)
 
 
-def words(item, deps=None):
+def words(item, deps=None, imports_now=None):
     """The latest checkpoint in words, or the empty-ticket sentence.
 
     A missing history invents no next action. The caller shows this on the
@@ -645,8 +752,9 @@ def words(item, deps=None):
     history = []
     if isinstance(item, dict):
         history = item.get("checkpoint_history") or []
+    missing = missing_words(item)
     if not history or not isinstance(history[-1], dict):
-        return EMPTY
+        return EMPTY + (" " + missing if missing else "")
     rec = history[-1]
     when = (rec.get("recorded_at") or "").strip()
     who = (rec.get("recorded_by") or "").strip()
@@ -671,18 +779,63 @@ def words(item, deps=None):
     if result:
         parts.append("Baseline: %s." % result)
     parts.append(evidence_words(rec))
-    preaction = preaction_words(rec, deps)
+    factory = factory_words(rec, imports_now)
+    if factory:
+        parts.append(factory)
+    preaction = preaction_words(rec, deps, imports_now)
     if preaction:
         parts.append(preaction)
     verdict = verdict_words(rec)
     if verdict:
         parts.append(verdict)
+    override = override_words(rec)
+    if override:
+        parts.append(override)
     if not parts:
         return EMPTY
+    if missing:
+        parts.insert(0, "no checkpoint from the last session: " + missing
+                     + " The checkpoint below is older.")
     return " ".join(parts)
 
 
-def show_words(item, items):
+GATE_REFUSAL = ("the gate says not permitted: record a blocker, or pass "
+                "--override-gate with a reason")
+
+
+def gate_permits_write(item, items):
+    """#149. Whether the read before this write let the next action go.
+
+    The read is what `worklog show` printed for the latest checkpoint. A
+    checkpoint with pre-action facts gives its own verdict, counting the
+    folded depends_on. Without them only an unfinished depends_on says
+    not permitted. No earlier checkpoint is nothing to have read, so the
+    first write is allowed. Blockers and red baselines are not affected:
+    the caller asks this only for a next-action write.
+    """
+    rec = _latest(item)
+    if not rec:
+        return True
+    ready = deps_ready(item, items)
+    if preaction_words(rec, ready):
+        return next_is_permitted(rec, ready)
+    return ready is not False
+
+
+def override_words(rec):
+    """The logged override, in words, or empty."""
+    if not isinstance(rec, dict):
+        return ""
+    ov = rec.get("gate_override") if isinstance(rec.get("gate_override"), dict) else {}
+    if not ov:
+        return ""
+    return ("Gate overridden by %s at %s: %s."
+            % ((ov.get("by") or "").strip() or "unknown",
+               (ov.get("at") or "").strip() or "an unknown time",
+               (ov.get("reason") or "").strip()))
+
+
+def show_words(item, items, imports_now=None):
     """The words `worklog show` prints and whether the next action is
     permitted. Exactly one Next action verdict appears.
 
@@ -690,17 +843,88 @@ def show_words(item, items):
     the folded depends_on. Otherwise the prerequisite sentence gives it.
     """
     ready = deps_ready(item, items)
-    text = words(item, ready)
+    text = words(item, ready, imports_now)
     rec = _latest(item)
-    has_preaction = bool(rec and preaction_words(rec, ready))
+    has_preaction = bool(rec and preaction_words(rec, ready, imports_now))
     extra = prerequisite_words(item, items, verdict=not has_preaction)
     if extra:
         text = text + " " + extra
     if has_preaction:
-        permitted = next_is_permitted(rec, ready)
+        permitted = next_is_permitted(rec, ready, imports_now)
     else:
-        permitted = ready is not False and bool(rec) and next_is_permitted(rec, ready)
+        permitted = (ready is not False and bool(rec)
+                     and next_is_permitted(rec, ready, imports_now))
     return text, permitted
+
+
+MARKER = "checkpoint_missing"
+
+
+def missing_words(item):
+    """FR-032. The session-end check's mark, in words, or empty.
+
+    The mark stays until the next checkpoint on the item, which the fold
+    clears it with.
+    """
+    mark = item.get(MARKER) if isinstance(item, dict) else None
+    if not isinstance(mark, dict):
+        return ""
+    when = str(mark.get("at") or "").strip() or "an unknown time"
+    who = str(mark.get("by") or "").strip() or "an unknown worker"
+    return ("The session that ended at %s (%s) changed this ticket while it "
+            "was in progress and recorded no checkpoint." % (when, who))
+
+
+def _only_marks(ev):
+    """True for an event that only sets the session-end mark.
+
+    The check writes those itself; they must not count as the session
+    changing the ticket.
+    """
+    keys = set((ev.get("set") or {}).keys())
+    return (ev.get("op") == "update" and keys == {MARKER}
+            and not ev.get("add") and not ev.get("del"))
+
+
+def session_check(new_events, items):
+    """FR-032. Split the in-progress tickets a session changed.
+
+    new_events are the events the session wrote. items is the folded log.
+    Returns (with_checkpoint, without_checkpoint), each a list of items
+    sorted by id. Only tickets whose folded status is in_progress count.
+    """
+    touched = {}
+    for ev in new_events:
+        if not isinstance(ev, dict) or "item" not in ev or _only_marks(ev):
+            continue
+        touched.setdefault(ev["item"], False)
+        if ev.get("op") == "checkpoint" and ev.get("set"):
+            touched[ev["item"]] = True
+    with_cp, without = [], []
+    for iid in sorted(touched):
+        item = items.get(iid)
+        if not item or item.get("status") != "in_progress":
+            continue
+        (with_cp if touched[iid] else without).append(item)
+    return with_cp, without
+
+
+def session_check_words(with_cp, without):
+    """The session-end check in plain sentences, one ticket per line."""
+    if not with_cp and not without:
+        return ["Session check: this session changed no ticket that is "
+                "still in progress."]
+    lines = ["Session check: %d ticket(s) still in progress were changed in "
+             "this session; %d have no checkpoint from it."
+             % (len(with_cp) + len(without), len(without))]
+    for item in without:
+        lines.append("%s %s: no checkpoint. Record one with `worklog "
+                     "checkpoint %s`." % (item["id"], item.get("title") or "",
+                                         item["id"][:8]))
+    for item in with_cp:
+        lines.append("%s %s: has a checkpoint recorded in this session."
+                     % (item["id"], item.get("title") or ""))
+    return lines
 
 
 RESUME_START = "<!-- resume-here -->"
