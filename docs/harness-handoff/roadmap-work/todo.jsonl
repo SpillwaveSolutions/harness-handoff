@@ -337,3 +337,4 @@
 {"actor":"claude","ev":"01MA2YEAJCMB3QBX1D2X6NTSK4","item":"01MA2X8BH8K9G51KZD3WNE5FEQ","op":"close","set":{"resolution":"Fixed on branch claude/project-thread-trltfk (PR #185).","status":"done"},"ts":"2026-12-17T21:27:29Z"}
 {"actor":"claude","ev":"01MA2YEAN1PPV2CHG2CRPRDGKP","item":"01MA2X8CM0D3N0P66J93VSP2QN","op":"close","set":{"resolution":"Fixed on branch claude/project-thread-trltfk (PR #185).","status":"done"},"ts":"2026-12-17T21:27:29Z"}
 {"actor":"claude","ev":"01MA2YEAR40E3V0KDHZQCAR1QQ","item":"01MA2X8DQBV9KDYV7DNA9SDAD0","op":"close","set":{"resolution":"Fixed on branch claude/project-thread-trltfk (PR #185).","status":"done"},"ts":"2026-12-17T21:27:29Z"}
+{"actor":"claude","ev":"01MA5FC6PXVEZ6XZJ4WSAKAEG9","item":"01MA2X8KD781K0T2E2YVJJ536B","op":"close","set":{"resolution":"Decided by Rick 2026-12-18: generate. bin/wiki-ticket/plugin_sync.py writes the copies; CI runs --check (PR #185).","status":"done"},"ts":"2026-12-18T21:01:54Z"}

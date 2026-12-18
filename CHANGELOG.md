@@ -38,6 +38,8 @@ Further review findings (#166 to #179):
 
 - **A Resume here resolution is safe to retry (#178).** The checkpoint, sync state, and closing update are written in that order, and a retry after a failure writes no duplicates.
 
+- **The plugin's copies are generated (#184).** `python3 bin/wiki-ticket/plugin_sync.py` writes `plugin/scripts/`, `plugin/hooks/scripts/` and `.claude/skills/` from their sources, and `--check` fails CI on a missing or hand-edited copy. It is the one list of mirrored files; `tests/test_plugin.py` reads it. Edit the source, then run it.
+
 - **Hygiene.** `.work/config.yml` points ticketing and the wiki at harness-handoff (#166). The post-merge job also regenerates the harness roadmap and documents its `WORKLOG_BOT_PAT` need (#167). Generated reading copies are marked `linguist-generated` (#168).
 
 ## 0.25.0 — 2026-12-13

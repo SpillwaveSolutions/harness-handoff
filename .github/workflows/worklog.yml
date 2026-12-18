@@ -35,6 +35,11 @@ jobs:
       # itself needs no merge in flight: it is a pure function of the two
       # files, and for a pull_request GitHub checks out the merge result, so
       # this sees exactly what the hook would have seen locally.
+      # plugin/scripts, plugin/hooks/scripts and .claude/skills are generated
+      # copies (#184). Edit the source and run plugin_sync.py; this fails on
+      # a forgotten or hand-edited copy and names the command.
+      - name: plugin copies match their sources
+        run: python3 bin/wiki-ticket/plugin_sync.py --check
       - name: merge integrity (resurrection + duplicate ownership)
         run: python3 bin/wiki-ticket/compact.py --merge-check .work/todo.jsonl .work/done.jsonl
       # Opt-in remote dedupe gate (#413, ticketing.ci_dedupe_check). Needs the
