@@ -286,6 +286,12 @@ prints `baseline green` and the revision. A failure prints
 `baseline red: stop new work` and the failing check. `worklog show` does not
 run the check.
 
+When a session ends, the SessionEnd hook runs `worklog session-check
+--record`. Each ticket still in progress that the session changed either has a
+checkpoint from that session, or it is marked: `worklog show` on it leads with
+`no checkpoint`, and the next session's start names it. The next checkpoint
+clears the mark.
+
 ## Unplanned work: record it BEFORE doing it
 
 You're mid-task and discover a bug, a missing migration, a "we also need
