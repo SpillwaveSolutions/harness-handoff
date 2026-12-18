@@ -484,6 +484,21 @@ requirements:
     shown_in: report
     journey_stage: ST-012
     objective: O-004
+  - id: FR-033
+    user: PER-001
+    capability: >-
+      See which version each workflow import resolved to, and which gates applied, so evidence for one blueprint is never read as covering another
+    outcome: >-
+      The resuming worker never acts on an approval or a benchmark from a blueprint the workflow no longer resolves to.
+    acceptance:
+      - >-
+        Given a checkpoint recorded while an import resolved to blueprint A, when the resuming worker reads it while the same version range resolves to blueprint B, then the checkpoint still names the next step, the evidence recorded for A is shown as not covering B, and the next action is shown as not permitted.
+      - >-
+        Given a checkpoint with no workflow imports, when the resuming worker reads it, then it reads exactly as before.
+    priority: must
+    shown_in: report
+    journey_stage: ST-005
+    objective: O-001
 links:
   parent: { id: harness-handoff, kind: prd, path: ./prd.md, title: "Harness Handoff PRD" }
   prev: { id: harness-handoff-scope, kind: scope, path: ./07-scope.md, title: "Scope" }
@@ -496,7 +511,7 @@ links:
 
 # Functional requirements
 
-17 `must` requirements for release 1 and 15 `should` requirements for releases 2 and 3. Each is written as a persona's capability with Given/When/Then acceptance, including a failure case. Requirements shown in conversation carry a sample exchange. FR-029, FR-030 and FR-032 are the release 1 splits and the session-end check. FR-031 is the closed-item half of the old FR-017. Which checkpoint parts FR-001 requires is waiting on Rick.
+18 `must` requirements for release 1 and 15 `should` requirements for releases 2 and 3. Each is written as a persona's capability with Given/When/Then acceptance, including a failure case. Requirements shown in conversation carry a sample exchange. FR-029, FR-030 and FR-032 are the release 1 splits and the session-end check. FR-031 is the closed-item half of the old FR-017. FR-033 records what a workflow import resolved to (planning-board #430, 2026-12-15 comment; harness-handoff #156). Which checkpoint parts FR-001 requires is waiting on Rick.
 
 | ID | User | Priority | Stage | Shown in |
 | --- | --- | --- | --- | --- |
@@ -532,6 +547,7 @@ links:
 | FR-030 | PER-002 HoldingWorker | must | ST-002 | report |
 | FR-031 | PER-004 Coordinator | should | ST-009 | report |
 | FR-032 | PER-002 HoldingWorker | must | ST-001 | report |
+| FR-033 | PER-001 ResumingWorker | must | ST-005 | report |
 
 ## FR-001 — Record a checkpoint on the ticket
 
@@ -702,6 +718,10 @@ A Coordinator sees a late change to a closed item as a decision. The closed item
 When a session ends, a HoldingWorker is asked for a checkpoint on every ticket still in progress that the session changed. If none was recorded, the ticket shows 'no checkpoint' and the coordinator is told. This is the session-end check R-001 relies on.
 
 Which checkpoint parts FR-001 requires is waiting on Rick.
+
+## FR-033 — See what each workflow import resolved to
+
+A ResumingWorker sees which version or digest each imported worker or blueprint resolved to when the checkpoint was recorded, and which gates applied. When an import resolves differently on resume, the evidence and verdicts recorded for the old resolution do not cover the new one, and the next action is not permitted. The product resolves nothing itself (OUT-003). Rick confirmed the not-permitted rule on 2026-12-17.
 
 <!-- prd-forge:details -->
 
@@ -1391,5 +1411,26 @@ The sponsor chose read-back on 2026-12-12: the worker reads the tracker text bef
 **Journey stage:** ST-012
 
 **Objective:** O-004
+
+### FR-033
+
+**Capability:** See which version each workflow import resolved to, and which gates applied, so evidence for one blueprint is never read as covering another
+
+**User:** PER-001
+
+**Outcome:** The resuming worker never acts on an approval or a benchmark from a blueprint the workflow no longer resolves to.
+
+**Acceptance:**
+
+1. Given a checkpoint recorded while an import resolved to blueprint A, when the resuming worker reads it while the same version range resolves to blueprint B, then the checkpoint still names the next step, the evidence recorded for A is shown as not covering B, and the next action is shown as not permitted.
+2. Given a checkpoint with no workflow imports, when the resuming worker reads it, then it reads exactly as before.
+
+**Priority:** must
+
+**Shown in:** report
+
+**Journey stage:** ST-005
+
+**Objective:** O-001
 
 <!-- /prd-forge:details -->
