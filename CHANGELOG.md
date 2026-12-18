@@ -16,6 +16,8 @@ Fixes from the review of the 0.25.0 handoff work.
 
 - **A Resume here resolution is reported once (#151).** Sync used to print every resolution ever recorded on every run. It now prints each one on the first sync after it is recorded and keeps a hash of it in `.work/sync-state.json`.
 
+- **A session end asks for a checkpoint (FR-032, #159).** `worklog session-check` names each ticket still in progress that the session changed, and whether the session recorded a checkpoint on it; it exits 1 when any has none. The SessionEnd hook runs it with `--record`, which marks each ticket without one: `worklog show` then leads with `no checkpoint` and the session end that left it, and the next SessionStart doctor names it. The next checkpoint clears the mark. FR-029 and FR-030, already built, are filed as #157 and #158.
+
 - **ADR-0012 records the Q-002 decision (#150),** and `13-open-questions.md` marks Q-002 to Q-006 and Q-017 decided (#153).
 
 Further review findings (#166 to #179):

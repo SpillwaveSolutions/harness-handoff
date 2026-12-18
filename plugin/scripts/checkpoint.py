@@ -671,8 +671,9 @@ def words(item, deps=None):
     history = []
     if isinstance(item, dict):
         history = item.get("checkpoint_history") or []
+    missing = missing_words(item)
     if not history or not isinstance(history[-1], dict):
-        return EMPTY
+        return EMPTY + (" " + missing if missing else "")
     rec = history[-1]
     when = (rec.get("recorded_at") or "").strip()
     who = (rec.get("recorded_by") or "").strip()
@@ -706,6 +707,9 @@ def words(item, deps=None):
         parts.append(verdict)
     if not parts:
         return EMPTY
+    if missing:
+        parts.insert(0, "no checkpoint from the last session: " + missing
+                     + " The checkpoint below is older.")
     return " ".join(parts)
 
 
@@ -740,6 +744,76 @@ def show_words(item, items):
     else:
         permitted = ready is not False and bool(rec) and next_is_permitted(rec, ready)
     return text, permitted
+
+
+MARKER = "checkpoint_missing"
+
+
+def missing_words(item):
+    """FR-032. The session-end check's mark, in words, or empty.
+
+    The mark stays until the next checkpoint on the item, which the fold
+    clears it with.
+    """
+    mark = item.get(MARKER) if isinstance(item, dict) else None
+    if not isinstance(mark, dict):
+        return ""
+    when = str(mark.get("at") or "").strip() or "an unknown time"
+    who = str(mark.get("by") or "").strip() or "an unknown worker"
+    return ("The session that ended at %s (%s) changed this ticket while it "
+            "was in progress and recorded no checkpoint." % (when, who))
+
+
+def _only_marks(ev):
+    """True for an event that only sets the session-end mark.
+
+    The check writes those itself; they must not count as the session
+    changing the ticket.
+    """
+    keys = set((ev.get("set") or {}).keys())
+    return (ev.get("op") == "update" and keys == {MARKER}
+            and not ev.get("add") and not ev.get("del"))
+
+
+def session_check(new_events, items):
+    """FR-032. Split the in-progress tickets a session changed.
+
+    new_events are the events the session wrote. items is the folded log.
+    Returns (with_checkpoint, without_checkpoint), each a list of items
+    sorted by id. Only tickets whose folded status is in_progress count.
+    """
+    touched = {}
+    for ev in new_events:
+        if not isinstance(ev, dict) or "item" not in ev or _only_marks(ev):
+            continue
+        touched.setdefault(ev["item"], False)
+        if ev.get("op") == "checkpoint" and ev.get("set"):
+            touched[ev["item"]] = True
+    with_cp, without = [], []
+    for iid in sorted(touched):
+        item = items.get(iid)
+        if not item or item.get("status") != "in_progress":
+            continue
+        (with_cp if touched[iid] else without).append(item)
+    return with_cp, without
+
+
+def session_check_words(with_cp, without):
+    """The session-end check in plain sentences, one ticket per line."""
+    if not with_cp and not without:
+        return ["Session check: this session changed no ticket that is "
+                "still in progress."]
+    lines = ["Session check: %d ticket(s) still in progress were changed in "
+             "this session; %d have no checkpoint from it."
+             % (len(with_cp) + len(without), len(without))]
+    for item in without:
+        lines.append("%s %s: no checkpoint. Record one with `worklog "
+                     "checkpoint %s`." % (item["id"], item.get("title") or "",
+                                         item["id"][:8]))
+    for item in with_cp:
+        lines.append("%s %s: has a checkpoint recorded in this session."
+                     % (item["id"], item.get("title") or ""))
+    return lines
 
 
 RESUME_START = "<!-- resume-here -->"

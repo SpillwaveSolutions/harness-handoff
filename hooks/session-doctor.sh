@@ -72,6 +72,25 @@ if [ -f .work/config.yml ] && awk '
   fails+=("note: ticketing.sync_owner is ci — the post-merge job pushes ticket sync; a manual 'worklog sync' needs --force")
 fi
 
+# FR-032: the session-end check marked tickets left in progress with no
+# checkpoint. Tell the session that opens next, which is the coordinator's
+# first chance to see it.
+missing=$(python3 -c '
+import os, sys
+sys.path.insert(0, os.path.join(os.getcwd(), "bin", "wiki-ticket"))
+try:
+    from fold import fold
+    items = fold((".work/todo.jsonl", ".work/done.jsonl")).items.values()
+    ids = sorted(i["id"][:8] for i in items
+                 if i.get("checkpoint_missing") and i.get("status") == "in_progress")
+    print(", ".join(ids))
+except Exception:
+    print("")
+' 2>/dev/null)
+if [ -n "$missing" ]; then
+  fails+=("no checkpoint from the last session on: $missing — ask the coordinator, or record one with 'worklog checkpoint'")
+fi
+
 [ "${#fails[@]}" -eq 0 ] && exit 0
 
 # JSON-encode via python so failure text never breaks the payload.

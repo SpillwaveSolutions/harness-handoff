@@ -509,6 +509,24 @@ then says `Baseline source: worklog smoke at <time>.`; a baseline typed with
 bin/wiki-ticket/worklog smoke 01J8X0M2 --record
 ```
 
+### session-check
+
+Name each ticket still in progress that this session changed, and whether the
+session recorded a checkpoint on it (FR-032). The session's changes are the
+events added to `.work/todo.jsonl` since the commit it started from: `--since`
+names it, `--session` reads it from the session registry, and HEAD is the
+fallback. Exits 1 when any ticket has no checkpoint.
+
+```bash
+bin/wiki-ticket/worklog session-check --session "$SESSION_ID" --record
+```
+
+`--record` marks each ticket without a checkpoint. `worklog show` then leads
+with `no checkpoint` and names the session end that left it, until the next
+checkpoint on the ticket clears the mark. The SessionEnd hook runs this with
+`--record`, and the SessionStart doctor names every in-progress ticket still
+marked. Running it twice writes one mark.
+
 ### fold
 
 Print the full folded state of every item (open and closed) as JSON. The
