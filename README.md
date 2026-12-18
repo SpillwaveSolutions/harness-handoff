@@ -243,7 +243,7 @@ Codex uses the same marketplace and the native manifest at
 `plugin/.codex-plugin/plugin.json`:
 
 ```sh
-codex plugin marketplace add SpillwaveSolutions/wiki_ticket_sdd
+codex plugin marketplace add SpillwaveSolutions/harness-handoff
 codex
 # Open /plugins, install worklog, then start a new session.
 ```
@@ -323,7 +323,7 @@ is in [docs/worklog-spec.md](docs/worklog-spec.md). Task-oriented guides
 | `docs/user_guide/` | User guide, CLI reference, plugin guide |
 | `docs/integrations/` | Living per-system setup guides (11 SDD tools + ticket/wiki systems), published to the wiki and used as the `integration-guide` skill's offline fallback |
 | `hooks/` | `pre-commit`, `pre-merge-commit`, `commit-msg`, `exit-plan-capture.sh`, `prompt-reminder.sh`, `session-doctor.sh`, `session-end.sh`, `stop-worklog-check.sh` |
-| `plugin/` | Claude Code, Codex, and Grok Build manifests, commands, skills, hooks, and canonical scripts — **v0.24.14** |
+| `plugin/` | Claude Code, Codex, and Grok Build manifests, commands, skills, hooks, and canonical scripts — **v0.25.1** |
 | `tests/` | Unit and integration tests |
 
 ## Testing

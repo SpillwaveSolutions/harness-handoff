@@ -46,6 +46,8 @@ Further review findings (#166 to #179):
 
 - **Bot compaction commits pass the commit-message check (#187).** Ported from Wiki Ticket after the import. `hooks/commit-msg` accepts a commit with no ULID or ticket only when `worklog-bot` authored it and every path is a work log or a file under `docs/`. CI calls it as `commit-msg --commit <sha>` so the decision reads the commit, not its subject line.
 
+- **The plugin is published from harness-handoff (#188).** Every manifest (Claude Code, Codex, Cursor, Grok), `worklog --version` and the skill frontmatter say 0.25.1, and the homepage, repository and Codex marketplace line point at harness-handoff instead of wiki_ticket_sdd. The plugin keeps its name, `worklog@worklog-marketplace`, so a machine moving from Wiki Ticket removes that marketplace before adding this one.
+
 - **Hygiene.** `.work/config.yml` points ticketing and the wiki at harness-handoff (#166). The post-merge job also regenerates the harness roadmap and documents its `WORKLOG_BOT_PAT` need (#167). Generated reading copies are marked `linguist-generated` (#168).
 
 ## 0.25.0 — 2026-12-13

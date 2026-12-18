@@ -1,13 +1,13 @@
 {
   "name": "worklog",
-  "version": "0.24.14",
+  "version": "0.25.1",
   "description": "Local-first, git-native spec-driven development with tracked plans, tickets, pull requests, roadmaps, status reports, and wiki publishing.",
   "author": {
     "name": "Rick Hightower",
     "url": "https://github.com/RichardHightower"
   },
-  "homepage": "https://github.com/SpillwaveSolutions/wiki_ticket_sdd",
-  "repository": "https://github.com/SpillwaveSolutions/wiki_ticket_sdd",
+  "homepage": "https://github.com/SpillwaveSolutions/harness-handoff",
+  "repository": "https://github.com/SpillwaveSolutions/harness-handoff",
   "license": "MIT",
   "keywords": [
     "work-tracking",
@@ -28,7 +28,7 @@
       "Read",
       "Write"
     ],
-    "websiteURL": "https://github.com/SpillwaveSolutions/wiki_ticket_sdd",
+    "websiteURL": "https://github.com/SpillwaveSolutions/harness-handoff",
     "defaultPrompt": [
       "Track this implementation with WikiTicket SDD.",
       "Sync the current worklog with tickets and the wiki.",
