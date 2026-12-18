@@ -132,6 +132,12 @@ if [ -f .github/workflows/worklog.yml ]; then
   rm .github/workflows/worklog.yml
   removed+=(".github/workflows/worklog.yml")
 fi
+for wf in worklog-compact.yml worklog-derived-docs.yml; do
+  if [ -f ".github/workflows/$wf" ] && grep -q "Installed by \`worklog init\` (#190)" ".github/workflows/$wf"; then
+    rm ".github/workflows/$wf"
+    removed+=(".github/workflows/$wf")
+  fi
+done
 rmdir .github/workflows .github 2>/dev/null || true
 
 if [ ${#removed[@]} -gt 0 ]; then

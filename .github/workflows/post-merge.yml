@@ -1,17 +1,24 @@
-name: worklog-post-merge
-# After a PR lands on main, honor triggers.pr-merge (default: regenerate
-# derived docs + advisory sync --report). compact.yml already does the
-# regenerate nightly; this job does it at merge time. sync --report is
-# advisory (spec §12). The action list is `.work/config.yml` →
-# `worklog triggers pr-merge`, not this file.
+name: worklog-derived-docs
+# Regenerate derived docs (roadmap + IA inventory/manifest), run CI-owned
+# ticket sync and the advisory sync --report. Since #190 this runs on demand
+# and when a release is published, not after every merged PR (Rick,
+# 2026-12-18: roadmap updates "on demand and when I cut a release").
+# Per-merge work is compaction (compact.yml), which also re-renders the
+# roadmap in its own commit because the roadmap records the log's newest
+# sha. The file keeps its old name so in-flight edits to it still apply.
+#
+# On a release the action list is `.work/config.yml` → `worklog triggers
+# release`; a manual run always regenerates. sync --report is advisory
+# (spec §12).
 #
 # Main is pull-only for everyone, bots included (ADR-0011). This job never
 # git-pushes main: it opens a PR with a maintainer PAT so pull_request
 # checks run natively, and arms auto-merge. Never squash (ADR-0008).
 
 on:
-  pull_request:
-    types: [closed]
+  workflow_dispatch:
+  release:
+    types: [published]
 
 concurrency:
   group: worklog-post-merge
@@ -22,16 +29,9 @@ permissions:
 
 jobs:
   post-merge:
-    # Bot PRs are excluded by branch prefix. With a real identity a merged
-    # bot PR fires this event too, so the guard is required, not
-    # accidental. The deeper terminator is that rendering from the log's
-    # `git` field is idempotent: a second run over the same main is a no-op
-    # and opens no PR.
-    if: >-
-      github.event.pull_request.merged == true &&
-      github.event.pull_request.base.ref == 'main' &&
-      !startsWith(github.event.pull_request.head.ref, 'chore/compact-') &&
-      !startsWith(github.event.pull_request.head.ref, 'chore/post-merge-')
+    # No merge event fires this job any more, so a merged bot PR cannot
+    # re-trigger it. Rendering from the log's `git` field is idempotent: a
+    # second run over the same main is a no-op and opens no PR.
     runs-on: ubuntu-latest
     env:
       GH_TOKEN: ${{ secrets.WORKLOG_BOT_PAT }}
@@ -53,8 +53,20 @@ jobs:
             gh pr close "$n" --delete-branch --comment "superseded by worklog-post-merge run ${GITHUB_RUN_ID}" || true
           done
 
-      - name: resolve triggers.pr-merge
-        run: python3 bin/wiki-ticket/worklog triggers pr-merge | tee /tmp/pr-merge-triggers.json
+      # A release honors triggers.release; a manual run is the "on demand"
+      # path and always regenerates. The output path keeps its old name
+      # because later steps read it.
+      - name: resolve triggers
+        run: |
+          python3 bin/wiki-ticket/worklog triggers release > /tmp/release-triggers.json
+          python3 - "${{ github.event_name }}" <<'PY' | tee /tmp/pr-merge-triggers.json
+          import json, sys
+          t = json.load(open("/tmp/release-triggers.json"))
+          if sys.argv[1] == "workflow_dispatch":
+              t["actions"] = ["roadmap-render", "ticket-sync"] + [
+                  a for a in t["actions"] if a not in ("roadmap-render", "ticket-sync")]
+          print(json.dumps(t))
+          PY
 
       # ticketing.sync_owner: ci (#413): CI is the authoritative syncer.
       # resolve_adapter() reads only WORKLOG_TICKET_ADAPTER or the gitignored
@@ -104,7 +116,8 @@ jobs:
             cat /tmp/sync-report.txt
             echo '```'
           } > /tmp/sync-comment.md
-          gh pr comment "${{ github.event.pull_request.number }}" --body-file /tmp/sync-comment.md || true
+          # No PR to comment on: the report goes on the run's summary page.
+          cat /tmp/sync-comment.md >> "$GITHUB_STEP_SUMMARY"
 
       - name: commit via PR
         run: |
@@ -114,14 +127,15 @@ jobs:
           fi
           git config user.name "worklog-bot"
           git config user.email "worklog-bot@users.noreply.github.com"
-          branch="chore/post-merge-${{ github.event.pull_request.number }}-${GITHUB_RUN_ID}"
+          why="${{ github.event.release.tag_name || 'on demand' }}"
+          branch="chore/post-merge-${GITHUB_RUN_ID}"
           git checkout -b "$branch"
           git add docs .work/todo.jsonl
           WORKLOG_SKIP_BRANCH_GUARD=1 hooks/pre-commit
           python3 bin/wiki-ticket/compact.py --merge-check .work/todo.jsonl .work/done.jsonl
-          git commit -m "chore(worklog): post-merge regenerate derived docs (#${{ github.event.pull_request.number }})"
+          git commit -m "chore(worklog): regenerate derived docs ($why)"
           git push -u origin HEAD
           gh pr create --head "$branch" --base main \
-            --title "chore(worklog): post-merge regenerate derived docs (#${{ github.event.pull_request.number }})" \
-            --body "Post-merge derived-doc regenerate for #${{ github.event.pull_request.number }}. Auto-merge when green (ADR-0011). Never squash (ADR-0008)."
+            --title "chore(worklog): regenerate derived docs ($why)" \
+            --body "Derived-doc regenerate ($why, #190). Auto-merge when green (ADR-0011). Never squash (ADR-0008)."
           gh pr merge --auto --merge --delete-branch

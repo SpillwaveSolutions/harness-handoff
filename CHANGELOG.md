@@ -24,6 +24,8 @@ Fixes from the review of the 0.25.0 handoff work.
 
 - **A checkpoint records what a workflow import resolved to (#156).** `worklog checkpoint` takes `--factory-spec`, `--factory-revision` and `--factory-stage`, plus `--factory-import NAME=RESOLVED` for the version or digest each imported worker or blueprint resolved to and `--factory-gate` for each gate that applied. Both are optional; a checkpoint without them is unchanged. On resume, `worklog show --factory-import NAME=RESOLVED` names what the import resolves to now. A different resolution says "evidence and verdicts recorded for A do not cover B", and the next action is not permitted. No Open Factory Spec runtime is involved (OUT-003).
 
+- **Compaction runs on every merge; the roadmap regenerates on demand and at release (#190).** `worklog-compact` now also runs on every push to `main` (nightly and manual runs stay, since eviction is age-based), and skips the merge of its own bot PR. `worklog-post-merge` became `worklog-derived-docs`: it runs on `workflow_dispatch` and when a release is published, not after every merged PR, and posts `sync --report` on the run summary. CI-owned ticket sync moved into the compaction run so tickets still close per merge. Trigger defaults are now `pr-merge: [compact, ticket-sync:close]`, and `release` starts with `roadmap-render`. `worklog init` installs `worklog-compact.yml` and `worklog-derived-docs.yml` on GitHub origins and prints a reminder to add the `WORKLOG_BOT_PAT` secret; uninstall removes them. The compaction commit still re-renders `docs/roadmap.md`, because the roadmap records the log's newest sha.
+
 - **ADR-0012 records the Q-002 decision (#150),** and `13-open-questions.md` marks Q-002 to Q-006 and Q-017 decided (#153).
 
 ## 0.25.0 — 2026-12-13

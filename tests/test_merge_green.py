@@ -178,27 +178,33 @@ class TestPostMergeWorkflow(unittest.TestCase):
         self.assertIn("dedupe --dry-run --check", text)
         self.assertIn("skipped: no token", text)
 
-    def test_post_merge_workflow_contract(self):
+    def test_derived_docs_workflow_contract(self):
+        """#190: post-merge.yml regenerates derived docs on demand and at
+        release, never on a merged PR."""
         with open(os.path.join(ROOT, ".github", "workflows", "post-merge.yml"), encoding="utf-8") as fh:
             text = fh.read()
-        self.assertIn("name: worklog-post-merge", text)
-        self.assertIn("types: [closed]", text)
-        self.assertIn("triggers pr-merge", text)
+        self.assertIn("name: worklog-derived-docs", text)
+        on = text.split("\non:\n", 1)[1].split("\n\n", 1)[0]
+        self.assertIn("workflow_dispatch:", on)
+        self.assertIn("release:\n    types: [published]", on)
+        self.assertNotIn("pull_request", on)
+        self.assertNotIn("push:", on)
+        self.assertNotIn("github.event.pull_request", text)
+        self.assertIn("triggers release", text)
         self.assertIn("bin/wiki-ticket/worklog roadmap-render", text)
         self.assertIn("bin/wiki-ticket/worklog ia-inventory", text)
         self.assertIn("bin/wiki-ticket/worklog ia-manifest", text)
         self.assertIn("bin/wiki-ticket/worklog sync --report", text)
-        self.assertIn("--body-file", text)
+        self.assertIn("GITHUB_STEP_SUMMARY", text)
         self.assertIn("concurrency:", text)
         self.assertIn("--merge-check", text)
         self.assertIn("gh pr merge --auto --merge --delete-branch", text)
-        # ADR-0011: PAT identity, supersede-not-rebase, explicit loop guard,
-        # no status bridge, no write permission for the workflow itself.
+        # ADR-0011: PAT identity, supersede-not-rebase, no status bridge,
+        # no write permission for the workflow itself.
         self.assertIn("secrets.WORKLOG_BOT_PAT", text)
         self.assertIn("require WORKLOG_BOT_PAT", text)
         self.assertIn("close superseded bot PRs", text)
-        self.assertIn("startsWith(github.event.pull_request.head.ref, 'chore/compact-')", text)
-        self.assertIn("startsWith(github.event.pull_request.head.ref, 'chore/post-merge-')", text)
+        self.assertIn('branch="chore/post-merge-', text)
         self.assertIn("permissions:\n  contents: read", text)
         self.assertNotIn("gh workflow run", text)
         self.assertNotIn("actions: write", text)
@@ -219,6 +225,27 @@ class TestPostMergeWorkflow(unittest.TestCase):
         # GITHUB_TOKEN cannot push main (GH013 on compact run 33299168867).
         self.assertNotRegex(text, r"(?m)^\s+git push\s*$",
                             "bare git push would target main")
+
+    def test_compact_runs_on_every_merge_without_looping(self):
+        """#190: every push to main compacts; the nightly clock and manual
+        runs stay; merging a bot PR does not re-trigger compaction."""
+        with open(os.path.join(ROOT, ".github", "workflows", "compact.yml"), encoding="utf-8") as fh:
+            text = fh.read()
+        on = text.split("\non:\n", 1)[1].split("\n\n", 1)[0]
+        self.assertIn("push:\n    branches: [main]", on)
+        self.assertIn("schedule:", on)
+        self.assertIn("workflow_dispatch:", on)
+        self.assertNotIn("pull_request", on)
+        self.assertIn("concurrency:\n  group: worklog-compact", text)
+        guard = text.split("    if: >-", 1)[1].split("    runs-on:", 1)[0]
+        self.assertIn("github.event_name != 'push'", guard)
+        self.assertIn("'/chore/compact-'", guard)
+        self.assertIn("'/chore/post-merge-'", guard)
+        self.assertIn("worklog-bot@users.noreply.github.com", guard)
+        # Per-merge CI-owned ticket sync moved here, before compaction.
+        self.assertIn("WORKLOG_TICKET_ADAPTER: adapters/github/adapter", text)
+        self.assertLess(text.index("name: ci-owned ticket sync"),
+                        text.index("name: compact\n"))
 
     def test_workflow_run_blocks_do_not_dedent(self):
         """GitHub Actions rejects a run: | body that returns to column 0.

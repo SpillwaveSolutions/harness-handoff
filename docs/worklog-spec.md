@@ -191,8 +191,8 @@ sync:
 triggers:
   plan-capture: [ticket-sync, wiki-publish:plans]
   pr-open: [pr-description]
-  pr-merge: [roadmap-render, ticket-sync:close]
-  release: [design-doc, code-walkthrough, user-guide, readme, wiki-publish, ticket-sync]
+  pr-merge: [compact, ticket-sync:close]
+  release: [roadmap-render, design-doc, code-walkthrough, user-guide, readme, wiki-publish, ticket-sync]
   status-report: [wiki-publish:status]
 ```
 
@@ -558,9 +558,10 @@ Canonical JSON = sorted keys, no whitespace, arrays sorted for set-valued fields
 | `id` (ULID) | as idempotency key | never | |
 
 **Sync ownership** *(1.10, #413)*. `ticketing.sync_owner` is `human`
-(default) or `ci`. Under `ci`, the post-merge job is the only writer that
-pushes: it runs `sync --push-only --force` with the bot identity after each
-merge to the default branch and lands the link events through the bot PR.
+(default) or `ci`. Under `ci`, CI is the only writer that pushes: the
+compaction job runs `sync --push-only --force` with the bot identity after
+each merge to the default branch and lands the link events through its bot
+PR; the derived-docs job does the same on demand and at release (#190).
 A manual push sync exits 1 without `--force`; read-only runs (`--report`,
 `--explain`, `--pull-only`) are never refused. `ticketing.ci_dedupe_check`
 adds `dedupe --dry-run --check` as a PR gate that fails on an agreed
@@ -876,8 +877,8 @@ state this rule to their authors.
 | Every line parses; validates against `event.schema.json` | PR | hard fail |
 | `fold()` succeeds with zero orphans | PR | warn |
 | `roadmap.md` matches regenerated output | PR | hard fail |
-| Compaction | nightly, main | hard fail, no partial write |
-| `sync --report` drift summary | after each merge to main (`worklog-post-merge`) | post as a PR comment; never fail |
+| Compaction | every push to main, nightly, manual (`worklog-compact`) | hard fail, no partial write |
+| Roadmap/IA regeneration + `sync --report` drift summary | on demand and on release published (`worklog-derived-docs`, #190) | report on the run summary; never fail |
 | PR-simulation integration suite (`tests/test_integration.py`) | PR | hard fail |
 
 ---
