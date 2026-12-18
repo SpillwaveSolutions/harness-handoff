@@ -307,6 +307,29 @@ before, and `combine` exits 1. The same value written twice is not a
 conflict. Writes with no `base`, including every event written before this
 release, and an update racing a close or reopen, stay last-writer-wins.
 
+Late changes (HH-S-017, #117). A change that sorts below this log's
+compaction of its item would be dropped by the fold. If the item is still
+open, `combine` re-issues it above the compaction with its author, and the
+report marks it `(a late change, applied)`. If the item has closed since,
+archived or not, the change is not applied: it is held as a decision and
+the report says `is closed: a late change is held for a decision`. Decide
+it with:
+
+```bash
+bin/wiki-ticket/worklog resolve 01J8X0M2QQ --field late:01K... \
+    --reason "the rename was right" --apply
+```
+
+`--apply` writes the held change onto the closed item; without it the
+change stays out. A reason is required either way, and the decision is
+kept under `conflict_resolutions` with the change and its author. A held
+status change or checkpoint cannot be applied: reopen the item first.
+`combine` tells a late change from one this log already compacted by the
+log's git history; outside a repository, after a compaction, it combines
+nothing and says so. `compact.py --merge-check` now reads the archive's
+snapshots too, and `merge-rescue` holds a late change to a closed item the
+same way instead of re-applying it.
+
 ### wiki-add
 
 Register a document in the wiki publish set used by the wiki-publish skill.

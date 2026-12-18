@@ -517,7 +517,7 @@ def _merge_watermark(raw_by_path):
     return max(marks) if marks else None
 
 
-def check_resurrection(todo_path, done_path):
+def check_resurrection(todo_path, done_path, archive_path=None):
     """Bug #243: fold.apply_watermark already drops any raw event at/below a
     compact watermark, so a union merge that resurrects those lines corrupts
     no state the fold reports -- only the file shrinks back to its
@@ -532,14 +532,21 @@ def check_resurrection(todo_path, done_path):
     a compaction genuinely removed, back in the file, making it grow to its
     pre-compaction size again.
 
+    #117 (US-040): the archive's snapshots cover items too. The fold reads
+    archive.jsonl, so an event for an item closed long ago and archived is
+    dropped just as surely; without this it passed the check and vanished.
+    The archive is read for coverage only; its own lines are never flagged.
+
     Returns a list of problem strings; empty means clean."""
     raw = {p: _raw_lines(p) for p in (todo_path, done_path)}
     wm = _merge_watermark(raw)
     if wm is None:
         return []  # never compacted -- nothing to resurrect
+    archive_path = archive_path or _archive_path(todo_path)
+    archived = _raw_lines(archive_path) if os.path.exists(archive_path) else []
 
     covered = {}
-    for lines in raw.values():
+    for lines in list(raw.values()) + [archived]:
         for _line, e in lines:
             if e is None or e.get("op") != "snapshot":
                 continue
@@ -619,6 +626,30 @@ def _events_at(cwd, rev, relpath):
     return out
 
 
+HELD_OPS = ("update", "link", "checkpoint")
+
+
+def late_decision(event, ms=None):
+    """HH-S-017, #117: a change that reached a closed item, held as a decision.
+
+    The change is not applied and not dropped. The fold files it under
+    `_conflicts` as field `late:<ev>`, which no ordinary write names, so it
+    stays open until `worklog resolve --field late:<ev>` decides it. An
+    archived item is closed like any other."""
+    change = {k: event[k] for k in ("set", "add", "del") if event.get(k)}
+    ev = {"ev": ulid.new(ms) if ms else ulid.new(), "ts": _now(),
+          "actor": "combine", "item": event["item"], "op": "conflict",
+          "rescued_from": event["ev"],
+          "set": {"field": "late:" + event["ev"], "kind": "late",
+                  "op": event.get("op") or "", "change": change,
+                  "by": event.get("actor") or "", "at": event.get("ts") or "",
+                  "ev": event["ev"]}}
+    sha = ulid.git_commit()
+    if sha:
+        ev["git"] = sha
+    return ev
+
+
 def _reissue(event, ms):
     """Replay `event` as a fresh event above the watermark.
 
@@ -633,6 +664,27 @@ def _reissue(event, ms):
         if event.get(field):
             fresh[field] = event[field]
     return fresh
+
+
+def _closed_items(event_lists, archive_path):
+    """Ids the given events (plus the archive on disk) fold to closed."""
+    import tempfile
+    paths = []
+    try:
+        for events in event_lists:
+            fd, path = tempfile.mkstemp(suffix=".jsonl")
+            with os.fdopen(fd, "w", encoding="utf-8") as fh:
+                for e in events:
+                    fh.write(json.dumps(e, separators=(",", ":"), sort_keys=True) + "\n")
+            paths.append(path)
+        if os.path.exists(archive_path):
+            paths.append(archive_path)
+        r = fold(paths)
+    finally:
+        for path in paths:
+            if path != archive_path:
+                os.unlink(path)
+    return {i["id"] for i in r.closed_items()}
 
 
 def merge_rescue(todo_path=".work/todo.jsonl", done_path=".work/done.jsonl"):
@@ -692,6 +744,12 @@ def merge_rescue(todo_path=".work/todo.jsonl", done_path=".work/done.jsonl"):
     ids_in = lambda rev: {e["ev"] for p in paths for e in at[(rev, p)] if "ev" in e}
     base_ids, keep_ids = ids_in(base), ids_in(keep)
 
+    # #117: an item the compacted side has closed, archived or not, does not
+    # take a late change silently. The change is held as a decision instead
+    # of being re-issued onto the closed item.
+    closed = _closed_items([at[(keep, p)] for p in paths],
+                           _archive_path(todo_path))
+
     rescued, dropped, new_text = [], 0, {}
     for p in paths:
         lines = [json.dumps(e, separators=(",", ":"), sort_keys=True)
@@ -725,6 +783,12 @@ def merge_rescue(todo_path=".work/todo.jsonl", done_path=".work/done.jsonl"):
             above = e.get("op") == "snapshot" or e.get("ev", "") > wm
             if above and e.get("item") not in moved:
                 lines.append(json.dumps(e, separators=(",", ":"), sort_keys=True))
+                continue
+            if e.get("item") in closed and e.get("op") in HELD_OPS:
+                held = late_decision(e, start + n)
+                moved.add(e.get("item"))
+                rescued.append((e["ev"], held["ev"], e["item"], "held: " + e["op"]))
+                lines.append(json.dumps(held, separators=(",", ":"), sort_keys=True))
                 continue
             fresh = _reissue(e, start + n)
             moved.add(e.get("item"))

@@ -309,6 +309,13 @@ def render(paths=PATHS, viz="deps,hierarchy", archive_paths=None):
                 + f". Resolve with `worklog resolve {iid} --field "
                 f"{c.get('field', '?')} --value VALUE --reason REASON`.")
             continue
+        if c.get("kind") == "late":
+            attention.append(
+                f"- **{ref(items[iid])}** — a late change by "
+                f"{c.get('by') or 'unknown'} reached this closed item and is "
+                f"held, not applied. Decide with `worklog resolve {iid} --field "
+                f"{c.get('field', '?')} --reason REASON [--apply]`.")
+            continue
         attention.append(
             f"- **{ref(items[iid])}** — `{c.get('field', '?')}` conflicts: "
             f"local `{c.get('local', '?')}`, remote `{c.get('remote', '?')}`. "
