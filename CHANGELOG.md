@@ -24,6 +24,8 @@ Fixes from the review of the 0.25.0 handoff work.
 
 - **A checkpoint records what a workflow import resolved to (#156).** `worklog checkpoint` takes `--factory-spec`, `--factory-revision` and `--factory-stage`, plus `--factory-import NAME=RESOLVED` for the version or digest each imported worker or blueprint resolved to and `--factory-gate` for each gate that applied. Both are optional; a checkpoint without them is unchanged. On resume, `worklog show --factory-import NAME=RESOLVED` names what the import resolves to now. A different resolution says "evidence and verdicts recorded for A do not cover B", and the next action is not permitted. No Open Factory Spec runtime is involved (OUT-003).
 
+- **Parallel writes of one field are a conflict, not a silent win (HH-S-014, HH-S-015, HH-S-016; #17, #18, #19).** `worklog update` now records, per field, the write it replaced (`base`), as the proposed ADR HH-001 describes. Two writes of one field with the same base and different values apply neither: the item keeps the value from before, and the conflict lists every value with its author and time. The same value written twice is not a conflict, and distinct fields both survive. `worklog combine [NAME=]FILE...` brings workers' logs together, names each change and who made it, and exits 1 on a new conflict; a worker whose log cannot be read stops it with nothing written. `worklog resolve --field F --value V --reason R` chooses the value; no reason is refused with "give a reason". Writes with no base, including every event already in a log, and an update racing a close or reopen stay last-writer-wins.
+
 - **ADR-0012 records the Q-002 decision (#150),** and `13-open-questions.md` marks Q-002 to Q-006 and Q-017 decided (#153).
 
 ## 0.25.0 — 2026-12-13

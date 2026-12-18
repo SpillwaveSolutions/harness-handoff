@@ -13,6 +13,10 @@ Read section 6 before changing anything in here. In particular:
   - `close` takes its status from `set`, it does not assume "done".
   - A later write to a field clears earlier recorded conflicts on that field
     (section 10.6); a conflict recorded after the write stays open.
+  - A combine conflict is the exception (HH-001, HH-S-015): two `update`
+    writes of one field that name the same earlier write as their `base`
+    and carry different values apply neither. Only a write that `resolves`
+    the field closes it. A write with no `base` stays last-writer-wins.
 
 Taxonomy migration (docs/plans/2026-07-18-work-taxonomy.md section 3.2): the
 legacy single `type` field is a deprecated alias. On create/snapshot the fold
@@ -79,6 +83,15 @@ class FoldResult:
         self.orphans: List[str] = []
         self.skipped: int = 0
         self.deduped: int = 0
+        # (item, field) -> the write a new `base` should name, and every
+        # write of that field the fold has seen. Not item state: show and
+        # snapshots never carry it.
+        self.heads: Dict[Tuple[str, str], Dict[str, Any]] = {}
+
+    def head(self, iid: str, field: str) -> Optional[str]:
+        """The `ev` a write of this field should name as its base."""
+        h = self.heads.get((iid, field))
+        return h["head"] if h else None
 
     def open_items(self) -> List[Dict[str, Any]]:
         return [i for i in self.items.values() if i.get("status") in OPEN_STATUSES]
@@ -288,11 +301,116 @@ def _apply_mutations(item: Dict[str, Any], ev: Dict[str, Any]) -> None:
     # stays open. Snapshots start from a fresh dict, which drops conflicts too.
     if item.get("_conflicts"):
         written = {f for k in ("set", "add", "del") for f in (ev.get(k) or {})}
-        remaining = [c for c in item["_conflicts"] if c.get("field") not in written]
+        remaining = [c for c in item["_conflicts"]
+                     if c.get("field") not in written or c.get("kind") == COMBINE]
         if remaining:
             item["_conflicts"] = remaining
         else:
             del item["_conflicts"]
+
+
+COMBINE = "combine"
+
+
+def _base_of(ev: Dict[str, Any], field: str) -> Optional[str]:
+    b = ev.get("base")
+    if isinstance(b, dict) and isinstance(b.get(field), str) and b.get(field):
+        return b[field]
+    return None
+
+
+def _entry(ev: Dict[str, Any], value: Any) -> Dict[str, Any]:
+    return {"value": value, "by": ev.get("actor") or "", "at": ev.get("ts") or "",
+            "ev": ev.get("ev") or "", "op": ev.get("op") or ""}
+
+
+def _side(entry: Dict[str, Any]) -> Dict[str, Any]:
+    return {k: entry[k] for k in ("value", "by", "at", "ev")}
+
+
+def _note_writes(result: "FoldResult", iid: str, ev: Dict[str, Any]) -> None:
+    """Every scalar write starts a new chain: create, snapshot, close, reopen."""
+    for field, value in (ev.get("set") or {}).items():
+        h = result.heads.setdefault((iid, field), {"head": None, "ok": [], "hist": {}})
+        h["hist"][ev["ev"]] = _entry(ev, value)
+        h["head"], h["ok"] = ev["ev"], [ev["ev"]]
+
+
+def _open_combine(item: Dict[str, Any], field: str) -> Optional[Dict[str, Any]]:
+    for c in item.get("_conflicts") or []:
+        if c.get("kind") == COMBINE and c.get("field") == field:
+            return c
+    return None
+
+
+def _combine_update(result: "FoldResult", item: Dict[str, Any],
+                    ev: Dict[str, Any]) -> Dict[str, Any]:
+    """HH-001: decide each scalar write of an update before it is applied.
+
+    Returns the event to apply, without the fields this write must not
+    change. A write that names as its base the write the field now holds
+    (or one that agreed with it) is an edit. A write whose base is an
+    earlier write of the field, with a value the field does not hold, is a
+    fork: the field goes back to the base value and a combine conflict
+    lists every value, author and time. A write with no base, or a base
+    the fold never saw (folded into a snapshot), stays last-writer-wins.
+    While a combine conflict is open, every write of the field joins it,
+    replacing the entry it was based on; only `resolves` closes it.
+    """
+    sets = ev.get("set") or {}
+    if not sets:
+        return ev
+    resolves = ev.get("resolves") if isinstance(ev.get("resolves"), dict) else {}
+    keep = dict(sets)
+    for field, value in sets.items():
+        h = result.heads.setdefault((item["id"], field), {"head": None, "ok": [], "hist": {}})
+        mine = _entry(ev, value)
+        h["hist"][ev["ev"]] = mine
+        base = _base_of(ev, field)
+        open_c = _open_combine(item, field)
+        if field in resolves:
+            if open_c is not None:
+                item["_conflicts"].remove(open_c)
+                if not item["_conflicts"]:
+                    del item["_conflicts"]
+                item.setdefault("conflict_resolutions", []).append({
+                    "field": field, "value": value, "by": mine["by"],
+                    "at": mine["at"], "reason": str(resolves.get(field) or ""),
+                    "values": open_c.get("values") or []})
+            h["head"], h["ok"] = ev["ev"], [ev["ev"]]
+            continue
+        if open_c is not None:
+            vals = [e for e in open_c.get("values") or [] if e.get("ev") != base]
+            vals.append(_side(mine))
+            open_c["values"] = vals
+            del keep[field]
+            continue
+        # A close or reopen the update raced with stays last-writer-wins
+        # here; a change to an item closed since is HH-S-017's decision.
+        lifecycle = any(h["hist"].get(e, {}).get("op") in ("close", "reopen")
+                        for e in h["ok"])
+        if base is None or h["head"] is None or base in h["ok"] \
+                or base not in h["hist"] or lifecycle:
+            h["head"], h["ok"] = ev["ev"], [ev["ev"]]
+            continue
+        if value == item.get(field):
+            h["ok"].append(ev["ev"])  # same value twice is not a conflict
+            del keep[field]
+            continue
+        sides = [_side(h["hist"][e]) for e in h["ok"] if e in h["hist"]]
+        item.setdefault("_conflicts", []).append({
+            "field": field, "kind": COMBINE,
+            "base": h["hist"][base]["value"], "values": sides + [_side(mine)]})
+        item[field] = h["hist"][base]["value"]
+        # A reader now sees the base value, so a write it makes names the
+        # base and joins the conflict beside both sides, replacing neither.
+        h["head"], h["ok"] = base, [base]
+        del keep[field]
+    if keep == sets:
+        return ev
+    out = dict(ev)
+    out["set"] = keep
+    return out
 
 
 def fold(paths: Iterable[str] = ("todo.jsonl", "done.jsonl")) -> FoldResult:
@@ -310,6 +428,7 @@ def fold(paths: Iterable[str] = ("todo.jsonl", "done.jsonl")) -> FoldResult:
             _apply_mutations(item, ev)
             _normalize_taxonomy(item, defaults=False)
             result.items[iid] = item
+            _note_writes(result, iid, ev)
             continue
 
         if op == "create":
@@ -321,6 +440,7 @@ def fold(paths: Iterable[str] = ("todo.jsonl", "done.jsonl")) -> FoldResult:
             _apply_mutations(item, ev)
             _normalize_taxonomy(item)
             result.items[iid] = item
+            _note_writes(result, iid, ev)
             continue
 
         if not known:
@@ -339,12 +459,14 @@ def fold(paths: Iterable[str] = ("todo.jsonl", "done.jsonl")) -> FoldResult:
             # Status comes from `set`. A cancelled item is cancelled, not done --
             # assuming "done" here silently reports abandoned work as shipped.
             _apply_mutations(item, ev)
+            _note_writes(result, iid, ev)
             if item.get("status") not in CLOSED_STATUSES:
                 item["status"] = "done"
             continue
 
         if op == "reopen":
             _apply_mutations(item, ev)
+            _note_writes(result, iid, ev)
             if item.get("status") in CLOSED_STATUSES or "status" not in item:
                 item["status"] = "todo"
             item.pop("resolution", None)
@@ -365,6 +487,10 @@ def fold(paths: Iterable[str] = ("todo.jsonl", "done.jsonl")) -> FoldResult:
             continue
 
         # update, link
+        if op == "update":
+            ev = _combine_update(result, item, ev)
+        else:
+            _note_writes(result, iid, ev)
         _apply_mutations(item, ev)
 
     return result
