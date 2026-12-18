@@ -412,6 +412,12 @@ applied. On resume, `worklog show --factory-import NAME=RESOLVED` names what
 the import resolves to now; a different resolution is shown as not covered by
 the recorded evidence, and the next action is not permitted.
 
+A next action that follows a not-permitted read (the latest checkpoint's
+`worklog show` said `Next action: not permitted`) is refused with
+`the gate says not permitted: record a blocker, or pass --override-gate with a
+reason`. `--override-gate REASON` records it anyway and logs who, when and why
+on the checkpoint as `gate_override`. A blocker is never gated.
+
 `--baseline-command` is a lookup name. The checkpoint text is never executed
 as a shell command. `worklog smoke` resolves the name through
 `handoff.checks`.
@@ -492,7 +498,6 @@ A pass prints `baseline green` and the revision. A failure prints
 refused. A revision that is not already in this clone is refused, and the
 command does not fetch. An item with no checkpoint prints
 `no checkpoint: ask the coordinator`.
-
 
 ### session-check
 

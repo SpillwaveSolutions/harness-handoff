@@ -724,12 +724,51 @@ def words(item, deps=None, imports_now=None):
     verdict = verdict_words(rec)
     if verdict:
         parts.append(verdict)
+    override = override_words(rec)
+    if override:
+        parts.append(override)
     if not parts:
         return EMPTY
     if missing:
         parts.insert(0, "no checkpoint from the last session: " + missing
                      + " The checkpoint below is older.")
     return " ".join(parts)
+
+
+GATE_REFUSAL = ("the gate says not permitted: record a blocker, or pass "
+                "--override-gate with a reason")
+
+
+def gate_permits_write(item, items):
+    """#149. Whether the read before this write let the next action go.
+
+    The read is what `worklog show` printed for the latest checkpoint. A
+    checkpoint with pre-action facts gives its own verdict, counting the
+    folded depends_on. Without them only an unfinished depends_on says
+    not permitted. No earlier checkpoint is nothing to have read, so the
+    first write is allowed. Blockers and red baselines are not affected:
+    the caller asks this only for a next-action write.
+    """
+    rec = _latest(item)
+    if not rec:
+        return True
+    ready = deps_ready(item, items)
+    if preaction_words(rec, ready):
+        return next_is_permitted(rec, ready)
+    return ready is not False
+
+
+def override_words(rec):
+    """The logged override, in words, or empty."""
+    if not isinstance(rec, dict):
+        return ""
+    ov = rec.get("gate_override") if isinstance(rec.get("gate_override"), dict) else {}
+    if not ov:
+        return ""
+    return ("Gate overridden by %s at %s: %s."
+            % ((ov.get("by") or "").strip() or "unknown",
+               (ov.get("at") or "").strip() or "an unknown time",
+               (ov.get("reason") or "").strip()))
 
 
 def show_words(item, items, imports_now=None):
