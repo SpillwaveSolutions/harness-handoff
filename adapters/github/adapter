@@ -260,6 +260,48 @@ def to_line(issue):
 ISSUE_JSON = "number,title,body,labels,state,milestone,updatedAt,url"
 
 
+def editors(repo, numbers):
+    """US-041: the login that last edited each issue's body, else its author.
+
+    One GraphQL call per 50 issues. Best-effort: a failed call returns what
+    it has, and a line without `edited_by` makes the dispatcher fall back.
+    A title-only or state-only change still names the last body editor.
+    """
+    owner, _, name = repo.partition("/")
+    found = {}
+    nums = sorted({int(n) for n in numbers})
+    for start in range(0, len(nums), 50):
+        chunk = nums[start:start + 50]
+        fields = " ".join(
+            "i%d: issue(number: %d) { lastEditedBy: editor { login } "
+            "author { login } }" % (n, n) for n in chunk)
+        query = ("query($o:String!,$n:String!){repository(owner:$o,name:$n)"
+                 "{%s}}" % fields)
+        p = subprocess.run(["gh", "api", "graphql", "-f", "query=" + query,
+                            "-F", "o=" + owner, "-F", "n=" + name],
+                           capture_output=True, text=True)
+        if p.returncode != 0:
+            log("could not read who edited issues; editors not reported")
+            break
+        try:
+            data = json.loads(p.stdout)["data"]["repository"] or {}
+        except (ValueError, KeyError, TypeError):
+            break
+        for n in chunk:
+            node = data.get("i%d" % n) or {}
+            who = ((node.get("lastEditedBy") or {}).get("login")
+                   or (node.get("author") or {}).get("login"))
+            if who:
+                found[n] = who
+    return found
+
+
+def with_editor(line, who):
+    if who:
+        line["edited_by"] = who
+    return line
+
+
 def fetch_issue(repo, key):
     out = gh(["issue", "view", str(key), "-R", repo, "--json", ISSUE_JSON])
     return json.loads(out)
@@ -320,8 +362,11 @@ def cmd_pull(argv):
         elif a == "--keys":
             keys = next(it, None)
     if keys:
-        for k in keys.split(","):
-            print(json.dumps(to_line(fetch_issue(repo, k.strip()))))
+        issues = [fetch_issue(repo, k.strip()) for k in keys.split(",")]
+        who = editors(repo, [i["number"] for i in issues])
+        for issue in issues:
+            print(json.dumps(with_editor(to_line(issue),
+                                         who.get(issue["number"]))))
         return
     if not since:
         die(1, "pull requires --since <iso> or --keys")
@@ -333,8 +378,11 @@ def cmd_pull(argv):
     issues = json.loads(out)
     if len(issues) >= 1000:
         log("listing capped at 1000 issues; some tickets may be missing from pull")
+    who = editors(repo, [i["number"] for i in issues
+                         if MARKER.findall(i.get("body") or "")])
     for issue in issues:
-        print(json.dumps(to_line(issue)))
+        print(json.dumps(with_editor(to_line(issue),
+                                     who.get(issue["number"]))))
         seen.add(issue["number"])
     # Open issues with no worklog marker are tracker-only orphans (#385),
     # not "new work arriving". Emit them so the dispatcher can report
@@ -350,8 +398,10 @@ def cmd_pull(argv):
 
 
 def cmd_get(key):
-    issue = fetch_issue(target_repo(), key)
-    print(json.dumps(to_line(issue)))
+    repo = target_repo()
+    issue = fetch_issue(repo, key)
+    who = editors(repo, [issue["number"]])
+    print(json.dumps(with_editor(to_line(issue), who.get(issue["number"]))))
 
 
 def cmd_close(key, resolution):

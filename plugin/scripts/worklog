@@ -440,8 +440,11 @@ def cmd_ingest(a):
     is the REMOTE clock, so two devs polling the same change append
     byte-identical lines and the fold dedupes them to one."""
     _require_item(a.item)
+    # US-041: the actor is the tracker account that made the edit, as the
+    # adapter reports it, and the system only when the adapter cannot say.
+    actor = (a.edited_by or "").strip() or a.system
     ev = {"ev": ulid.deterministic(a.system, a.key, a.rev, a.rev_ts_ms),
-          "ts": _rfc3339(a.rev_ts_ms), "actor": a.system, "item": a.item,
+          "ts": _rfc3339(a.rev_ts_ms), "actor": actor, "item": a.item,
           "op": "update",
           "src": {"system": a.system, "key": a.key, "rev": a.rev}}
     sets = {}
@@ -1893,6 +1896,8 @@ ig.add_argument("--rev-ts-ms", dest="rev_ts_ms", type=int, required=True)
 ig.add_argument("--set", action="append", metavar="FIELD=VALUE")
 ig.add_argument("--add-label", dest="add_label")
 ig.add_argument("--del-label", dest="del_label")
+ig.add_argument("--edited-by", help="tracker account that made the edit "
+                                    "(recorded as the event's actor)")
 
 cf = sub.add_parser("conflict"); cf.set_defaults(fn=cmd_conflict)
 cf.add_argument("item")

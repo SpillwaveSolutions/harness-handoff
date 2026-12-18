@@ -57,7 +57,8 @@
         "priority": {"type": "string"},
         "level": {"enum": ["epic", "story", "task", "subtask"]},
         "kind": {"enum": ["feature", "bug", "ops", "triage"]},
-        "milestone": {"type": "string", "description": "The platform milestone/fixVersion title, when the ticket carries one."}
+        "milestone": {"type": "string", "description": "The platform milestone/fixVersion title, when the ticket carries one."},
+        "edited_by": {"type": "string", "description": "US-041: the tracker account that last edited the ticket, when the tracker can say. The dispatcher records it as the actor of ingested changes. Omit it rather than guess."}
       }
     }
   }

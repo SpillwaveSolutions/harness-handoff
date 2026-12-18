@@ -57,6 +57,7 @@ treatment. Legacy `type` is a deprecated alias adapters tolerate on input.
 | `level` | `level:<level>` label; issue vs nothing per `capabilities.types` (`epic: null` → degrade) | issue type (Epic/Story/Task/Sub-task) | keyed by level, never the deprecated `type` |
 | `kind` | `kind:<kind>` label; `kind:bug` also gets the platform `bug` label | label; `bug` → Bug issue type | see `capabilities.kinds` |
 | `milestone` | GitHub milestone — best-effort `gh issue edit --milestone`, milestone created via `gh api` if missing; errors → stderr, never fatal | `fixVersion` | dispatcher reports drift; adapter never fails on it |
+| `edited_by` (pull only) | login of the issue body's last editor, else its author (GraphQL `editor`/`author`, one call per 50 issues, best-effort) | — | US-041: recorded as the actor of ingested changes; omitted when unknown, never guessed |
 | `type` (deprecated) | pull falls back to `type:*` labels when no `level:*` present (`bug` → `task`/`bug`) | — | pre-1.7 tickets still round-trip; alias dies at next compaction |
 
 ## Environment
