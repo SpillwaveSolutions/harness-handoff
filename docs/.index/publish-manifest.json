@@ -5270,9 +5270,9 @@
    "frozen": false,
    "page_name": "CLI-Reference",
    "render": "doc+banner",
-   "render_hash": "f9eab18450e6",
+   "render_hash": "3658529a4f56",
    "source": "docs/user_guide/cli-reference.md",
-   "source_hash": "72e28b9ec7a5",
+   "source_hash": "76c9adc302e5",
    "title": "WikiTicket SDD \u2014 CLI Reference",
    "truth_state": "current",
    "wiki_key": "cli-reference"
@@ -6614,9 +6614,9 @@
    "frozen": false,
    "page_name": "User-Guide",
    "render": "doc+banner",
-   "render_hash": "2539817f54b8",
+   "render_hash": "300f77ad1f67",
    "source": "docs/user_guide/user-guide.md",
-   "source_hash": "8170a2a8e76e",
+   "source_hash": "75c82dd26246",
    "title": "WikiTicket SDD \u2014 User Guide",
    "truth_state": "current",
    "wiki_key": "user-guide"
