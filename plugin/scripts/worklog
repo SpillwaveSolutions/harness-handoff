@@ -299,7 +299,7 @@ def _record_base(ev, r):
     """HH-001: name, per scalar field, the write this one replaces.
 
     The fold uses it to tell an edit from a parallel write of the same
-    field. A field the fold has never seen written gets no base."""
+    field. A field never written names the item's create or snapshot."""
     based = {f: r.head(ev["item"], f) for f in ev.get("set") or {}}
     based = {f: e for f, e in based.items() if e}
     if based:
@@ -691,8 +691,8 @@ def _resolve_combine(a, item, conflict, r):
 
     The write `resolves` the field, which is the only thing that closes a
     combine conflict (HH-001). The value need not be one of the offered
-    values: the coordinator may combine them, and the sponsor may later
-    resolve again over this choice."""
+    values: the coordinator may combine them. Once resolved, the conflict is
+    closed: a later change of the field is an ordinary update."""
     reason = (a.reason or "").strip()
     if not reason:
         sys.exit("give a reason")
@@ -702,6 +702,9 @@ def _resolve_combine(a, item, conflict, r):
     import checkpoint
     if checkpoint._SECRET.search(reason):
         sys.exit("remove the secret")
+    if a.field in ("kind", "milestone"):  # the same rules as update
+        check_taxonomy(item.get("level"), a.value if a.field == "kind" else None,
+                       a.value if a.field == "milestone" else None)
     ev = base(item["id"], "update", a.actor)
     ev["set"] = {a.field: a.value}
     ev["resolves"] = {a.field: reason}
@@ -782,7 +785,7 @@ def _read_worker(path):
     """A worker's events, or None when the file cannot be read.
 
     A corrupt line in a readable file is skipped, as the fold does. A file
-    that is missing, unreadable, or has lines and none of them parse is a
+    that is missing, unreadable, empty, or has no line that parses is a
     worker whose changes are missing (FR-014)."""
     try:
         with open(path, encoding="utf-8") as f:
@@ -795,9 +798,10 @@ def _read_worker(path):
             ev = json.loads(line)
         except ValueError:
             continue
-        if isinstance(ev, dict) and ev.get("ev") and ev.get("item") and ev.get("op"):
+        if (isinstance(ev, dict) and ev.get("op")
+                and all(isinstance(ev.get(k), str) and ev.get(k) for k in ("ev", "item"))):
             events.append(ev)
-    if lines and not events:
+    if not events:  # a worker clone always holds its create events
         return None
     return events
 
@@ -850,6 +854,15 @@ def cmd_combine(a):
     if missing:
         sys.exit("nothing combined: cannot read the changes of "
                  + ", ".join(missing))
+    import checkpoint
+    for name, evs in read:
+        for e in evs:
+            res = e.get("resolves")
+            if res is not None and not (isinstance(res, dict) and all(
+                    str(v or "").strip() and not checkpoint._SECRET.search(str(v))
+                    for v in res.values())):
+                sys.exit(f"nothing combined: {name} has a resolution of {e['item']} "
+                         "with no reason or with a secret in it")
     import compact
     # A compacted event is gone from the log but still in its git history.
     # Without this, a worker's copy of an event this log folded long ago
@@ -919,15 +932,17 @@ def cmd_combine(a):
             status[iid] = (ev.get("set") or {}).get("status") or "done"
             closed_at[iid] = ev["ev"]
     after = fold(PATHS)
+    opened = [(iid, c) for iid, c in after.conflicts()
+              if c.get("kind") in ("combine", "late")]
+    in_conflict = {(iid, c.get("field")) for iid, c in opened}
     for name, ev in added:
         if ev.get("op") not in ("update", "create", "close", "reopen"):
             continue
-        note = " (a late change, applied)" if ev["ev"] in late else ""
         for field, value in (ev.get("set") or {}).items():
+            note = (" (in conflict, not applied)" if (ev["item"], field) in in_conflict
+                    else " (a late change, applied)" if ev["ev"] in late else "")
             print(f"{ev['item']} {field}: {value!r}, by {ev.get('actor') or name} "
                   f"at {ev.get('ts') or 'an unknown time'}{note}")
-    opened = [(iid, c) for iid, c in after.conflicts()
-              if c.get("kind") in ("combine", "late")]
     if opened:
         print("")
         for iid, c in opened:

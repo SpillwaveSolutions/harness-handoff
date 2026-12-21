@@ -81,10 +81,11 @@ class WritesNameTheirBase(Workspace):
         last = json.loads(self.text(self.coord).splitlines()[-1])
         self.assertEqual(last["base"], {"title": rename["ev"]})
 
-    def test_a_field_never_written_gets_no_base(self):
+    def test_a_field_never_written_names_the_create(self):
+        create = json.loads(self.text(self.coord).splitlines()[0])
         self.ok(self.coord, "rick", "update", self.item, "--body", "text")
         last = json.loads(self.text(self.coord).splitlines()[-1])
-        self.assertNotIn("base", last)
+        self.assertEqual(last["base"], {"body": create["ev"]})
 
     def test_one_worker_editing_twice_is_not_a_conflict(self):
         self.ok(self.coord, "ada", "update", self.item, "--title", "One")
@@ -151,6 +152,19 @@ class UnreadableWorker(Workspace):
         self.assertIn("cannot read the changes of " + bad, p.stderr)
         self.assertEqual(self.text(self.coord), before)
 
+    def test_an_empty_log_stops_the_combine(self):
+        w1 = self.worker("w1")
+        self.ok(w1, "worker-1", "update", self.item, "--priority", "P0")
+        empty = os.path.join(self.root, "empty.jsonl")
+        with open(empty, "w", encoding="utf-8") as fh:
+            fh.write("\n  \n")
+        before = self.text(self.coord)
+        p = run(self.coord, "rick", "combine", "worker-1=" + self.log(w1),
+                "worker-2=" + empty)
+        self.assertNotEqual(p.returncode, 0)
+        self.assertIn("cannot read the changes of worker-2", p.stderr)
+        self.assertEqual(self.text(self.coord), before)
+
     def test_one_corrupt_line_in_a_readable_log_is_skipped(self):
         w1 = self.worker("w1")
         self.ok(w1, "worker-1", "update", self.item, "--priority", "P0")
@@ -163,6 +177,51 @@ class UnreadableWorker(Workspace):
 
 class SameField(Workspace):
     """HH-T-015-1 (#67), HH-T-015-2 (#68)."""
+
+    def test_two_first_writes_of_a_field_are_a_conflict(self):
+        w1, w2 = self.worker("w1"), self.worker("w2")
+        self.ok(w1, "worker-1", "update", self.item, "--body", "One")
+        self.ok(w2, "worker-2", "update", self.item, "--body", "Two")
+        p = self.combine(("worker-1", w1), ("worker-2", w2))
+        self.assertEqual(p.returncode, 1, p.stdout + p.stderr)
+        r, item = self.state()
+        self.assertNotIn("body", item)
+        [(_, c)] = r.conflicts()
+        self.assertEqual(c["field"], "body")
+        self.assertEqual(sorted(v["value"] for v in c["values"]), ["One", "Two"])
+
+    def test_a_fork_from_before_the_conflict_base_lists_that_base(self):
+        wd = self.worker("wd")  # cloned before ada's rename
+        self.ok(self.coord, "ada", "update", self.item, "--title", "Alpha")
+        wb, wc = self.worker("wb"), self.worker("wc")
+        self.ok(wb, "worker-b", "update", self.item, "--title", "Beta")
+        self.ok(wc, "worker-c", "update", self.item, "--title", "Gamma")
+        self.ok(wd, "worker-d", "update", self.item, "--title", "Delta")
+        self.combine(("worker-b", wb), ("worker-c", wc), ("worker-d", wd))
+        r, item = self.state()
+        self.assertEqual(item["title"], "Parent")
+        [(_, c)] = r.conflicts()
+        self.assertEqual(sorted(v["value"] for v in c["values"]),
+                         ["Alpha", "Beta", "Delta", "Gamma"])
+
+    def test_one_first_write_is_applied(self):
+        w1 = self.worker("w1")
+        self.ok(w1, "worker-1", "update", self.item, "--body", "One")
+        p = self.combine(("worker-1", w1))
+        self.assertEqual(p.returncode, 0, p.stdout + p.stderr)
+        r, item = self.state()
+        self.assertEqual(item["body"], "One")
+        self.assertEqual(r.conflicts(), [])
+
+    def test_the_same_first_write_twice_is_not_a_conflict(self):
+        w1, w2 = self.worker("w1"), self.worker("w2")
+        self.ok(w1, "worker-1", "update", self.item, "--body", "Same")
+        self.ok(w2, "worker-2", "update", self.item, "--body", "Same")
+        p = self.combine(("worker-1", w1), ("worker-2", w2))
+        self.assertEqual(p.returncode, 0, p.stdout + p.stderr)
+        r, item = self.state()
+        self.assertEqual(item["body"], "Same")
+        self.assertEqual(r.conflicts(), [])
 
     def test_two_titles_are_a_conflict_and_neither_is_applied(self):
         w1, w2 = self.worker("w1"), self.worker("w2")
@@ -277,7 +336,7 @@ class FourWorkers(Workspace):
             lines = list(self.start.splitlines())
             for slot, i in enumerate(order):
                 ev = dict(writes[i])
-                ev["ev"] = "9" + ev["ev"][1:-1] + str(slot)
+                ev["ev"] = "9" + "0" * 24 + str(slot)  # one prefix: the slot sets the order
                 lines.append(json.dumps(ev))
             with open(self.log(self.coord), "w", encoding="utf-8") as fh:
                 fh.write("\n".join(lines) + "\n")

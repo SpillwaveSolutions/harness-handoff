@@ -87,11 +87,16 @@ class FoldResult:
         # write of that field the fold has seen. Not item state: show and
         # snapshots never carry it.
         self.heads: Dict[Tuple[str, str], Dict[str, Any]] = {}
+        # item -> its create or latest snapshot: the base of a field's first write.
+        self.origin: Dict[str, str] = {}
 
     def head(self, iid: str, field: str) -> Optional[str]:
-        """The `ev` a write of this field should name as its base."""
+        """The `ev` a write of this field should name as its base.
+
+        A field never written names the item's create or snapshot, so two
+        first writes of it are a fork, not last-writer-wins."""
         h = self.heads.get((iid, field))
-        return h["head"] if h else None
+        return (h["head"] if h else None) or self.origin.get(iid)
 
     def open_items(self) -> List[Dict[str, Any]]:
         return [i for i in self.items.values() if i.get("status") in OPEN_STATUSES]
@@ -375,8 +380,10 @@ def _combine_update(result: "FoldResult", item: Dict[str, Any],
     (or one that agreed with it) is an edit. A write whose base is an
     earlier write of the field, with a value the field does not hold, is a
     fork: the field goes back to the base value and a combine conflict
-    lists every value, author and time. A write with no base, or a base
-    the fold never saw (folded into a snapshot), stays last-writer-wins.
+    lists every value, author and time. A field's first write names the
+    item's create or snapshot as its base, so two first writes fork too.
+    A write with no base, or a base the fold never saw (folded into a
+    snapshot), stays last-writer-wins.
     While a combine conflict is open, every write of the field joins it,
     replacing the entry it was based on; only `resolves` closes it.
     """
@@ -390,6 +397,12 @@ def _combine_update(result: "FoldResult", item: Dict[str, Any],
         mine = _entry(ev, value)
         h["hist"][ev["ev"]] = mine
         base = _base_of(ev, field)
+        if h["head"] is None and base is not None and base == result.origin.get(item["id"]):
+            # The field's first write: its base is the item's create or
+            # snapshot, which held the field's default (or nothing).
+            h["hist"][base] = {"value": item.get(field), "by": "", "at": "",
+                               "ev": base, "op": "create"}
+            h["head"], h["ok"] = base, [base]
         open_c = _open_combine(item, field)
         if field in resolves:
             if open_c is not None:
@@ -403,7 +416,20 @@ def _combine_update(result: "FoldResult", item: Dict[str, Any],
             h["head"], h["ok"] = ev["ev"], [ev["ev"]]
             continue
         if open_c is not None:
-            vals = [e for e in open_c.get("values") or [] if e.get("ev") != base]
+            cb = open_c.get("base_ev")
+            if base and cb and base < cb and base in h["hist"] and cb in h["hist"] \
+                    and base not in {e.get("ev") for e in open_c.get("values") or []}:
+                # This write forked before the conflict's base was written,
+                # so that base is one more side; the field goes back further.
+                open_c["values"] = (open_c.get("values") or []) + [_side(h["hist"][cb])]
+                open_c["base_ev"], open_c["base"] = base, h["hist"][base]["value"]
+                if open_c["base"] is None:
+                    item.pop(field, None)
+                else:
+                    item[field] = open_c["base"]
+            # A write replaces only its own author's entry it was based on.
+            vals = [e for e in open_c.get("values") or []
+                    if e.get("ev") != base or e.get("by") != mine["by"]]
             vals.append(_side(mine))
             open_c["values"] = vals
             del keep[field]
@@ -422,9 +448,12 @@ def _combine_update(result: "FoldResult", item: Dict[str, Any],
             continue
         sides = [_side(h["hist"][e]) for e in h["ok"] if e in h["hist"]]
         item.setdefault("_conflicts", []).append({
-            "field": field, "kind": COMBINE,
+            "field": field, "kind": COMBINE, "base_ev": base,
             "base": h["hist"][base]["value"], "values": sides + [_side(mine)]})
-        item[field] = h["hist"][base]["value"]
+        if h["hist"][base]["value"] is None:
+            item.pop(field, None)
+        else:
+            item[field] = h["hist"][base]["value"]
         # A reader now sees the base value, so a write it makes names the
         # base and joins the conflict beside both sides, replacing neither.
         h["head"], h["ok"] = base, [base]
@@ -451,6 +480,7 @@ def fold(paths: Iterable[str] = ("todo.jsonl", "done.jsonl")) -> FoldResult:
             _apply_mutations(item, ev)
             _normalize_taxonomy(item, defaults=False)
             result.items[iid] = item
+            result.origin[iid] = ev["ev"]
             _note_writes(result, iid, ev)
             continue
 
@@ -463,6 +493,7 @@ def fold(paths: Iterable[str] = ("todo.jsonl", "done.jsonl")) -> FoldResult:
             _apply_mutations(item, ev)
             _normalize_taxonomy(item)
             result.items[iid] = item
+            result.origin[iid] = ev["ev"]
             _note_writes(result, iid, ev)
             continue
 
