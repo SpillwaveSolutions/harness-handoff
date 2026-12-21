@@ -99,6 +99,35 @@ jobs:
           bin/wiki-ticket/worklog ia-inventory
           bin/wiki-ticket/worklog ia-manifest
 
+      # #167: the harness roadmap is rendered here too, so a feature PR never
+      # needs a follow-up roadmap PR. Its log is
+      # docs/harness-handoff/roadmap-work/todo.jsonl, not .work/todo.jsonl,
+      # and roadmap-render only reads .work/ and writes docs/roadmap.md in
+      # the current directory. So render in a scratch dir where the harness
+      # log is symlinked as .work/todo.jsonl next to a copy of
+      # .work/config.yml, then copy that docs/roadmap.md out. The output
+      # rides the same chore/post-merge-* PR as docs/roadmap.md.
+      #
+      # Token needs: this step and the render above read and write local
+      # files only and need no token. Publishing the result does: "commit
+      # via PR" pushes a branch, opens a PR and arms auto-merge with
+      # WORKLOG_BOT_PAT (job-level GH_TOKEN and the checkout token). That
+      # secret is required, not optional: a PR opened with GITHUB_TOKEN
+      # fires no pull_request checks, so it could never pass the merge gate
+      # (ADR-0011, docs/adr/0011-bot-prs-land-through-the-merge-gate-with.md).
+      - name: regenerate harness roadmap
+        run: |
+          python3 -c 'import json,sys; a=json.load(open("/tmp/pr-merge-triggers.json"))["actions"]; sys.exit(0 if "roadmap-render" in a else 1)' || exit 0
+          log="$GITHUB_WORKSPACE/docs/harness-handoff/roadmap-work/todo.jsonl"
+          [ -f "$log" ] || { echo "no harness roadmap log; skipping"; exit 0; }
+          scratch=$(mktemp -d)
+          mkdir -p "$scratch/.work"
+          ln -s "$log" "$scratch/.work/todo.jsonl"
+          cp .work/config.yml "$scratch/.work/config.yml"
+          (cd "$scratch" && python3 "$GITHUB_WORKSPACE/bin/wiki-ticket/worklog" roadmap-render)
+          cp "$scratch/docs/roadmap.md" docs/harness-handoff/roadmap.md
+          rm -rf "$scratch"
+
       # A real drift finding exits 1; capture it anyway and post it. A repo
       # with no adapter prints the local-only line, which is a mode, not
       # news: no comment then.

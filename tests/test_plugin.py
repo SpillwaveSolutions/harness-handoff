@@ -22,23 +22,14 @@ import unittest
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 PLUGIN = os.path.join(ROOT, "plugin")
 
-CANON = ["bin/wiki-ticket/worklog", "bin/wiki-ticket/fold.py", "bin/wiki-ticket/ulid.py", "bin/wiki-ticket/render_roadmap.py",
-         "bin/wiki-ticket/viz_mermaid.py",
-         "bin/wiki-ticket/plan_capture.py", "bin/wiki-ticket/compact.py", "bin/wiki-ticket/adr.py",
-         "bin/wiki-ticket/sync_dispatch.py", "bin/wiki-ticket/canonical.py", "bin/wiki-ticket/ia.py",
-         "bin/wiki-ticket/ia_render.py", "bin/wiki-ticket/ia_graph.py", "bin/wiki-ticket/item_fields.py",
-         "bin/wiki-ticket/wiki_flavor.py", "bin/wiki-ticket/session.py", "bin/wiki-ticket/changelog.py",
-         "bin/wiki-ticket/doc_verify.py", "bin/wiki-ticket/checkpoint.py",
-         "bin/wiki-ticket/smoke.py",
-         "bin/wiki-ticket/provenance.py",
-         "bin/wiki-ticket/published.py", "bin/wiki-ticket/triggers.py",
-         "hooks/pre-commit", "hooks/pre-merge-commit", "hooks/commit-msg"]
+# The mirrored files are named once, in plugin_sync (#184): it writes the
+# copies and these tests check them.
+sys.path.insert(0, os.path.join(ROOT, "bin", "wiki-ticket"))
+import plugin_sync  # noqa: E402
 
-# Hooks the harness runs (not git hooks) live in a second directory and are
-# mirrored the same way. #236 added two more, and nothing was checking them.
-HOOK_CANON = ["prompt-reminder.sh", "session-doctor.sh", "session-end.sh",
-              "stop-worklog-check.sh", "exit-plan-capture.sh"]
-
+CANON = plugin_sync.SCRIPTS
+HOOK_CANON = plugin_sync.HOOKS
+SYNC = "run: python3 bin/wiki-ticket/plugin_sync.py"
 
 def sh(cwd, *cmd, check=True):
     env = dict(os.environ, CLAUDE_PLUGIN_ROOT=PLUGIN)
@@ -107,13 +98,16 @@ def front_matter(path):
 
 
 class TestCanonSync(unittest.TestCase):
+    def test_plugin_sync_check_passes(self):
+        self.assertEqual(plugin_sync.drift(), [], SYNC)
+
     def test_repo_files_match_plugin_scripts(self):
         for rel in CANON:
             src = os.path.join(ROOT, rel)
             dst = os.path.join(PLUGIN, "scripts", os.path.basename(rel))
             self.assertTrue(
                 filecmp.cmp(src, dst, shallow=False),
-                f"{rel} differs from plugin copy — run: cp {rel} plugin/scripts/")
+                f"{rel} differs from plugin copy — {SYNC}")
 
     def test_okf_write_path_is_gone(self):
         """Knowledge-tree writes live in okf-plugin / second-brain-core."""
@@ -140,8 +134,7 @@ class TestCanonSync(unittest.TestCase):
             dst = os.path.join(PLUGIN, "hooks", "scripts", name)
             self.assertTrue(
                 filecmp.cmp(src, dst, shallow=False),
-                f"hooks/{name} differs from plugin copy — "
-                f"run: cp hooks/{name} plugin/hooks/scripts/")
+                f"hooks/{name} differs from plugin copy — {SYNC}")
 
     def test_skill_trees_match(self):
         """#257: skills existed as two unlinked copies and had drifted in both
@@ -162,7 +155,7 @@ class TestCanonSync(unittest.TestCase):
             self.assertTrue(
                 filecmp.cmp(rel, other, shallow=False),
                 f"{os.path.relpath(rel, ROOT)} differs from the .claude copy "
-                f"— skills ship from plugin/skills; copy that side over")
+                f"— skills ship from plugin/skills; {SYNC}")
 
 
 class TestCodexHookParity(unittest.TestCase):
@@ -340,10 +333,14 @@ class TestVersionSync(unittest.TestCase):
             os.path.join(ROOT, "plugin.json"),
             os.path.join(ROOT, ".cursor-plugin", "plugin.json"),
             os.path.join(ROOT, ".grok-plugin", "marketplace.json"),
+            os.path.join(ROOT, ".codex-plugin", "plugin.json"),
         ]
         for path in roots:
             with open(path, encoding="utf-8") as fh:
-                data = json.load(fh)
+                text = fh.read()
+            # #188: the plugin moved; no manifest may point at the old repo.
+            self.assertNotIn("wiki_ticket_sdd", text, path)
+            data = json.loads(text)
             if "plugins" in data:
                 versions = {data.get("version")} | {
                     p.get("version") for p in data["plugins"]}
@@ -541,7 +538,7 @@ class TestAzurePipelinesTemplate(unittest.TestCase):
         github = init.split("cat > .github/workflows/worklog.yml <<'EOF'", 1)[1].split("\nEOF\n", 1)[0]
         for cmd in ("WORKLOG_SKIP_BRANCH_GUARD=1 hooks/pre-commit",
                     "git rev-list --no-merges",
-                    'hooks/commit-msg /tmp/msg || { echo "commit $sha:"; cat /tmp/msg; exit 1; }'):
+                    'hooks/commit-msg --commit "$sha" || { echo "commit $sha:"; git log -1 --format=%B "$sha"; exit 1; }'):
             self.assertIn(cmd, azure, cmd)
             self.assertIn(cmd, github, cmd)
         self.assertIn("worklog-invariants", azure)

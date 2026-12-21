@@ -35,6 +35,11 @@ jobs:
       # itself needs no merge in flight: it is a pure function of the two
       # files, and for a pull_request GitHub checks out the merge result, so
       # this sees exactly what the hook would have seen locally.
+      # plugin/scripts, plugin/hooks/scripts and .claude/skills are generated
+      # copies (#184). Edit the source and run plugin_sync.py; this fails on
+      # a forgotten or hand-edited copy and names the command.
+      - name: plugin copies match their sources
+        run: python3 bin/wiki-ticket/plugin_sync.py --check
       - name: merge integrity (resurrection + duplicate ownership)
         run: python3 bin/wiki-ticket/compact.py --merge-check .work/todo.jsonl .work/done.jsonl
       # Opt-in remote dedupe gate (#413, ticketing.ci_dedupe_check). Needs the
@@ -51,13 +56,17 @@ jobs:
           bin/wiki-ticket/worklog dedupe --dry-run --check
       # commit-msg's own MERGE_HEAD check doesn't exist post-hoc in a CI
       # checkout, so re-derive "was this a merge" via --no-merges instead.
+      # --commit reads that commit's author and paths. Passing only the
+      # message made eviction nights fail (no ULID in the subject) while
+      # watermark nights passed (the watermark is a ULID). The push run of
+      # this workflow skips this step, so a compaction PR used to show one
+      # green invariants run (push) and one red one (pull_request).
       - name: commit messages reference a worklog item or ticket
         if: github.event_name == 'pull_request'
         run: |
           base="${{ github.event.pull_request.base.sha }}"
           for sha in $(git rev-list --no-merges "$base..HEAD"); do
-            git log -1 --format=%B "$sha" > /tmp/msg
-            hooks/commit-msg /tmp/msg || { echo "commit $sha:"; cat /tmp/msg; exit 1; }
+            hooks/commit-msg --commit "$sha" || { echo "commit $sha:"; git log -1 --format=%B "$sha"; exit 1; }
           done
       - name: tests
         run: |

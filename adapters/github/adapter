@@ -27,6 +27,9 @@ CAPABILITIES = {
     "fields": {"parent": "body-line", "depends_on": "unsupported",
                "assignee": "assignee", "milestone": "milestone"},
     "max_title": 256,
+    # The tracker keeps an editable Resume here section; the dispatcher
+    # reads it back before each push (#177).
+    "resume_here_readback": True,
 }
 
 # Deprecated `type` alias -> (level, kind); the fold normalizes, we tolerate.

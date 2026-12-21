@@ -297,6 +297,25 @@ def render(paths=PATHS, viz="deps,hierarchy", archive_paths=None):
 
     attention = []
     for iid, c in r.conflicts():
+        if c.get("kind") == "combine":
+            vals = []
+            for e in c.get("values") or []:
+                if e.get("value") not in vals:
+                    vals.append(e.get("value"))
+            attention.append(
+                f"- **{ref(items[iid])}** — `{c.get('field', '?')}` has parallel "
+                f"values, none applied: "
+                + ", ".join(f"`{v}`" for v in vals)
+                + f". Resolve with `worklog resolve {iid} --field "
+                f"{c.get('field', '?')} --value VALUE --reason REASON`.")
+            continue
+        if c.get("kind") == "late":
+            attention.append(
+                f"- **{ref(items[iid])}** — a late change by "
+                f"{c.get('by') or 'unknown'} reached this closed item and is "
+                f"held, not applied. Decide with `worklog resolve {iid} --field "
+                f"{c.get('field', '?')} --reason REASON [--apply]`.")
+            continue
         attention.append(
             f"- **{ref(items[iid])}** — `{c.get('field', '?')}` conflicts: "
             f"local `{c.get('local', '?')}`, remote `{c.get('remote', '?')}`. "

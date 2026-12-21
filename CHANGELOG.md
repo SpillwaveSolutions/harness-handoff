@@ -28,7 +28,39 @@ Fixes from the review of the 0.25.0 handoff work.
 
 - **Compaction runs on every merge; the roadmap regenerates on demand and at release (#190).** `worklog-compact` now also runs on every push to `main` (nightly and manual runs stay, since eviction is age-based), and skips the merge of its own bot PR. `worklog-post-merge` became `worklog-derived-docs`: it runs on `workflow_dispatch` and when a release is published, not after every merged PR, and posts `sync --report` on the run summary. CI-owned ticket sync moved into the compaction run so tickets still close per merge. Trigger defaults are now `pr-merge: [compact, ticket-sync:close]`, and `release` starts with `roadmap-render`. `worklog init` installs `worklog-compact.yml` and `worklog-derived-docs.yml` on GitHub origins and prints a reminder to add the `WORKLOG_BOT_PAT` secret; uninstall removes them. The compaction commit still re-renders `docs/roadmap.md`, because the roadmap records the log's newest sha.
 
+- **Parallel writes of one field are a conflict, not a silent win (HH-S-014, HH-S-015, HH-S-016; #17, #18, #19).** `worklog update` now records, per field, the write it replaced (`base`), as the proposed ADR HH-001 describes. Two writes of one field with the same base and different values apply neither: the item keeps the value from before, and the conflict lists every value with its author and time. The same value written twice is not a conflict, and distinct fields both survive. `worklog combine [NAME=]FILE...` brings workers' logs together, names each change and who made it, and exits 1 on a new conflict; a worker whose log cannot be read stops it with nothing written. `worklog resolve --field F --value V --reason R` chooses the value; no reason is refused with "give a reason". Writes with no base, including every event already in a log, and an update racing a close or reopen stay last-writer-wins.
+
+- **A late change reaches an open item, or waits as a decision on a closed one (HH-S-017, US-040; #20, #117).** `worklog combine` re-issues a change that sorts below its item's compaction, with its author, when the item is still open. When the item has closed since, including one moved to the archive, the change is held as a `late` decision instead of being applied or dropped; `worklog resolve --field late:EV --reason R [--apply]` decides it. `compact.py --merge-check` now counts the archive's snapshots, so a late line for an archived item is reported instead of silently folded away, and `merge-rescue` holds such a change rather than re-applying it onto the closed item.
+
 - **ADR-0012 records the Q-002 decision (#150),** and `13-open-questions.md` marks Q-002 to Q-006 and Q-017 decided (#153).
+
+Further review findings (#166 to #179):
+
+- **One revision rule for checkpoint and smoke (#169).** Both accept a full 40 or 64 character hex SHA in either case; smoke lowercases it before comparing with git. `smoke` keeps its own `handoff.checks` reader, now pinned by tests against fixed output and a YAML parser (#170).
+
+- **`worklog smoke` has a time limit and says why a check failed (#171).** 600 seconds by default, or `handoff.timeout` / `handoff.timeouts.<name>`. A timed-out check is red with `Timed out`; a failing check prints its exit code and the last 20 lines of output.
+
+- **`worklog smoke --record` writes the observed baseline (#172).** `worklog show` says whether the baseline came from smoke or was typed by hand.
+
+- **No always-empty fields (#173).** Evidence rows no longer write an empty `link`, and gate rows write a `revision` only when one is given. Older records still read.
+
+- **Claim and blocker links must be https (#174).** An `http://` link is refused with words that name https.
+
+- **The secret refusal names what matched (#175)** (the keyword, or the token kind) and how to reword, without echoing the value.
+
+- **A gate can be recorded as passed (#176).** `--gate-state passed --gate-revision <sha>`, once per gate. `show` lists passed gates. A pending gate, or one passed at another revision, keeps the next action not permitted.
+
+- **Read-back follows an adapter capability (#177).** Adapters declare `resume_here_readback`; sync no longer branches on the tracker's name. Tests pin read-back to one batched tracker read per sync (#179).
+
+- **A Resume here resolution is safe to retry (#178).** The checkpoint, sync state, and closing update are written in that order, and a retry after a failure writes no duplicates.
+
+- **The plugin's copies are generated (#184).** `python3 bin/wiki-ticket/plugin_sync.py` writes `plugin/scripts/`, `plugin/hooks/scripts/` and `.claude/skills/` from their sources, and `--check` fails CI on a missing or hand-edited copy. It is the one list of mirrored files; `tests/test_plugin.py` reads it. Edit the source, then run it.
+
+- **Bot compaction commits pass the commit-message check (#187).** Ported from Wiki Ticket after the import. `hooks/commit-msg` accepts a commit with no ULID or ticket only when `worklog-bot` authored it and every path is a work log or a file under `docs/`. CI calls it as `commit-msg --commit <sha>` so the decision reads the commit, not its subject line.
+
+- **The plugin is published from harness-handoff (#188).** Every manifest (Claude Code, Codex, Cursor, Grok), `worklog --version` and the skill frontmatter say 0.25.1, and the homepage, repository and Codex marketplace line point at harness-handoff instead of wiki_ticket_sdd. The plugin keeps its name, `worklog@worklog-marketplace`, so a machine moving from Wiki Ticket removes that marketplace before adding this one.
+
+- **Hygiene.** `.work/config.yml` points ticketing and the wiki at harness-handoff (#166). The post-merge job also regenerates the harness roadmap and documents its `WORKLOG_BOT_PAT` need (#167). Generated reading copies are marked `linguist-generated` (#168).
 
 ## 0.25.0 — 2026-12-13
 

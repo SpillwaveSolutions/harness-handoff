@@ -37,6 +37,14 @@ JSON over stdin/stdout, one process call per verb. Full spec:
 | `get <key>` | argv | one canonical item (pull_line shape) | §3.4 |
 | `close <key> <resolution>` | argv | `{"key", "rev"}` | §3.5 |
 
+Optional capability: `"resume_here_readback": true` says the tracker keeps a
+Resume here section that a person can edit. The dispatcher then reads that
+section back in its one batched `pull --keys` before each push, keeps a
+tracker correction of the next action, and opens a conflict when the section
+is gone. An adapter that leaves it out, or sets it to `false`, skips read-back.
+The GitHub and fake adapters declare it. The dispatcher never checks the
+`system` name for this.
+
 ## Taxonomy mapping (worklog-spec §5.4 v1.7; plan 2026-07-18-work-taxonomy §3.4)
 
 Items carry `level` (epic|story|task|subtask), `kind` (feature|bug|ops|triage),

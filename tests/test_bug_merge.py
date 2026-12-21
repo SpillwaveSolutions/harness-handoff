@@ -410,6 +410,56 @@ class TestRescueKeepsPerItemOrder(GitRepo):
                          "only the item that had to move should be re-issued")
 
 
+class TestRescueHoldsALateChangeToAClosedItem(GitRepo):
+    """#117: merge-rescue holds a late change to an item the compacted side
+    closed, archived or not, as a decision. It does not re-apply it, and its
+    own order check does not abort on the held event."""
+
+    WIRE_HOOKS = True
+
+    def _fork_close_compact_merge(self, archive=False):
+        write_jsonl(self.todo, [ev(i, f"I{i}", set={"status": "todo"})
+                                for i in range(1, 6)])
+        self._commit("seed")
+        self._checkout("feature", new=True)
+        append_jsonl(self.todo, [ev(10, "I1", op="update", set={"title": "late"})])
+        self._commit("branch changes I1")
+        self._checkout(self.trunk)
+        append_jsonl(self.todo, [ev(20, "I1", op="close", set={"status": "done"})])
+        self._commit("main closes I1")
+        compact(self.todo, self.done)
+        if archive:
+            os.replace(self.done, os.path.join(self.d, ".work", "archive.jsonl"))
+            write_jsonl(self.done, [])
+        self._commit("nightly compaction")
+        self._checkout("feature")
+        self._merge(self.trunk)
+
+    def check_held(self, archive=False):
+        self._fork_close_compact_merge(archive)
+        rescued, _dropped = merge_rescue(self.todo, self.done)
+        self.assertEqual([(r[0], r[2], r[3]) for r in rescued],
+                         [("01A0010", "I1", "held: update")])
+        evs = [json.loads(ln) for p in (self.todo, self.done)
+               for ln in open(p) if ln.strip()]
+        held = [e for e in evs if e.get("rescued_from") == "01A0010"]
+        self.assertEqual(len(held), 1, held)
+        self.assertEqual(held[0]["op"], "conflict")
+        self.assertEqual(held[0]["set"]["field"], "late:01A0010")
+        self.assertEqual(check_resurrection(self.todo, self.done), [])
+        paths = [self.todo, self.done, os.path.join(self.d, ".work", "archive.jsonl")]
+        item = fold([p for p in paths if os.path.exists(p)]).items["I1"]
+        self.assertEqual(item["status"], "done")
+        self.assertNotEqual(item.get("title"), "late")
+        self.assertEqual([c["field"] for c in item["_conflicts"]], ["late:01A0010"])
+
+    def test_a_late_change_to_a_closed_item_is_held(self):
+        self.check_held()
+
+    def test_a_late_change_to_an_archived_item_is_held(self):
+        self.check_held(archive=True)
+
+
 class TestConflictMarkerGuard(GitRepo):
     """01KYZEC0C1: a merge that left conflict markers in a file committed
     cleanly, because commit-msg exempts merge commits and nothing parsed
