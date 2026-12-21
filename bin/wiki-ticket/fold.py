@@ -348,6 +348,29 @@ def _open_combine(item: Dict[str, Any], field: str) -> Optional[Dict[str, Any]]:
     return None
 
 
+def _decide_late(item: Dict[str, Any], ev: Dict[str, Any]) -> None:
+    """HH-S-017: an update that `decides` held late changes closes them.
+
+    `decides` maps each held change's original ev to {"applied": bool,
+    "reason": str}. The update's own set/add/del carry the change when it
+    was applied, so the fold applies it like any other write."""
+    decides = ev.get("decides") if isinstance(ev.get("decides"), dict) else {}
+    for orig, d in decides.items():
+        d = d if isinstance(d, dict) else {}
+        for c in list(item.get("_conflicts") or []):
+            if c.get("field") != "late:" + orig:
+                continue
+            item["_conflicts"].remove(c)
+            item.setdefault("conflict_resolutions", []).append({
+                "field": c["field"], "value": "applied" if d.get("applied") else "not applied",
+                "by": ev.get("actor") or "", "at": ev.get("ts") or "",
+                "reason": str(d.get("reason") or ""),
+                "values": [{"value": c.get("change"), "by": c.get("by") or "",
+                            "at": c.get("at") or "", "ev": orig}]})
+        if "_conflicts" in item and not item["_conflicts"]:
+            del item["_conflicts"]
+
+
 def _combine_update(result: "FoldResult", item: Dict[str, Any],
                     ev: Dict[str, Any]) -> Dict[str, Any]:
     """HH-001: decide each scalar write of an update before it is applied.
@@ -519,6 +542,7 @@ def fold(paths: Iterable[str] = ("todo.jsonl", "done.jsonl")) -> FoldResult:
 
         # update, link
         if op == "update":
+            _decide_late(item, ev)
             ev = _combine_update(result, item, ev)
         else:
             _note_writes(result, iid, ev)
