@@ -38,9 +38,11 @@ EVENTS = (
 DEFAULTS: Dict[str, Tuple[str, ...]] = {
     "plan-capture": ("ticket-sync", "wiki-publish:plans"),
     "pr-open": ("pr-description",),
-    "pr-merge": ("roadmap-render", "ticket-sync:close"),
+    # #190: a merge compacts; the roadmap regenerates on demand and at
+    # release (compaction still re-renders it in its own commit).
+    "pr-merge": ("compact", "ticket-sync:close"),
     "release": (
-        "design-doc", "code-walkthrough", "user-guide", "readme",
+        "roadmap-render", "design-doc", "code-walkthrough", "user-guide", "readme",
         "wiki-publish", "ticket-sync",
     ),
     "status-report": ("wiki-publish:status",),

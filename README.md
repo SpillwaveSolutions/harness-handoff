@@ -72,9 +72,10 @@ decision. Neither is a living spec.
 - **Append-only, git-native work log.** Epics, stories, tasks, subtasks, and
   bugs live in `.work/todo.jsonl` — an event log that multiple people (and
   agents) can work against concurrently. Union merge, event fold: branches
-  merge cleanly, state is derived by folding events. Compaction
-  snapshots closed items into `done.jsonl` and ages them into
-  `archive.jsonl` per level; `show` and `list --all` fold all three files.
+  merge cleanly, state is derived by folding events. Compaction after
+  every merge to main (and nightly, for age-based eviction) snapshots
+  closed items into `done.jsonl` and ages them into `archive.jsonl` per
+  level; `show` and `list --all` fold all three files.
   See [The work log](#the-work-log) below.
 - **A four-axis work taxonomy.** Every item sits on `level`
   (epic/story/task/subtask), `kind` (feature/bug/ops/triage), `milestone`
@@ -210,7 +211,9 @@ hunk slips through), and `roadmap.md` freshness — plus branch discipline:
 message to reference a worklog item (26-char ULID) or a ticket (`#123`), merge
 commits exempt.
 
-Nightly compaction runs in CI on `main`. When one lands mid-session and blocks
+Compaction runs in CI on `main` after every merge, and nightly. The roadmap
+regenerates on demand and when a release is published (#190). When a
+compaction lands mid-session and blocks
 your merge — union merge resurrects events a compaction already folded, and
 would silently drop the ones your branch wrote below the watermark —
 `bin/wiki-ticket/worklog merge-rescue`, run from inside the blocked merge, keeps the

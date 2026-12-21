@@ -215,9 +215,10 @@ triggers:
   pr-open:
     - pr-description
   pr-merge:
-    - roadmap-render
+    - compact             # every merge to main compacts the log (#190)
     - ticket-sync:close
   release:
+    - roadmap-render      # roadmap regenerates at release and on demand (#190)
     - design-doc        # docs/designs/current_design_doc.md + dated freeze
     - code-walkthrough  # docs/designs/current_code_walkthrough.md + dated freeze
     - user-guide        # docs/user_guide/*.md refreshed against diff since last tag
@@ -358,6 +359,18 @@ jobs:
 EOF
   wrote+=(".github/workflows/worklog.yml")
 fi
+# Compaction on every merge to main; roadmap regeneration on demand and at
+# release (#190). Both open bot PRs with the WORKLOG_BOT_PAT secret.
+for wf in worklog-compact.yml worklog-derived-docs.yml; do
+  if [ -f ".github/workflows/$wf" ]; then
+    skipped+=(".github/workflows/$wf")
+  else
+    mkdir -p .github/workflows
+    cp "$PLUGIN_ROOT/templates/github/$wf" ".github/workflows/$wf"
+    wrote+=(".github/workflows/$wf")
+    need_bot_pat=1
+  fi
+done
 fi
 
 # --- CLAUDE.md policy block ---
@@ -406,3 +419,9 @@ echo "written:"
 printf '  %s\n' "${wrote[@]}"
 echo "skipped (already present):"
 if [ ${#skipped[@]} -gt 0 ]; then printf '  %s\n' "${skipped[@]}"; else echo "  (none)"; fi
+if [ -n "${need_bot_pat:-}" ]; then
+  echo
+  echo "next: add a WORKLOG_BOT_PAT repo secret (a maintainer token that can push a"
+  echo "branch and open a PR). worklog-compact runs on every merge to main and"
+  echo "worklog-derived-docs runs on demand and at release; both fail until it is set."
+fi

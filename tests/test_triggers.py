@@ -75,7 +75,10 @@ class Resolve(unittest.TestCase):
             triggers.resolve("pr-open", missing), ["pr-description"])
         self.assertEqual(
             triggers.resolve("pr-merge", missing),
-            ["roadmap-render", "ticket-sync:close"])
+            ["compact", "ticket-sync:close"])
+        # #190: the roadmap regenerates at release, not on every merge.
+        self.assertEqual(
+            triggers.resolve("release", missing)[0], "roadmap-render")
 
     def test_configured_event_wins(self):
         write(self.cfg, "triggers:\n  release:\n    - design-doc\n")
@@ -97,7 +100,7 @@ release:
 """)
         self.assertEqual(
             triggers.resolve("release", self.cfg),
-            ["design-doc", "readme", "wiki-publish", "ticket-sync"])
+            ["design-doc", "readme", "roadmap-render", "wiki-publish", "ticket-sync"])
 
     def test_triggers_release_beats_sync_docs(self):
         write(self.cfg, """\
@@ -175,7 +178,9 @@ class ThisRepo(unittest.TestCase):
         self.assertNotIn("publish: true", text)
         # live resolve uses the file
         actions = triggers.resolve("pr-merge", path)
-        self.assertIn("roadmap-render", actions)
+        self.assertIn("compact", actions)
+        self.assertNotIn("roadmap-render", actions)  # #190: release only
+        self.assertIn("roadmap-render", triggers.resolve("release", path))
 
 
 if __name__ == "__main__":
