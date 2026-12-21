@@ -219,6 +219,54 @@ def cmd_add(a):
     print(item)
 
 
+CHILD_LEVEL = {"epic": "story", "story": "task", "task": "subtask",
+               "subtask": "subtask"}
+
+
+def cmd_delegate(a):
+    """HH-S-013. Create subtasks under a parent, each with a holder and an
+    empty checkpoint. Every holder is checked first; an unknown one writes
+    nothing and is named (FR-013, TR-008)."""
+    import checkpoint
+    folded = fold(PATHS)
+    parent = _resolve(a.parent, folded)
+    titles, holders = a.title or [], a.holder or []
+    if not titles or len(titles) != len(holders):
+        sys.exit("name each subtask with --title and its --holder, in pairs")
+    if parent.get("status") in CLOSED_STATUSES:
+        sys.exit(f"worklog: {parent['id']} is closed; reopen it before "
+                 "delegating")
+    if any(not t.strip() for t in titles):
+        sys.exit("worklog: a subtask title cannot be blank")
+    known = checkpoint.known_workers(folded.items,
+                                     os.path.join(".work", "config.yml"),
+                                     actor=a.actor)
+    unknown = [h for h in holders if h.strip() not in known]
+    if unknown:
+        sys.exit("unknown holder: %s. Known workers: %s"
+                 % (", ".join(unknown), ", ".join(sorted(known)) or "none"))
+    level = CHILD_LEVEL.get(parent.get("level") or "task", "subtask")
+    kind = parent.get("kind")
+    if kind not in KINDS:
+        kind = None
+    milestone = parent.get("milestone")
+    for title, holder in zip(titles, holders):
+        warn_ticket_refs(title)
+        item = ulid.new()
+        ev = base(item, "create", a.actor)
+        ev["set"] = {k: v for k, v in {
+            "level": level, "kind": kind, "milestone": milestone,
+            "title": title.strip(), "status": "todo",
+            "priority": parent.get("priority") or "P2",
+            "parent": parent["id"], "owner": holder.strip(),
+            "checkpoint_history": [],
+        }.items() if v is not None}
+        append(ev)
+        print("%s %s: holder %s, parent %s, no checkpoint: ask the "
+              "coordinator" % (item, title.strip(), holder.strip(),
+                               parent["id"]))
+
+
 def _require_item(item):
     """Reject empty/whitespace item ids before any log write (worklog 01KXXMCG41).
 
@@ -2049,6 +2097,18 @@ ck.add_argument("--factory-import", action="append", default=None,
                      "digest it resolved to on this run; repeat per import")
 ck.add_argument("--factory-gate", action="append", default=None,
                 help="a gate that applied on this run; repeat per gate")
+
+dg = sub.add_parser(
+    "delegate",
+    description="HH-S-013. Create subtasks under a parent, each naming the "
+                "parent, its holder, and an empty checkpoint. An unknown "
+                "holder is refused and nothing is written.")
+dg.set_defaults(fn=cmd_delegate)
+dg.add_argument("parent")
+dg.add_argument("--title", action="append", help="subtask title; pair with --holder")
+dg.add_argument("--holder", action="append",
+                help="who holds it; must be in handoff.workers, or, when "
+                     "that is not configured, a worker the log has seen")
 
 kn = sub.add_parser(
     "keep-next",
