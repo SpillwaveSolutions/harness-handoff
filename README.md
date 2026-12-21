@@ -73,9 +73,10 @@ decision. Neither is a living spec.
   bugs live in `.work/todo.jsonl` — an event log that multiple people (and
   agents) can work against concurrently. Union merge, event fold: branches
   merge cleanly, state is derived by folding events. Compaction after
-  every merge to main (and nightly, for age-based eviction) snapshots closed items into `done.jsonl` and ages them into
-  `archive.jsonl` per level; nothing is deleted, and `show` and `list --all`
-  fold all three files.
+  every merge to main (and nightly, for age-based eviction) snapshots
+  closed items into `done.jsonl` and ages them into `archive.jsonl` per
+  level; `show` and `list --all` fold all three files.
+  See [The work log](#the-work-log) below.
 - **A four-axis work taxonomy.** Every item sits on `level`
   (epic/story/task/subtask), `kind` (feature/bug/ops/triage), `milestone`
   (what ships together), and planned-vs-discovered. The unclassified default
@@ -114,6 +115,46 @@ decision. Neither is a living spec.
   Azure DevOps, AWS CodeCatalyst, Google Cloud DevOps), fetched from the
   wiki at runtime with a local fallback under `docs/integrations/` — see the
   `integration-guide` skill.
+
+## The work log
+
+The work log grew out of long-running-agent work where an agent keeps a todo
+file, finishes items one by one, and records what it did. Three files carry
+it:
+
+- **`.work/todo.jsonl`** holds every current task for a release or sprint,
+  with links to its tickets. Each entry lists its dependencies, so an agent
+  can work the whole list and pick only items whose blockers are done.
+  Related tickets are listed too, so agents do not duplicate work filed
+  elsewhere.
+- **`.work/done.jsonl`** is the work log: what was finished.
+- **`.work/archive.jsonl`** keeps older history for reference, roughly the
+  last 90 days.
+
+Agents add entries mid-ticket for follow-up steps. Work outside the ticket's
+scope is added as its own item and flagged unplanned, not folded into the
+ticket. Plans from GSD, plain Claude Code planning, or Superpowers are
+ingested into `todo.jsonl`, which makes it the universal task list; a big
+plan can then be split across agents working in parallel.
+
+The work log is not tied to any particular software factory. With a
+factory, `todo.jsonl` is part of the work breakdown structure: it is
+populated at sprint start, when stories and features are chosen from the
+backlog and PRDs for that sprint. Without one (GSD, Superpowers, plain
+planning), it is populated whenever a plan is captured.
+
+Claiming tickets belongs to the orchestrator (for example, a separate
+software factory), not to the todo files. The files are tool-agnostic and do
+not know a factory exists; a person can drive them with the CLI just as well.
+
+Compaction runs on every merge to main. The roadmap is regenerated only on
+demand and at release. An archive cleanup command, on demand by default and
+schedulable, summarizes history older than a set window (90 days, 6 months)
+into markdown and trims the archive to that window.
+
+[docs/work-log-design.md](docs/work-log-design.md) has the full design,
+what is built today, and the open gaps (the `related` field, archive
+cleanup, and the merge-time compaction change, which is in progress).
 
 ## System-agnostic edges, deliberately
 
@@ -304,7 +345,8 @@ instruction files. See
 ## How it works
 
 The full design — event schema, fold semantics, merge behavior, sync model —
-is in [docs/worklog-spec.md](docs/worklog-spec.md). Task-oriented guides
+is in [docs/worklog-spec.md](docs/worklog-spec.md); the intent behind it is
+in [docs/work-log-design.md](docs/work-log-design.md). Task-oriented guides
 (concepts, CLI reference, plugin guide) live in
 [docs/user_guide/](docs/user_guide/).
 
