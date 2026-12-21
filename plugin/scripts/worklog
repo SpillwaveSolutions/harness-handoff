@@ -38,7 +38,7 @@ PATHS = (".work/todo.jsonl", ".work/done.jsonl", ".work/archive.jsonl")
 MAX_BODY = 2048  # body UTF-8 bytes; derived from PIPE_BUF (section 8.3). Not a setting.
 MAX_LINE = 4096  # POSIX PIPE_BUF; the whole encoded event must fit for atomicity.
 LOCK = ".work/.lock"
-VERSION = "0.24.14"  # kept in step with plugin/.claude-plugin/plugin.json by tests/test_plugin.py
+VERSION = "0.25.1"  # kept in step with plugin/.claude-plugin/plugin.json by tests/test_plugin.py
 
 
 _warned_concurrent = False
@@ -679,6 +679,18 @@ def _resolve_resume_here(a, item, conflict):
     }
     if refused:
         resolution["refused"] = refused
+    # Three writes, ordered so a failure between them can be retried (#178).
+    # The update closes the conflict, so it goes last: until it lands the
+    # conflict stays open and the same resolve can run again. A retry finds
+    # its own checkpoint as the latest record and does not append it twice.
+    # The sync-state write replaces the file, so repeating it is harmless.
+    record = copy.deepcopy(latest) if isinstance(latest, dict) else {}
+    record["next"] = nxt
+    if record != latest:
+        cev = base(item["id"], "checkpoint", a.actor)
+        cev["set"] = record
+        append(cev)
+    _remember_resume_choice(item["id"], chosen, a.actor, reason, refused)
     ev = base(item["id"], "update", a.actor)
     ev["set"] = {
         "resume_here": chosen,
@@ -686,12 +698,6 @@ def _resolve_resume_here(a, item, conflict):
         "resume_here_resolution": resolution,
     }
     append(ev)
-    record = copy.deepcopy(latest) if isinstance(latest, dict) else {}
-    record["next"] = nxt
-    cev = base(item["id"], "checkpoint", a.actor)
-    cev["set"] = record
-    append(cev)
-    _remember_resume_choice(item["id"], chosen, a.actor, reason, refused)
     print("Resume here resolved by %s: %s." % (a.actor, reason))
     if standing:
         print("%s stands." % standing)
@@ -1131,7 +1137,8 @@ def cmd_checkpoint(a):
                 "link": a.claim_link,
                 "as_of": a.claim_as_of,
             },
-            gates=(a.gate_name, a.gate_link, a.gate_as_of),
+            gates=(a.gate_name, a.gate_link, a.gate_as_of,
+                   a.gate_state, a.gate_revision),
             prerequisites=(a.prereq_id, a.prereq_state, a.prereq_link),
             verdicts=(a.verdict_kind, a.verdict_by, a.verdict_result,
                       a.verdict_revision),
@@ -1213,7 +1220,9 @@ def cmd_smoke(a):
 
     The checkpoint's baseline command is the check's name. The argv comes
     from handoff.checks in .work/config.yml. show does not call this.
+    --record appends the observed result as the checkpoint's baseline.
     """
+    import time as _time
     import checkpoint
     import smoke
     item = _resolve(a.item)
@@ -1221,20 +1230,36 @@ def cmd_smoke(a):
     if not rec:
         print("no checkpoint: ask the coordinator")
         sys.exit(1)
-    base = rec.get("baseline") or {}
-    name = str(base.get("command") or "").strip()
-    revision = str(base.get("revision") or "").strip()
+    baseline = rec.get("baseline") or {}
+    name = str(baseline.get("command") or "").strip()
+    revision = str(baseline.get("revision") or "").strip()
     if not name or not revision:
         print("a checkpoint needs a baseline revision and its smoke check")
         sys.exit(1)
-    argv = smoke.load_checks(os.path.join(".work", "config.yml")).get(name)
+    config = os.path.join(".work", "config.yml")
+    argv = smoke.load_checks(config).get(name)
     if not argv:
         print("unknown check: %s" % name)
         sys.exit(1)
-    code, text = smoke.rerun(".", revision, name, argv)
-    print(text)
-    if code:
-        sys.exit(code)
+    outcome = smoke.run_check(".", revision, name, argv,
+                              timeout=smoke.load_timeout(config, name))
+    print(outcome["text"])
+    if getattr(a, "record", False) and outcome["result"]:
+        # The check can run for minutes. Build on the checkpoint as it is
+        # now, so one written during the run is not replaced by an old copy.
+        now = checkpoint._latest(_resolve(item["id"])) or rec
+        nb = now.get("baseline") if isinstance(now.get("baseline"), dict) else {}
+        if (str(nb.get("command") or "").strip(),
+                str(nb.get("revision") or "").strip()) != (name, revision):
+            print("not recorded: the checkpoint's baseline changed during the run")
+            sys.exit(1)
+        ran_at = _time.strftime("%Y-%m-%dT%H:%M:%SZ", _time.gmtime())
+        ev = base(item["id"], "checkpoint", a.actor)
+        ev["set"] = smoke.baseline_record(now, outcome, a.actor, ran_at)
+        append(ev)
+        print("Recorded baseline %s on %s" % (outcome["result"], item["id"]))
+    if outcome["code"]:
+        sys.exit(outcome["code"])
 
 
 def _events_since(rev):
@@ -2377,10 +2402,17 @@ ck.add_argument("--claim-link", default="",
 ck.add_argument("--claim-as-of", default="",
                 help="when the claim was last brought back")
 ck.add_argument("--gate-name", action="append", default=None,
-                help="pending gate; pair with --gate-link and --gate-as-of")
+                help="gate; pair with --gate-link and --gate-as-of")
 ck.add_argument("--gate-link", action="append", default=None)
 ck.add_argument("--gate-as-of", action="append", default=None,
                 help="when that gate was last brought back")
+ck.add_argument("--gate-state", action="append", default=None,
+                choices=["pending", "passed"],
+                help="pending or passed, once per gate; omitted means "
+                     "every gate is pending")
+ck.add_argument("--gate-revision", action="append", default=None,
+                help="full revision the gate passed on, once per gate "
+                     "when given; required for a passed gate")
 ck.add_argument("--prereq-id", action="append", default=None,
                 help="prerequisite; pair with --prereq-state and --prereq-link")
 ck.add_argument("--prereq-state", action="append", default=None)
@@ -2446,6 +2478,8 @@ sm = sub.add_parser(
                 ".work/config.yml defines under handoff.checks.")
 sm.set_defaults(fn=cmd_smoke)
 sm.add_argument("item")
+sm.add_argument("--record", action="store_true",
+                help="append the result as the checkpoint's baseline")
 sc = sub.add_parser(
     "session-check",
     description="FR-032. Name each ticket still in progress that this "

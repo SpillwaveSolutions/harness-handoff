@@ -32,6 +32,34 @@ Fixes from the review of the 0.25.0 handoff work.
 
 - **ADR-0012 records the Q-002 decision (#150),** and `13-open-questions.md` marks Q-002 to Q-006 and Q-017 decided (#153).
 
+Further review findings (#166 to #179):
+
+- **One revision rule for checkpoint and smoke (#169).** Both accept a full 40 or 64 character hex SHA in either case; smoke lowercases it before comparing with git. `smoke` keeps its own `handoff.checks` reader, now pinned by tests against fixed output and a YAML parser (#170).
+
+- **`worklog smoke` has a time limit and says why a check failed (#171).** 600 seconds by default, or `handoff.timeout` / `handoff.timeouts.<name>`. A timed-out check is red with `Timed out`; a failing check prints its exit code and the last 20 lines of output.
+
+- **`worklog smoke --record` writes the observed baseline (#172).** `worklog show` says whether the baseline came from smoke or was typed by hand.
+
+- **No always-empty fields (#173).** Evidence rows no longer write an empty `link`, and gate rows write a `revision` only when one is given. Older records still read.
+
+- **Claim and blocker links must be https (#174).** An `http://` link is refused with words that name https.
+
+- **The secret refusal names what matched (#175)** (the keyword, or the token kind) and how to reword, without echoing the value.
+
+- **A gate can be recorded as passed (#176).** `--gate-state passed --gate-revision <sha>`, once per gate. `show` lists passed gates. A pending gate, or one passed at another revision, keeps the next action not permitted.
+
+- **Read-back follows an adapter capability (#177).** Adapters declare `resume_here_readback`; sync no longer branches on the tracker's name. Tests pin read-back to one batched tracker read per sync (#179).
+
+- **A Resume here resolution is safe to retry (#178).** The checkpoint, sync state, and closing update are written in that order, and a retry after a failure writes no duplicates.
+
+- **The plugin's copies are generated (#184).** `python3 bin/wiki-ticket/plugin_sync.py` writes `plugin/scripts/`, `plugin/hooks/scripts/` and `.claude/skills/` from their sources, and `--check` fails CI on a missing or hand-edited copy. It is the one list of mirrored files; `tests/test_plugin.py` reads it. Edit the source, then run it.
+
+- **Bot compaction commits pass the commit-message check (#187).** Ported from Wiki Ticket after the import. `hooks/commit-msg` accepts a commit with no ULID or ticket only when `worklog-bot` authored it and every path is a work log or a file under `docs/`. CI calls it as `commit-msg --commit <sha>` so the decision reads the commit, not its subject line.
+
+- **The plugin is published from harness-handoff (#188).** Every manifest (Claude Code, Codex, Cursor, Grok), `worklog --version` and the skill frontmatter say 0.25.1, and the homepage, repository and Codex marketplace line point at harness-handoff instead of wiki_ticket_sdd. The plugin keeps its name, `worklog@worklog-marketplace`, so a machine moving from Wiki Ticket removes that marketplace before adding this one.
+
+- **Hygiene.** `.work/config.yml` points ticketing and the wiki at harness-handoff (#166). The post-merge job also regenerates the harness roadmap and documents its `WORKLOG_BOT_PAT` need (#167). Generated reading copies are marked `linguist-generated` (#168).
+
 ## 0.25.0 — 2026-12-13
 
 - **`worklog checkpoint` records a blocker without holding the claim.** The ticket status becomes `blocked`. The command and `worklog show` name the status, the blocker text, its link, and who can clear it. A blocker with no link is still refused with "link the authoritative record" and the status stays as it was. The claim holder is not changed.

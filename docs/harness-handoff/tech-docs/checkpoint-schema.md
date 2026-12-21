@@ -36,10 +36,10 @@ checkpoint_history:
       - check: string
         result: string
         revision: full revision
-        link: absolute URL
     gates:
       - name: string
-        revision: full revision | empty
+        state: pending | passed    # absent in older records: pending
+        revision: full revision    # written only when named; required when passed
         link: absolute URL
         as_of: timestamp
     claim:
@@ -76,6 +76,8 @@ checkpoint_history:
       design: absolute URL | empty
 ```
 
+No field is written when it would always be empty. Records written before #173 may carry `evidence[].link` and `gates[].revision` as empty strings; readers ignore both.
+
 The latest entry is the one WF-001 and WF-002 render. Older entries stay addressable for FR-011.
 
 ## Validation
@@ -86,8 +88,10 @@ Refuse the write, store nothing new, and use these words:
 | --- | --- |
 | `next` names more than one action, or both an action and a blocker | name one next action or one blocker |
 | `revision.url` is missing or is a bare number | give the full link |
-| Any string matches a credential or token pattern | remove the secret |
+| Any string matches a credential or token pattern | remove the secret (followed by the matched keyword or token kind and how to reword; the value is never echoed) |
 | `next.type` is blocker and `next.link` is empty | link the authoritative record |
+| `next.link` (blocker) starts with `http://` | link the authoritative record: the blocker link must start with https:// |
+| `claim.link` starts with `http://` | give the full link: the claim link must start with https:// |
 | The writer does not hold the claim and `next.type` is action | claim held by {holder} |
 | `next.type` is action and the latest checkpoint's read said not permitted, with no `--override-gate` (#149) | the gate says not permitted: record a blocker, or pass --override-gate with a reason |
 
@@ -102,6 +106,7 @@ Gates, claim, prerequisites, and verdicts are copied from their authoritative re
 - A prerequisite with `state: waiting` makes the next action not permitted and displays "waiting on" plus `link`.
 - `claim.match: false` displays "claim mismatch", both identities, and `claim.link`, and the next action is not permitted.
 - A non-empty pending gate displays "gate pending: {name}" and its link, and the next action is not permitted.
+- A passed gate displays "gate passed: {name} at {revision}" and its link. It clears the next action only when `gates.revision` equals `revision.sha`; a gate passed on another revision also displays "{current} not checked", and the next action is not permitted.
 
 ## Workflow imports (#156)
 

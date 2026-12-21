@@ -1,14 +1,14 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "worklog",
-  "version": "0.24.14",
+  "version": "0.25.1",
   "description": "WikiTicket SDD (worklog): git-native plans, tickets, roadmaps, and wiki publishing. Multi-host bindings. Knowledge-tree writes live in okf-plugin.",
   "author": {
     "name": "Rick Hightower",
     "url": "https://github.com/RichardHightower"
   },
-  "homepage": "https://github.com/SpillwaveSolutions/wiki_ticket_sdd",
-  "repository": "https://github.com/SpillwaveSolutions/wiki_ticket_sdd",
+  "homepage": "https://github.com/SpillwaveSolutions/harness-handoff",
+  "repository": "https://github.com/SpillwaveSolutions/harness-handoff",
   "license": "MIT",
   "keywords": [
     "worklog",

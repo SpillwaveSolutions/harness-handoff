@@ -33,6 +33,14 @@ class TestGeneratedMergeDriver(unittest.TestCase):
         self.assertIn("docs/roadmap.md merge=ours", text)
         self.assertIn("docs/.index/** merge=ours", text)
 
+    def test_generated_reading_copies_are_linguist_generated(self):
+        """#168: GitHub collapses generated docs in review; merge stays ours."""
+        out = sh(ROOT, "git", "check-attr", "merge", "linguist-generated", "--",
+                 "docs/.index/x.md", "docs/harness-handoff/tickets/x.md").stdout
+        self.assertIn("docs/.index/x.md: merge: ours", out)
+        self.assertIn("docs/.index/x.md: linguist-generated: set", out)
+        self.assertIn("docs/harness-handoff/tickets/x.md: linguist-generated: set", out)
+
     def test_init_sh_installs_the_generated_merge_lines(self):
         init = open(os.path.join(ROOT, "plugin/scripts/init.sh"),
                     encoding="utf-8").read()

@@ -1,8 +1,8 @@
 ---
 name: integration-guide
 metadata:
-  version: "0.24.14"
-description: Look up how wiki_ticket_sdd integrates with a specific SDD tool or ticket/wiki system — Superpowers, GSD, SpecKit, OpenSpec, Jira, Confluence, GitHub, GitLab, Azure DevOps (ADO), AWS CodeCatalyst, or Google Cloud DevOps (GCP). Use when asked how to set up, configure, or use one of these, or when ticket-sync/wiki-publish need runtime guidance for a system with no shipped adapter.
+  version: "0.25.1"
+description: Look up how harness-handoff integrates with a specific SDD tool or ticket/wiki system — Superpowers, GSD, SpecKit, OpenSpec, Jira, Confluence, GitHub, GitLab, Azure DevOps (ADO), AWS CodeCatalyst, or Google Cloud DevOps (GCP). Use when asked how to set up, configure, or use one of these, or when ticket-sync/wiki-publish need runtime guidance for a system with no shipped adapter.
 ---
 
 # Integration guide
@@ -35,7 +35,7 @@ file the same way as the eleven above).
 ## 2. Try the live wiki page first
 
 Build the URL from `wiki.root_url` in `.work/config.yml` (currently
-`https://github.com/SpillwaveSolutions/wiki_ticket_sdd/wiki`) plus
+`https://github.com/SpillwaveSolutions/harness-handoff/wiki`) plus
 `/<Wiki page>` from the table above. `WebFetch` it. The wiki copy is the
 freshest source — per `wiki-publish/SKILL.md`, pages can be hand-edited
 directly in the web UI, so it can be ahead of what's committed here.

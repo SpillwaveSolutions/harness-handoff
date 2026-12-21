@@ -442,7 +442,7 @@ checkpoint.
 | `--baseline-ran-at` | no | when the baseline ran; defaults to the record time |
 | `--next-action` | one of these | the one next action. Repeat the flag and the write is refused |
 | `--blocker` | one of these | the one blocker, in place of a next action |
-| `--blocker-link` | with `--blocker` | absolute URL of the authoritative record |
+| `--blocker-link` | with `--blocker` | absolute `https://` URL of the authoritative record |
 | `--cleared-by` | with `--blocker` | who can clear it |
 | `--evidence-check` | no | evidence check name. Repeat with `--evidence-result` and `--evidence-revision`, once per row |
 | `--evidence-result` | with the check | result text for that row |
@@ -450,11 +450,13 @@ checkpoint.
 | `--claim-holder` | with the other claim flags | identity that holds the claim |
 | `--claim-reader` | with the other claim flags | identity reading the claim |
 | `--claim-match` | with the other claim flags | `true` or `false` |
-| `--claim-link` | with the other claim flags | absolute URL of the claim record |
+| `--claim-link` | with the other claim flags | absolute `https://` URL of the claim record |
 | `--claim-as-of` | with the other claim flags | when the claim was last brought back. Shown as-is; no maximum age |
-| `--gate-name` | no | pending gate. Repeat with `--gate-link` and `--gate-as-of` |
+| `--gate-name` | no | gate. Repeat with `--gate-link` and `--gate-as-of` |
 | `--gate-link` | with the gate | absolute URL of that gate |
 | `--gate-as-of` | with the gate | when that gate was last brought back |
+| `--gate-state` | no | `pending` or `passed`, once per gate. Omitted: every gate is pending |
+| `--gate-revision` | for a passed gate | full revision the gate passed on, once per gate when given |
 | `--prereq-id` | no | prerequisite recorded on the checkpoint. Repeat with `--prereq-state` and `--prereq-link` |
 | `--prereq-state` | with the id | `done` or `waiting` |
 | `--prereq-link` | with the id | absolute URL |
@@ -524,14 +526,16 @@ When a checkpoint is present, the words name:
   check, the result, the revision, and the mark. No evidence rows produce
   `no evidence for this revision` and no invented result. Rows are recorded
   with `--evidence-check`, `--evidence-result`, and `--evidence-revision`.
-- A claim and each pending gate, when the checkpoint recorded them. A claim
+- A claim and each gate, when the checkpoint recorded them. A claim
   held under another identity says `claim mismatch`, both identities, and
   the link to the claim record. A pending gate says `gate pending: {name}`
-  and its link. Claim and gates carry `as of` the time they were last
+  and its link. A passed gate says `gate passed: {name} at {revision}` and
+  its link; passed on another revision, it adds `{current} not checked`.
+  Claim and gates carry `as of` the time they were last
   brought back, with no maximum age. The next action is `permitted` only
   when the baseline is green, every evidence row is current, every
-  prerequisite recorded on the checkpoint is done, no gate is pending, and
-  the claim matches. Otherwise it is `not permitted`. A checkpoint with no
+  prerequisite recorded on the checkpoint is done, no gate is pending,
+  every passed gate passed on the current revision, and the claim matches. Otherwise it is `not permitted`. A checkpoint with no
   claim, no gate, and no recorded prerequisite keeps the words it already
   had for that part.
 - Each verdict and approval with the revision it covers. A passing verdict
@@ -575,6 +579,31 @@ A pass prints `baseline green` and the revision. A failure prints
 refused. A revision that is not already in this clone is refused, and the
 command does not fetch. An item with no checkpoint prints
 `no checkpoint: ask the coordinator`.
+
+A baseline revision is a full 40 or 64 character hex SHA, in either case.
+`worklog checkpoint` and `worklog smoke` use the same rule, so a checkpoint
+that is accepted can always be smoked.
+
+Each check has a time limit: `handoff.timeouts.<name>`, then
+`handoff.timeout`, then 600 seconds. A check that runs longer is stopped and
+reported red with `Timed out`. A failing check prints its exit code and the
+last 20 lines of its output.
+
+```yaml
+handoff:
+  timeout: 300
+  timeouts:
+    smoke: 900
+```
+
+`--record` writes the observed result back as the checkpoint baseline (a new
+checkpoint, the earlier one kept). A refusal records nothing. `worklog show`
+then says `Baseline source: worklog smoke at <time>.`; a baseline typed with
+`worklog checkpoint` says `Baseline source: typed by hand.`
+
+```bash
+bin/wiki-ticket/worklog smoke 01J8X0M2 --record
+```
 
 ### session-check
 
@@ -1355,9 +1384,13 @@ worktree's own root. The session doctor accepts either form.
      non-commit invocations (`worklog doctor`, CI's `--no-verify` backstop)
      that would otherwise false-positive on `main`.
 - **`hooks/commit-msg`** — every commit message must reference a worklog
-  item (26-char Crockford ULID) or a ticket (`#123`); merge commits are
+  item (26-char Crockford ULID) or a ticket (`#123`). Merge commits are
   exempt (detected via `MERGE_HEAD`, reliably present by this point in the
-  sequence).
+  sequence). A compaction commit is also exempt when its author is
+  `worklog-bot` and every path is a work log (`.work/todo.jsonl`,
+  `.work/done.jsonl`, `.work/archive.jsonl`) or a file under `docs/`.
+  CI passes `--commit <sha>` so that decision sees the commit itself,
+  not the sentence in the subject.
 - **`hooks/pre-merge-commit`** — exec's into `pre-commit` with
   `WORKLOG_MERGE_COMMIT` set, so every check above runs and only the branch
   guard is exempted. Git does *not* run `pre-commit` for merge auto-commits,
