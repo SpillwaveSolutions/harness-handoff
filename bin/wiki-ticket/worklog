@@ -307,7 +307,8 @@ def _resolve(item, r=None):
 
 
 def cmd_update(a):
-    cur = _resolve(a.item)
+    r = fold(PATHS)
+    cur = _resolve(a.item, r)
     if a.kind is not None or a.milestone is not None or a.status is not None:
         # §2 rules hold on update too, against the item's current level.
         check_taxonomy(cur.get("level"), a.kind, a.milestone)
@@ -338,7 +339,19 @@ def cmd_update(a):
         ev["del"] = dele
     if not (ev.get("set") or ev.get("add") or ev.get("del")):
         sys.exit("worklog: nothing to update")
+    _record_base(ev, r)
     append(ev)
+
+
+def _record_base(ev, r):
+    """HH-001: name, per scalar field, the write this one replaces.
+
+    The fold uses it to tell an edit from a parallel write of the same
+    field. A field never written names the item's create or snapshot."""
+    based = {f: r.head(ev["item"], f) for f in ev.get("set") or {}}
+    based = {f: e for f, e in based.items() if e}
+    if based:
+        ev["base"] = based
 
 
 def open_descendants(items, root):
@@ -694,11 +707,19 @@ def cmd_resolve(a):
     Resume here (HH-S-026) also keeps the other text as a note and refuses
     a resolution that has no reason.
     """
+    r = fold(PATHS)
+    item = _resolve(a.item, r)
+    combine = [c for c in item.get("_conflicts", [])
+               if c.get("field") == a.field and c.get("kind") == "combine"]
+    if combine:
+        _resolve_combine(a, item, combine[-1], r)
+        return
     _check_conflictable_field(a.field)
-    item = _resolve(a.item)
     open_c = [c for c in item.get("_conflicts", []) if c.get("field") == a.field]
     if not open_c:
         sys.exit(f"worklog: no open conflict on {a.field} for {a.item}")
+    if not a.take:
+        sys.exit("worklog: --take local|remote is required for a sync conflict")
     if a.field == "resume_here":
         _resolve_resume_here(a, item, open_c[-1])
         return
@@ -708,6 +729,147 @@ def cmd_resolve(a):
     ev["set"] = {a.field: new}
     append(ev)
     print(f"{a.field}: {old} -> {new} (took {a.take})")
+
+
+def _resolve_combine(a, item, conflict, r):
+    """HH-S-016: the coordinator chooses the value and says why.
+
+    The write `resolves` the field, which is the only thing that closes a
+    combine conflict (HH-001). The value need not be one of the offered
+    values: the coordinator may combine them. Once resolved, the conflict is
+    closed: a later change of the field is an ordinary update."""
+    reason = (a.reason or "").strip()
+    if not reason:
+        sys.exit("give a reason")
+    if a.value is None:
+        offered = "; ".join(repr(v) for v in _distinct_values(conflict))
+        sys.exit(f"worklog: choose a value with --value (offered: {offered})")
+    import checkpoint
+    if checkpoint._SECRET.search(reason):
+        sys.exit("remove the secret")
+    if a.field in ("kind", "milestone"):  # the same rules as update
+        check_taxonomy(item.get("level"), a.value if a.field == "kind" else None,
+                       a.value if a.field == "milestone" else None)
+    ev = base(item["id"], "update", a.actor)
+    ev["set"] = {a.field: a.value}
+    ev["resolves"] = {a.field: reason}
+    _record_base(ev, r)
+    append(ev)
+    print(f"{a.field}: {a.value!r}, chosen by {a.actor}: {reason}")
+
+
+def _distinct_values(conflict):
+    seen = []
+    for e in conflict.get("values") or []:
+        if e.get("value") not in seen:
+            seen.append(e.get("value"))
+    return seen
+
+
+def combine_conflict_words(iid, c):
+    """One combine conflict as plain text, top to bottom (NFR-008)."""
+    lines = [f"{iid} {c.get('field')}: conflict, no value applied; "
+             f"it stays {c.get('base')!r} until someone chooses."]
+    for v in _distinct_values(c):
+        who = [f"{e.get('by') or 'unknown'} at {e.get('at') or 'an unknown time'}"
+               for e in c.get("values") or [] if e.get("value") == v]
+        lines.append(f"  {v!r}, by " + " and ".join(who))
+    lines.append(f"  Choose: worklog resolve {iid} --field {c.get('field')} "
+                 f"--value VALUE --reason REASON")
+    return "\n".join(lines)
+
+
+def _read_worker(path):
+    """A worker's events, or None when the file cannot be read.
+
+    A corrupt line in a readable file is skipped, as the fold does. A file
+    that is missing, unreadable, empty, or has no line that parses is a
+    worker whose changes are missing (FR-014)."""
+    try:
+        with open(path, encoding="utf-8") as f:
+            text = f.read()
+    except (OSError, UnicodeDecodeError):
+        return None
+    events, lines = [], [l for l in text.splitlines() if l.strip()]
+    for line in lines:
+        try:
+            ev = json.loads(line)
+        except ValueError:
+            continue
+        if (isinstance(ev, dict) and ev.get("op")
+                and all(isinstance(ev.get(k), str) and ev.get(k) for k in ("ev", "item"))):
+            events.append(ev)
+    if not events:  # a worker clone always holds its create events
+        return None
+    return events
+
+
+def cmd_combine(a):
+    """HH-S-014, HH-S-015: bring workers' changes into this log.
+
+    Every worker is read before anything is written. One that cannot be
+    read stops the combine and is named. Otherwise each event this log
+    lacks is appended, and the report names every changed field with its
+    value, author and time, then every conflict the combine left open.
+    The fold orders events by id, so the order of the files never matters."""
+    workers = []
+    for arg in a.files:
+        name, sep, path = arg.partition("=")
+        if not sep:
+            name, path = arg, arg
+        workers.append((name, path))
+    read, missing = [], []
+    for name, path in workers:
+        evs = _read_worker(path)
+        if evs is None:
+            missing.append(name)
+        else:
+            read.append((name, evs))
+    if missing:
+        sys.exit("nothing combined: cannot read the changes of "
+                 + ", ".join(missing))
+    import checkpoint
+    for name, evs in read:
+        for e in evs:
+            res = e.get("resolves")
+            if res is not None and not (isinstance(res, dict) and all(
+                    str(v or "").strip() and not checkpoint._SECRET.search(str(v))
+                    for v in res.values())):
+                sys.exit(f"nothing combined: {name} has a resolution of {e['item']} "
+                         "with no reason or with a secret in it")
+    have = set()
+    for p in PATHS:
+        for ev in _read_worker(p) or []:
+            have.add(ev["ev"])
+    before = fold(PATHS)
+    before_c = {(iid, c.get("field")) for iid, c in before.conflicts()
+                if c.get("kind") == "combine"}
+    added = []
+    for name, evs in read:
+        new = sorted((e for e in evs if e["ev"] not in have), key=lambda e: e["ev"])
+        for ev in new:
+            have.add(ev["ev"])
+            append(ev)
+            added.append((name, ev))
+        print(f"{name}: {len(new)} new change(s)")
+    after = fold(PATHS)
+    opened = [(iid, c) for iid, c in after.conflicts()
+              if c.get("kind") == "combine"]
+    held = {(iid, c.get("field")) for iid, c in opened}
+    for name, ev in sorted(added, key=lambda x: x[1]["ev"]):
+        if ev.get("op") not in ("update", "create", "close", "reopen"):
+            continue
+        for field, value in (ev.get("set") or {}).items():
+            note = " (in conflict, not applied)" if (ev["item"], field) in held else ""
+            print(f"{ev['item']} {field}: {value!r}, by {ev.get('actor') or name} "
+                  f"at {ev.get('ts') or 'an unknown time'}{note}")
+    if opened:
+        print("")
+        for iid, c in opened:
+            print(combine_conflict_words(iid, c))
+    new_c = {(iid, c.get("field")) for iid, c in opened} - before_c
+    if new_c:
+        sys.exit(1)
 
 
 def cmd_wiki_add(a):
@@ -1968,9 +2130,19 @@ cf.add_argument("--remote-at", dest="remote_at", default="")
 rv = sub.add_parser("resolve"); rv.set_defaults(fn=cmd_resolve)
 rv.add_argument("item")
 rv.add_argument("--field", required=True)
-rv.add_argument("--take", required=True, choices=["local", "remote"])
+rv.add_argument("--take", default=None, choices=["local", "remote"],
+                help="for a sync conflict: which side stands")
+rv.add_argument("--value", default=None,
+                help="for a combine conflict: the value chosen (HH-S-016)")
 rv.add_argument("--reason", default="",
-                help="why this text stands; required when --field is resume_here")
+                help="why this value stands; required for resume_here and "
+                     "for a combine conflict")
+
+cb = sub.add_parser("combine", help="bring workers' changes into this log "
+                                    "and report each change and conflict")
+cb.set_defaults(fn=cmd_combine)
+cb.add_argument("files", nargs="+", metavar="[NAME=]FILE",
+                help="a worker's event log; NAME is how the report names it")
 
 wa = sub.add_parser("wiki-add"); wa.set_defaults(fn=cmd_wiki_add)
 wa.add_argument("file")
