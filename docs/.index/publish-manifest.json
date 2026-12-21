@@ -1,5 +1,5 @@
 {
- "git_hash": "3d82d83",
+ "git_hash": "8294998",
  "pages": [
   {
    "frozen": false,
@@ -6070,11 +6070,11 @@
    "wiki_key": "plugin-guide"
   },
   {
-   "banner": "> **Current** : this is the living version; regenerated at 2026-12-14T23:49:48Z. Historical snapshots are linked from [[Index-Releases]].",
+   "banner": "> **Current** : this is the living version; regenerated at 2026-12-21T17:39:29Z. Historical snapshots are linked from [[Index-Releases]].",
    "frozen": false,
    "page_name": "Roadmap",
    "render": "doc+banner",
-   "render_hash": "21b8057e3cd4",
+   "render_hash": "b035b6f5f752",
    "source": "docs/roadmap.md",
    "source_hash": "718dc17528ad",
    "title": "Roadmap",
