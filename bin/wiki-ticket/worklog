@@ -803,8 +803,19 @@ def _read_worker(path):
 
 
 def _evs_in_history():
-    """Every event id the logs have ever held in this repo's git history."""
+    """Every event id the logs have ever held in this repo's git history.
+
+    None in a shallow clone: its history is cut, so an id missing from it
+    proves nothing. A compaction always folds committed events (it refuses
+    logs with uncommitted changes), so a full history holds every folded id."""
     import subprocess
+    try:
+        shallow = subprocess.run(["git", "rev-parse", "--is-shallow-repository"],
+                                 capture_output=True, text=True)
+    except OSError:
+        return set()
+    if shallow.stdout.strip() == "true":
+        return None
     try:
         p = subprocess.run(["git", "log", "--format=", "-p", "--", *PATHS],
                            capture_output=True, text=True)
@@ -844,6 +855,10 @@ def cmd_combine(a):
     # Without this, a worker's copy of an event this log folded long ago
     # would look late and be re-applied over newer state.
     history = _evs_in_history()
+    if history is None:
+        sys.exit("nothing combined: this is a shallow clone, so its git history "
+                 "cannot tell a late change from one already compacted; "
+                 "run `git fetch --unshallow` first")
     have, covered = set(history), {}
     for p in PATHS:
         for ev in _read_worker(p) or []:
@@ -858,6 +873,8 @@ def cmd_combine(a):
     before_c = {(iid, c.get("field")) for iid, c in before.conflicts()
                 if c.get("kind") in ("combine", "late")}
     status = {iid: i.get("status") for iid, i in before.items.items()}
+    # The write that set each item's status: its close, or the snapshot.
+    closed_at = {iid: before.head(iid, "status") or "" for iid in before.items}
     incoming = []
     for name, evs in read:
         new = [e for e in evs if e["ev"] not in have]
@@ -877,9 +894,13 @@ def cmd_combine(a):
     start = int(time.time() * 1000)
     for n, (_ev, name, ev) in enumerate(sorted(incoming, key=lambda x: x[0])):
         iid, op = ev.get("item"), ev.get("op")
-        if op in compact.HELD_OPS and status.get(iid) in CLOSED_STATUSES:
-            # HH-S-017, #117: a closed item, archived or not, does not take
-            # a late change silently. It waits as a decision.
+        if op in compact.HELD_OPS and status.get(iid) in CLOSED_STATUSES \
+                and not ev.get("decides") \
+                and (ev["ev"] <= covered.get(iid, "") or ev["ev"] < closed_at.get(iid, "")):
+            # HH-S-017, #117: a change made before the item closed, archived
+            # or not, does not land silently. It waits as a decision. A change
+            # made after the close races it and stays last-writer-wins; a
+            # decision made on a worker is already one.
             append(compact.late_decision(ev))
             continue
         if op not in ("snapshot", "compact") and (
@@ -896,6 +917,7 @@ def cmd_combine(a):
             status[iid] = "todo"
         elif op == "close":
             status[iid] = (ev.get("set") or {}).get("status") or "done"
+            closed_at[iid] = ev["ev"]
     after = fold(PATHS)
     for name, ev in added:
         if ev.get("op") not in ("update", "create", "close", "reopen"):

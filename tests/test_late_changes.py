@@ -177,6 +177,53 @@ class Late(unittest.TestCase):
                           "and is held, not applied", fh.read())
 
 
+    def test_the_roadmap_lists_a_held_change_to_an_archived_item(self):
+        self.held(archive=True)
+        self.ok(self.coord, "rick", "roadmap-render")
+        with open(os.path.join(self.coord, "docs", "roadmap.md"), encoding="utf-8") as fh:
+            self.assertIn("a late change by worker-1 reached this closed item "
+                          "and is held, not applied", fh.read())
+
+    def test_a_change_made_after_the_close_races_it(self):
+        # Not late: it was made after the close, so last-writer-wins holds.
+        self.ok(self.coord, "rick", "close", self.item)
+        w = self.worker("w1")
+        self.ok(w, "worker-1", "update", self.item, "--title", "After the close")
+        p = self.combine(("worker-1", w))
+        self.assertEqual(p.returncode, 0, p.stdout + p.stderr)
+        r, item = self.state()
+        self.assertEqual(item["title"], "After the close")
+        self.assertEqual(r.conflicts(), [])
+
+    def test_a_decision_made_on_a_worker_is_not_held_again(self):
+        c = self.held()
+        w2 = self.worker("w2")
+        self.ok(w2, "worker-2", "resolve", self.item, "--field", c["field"],
+                "--reason", "superseded")
+        p = self.combine(("worker-2", w2))
+        self.assertEqual(p.returncode, 0, p.stdout + p.stderr)
+        r, item = self.state()
+        self.assertEqual(r.conflicts(), [])
+        self.assertEqual(item["conflict_resolutions"][0]["reason"], "superseded")
+
+    def test_a_shallow_clone_does_not_combine(self):
+        import subprocess
+        w = self.late_title()
+        self.git("init", "-q")
+        self.git("add", "-A")
+        self.git("-c", "user.name=t", "-c", "user.email=t@example.com",
+                 "commit", "-q", "--no-verify", "-m", "one")
+        self.git("-c", "user.name=t", "-c", "user.email=t@example.com",
+                 "commit", "-q", "--no-verify", "--allow-empty", "-m", "two")
+        shallow = os.path.join(self.root, "shallow")
+        subprocess.run(["git", "clone", "-q", "--depth", "1",
+                        "file://" + self.coord, shallow], check=True,
+                       capture_output=True)
+        p = run(shallow, "rick", "combine", "worker-1=" + self.log(w))
+        self.assertNotEqual(p.returncode, 0)
+        self.assertIn("shallow clone", p.stderr)
+
+
 class MergeCheckReadsTheArchive(unittest.TestCase):
     """#117: compact.py read only todo and done, so a late line for an
     archived item passed the merge check and the fold dropped it."""

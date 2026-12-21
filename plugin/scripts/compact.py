@@ -827,6 +827,8 @@ def merge_rescue(todo_path=".work/todo.jsonl", done_path=".work/done.jsonl"):
             for _line, e in _raw_lines(tmp[p]):
                 if not e or "item" not in e or "ev" not in e:
                     continue
+                if e.get("op") == "conflict" and e.get("rescued_from"):
+                    continue  # #117: a held late change is a decision, not a replay
                 seen.setdefault(e["item"], []).append(
                     (e["ev"], e.get("rescued_from", e["ev"])))
         for item, evs in seen.items():
