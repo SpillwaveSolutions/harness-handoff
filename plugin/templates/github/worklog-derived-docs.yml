@@ -37,7 +37,7 @@ jobs:
       - name: close superseded bot PRs
         run: |
           for n in $(gh pr list --state open --json number,headRefName \
-                     --jq '.[] | select(.headRefName | startswith("chore/compact-") or startswith("chore/derived-docs-")) | .number'); do
+                     --jq '.[] | select(.headRefName | startswith("chore/derived-docs-")) | .number'); do
             gh pr close "$n" --delete-branch --comment "superseded by worklog-derived-docs run ${GITHUB_RUN_ID}" || true
           done
 
@@ -53,12 +53,16 @@ jobs:
           fi
 
       - name: commit via PR
+        # The tag goes through env, never into the script text: a tag such
+        # as $(cmd) would otherwise run as shell with the PAT in scope.
+        env:
+          RELEASE_TAG: ${{ github.event.release.tag_name }}
         run: |
           if [ -z "$(git status --porcelain docs)" ]; then
             echo "no derived-doc changes"
             exit 0
           fi
-          why="${{ github.event.release.tag_name || 'on demand' }}"
+          why="${RELEASE_TAG:-on demand}"
           git config user.name "worklog-bot"
           git config user.email "worklog-bot@users.noreply.github.com"
           branch="chore/derived-docs-${GITHUB_RUN_ID}"

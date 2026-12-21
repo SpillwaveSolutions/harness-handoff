@@ -45,11 +45,13 @@ jobs:
           fetch-depth: 0
           ref: main
 
-      # Supersede, do not rebase (see compact.yml).
+      # Supersede, do not rebase (see compact.yml). Only this job's own PRs:
+      # a pending compaction PR is not replaced by this run, which does not
+      # compact.
       - name: close superseded bot PRs
         run: |
           for n in $(gh pr list --state open --json number,headRefName \
-                     --jq '.[] | select(.headRefName | startswith("chore/compact-") or startswith("chore/post-merge-")) | .number'); do
+                     --jq '.[] | select(.headRefName | startswith("chore/post-merge-")) | .number'); do
             gh pr close "$n" --delete-branch --comment "superseded by worklog-post-merge run ${GITHUB_RUN_ID}" || true
           done
 
@@ -120,6 +122,10 @@ jobs:
           cat /tmp/sync-comment.md >> "$GITHUB_STEP_SUMMARY"
 
       - name: commit via PR
+        # The tag goes through env, never into the script text: a tag such
+        # as $(cmd) would otherwise run as shell with the PAT in scope.
+        env:
+          RELEASE_TAG: ${{ github.event.release.tag_name }}
         run: |
           if [ -z "$(git status --porcelain docs .work/todo.jsonl)" ]; then
             echo "no derived-doc changes"
@@ -127,7 +133,7 @@ jobs:
           fi
           git config user.name "worklog-bot"
           git config user.email "worklog-bot@users.noreply.github.com"
-          why="${{ github.event.release.tag_name || 'on demand' }}"
+          why="${RELEASE_TAG:-on demand}"
           branch="chore/post-merge-${GITHUB_RUN_ID}"
           git checkout -b "$branch"
           git add docs .work/todo.jsonl

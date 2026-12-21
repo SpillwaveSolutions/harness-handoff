@@ -632,6 +632,33 @@ class TestCompactionWorkflowTemplates(unittest.TestCase):
         for rel in self.WFS:
             self.assertFalse(os.path.exists(os.path.join(d, rel)), rel)
 
+    def test_workflows_keep_untrusted_text_out_of_run_scripts(self):
+        """A release tag is user text: it reaches a run: script only through
+        env, never as ${{ }} inside the script, in every job with the PAT."""
+        paths = [os.path.join(PLUGIN, "templates", "github", n)
+                 for n in ("worklog-compact.yml", "worklog-derived-docs.yml")]
+        paths += [os.path.join(ROOT, ".github", "workflows", n)
+                  for n in ("compact.yml", "post-merge.yml")]
+        for path in paths:
+            with open(path, encoding="utf-8") as fh:
+                text = fh.read()
+            for block in text.split("run: |")[1:]:
+                script = block.split("\n      - ", 1)[0]
+                self.assertNotIn("github.event.release", script, path)
+                self.assertNotIn("head_commit.message", script, path)
+
+    def test_templates_sync_tickets_and_close_only_their_own_prs(self):
+        g = os.path.join(PLUGIN, "templates", "github")
+        with open(os.path.join(g, "worklog-compact.yml"), encoding="utf-8") as fh:
+            compact = fh.read()
+        with open(os.path.join(g, "worklog-derived-docs.yml"), encoding="utf-8") as fh:
+            derived = fh.read()
+        sync = compact.index("sync --push-only --force")
+        self.assertLess(sync, compact.index("run: python3 bin/wiki-ticket/compact.py"))
+        self.assertIn("ref: main", compact)
+        self.assertIn('startswith("chore/derived-docs-")', derived)
+        self.assertNotIn('"chore/compact-"', derived)
+
     def test_ado_origin_gets_neither(self):
         d = make_repo(self)
         sh(d, "git", "remote", "add", "origin",

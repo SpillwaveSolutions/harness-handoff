@@ -20,7 +20,8 @@ on:
 
 # Every bot PR regenerates from main and supersedes the last one, so two
 # runs never need to coordinate beyond "close the older PR first". The
-# group queues a burst of merges instead of racing them.
+# group runs one at a time and keeps at most one pending run: a burst of
+# merges collapses into one compaction of the newest main, not one each.
 concurrency:
   group: worklog-compact
   cancel-in-progress: false
@@ -53,6 +54,7 @@ jobs:
         with:
           token: ${{ secrets.WORKLOG_BOT_PAT }}
           fetch-depth: 0
+          ref: main
 
       # Supersede, do not rebase. The ruleset requires branches up to date,
       # GitHub never updates a bot branch, and a bot PR armed for auto-merge
@@ -84,7 +86,9 @@ jobs:
           owner=$(python3 -c 'import sys; sys.path.insert(0, "bin/wiki-ticket"); import sync_dispatch as s; print(s.ticketing_config().get("sync_owner", "human"))')
           [ "$owner" = "ci" ] || { echo "ticketing.sync_owner is $owner; sync stays advisory"; exit 0; }
           bin/wiki-ticket/worklog triggers pr-merge | python3 -c 'import json,sys; a=json.load(sys.stdin)["actions"]; sys.exit(0 if any(x=="ticket-sync" or x.startswith("ticket-sync:") for x in a) else 1)' || { echo "triggers.pr-merge has no ticket-sync"; exit 0; }
-          bin/wiki-ticket/worklog sync --push-only --force --retry-base-delay 1
+          # A sync failure must not stop compaction; report it on the run page.
+          bin/wiki-ticket/worklog sync --push-only --force --retry-base-delay 1 \
+            || echo "::warning::ticket sync failed; compaction continues" | tee -a "$GITHUB_STEP_SUMMARY"
 
       - name: compact
         run: python3 bin/wiki-ticket/compact.py
