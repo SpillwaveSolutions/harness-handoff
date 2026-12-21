@@ -255,7 +255,7 @@ class SmokeCheck(unittest.TestCase):
         code, text = smoke_mod.rerun(self.dir, "HEAD", "passes",
                                      ["sh", "checks/pass.sh"])
         self.assertEqual(code, 1)
-        self.assertIn("revision is not in this clone: HEAD", text)
+        self.assertIn("revision is not a full commit id: HEAD", text)
         self.assertEqual(self.worktrees(), before)
         self.assertFalse(os.path.exists(self.stamp))
 
@@ -510,6 +510,31 @@ class SmokeCheck(unittest.TestCase):
         self.assertNotIn("Recorded baseline", proc.stdout)
         shown, _ = self._latest(item)
         self.assertEqual(len(shown["checkpoint_history"]), 1)
+
+    def test_record_keeps_a_checkpoint_written_during_the_run(self):
+        # The check itself writes a newer checkpoint, as a worker could
+        # while a long check runs. --record builds on that one.
+        item = self.wl("add", "Resume the ticket")
+        writer = ("%s %s --actor bo checkpoint %s --url %s --sha %s "
+                  "--baseline-revision %s --baseline-command writes "
+                  "--baseline-result red --next-action newer"
+                  % (sys.executable, self.wl_path, item, URL + self.sha,
+                     self.sha, self.sha))
+        cfg = os.path.join(self.dir, ".work", "config.yml")
+        with open(cfg, encoding="utf-8") as fh:
+            text = fh.read()
+        text = text.replace("    slow: sh checks/slow.sh\n",
+                            "    slow: sh checks/slow.sh\n"
+                            "    writes: sh -c 'cd %s && %s'\n" % (self.dir, writer))
+        with open(cfg, "w", encoding="utf-8") as fh:
+            fh.write(text)
+        self.checkpoint(item, "writes", "red")
+        proc = self.run_wl("smoke", item, "--record")
+        self.assertEqual(proc.returncode, 0, proc.stdout + proc.stderr)
+        shown, rec = self._latest(item)
+        self.assertEqual(len(shown["checkpoint_history"]), 3)
+        self.assertEqual(rec["next"]["text"], "newer")
+        self.assertEqual(rec["baseline"]["result"], "green")
 
     def test_without_record_nothing_is_written(self):
         item = self.wl("add", "Resume the ticket")

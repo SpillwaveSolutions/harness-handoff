@@ -20,6 +20,7 @@ them reads a nested map, so this module keeps its own reader for the
 `handoff:` block. tests/test_smoke.py pins that it agrees with a real YAML
 parser on the shipped config and on the documented examples.
 """
+import math
 import os
 import shlex
 import shutil
@@ -118,7 +119,7 @@ def _seconds(value):
         number = float(value)
     except (TypeError, ValueError):
         return None
-    return number if number > 0 else None
+    return number if number > 0 and math.isfinite(number) else None
 
 
 def load_timeout(path, name):
@@ -170,7 +171,7 @@ def run_check(repo, revision, name, argv, timeout=DEFAULT_TIMEOUT):
     out = {"code": 1, "result": None, "revision": revision, "detail": ""}
     rev = normalize_revision(revision)
     if rev is None:
-        out["text"] = "revision is not in this clone: %s" % revision
+        out["text"] = "revision is not a full commit id: %s" % revision
         return out
     out["revision"] = rev
     if not argv or not all(isinstance(part, str) and part for part in argv):

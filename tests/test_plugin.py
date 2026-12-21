@@ -333,10 +333,14 @@ class TestVersionSync(unittest.TestCase):
             os.path.join(ROOT, "plugin.json"),
             os.path.join(ROOT, ".cursor-plugin", "plugin.json"),
             os.path.join(ROOT, ".grok-plugin", "marketplace.json"),
+            os.path.join(ROOT, ".codex-plugin", "plugin.json"),
         ]
         for path in roots:
             with open(path, encoding="utf-8") as fh:
-                data = json.load(fh)
+                text = fh.read()
+            # #188: the plugin moved; no manifest may point at the old repo.
+            self.assertNotIn("wiki_ticket_sdd", text, path)
+            data = json.loads(text)
             if "plugins" in data:
                 versions = {data.get("version")} | {
                     p.get("version") for p in data["plugins"]}

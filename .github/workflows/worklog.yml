@@ -59,9 +59,8 @@ jobs:
       # --commit reads that commit's author and paths. Passing only the
       # message made eviction nights fail (no ULID in the subject) while
       # watermark nights passed (the watermark is a ULID). The push run of
-      # this workflow skips this step, so a compaction PR shows one green
-      # invariants run (push) and one red one (pull_request) until the
-      # pull_request run can accept the commit structurally.
+      # this workflow skips this step, so a compaction PR used to show one
+      # green invariants run (push) and one red one (pull_request).
       - name: commit messages reference a worklog item or ticket
         if: github.event_name == 'pull_request'
         run: |

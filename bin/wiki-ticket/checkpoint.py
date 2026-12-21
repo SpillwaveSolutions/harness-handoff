@@ -226,7 +226,8 @@ def _gate_passed(gate, current):
     revision. A row with no state is an older pending gate."""
     if (gate.get("state") or "pending").strip() != "passed":
         return False
-    return (gate.get("revision") or "").strip() == current
+    # Case is not part of a commit id: compare both sides lowercased.
+    return (gate.get("revision") or "").strip().lower() == (current or "").strip().lower()
 
 
 def _verdict_rows(verdicts):

@@ -899,9 +899,17 @@ def cmd_smoke(a):
                               timeout=smoke.load_timeout(config, name))
     print(outcome["text"])
     if getattr(a, "record", False) and outcome["result"]:
+        # The check can run for minutes. Build on the checkpoint as it is
+        # now, so one written during the run is not replaced by an old copy.
+        now = checkpoint._latest(_resolve(item["id"])) or rec
+        nb = now.get("baseline") if isinstance(now.get("baseline"), dict) else {}
+        if (str(nb.get("command") or "").strip(),
+                str(nb.get("revision") or "").strip()) != (name, revision):
+            print("not recorded: the checkpoint's baseline changed during the run")
+            sys.exit(1)
         ran_at = _time.strftime("%Y-%m-%dT%H:%M:%SZ", _time.gmtime())
         ev = base(item["id"], "checkpoint", a.actor)
-        ev["set"] = smoke.baseline_record(rec, outcome, a.actor, ran_at)
+        ev["set"] = smoke.baseline_record(now, outcome, a.actor, ran_at)
         append(ev)
         print("Recorded baseline %s on %s" % (outcome["result"], item["id"]))
     if outcome["code"]:

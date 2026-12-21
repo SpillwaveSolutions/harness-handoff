@@ -585,13 +585,37 @@ class TestCommitMsgReference(unittest.TestCase):
         that commit uses the same no-citation subject."""
         sb = make_sandbox(self)
         sb.branch("chore/compact-docs")
-        sb.write("docs/generated.md", "regenerated\n")
+        sb.write("docs/roadmap.md", "regenerated\n")
+        sb.write("docs/.index/rendered/home.md", "regenerated\n")
         p = self._commit_as(sb, "chore(worklog): compact: evict to archive",
                             "worklog-bot@users.noreply.github.com", "worklog-bot")
         self.assertEqual(p.returncode, 0, p.stdout + p.stderr)
         sha = sb.git("rev-parse", "HEAD").stdout.strip()
         checked = sh(sb.dir, "hooks/commit-msg", "--commit", sha, check=False)
         self.assertEqual(checked.returncode, 0, checked.stdout + checked.stderr)
+
+    def test_bot_commit_that_edits_a_plan_still_fails(self):
+        """Only the docs compaction regenerates are exempt, not docs/plans/."""
+        sb = make_sandbox(self)
+        sb.branch("chore/compact-plan")
+        sb.write("docs/plans/2026-01-01-x.md", "# edited\n")
+        p = self._commit_as(sb, "chore(worklog): compact: evict to archive",
+                            "worklog-bot@users.noreply.github.com", "worklog-bot")
+        self.assertNotEqual(p.returncode, 0, p.stdout + p.stderr)
+        self.assertIn("worklog item", p.stdout + p.stderr)
+
+    def test_bot_commit_that_moves_code_into_docs_still_fails(self):
+        """A rename lists the path it came from too (--no-renames)."""
+        sb = make_sandbox(self)
+        sb.branch("chore/compact-move")
+        sb.write("bin/moved.py", "x = 1\n")
+        sb.git("add", "bin/moved.py")
+        sb.git("commit", "-q", "--no-verify", "-m", "add moved.py (#1)")
+        sb.git("mv", "bin/moved.py", "docs/.index/moved.py")
+        p = self._commit_as(sb, "chore(worklog): compact: evict to archive",
+                            "worklog-bot@users.noreply.github.com", "worklog-bot")
+        self.assertNotEqual(p.returncode, 0, p.stdout + p.stderr)
+        self.assertIn("worklog item", p.stdout + p.stderr)
 
     def test_bot_commit_that_touches_code_still_fails(self):
         """Forging the bot address does not excuse a code change, locally
