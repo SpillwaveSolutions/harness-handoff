@@ -714,6 +714,9 @@ def cmd_resolve(a):
     if combine:
         _resolve_combine(a, item, combine[-1], r)
         return
+    if a.field.startswith("late:"):
+        _resolve_late(a, item)
+        return
     _check_conflictable_field(a.field)
     open_c = [c for c in item.get("_conflicts", []) if c.get("field") == a.field]
     if not open_c:
@@ -756,6 +759,53 @@ def _resolve_combine(a, item, conflict, r):
     _record_base(ev, r)
     append(ev)
     print(f"{a.field}: {a.value!r}, chosen by {a.actor}: {reason}")
+
+
+def _resolve_late(a, item):
+    """HH-S-017: decide a change that reached the item after it closed.
+
+    --apply writes the held change onto the item with this decision; without
+    it the change stays out. Either way the reason is required and the
+    decision is kept under `conflict_resolutions` with the change and its
+    author. A held status change, or a held checkpoint, cannot be applied to
+    a closed item: reopen it and record the work again instead."""
+    held = [c for c in item.get("_conflicts", []) if c.get("field") == a.field]
+    if not held:
+        sys.exit(f"worklog: no held change {a.field} on {item['id']}")
+    c = held[-1]
+    reason = (a.reason or "").strip()
+    if not reason:
+        sys.exit("give a reason")
+    import checkpoint
+    if checkpoint._SECRET.search(reason):
+        sys.exit("remove the secret")
+    change = c.get("change") or {}
+    ev = base(item["id"], "update", a.actor)
+    if a.apply:
+        if c.get("op") == "checkpoint" or "status" in (change.get("set") or {}):
+            sys.exit("worklog: a held status change or checkpoint cannot be "
+                     "applied to a closed item; reopen it first")
+        for k in ("set", "add", "del"):
+            if change.get(k):
+                ev[k] = change[k]
+    ev["decides"] = {c["ev"]: {"applied": bool(a.apply), "reason": reason}}
+    append(ev)
+    print(f"{item['id']} {a.field}: {'applied' if a.apply else 'not applied'}, "
+          f"by {a.actor}: {reason}")
+
+
+def late_words(iid, c):
+    """A held late change as plain text, top to bottom (NFR-008)."""
+    change = c.get("change") or {}
+    parts = [f"{f}={v!r}" for f, v in (change.get("set") or {}).items()]
+    parts += [f"+{f}={v!r}" for f, v in (change.get("add") or {}).items()]
+    parts += [f"-{f}={v!r}" for f, v in (change.get("del") or {}).items()]
+    what = ", ".join(parts) or (c.get("op") or "a change")
+    return (f"{iid} is closed: a late change is held for a decision, not "
+            f"applied: {what}, by {c.get('by') or 'unknown'} at "
+            f"{c.get('at') or 'an unknown time'}.\n"
+            f"  Decide: worklog resolve {iid} --field {c.get('field')} "
+            f"--reason REASON [--apply]")
 
 
 def _distinct_values(conflict):
@@ -804,6 +854,30 @@ def _read_worker(path):
     return events
 
 
+def _evs_in_history():
+    """Every event id the logs have ever held in this repo's git history.
+
+    None in a shallow clone: its history is cut, so an id missing from it
+    proves nothing. A compaction always folds committed events (it refuses
+    logs with uncommitted changes), so a full history holds every folded id."""
+    import subprocess
+    try:
+        shallow = subprocess.run(["git", "rev-parse", "--is-shallow-repository"],
+                                 capture_output=True, text=True)
+    except OSError:
+        return set()
+    if shallow.stdout.strip() == "true":
+        return None
+    try:
+        p = subprocess.run(["git", "log", "--format=", "-p", "--", *PATHS],
+                           capture_output=True, text=True)
+    except OSError:
+        return set()
+    if p.returncode != 0:
+        return set()
+    return set(re.findall(r'"ev":\s*"([0-9A-HJKMNP-TV-Z]{26})"', p.stdout))
+
+
 def cmd_combine(a):
     """HH-S-014, HH-S-015: bring workers' changes into this log.
 
@@ -837,36 +911,98 @@ def cmd_combine(a):
                     for v in res.values())):
                 sys.exit(f"nothing combined: {name} has a resolution of {e['item']} "
                          "with no reason or with a secret in it")
-    have = set()
+            dec = e.get("decides")
+            if dec is not None and not (isinstance(dec, dict) and all(
+                    isinstance(d, dict) and str(d.get("reason") or "").strip()
+                    and not checkpoint._SECRET.search(str(d.get("reason")))
+                    for d in dec.values())):
+                sys.exit(f"nothing combined: {name} has a decision on {e['item']} "
+                         "with no reason or with a secret in it")
+    import compact
+    # A compacted event is gone from the log but still in its git history.
+    # Without this, a worker's copy of an event this log folded long ago
+    # would look late and be re-applied over newer state.
+    history = _evs_in_history()
+    if history is None:
+        sys.exit("nothing combined: this is a shallow clone, so its git history "
+                 "cannot tell a late change from one already compacted; "
+                 "run `git fetch --unshallow` first")
+    have, covered = set(history), {}
     for p in PATHS:
         for ev in _read_worker(p) or []:
             have.add(ev["ev"])
+            for k in ("rescued_from",):
+                if ev.get(k):
+                    have.add(ev[k])
+            if ev.get("op") == "snapshot" and ev.get("through") \
+                    and ev["through"] > covered.get(ev["item"], ""):
+                covered[ev["item"]] = ev["through"]
     before = fold(PATHS)
     before_c = {(iid, c.get("field")) for iid, c in before.conflicts()
-                if c.get("kind") == "combine"}
-    added = []
+                if c.get("kind") in ("combine", "late")}
+    status = {iid: i.get("status") for iid, i in before.items.items()}
+    # The write that set each item's status: its close, or the snapshot.
+    closed_at = {iid: before.head(iid, "status") or "" for iid in before.items}
+    incoming = []
     for name, evs in read:
-        new = sorted((e for e in evs if e["ev"] not in have), key=lambda e: e["ev"])
-        for ev in new:
-            have.add(ev["ev"])
-            append(ev)
-            added.append((name, ev))
+        new = [e for e in evs if e["ev"] not in have]
+        for e in new:
+            have.add(e["ev"])
+        incoming += [(e["ev"], name, e) for e in new]
         print(f"{name}: {len(new)} new change(s)")
+    if not history and any(e["ev"] <= covered.get(e.get("item"), "")
+                           and e.get("op") not in ("snapshot", "compact")
+                           for _ev, _n, e in incoming):
+        sys.exit("nothing combined: a change sorts below this log's compaction "
+                 "and there is no git history of the log to tell a late change "
+                 "from one already compacted; combine in the repository")
+    # In time order across workers, so a close one worker made is seen by
+    # a later change another worker made.
+    added, late, moved = [], [], set()
+    start = int(time.time() * 1000)
+    for n, (_ev, name, ev) in enumerate(sorted(incoming, key=lambda x: x[0])):
+        iid, op = ev.get("item"), ev.get("op")
+        if op in compact.HELD_OPS and status.get(iid) in CLOSED_STATUSES \
+                and not ev.get("decides") \
+                and (ev["ev"] <= covered.get(iid, "") or ev["ev"] < closed_at.get(iid, "")):
+            # HH-S-017, #117: a change made before the item closed, archived
+            # or not, does not land silently. It waits as a decision. A change
+            # made after the close races it and stays last-writer-wins; a
+            # decision made on a worker is already one.
+            append(compact.late_decision(ev))
+            continue
+        if op not in ("snapshot", "compact") and (
+                iid in moved or ev["ev"] <= covered.get(iid, "")):
+            # Below this item's compaction the fold would drop it. Re-issue
+            # it above, with its author; every later event of the item moves
+            # too, or the re-stamp would reorder them (see merge_rescue).
+            ev = compact._reissue(ev, start + n)
+            moved.add(iid)
+            late.append(ev["ev"])
+        append(ev)
+        added.append((name, ev))
+        if op == "create" or op == "reopen":
+            status[iid] = "todo"
+        elif op == "close":
+            status[iid] = (ev.get("set") or {}).get("status") or "done"
+            closed_at[iid] = ev["ev"]
     after = fold(PATHS)
     opened = [(iid, c) for iid, c in after.conflicts()
-              if c.get("kind") == "combine"]
-    held = {(iid, c.get("field")) for iid, c in opened}
-    for name, ev in sorted(added, key=lambda x: x[1]["ev"]):
+              if c.get("kind") in ("combine", "late")]
+    in_conflict = {(iid, c.get("field")) for iid, c in opened}
+    for name, ev in added:
         if ev.get("op") not in ("update", "create", "close", "reopen"):
             continue
         for field, value in (ev.get("set") or {}).items():
-            note = " (in conflict, not applied)" if (ev["item"], field) in held else ""
+            note = (" (in conflict, not applied)" if (ev["item"], field) in in_conflict
+                    else " (a late change, applied)" if ev["ev"] in late else "")
             print(f"{ev['item']} {field}: {value!r}, by {ev.get('actor') or name} "
                   f"at {ev.get('ts') or 'an unknown time'}{note}")
     if opened:
         print("")
         for iid, c in opened:
-            print(combine_conflict_words(iid, c))
+            print(combine_conflict_words(iid, c) if c.get("kind") == "combine"
+                  else late_words(iid, c))
     new_c = {(iid, c.get("field")) for iid, c in opened} - before_c
     if new_c:
         sys.exit(1)
@@ -2137,6 +2273,10 @@ rv.add_argument("--value", default=None,
 rv.add_argument("--reason", default="",
                 help="why this value stands; required for resume_here and "
                      "for a combine conflict")
+
+rv.add_argument("--apply", action="store_true",
+                help="for a held late change (--field late:EV): write it onto "
+                     "the closed item; without it the change stays out")
 
 cb = sub.add_parser("combine", help="bring workers' changes into this log "
                                     "and report each change and conflict")

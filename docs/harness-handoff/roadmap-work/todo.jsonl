@@ -322,6 +322,9 @@
 {"actor":"claude","ev":"01MA5J5QHDC6MQAH3S1KX5V8X0","item":"01M9PHYS4EB5BWSNN5PVPQTSKV","op":"close","set":{"status":"done"},"ts":"2026-12-18T21:50:47Z"}
 {"actor":"claude","ev":"01MA5J5QKNF7H7FQCAEJYCZD7J","item":"01M9PHYSJXK3Y3HPNMS5HEKJDG","op":"close","set":{"status":"done"},"ts":"2026-12-18T21:50:47Z"}
 {"actor":"claude","ev":"01MA5J5QNVK7GMFVF7S4AYYCVT","item":"01M9PHYT0W1HXDAN8H3Z488J1Z","op":"close","set":{"status":"done"},"ts":"2026-12-18T21:50:47Z"}
+{"actor":"claude","ev":"01MA5JNN9HED2XWRJSV1283MGY","item":"01M9PHYTM7YRKW2N1W725XAX9P","op":"close","set":{"status":"done"},"ts":"2026-12-18T21:59:29Z"}
+{"actor":"claude","ev":"01MA5JNNBSKGPJC547D4NMV4FT","item":"01M9PHYTS492VRCEEY87JV63KE","op":"close","set":{"status":"done"},"ts":"2026-12-18T21:59:29Z"}
+{"actor":"claude","ev":"01MA5JNNDZY4ZFJC5TMZSNHBFT","item":"01M9PHYTFH1MSNWSJ0FP1TSFJQ","op":"close","set":{"status":"done"},"ts":"2026-12-18T21:59:29Z"}
 {"actor":"claude","ev":"01MA5FCEVMEXHDYNM9F5NJDPYF","item":"01M9PHYRTYAQ34VKBY5DXDSVHA","op":"close","set":{"resolution":"worklog delegate; tests/test_delegate.py","status":"done"},"ts":"2026-12-18T21:02:02Z"}
 {"actor":"claude","ev":"01MA5FCEXS2V4NZKY6KC1XRE8Y","item":"01M9PHYRZSG1C9AGVFD10M2VVW","op":"close","set":{"resolution":"worklog delegate; tests/test_delegate.py","status":"done"},"ts":"2026-12-18T21:02:02Z"}
 {"actor":"claude","ev":"01MA5FCEZVQ0S7VR7H9XH7VNYY","item":"01M9PHYRP5AJ31NKWNDECB0ZCE","op":"close","set":{"resolution":"HH-S-013 landed: worklog delegate (#63, #64).","status":"done"},"ts":"2026-12-18T21:02:02Z"}
