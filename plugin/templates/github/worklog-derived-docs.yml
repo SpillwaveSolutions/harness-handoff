@@ -1,0 +1,78 @@
+name: worklog-derived-docs
+# Installed by `worklog init` (#190). Regenerates the roadmap (and the IA
+# index when the repo has one) on demand and when a release is published,
+# not after every merge. Per-merge work is compaction
+# (worklog-compact.yml). On a release the action list is
+# `worklog triggers release`; a manual run always regenerates.
+#
+# Needs the WORKLOG_BOT_PAT secret (see worklog-compact.yml). Never squash.
+
+on:
+  workflow_dispatch:
+  release:
+    types: [published]
+
+concurrency:
+  group: worklog-derived-docs
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  derived-docs:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ secrets.WORKLOG_BOT_PAT }}
+    steps:
+      - name: require WORKLOG_BOT_PAT
+        run: test -n "$GH_TOKEN" || { echo "WORKLOG_BOT_PAT secret missing (add a maintainer token as a repo secret)"; exit 1; }
+
+      - uses: actions/checkout@v4
+        with:
+          token: ${{ secrets.WORKLOG_BOT_PAT }}
+          fetch-depth: 0
+          ref: main
+
+      - name: close superseded bot PRs
+        run: |
+          for n in $(gh pr list --state open --json number,headRefName \
+                     --jq '.[] | select(.headRefName | startswith("chore/derived-docs-")) | .number'); do
+            gh pr close "$n" --delete-branch --comment "superseded by worklog-derived-docs run ${GITHUB_RUN_ID}" || true
+          done
+
+      - name: regenerate derived docs
+        run: |
+          if [ "${{ github.event_name }}" = "release" ]; then
+            bin/wiki-ticket/worklog triggers release | python3 -c 'import json,sys; sys.exit(0 if "roadmap-render" in json.load(sys.stdin)["actions"] else 1)' || { echo "triggers.release has no roadmap-render"; exit 0; }
+          fi
+          bin/wiki-ticket/worklog roadmap-render
+          if [ -d docs/.index ]; then
+            bin/wiki-ticket/worklog ia-inventory
+            bin/wiki-ticket/worklog ia-manifest
+          fi
+
+      - name: commit via PR
+        # The tag goes through env, never into the script text: a tag such
+        # as $(cmd) would otherwise run as shell with the PAT in scope.
+        env:
+          RELEASE_TAG: ${{ github.event.release.tag_name }}
+        run: |
+          if [ -z "$(git status --porcelain docs)" ]; then
+            echo "no derived-doc changes"
+            exit 0
+          fi
+          why="${RELEASE_TAG:-on demand}"
+          git config user.name "worklog-bot"
+          git config user.email "worklog-bot@users.noreply.github.com"
+          branch="chore/derived-docs-${GITHUB_RUN_ID}"
+          git checkout -b "$branch"
+          git add docs
+          WORKLOG_SKIP_BRANCH_GUARD=1 hooks/pre-commit
+          python3 bin/wiki-ticket/compact.py --merge-check .work/todo.jsonl .work/done.jsonl
+          git commit -m "chore(worklog): regenerate derived docs ($why)"
+          git push -u origin HEAD
+          gh pr create --head "$branch" --base main \
+            --title "chore(worklog): regenerate derived docs ($why)" \
+            --body "Derived-doc regenerate ($why). Auto-merge when green. Never squash."
+          gh pr merge --auto --merge --delete-branch

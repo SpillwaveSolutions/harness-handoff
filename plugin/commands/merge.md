@@ -17,10 +17,10 @@ the house rule. Never squash (ADR-0008).
    immediately; the poll is fallback. Exit meanings: 0 merged · 1 failing
    checks, NOT merged · 2 no gh CLI · 3 PR not open · 4 timed out waiting.
 3. On merge: pull the base branch and delete the local feature branch.
-   Roadmap/index regeneration and `worklog sync --report` run in
-   `worklog-post-merge`, which lands its output through a bot PR
-   (ADR-0011); do not wait on them. Run ticket-sync
-   locally only if closed items still need a push the report did not cover.
+   The merge triggers `worklog-compact`, which lands its output through a
+   bot PR (ADR-0011); do not wait on it. Roadmap/index regeneration and
+   `worklog sync --report` run on demand and at release (#190). Run
+   ticket-sync locally if closed items still need a push.
 4. On failure or timeout: report the failing checks; fixing them is the path
    to merging — never `--admin`, never bypass, never `--squash`.
 

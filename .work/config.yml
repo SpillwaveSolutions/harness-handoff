@@ -46,9 +46,10 @@ triggers:
   pr-open:
     - pr-description
   pr-merge:
-    - roadmap-render
+    - compact             # every merge to main compacts the log (#190)
     - ticket-sync:close
   release:
+    - roadmap-render      # roadmap regenerates at release and on demand (#190)
     - design-doc
     - code-walkthrough
     - user-guide

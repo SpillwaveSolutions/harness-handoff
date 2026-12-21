@@ -578,6 +578,93 @@ class TestAzurePipelinesTemplate(unittest.TestCase):
             os.path.exists(os.path.join(d2, ".github/workflows/worklog.yml")))
 
 
+class TestCompactionWorkflowTemplates(unittest.TestCase):
+    """#190: a GitHub repo set up by init compacts on every merge to main and
+    regenerates the roadmap only on demand and at release."""
+
+    WFS = (".github/workflows/worklog-compact.yml",
+           ".github/workflows/worklog-derived-docs.yml")
+
+    def test_github_origin_gets_both_and_uninstall_removes_them(self):
+        d = make_repo(self)
+        p = sh(d, "bash", os.path.join(PLUGIN, "scripts", "init.sh"))
+        for rel in self.WFS:
+            self.assertTrue(os.path.exists(os.path.join(d, rel)), rel)
+        self.assertIn("WORKLOG_BOT_PAT", p.stdout)
+        compact = read(d, self.WFS[0])
+        derived = read(d, self.WFS[1])
+        c_on = compact.split("\non:\n", 1)[1].split("\n\n", 1)[0]
+        d_on = derived.split("\non:\n", 1)[1].split("\n\n", 1)[0]
+        self.assertIn("push:\n    branches: [main]", c_on)
+        self.assertIn("workflow_dispatch:", c_on)
+        self.assertIn("'/chore/compact-'", compact)  # loop guard
+        self.assertNotIn("push:", d_on)
+        self.assertNotIn("pull_request", d_on)
+        self.assertIn("release:\n    types: [published]", d_on)
+        self.assertIn("workflow_dispatch:", d_on)
+        for text in (compact, derived):
+            self.assertIn("gh pr merge --auto --merge --delete-branch", text)
+            self.assertNotIn("--squash", text)
+            self.assertNotIn("tests/test_", text)  # target repos have no tests/
+        try:
+            import yaml
+        except ImportError:
+            yaml = None
+        if yaml is not None:
+            for text in (compact, derived):
+                yaml.safe_load(text)
+        cfg = read(d, ".work/config.yml")
+        merge = cfg.split("  pr-merge:\n", 1)[1].split("  release:", 1)[0]
+        self.assertIn("- compact", merge)
+        self.assertNotIn("roadmap-render", merge)
+        release = cfg.split("  release:\n", 1)[1].split("  status-report:", 1)[0]
+        self.assertIn("- roadmap-render", release)
+        # Idempotent: a second run keeps a hand-tuned copy.
+        with open(os.path.join(d, self.WFS[0]), "a", encoding="utf-8") as fh:
+            fh.write("# tuned\n")
+        p = sh(d, "bash", os.path.join(PLUGIN, "scripts", "init.sh"))
+        self.assertIn(self.WFS[0], p.stdout)
+        self.assertTrue(read(d, self.WFS[0]).endswith("# tuned\n"))
+        sh(d, "bash", os.path.join(PLUGIN, "scripts", "uninstall.sh"))
+        for rel in self.WFS:
+            self.assertFalse(os.path.exists(os.path.join(d, rel)), rel)
+
+    def test_workflows_keep_untrusted_text_out_of_run_scripts(self):
+        """A release tag is user text: it reaches a run: script only through
+        env, never as ${{ }} inside the script, in every job with the PAT."""
+        paths = [os.path.join(PLUGIN, "templates", "github", n)
+                 for n in ("worklog-compact.yml", "worklog-derived-docs.yml")]
+        paths += [os.path.join(ROOT, ".github", "workflows", n)
+                  for n in ("compact.yml", "post-merge.yml")]
+        for path in paths:
+            with open(path, encoding="utf-8") as fh:
+                text = fh.read()
+            for block in text.split("run: |")[1:]:
+                script = block.split("\n      - ", 1)[0]
+                self.assertNotIn("github.event.release", script, path)
+                self.assertNotIn("head_commit.message", script, path)
+
+    def test_templates_sync_tickets_and_close_only_their_own_prs(self):
+        g = os.path.join(PLUGIN, "templates", "github")
+        with open(os.path.join(g, "worklog-compact.yml"), encoding="utf-8") as fh:
+            compact = fh.read()
+        with open(os.path.join(g, "worklog-derived-docs.yml"), encoding="utf-8") as fh:
+            derived = fh.read()
+        sync = compact.index("sync --push-only --force")
+        self.assertLess(sync, compact.index("run: python3 bin/wiki-ticket/compact.py"))
+        self.assertIn("ref: main", compact)
+        self.assertIn('startswith("chore/derived-docs-")', derived)
+        self.assertNotIn('"chore/compact-"', derived)
+
+    def test_ado_origin_gets_neither(self):
+        d = make_repo(self)
+        sh(d, "git", "remote", "add", "origin",
+           "https://dev.azure.com/org/proj/_git/repo")
+        sh(d, "bash", os.path.join(PLUGIN, "scripts", "init.sh"))
+        for rel in self.WFS:
+            self.assertFalse(os.path.exists(os.path.join(d, rel)), rel)
+
+
 class TestUninstall(unittest.TestCase):
     def test_preserves_data(self):
         d = init_repo(self)
