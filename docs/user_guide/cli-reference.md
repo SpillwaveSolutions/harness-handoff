@@ -271,6 +271,42 @@ remote one. Either way it's a normal update event that outsorts the
 conflict, so the fold clears it. Open conflicts surface in `worklog list`
 (stderr warning), `worklog show`, and the status report.
 
+A combine conflict (two workers wrote one field in parallel, see `combine`)
+is resolved by choosing a value and saying why:
+
+```bash
+bin/wiki-ticket/worklog resolve 01J8X0M2QQ --field title --value "Beta" \
+    --reason "matches the PRD"
+```
+
+A missing or blank reason is refused with `give a reason`, and a missing
+`--value` names the values on offer. The write records who chose and why
+under `conflict_resolutions` on the item. Only this closes a combine
+conflict: an ordinary update of the field joins it as one more value.
+
+### combine
+
+Bring workers' changes into this log and report them (HH-S-014, HH-S-015).
+Each argument is a worker's event log, optionally named:
+
+```bash
+bin/wiki-ticket/worklog combine worker-1=../w1/.work/todo.jsonl \
+    worker-2=../w2/.work/todo.jsonl
+```
+
+Every worker is read before anything is written. A log that is missing,
+unreadable, or has no readable line stops the combine with `nothing
+combined: cannot read the changes of NAME`. Otherwise each event this log
+lacks is appended, and the report names each changed field with its value,
+author and time. The order of the files never matters.
+
+Each `update` names, per field, the write it replaced (`base`). Two writes of
+one field with the same base and different values are a conflict: the report
+lists every value with its author and time, the field keeps the value from
+before, and `combine` exits 1. The same value written twice is not a
+conflict. Writes with no `base`, including every event written before this
+release, and an update racing a close or reopen, stay last-writer-wins.
+
 ### wiki-add
 
 Register a document in the wiki publish set used by the wiki-publish skill.
@@ -423,6 +459,24 @@ on the checkpoint as `gate_override`. A blocker is never gated.
 `--baseline-command` is a lookup name. The checkpoint text is never executed
 as a shell command. `worklog smoke` resolves the name through
 `handoff.checks`.
+
+### delegate
+
+Create subtasks under a parent (HH-S-013). Each `--title` pairs with a
+`--holder`. Every child names the parent and its holder and starts with an
+empty checkpoint. Holders are checked first: one not in `handoff.workers`
+(or, with no list configured, not seen in the log) is refused with
+`unknown holder: NAME` and nothing is written.
+
+```bash
+bin/wiki-ticket/worklog delegate 01J8X0M2 --title "Fold" --holder ada --title "Render" --holder bea
+```
+
+```yaml
+# .work/config.yml
+handoff:
+  workers: [ada, bea, cy, dee]
+```
 
 ### show
 
