@@ -670,10 +670,13 @@ def load_workers(path):
     try:
         with open(path, encoding="utf-8") as fh:
             lines = fh.read().splitlines()
-    except OSError:
+    except FileNotFoundError:
         return None
+    except OSError as exc:
+        # An unreadable config must not widen the roster to the log.
+        raise SystemExit("worklog: cannot read %s: %s" % (path, exc))
     in_handoff = in_workers = False
-    workers_indent = None
+    workers_indent = child_indent = None
     found = None
     for raw in lines:
         if not raw.strip() or raw.lstrip().startswith("#"):
@@ -683,10 +686,19 @@ def load_workers(path):
         if indent == 0:
             in_handoff = body.startswith("handoff:")
             in_workers = False
+            child_indent = None
             continue
         if not in_handoff:
             continue
-        if body.startswith("workers:"):
+        if in_workers and indent == workers_indent and body.startswith("-"):
+            # An indentless block list: `workers:` then `- ada` at its indent.
+            name = body[1:].strip().strip("'\"")
+            if name:
+                found.append(name)
+            continue
+        if child_indent is None:
+            child_indent = indent
+        if indent == child_indent and body.startswith("workers:"):
             found = []
             rest = body[len("workers:"):].strip()
             if rest.startswith("[") and rest.endswith("]"):
@@ -707,14 +719,15 @@ def load_workers(path):
     return found
 
 
-def known_workers(items, config_path):
-    """Who may hold a subtask: `handoff.workers` when configured, else
-    every actor and owner the log has seen. The product records the
-    holder the coordinator names; it never picks one (TR-008)."""
+def known_workers(items, config_path, actor=None):
+    """Who may hold a subtask: `handoff.workers` when configured, and then
+    only those names. Otherwise the owners and checkpoint authors the log
+    has seen, plus the caller. The product records the holder the
+    coordinator names; it never picks one (TR-008)."""
     listed = load_workers(config_path)
     if listed is not None:
         return set(listed)
-    seen = set()
+    seen = {actor.strip()} if (actor or "").strip() else set()
     for item in (items or {}).values():
         if (item.get("owner") or "").strip():
             seen.add(item["owner"].strip())

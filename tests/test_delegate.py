@@ -73,13 +73,36 @@ class Delegate(unittest.TestCase):
                         "--baseline-revision", test_preaction.CURRENT,
                         "--baseline-command", "pytest -q",
                         "--baseline-result", "green", "--next-action", "go")
+        self.assertNotEqual(p.returncode, 0)
         self.assertIn("claim held by bea", p.stderr)
+        self.assertEqual(self.show(child)["checkpoint_history"], [])
+
+    def test_a_configured_roster_refuses_an_unlisted_caller(self):
+        self.config("handoff:\n  workers:\n    - bea\n")
+        before = self.log_text()
+        p = self.delegate(("Fold", "ada"))
+        self.assertNotEqual(p.returncode, 0)
+        self.assertIn("unknown holder: ada", p.stderr)
+        self.assertEqual(self.log_text(), before)
 
     def test_without_a_roster_the_log_names_the_known_workers(self):
-        p = self.delegate(("Fold", "ada"))
+        self.config(WORKERS)
+        self.assertEqual(self.delegate(("Fold", "bea")).returncode, 0)
+        self.config("other: {}\n")
+        p = self.delegate(("Render", "bea"))
         self.assertEqual(p.returncode, 0, p.stderr)
-        p = self.delegate(("Render", "nobody"))
+        p = self.delegate(("Sync", "ada"))
+        self.assertEqual(p.returncode, 0, p.stderr)
+        p = self.delegate(("Docs", "nobody"))
         self.assertIn("unknown holder: nobody", p.stderr)
+
+    def test_a_blank_title_writes_nothing(self):
+        self.config(WORKERS)
+        before = self.log_text()
+        p = self.delegate(("  ", "ada"))
+        self.assertNotEqual(p.returncode, 0)
+        self.assertIn("cannot be blank", p.stderr)
+        self.assertEqual(self.log_text(), before)
 
     def test_pairs_and_closed_parents_are_refused(self):
         self.config(WORKERS)
@@ -110,6 +133,36 @@ class TestRoster(unittest.TestCase):
                      "other:\n  workers: [no]\n")
         self.addCleanup(os.remove, fh.name)
         self.assertEqual(checkpoint.load_workers(fh.name), ["ada"])
+
+    def parse(self, text):
+        import tempfile
+        with tempfile.NamedTemporaryFile("w", suffix=".yml", delete=False) as fh:
+            fh.write(text)
+        self.addCleanup(os.remove, fh.name)
+        return checkpoint.load_workers(fh.name)
+
+    def test_an_indentless_block_list(self):
+        self.assertEqual(self.parse("handoff:\n  workers:\n  - ada\n  - bea\n"
+                                    "  checks: x\n"), ["ada", "bea"])
+
+    def test_a_nested_workers_key_is_not_the_roster(self):
+        self.assertEqual(self.parse("handoff:\n  workers: [ada]\n  team:\n"
+                                    "    workers: [zed]\n"), ["ada"])
+
+    def test_an_unreadable_config_stops(self):
+        import tempfile
+        d = tempfile.mkdtemp()
+        self.addCleanup(os.rmdir, d)
+        with self.assertRaises(SystemExit):
+            checkpoint.load_workers(d)
+
+    def test_the_log_roster_reads_owners_and_checkpoint_authors(self):
+        items = {"a": {"owner": "bea"},
+                 "b": {"checkpoint_history": [{"recorded_by": "cy"}]}}
+        self.assertEqual(checkpoint.known_workers(items, "/nonexistent", "ada"),
+                         {"ada", "bea", "cy"})
+        self.assertEqual(checkpoint.known_workers(items, "/nonexistent"),
+                         {"bea", "cy"})
 
 
 if __name__ == "__main__":

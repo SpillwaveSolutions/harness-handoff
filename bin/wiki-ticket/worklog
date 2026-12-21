@@ -236,9 +236,11 @@ def cmd_delegate(a):
     if parent.get("status") in CLOSED_STATUSES:
         sys.exit(f"worklog: {parent['id']} is closed; reopen it before "
                  "delegating")
+    if any(not t.strip() for t in titles):
+        sys.exit("worklog: a subtask title cannot be blank")
     known = checkpoint.known_workers(folded.items,
-                                     os.path.join(".work", "config.yml"))
-    known.add(a.actor)
+                                     os.path.join(".work", "config.yml"),
+                                     actor=a.actor)
     unknown = [h for h in holders if h.strip() not in known]
     if unknown:
         sys.exit("unknown holder: %s. Known workers: %s"
