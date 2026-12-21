@@ -206,6 +206,20 @@ class Late(unittest.TestCase):
         self.assertEqual(r.conflicts(), [])
         self.assertEqual(item["conflict_resolutions"][0]["reason"], "superseded")
 
+    def test_a_worker_decision_without_a_reason_is_refused(self):
+        c = self.held()
+        w2 = self.worker("w2")
+        with open(self.log(w2), "a", encoding="utf-8") as fh:
+            fh.write(json.dumps({
+                "ev": "01ZZZZZZZZZZZZZZZZZZZZZZZZ", "ts": "t", "actor": "w",
+                "item": self.item, "op": "update",
+                "decides": {c["ev"]: {"applied": False, "reason": " "}}}) + "\n")
+        before = self.text(self.coord)
+        p = self.combine(("worker-2", w2))
+        self.assertNotEqual(p.returncode, 0)
+        self.assertIn("has a decision on", p.stderr)
+        self.assertEqual(self.text(self.coord), before)
+
     def test_a_shallow_clone_does_not_combine(self):
         import subprocess
         w = self.late_title()

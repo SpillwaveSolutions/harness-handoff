@@ -911,6 +911,13 @@ def cmd_combine(a):
                     for v in res.values())):
                 sys.exit(f"nothing combined: {name} has a resolution of {e['item']} "
                          "with no reason or with a secret in it")
+            dec = e.get("decides")
+            if dec is not None and not (isinstance(dec, dict) and all(
+                    isinstance(d, dict) and str(d.get("reason") or "").strip()
+                    and not checkpoint._SECRET.search(str(d.get("reason")))
+                    for d in dec.values())):
+                sys.exit(f"nothing combined: {name} has a decision on {e['item']} "
+                         "with no reason or with a secret in it")
     import compact
     # A compacted event is gone from the log but still in its git history.
     # Without this, a worker's copy of an event this log folded long ago
