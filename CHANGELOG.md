@@ -1,8 +1,8 @@
 # Changelog
 
-## 0.25.1 — unreleased
+## 0.25.1 — 2026-12-21
 
-Fixes from the review of the 0.25.0 handoff work.
+Fixes from the review of the 0.25.0 handoff work, the first safe-parallel-update stories (delegate, combine conflicts, late changes), and what harness-handoff needed to replace Wiki Ticket on other projects: the port of its compaction commit fix and a plugin published from this repository.
 
 - **`worklog delegate` creates subtasks with their own holder and an empty checkpoint (HH-S-013, #16).** `worklog delegate PARENT --title T --holder H` (repeat in pairs) writes one child per pair, one level below the parent, inheriting its kind, milestone and priority. Each child names the parent, its holder (as owner, so only the holder may record a next action), and an empty checkpoint, which reads "no checkpoint: ask the coordinator". A holder not in `handoff.workers` in `.work/config.yml`, or, when that is not set, not a worker the log has seen, is refused with "unknown holder: NAME" and nothing is written. The product records the holder the coordinator names and never picks one (TR-008).
 

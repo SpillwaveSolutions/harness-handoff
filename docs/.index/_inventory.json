@@ -1619,11 +1619,11 @@
   {
    "canonical_key": "roadmap",
    "doc_type": "roadmap",
-   "generated_at": "2026-12-14T23:49:48Z",
-   "git_hash": "3d82d83",
+   "generated_at": "2026-12-21T17:24:11Z",
+   "git_hash": "d699580",
    "slug": "roadmap",
    "source": "docs/roadmap.md",
-   "source_hash": "1fab75b2",
+   "source_hash": 3087172,
    "title": "Roadmap",
    "truth_state": "current",
    "wiki": "https://github.com/SpillwaveSolutions/wiki_ticket_sdd/wiki/Roadmap",
@@ -2206,10 +2206,27 @@
    "slug": "2026-12-13_v0.25.0-release",
    "source": "docs/roadmap/2026-12-13_v0.25.0-release.md",
    "source_hash": "4ce8cc90",
+   "superseded_by": "roadmap-snapshot/2026-12-21_v0.25.1-release",
    "supersedes": "roadmap-snapshot/2026-12-13_v0.24.14-release",
    "title": "Roadmap",
    "truth_state": "snapshot",
    "wiki_key": "roadmap-snapshot/2026-12-13_v0.25.0-release"
+  },
+  {
+   "canonical_key": "roadmap-snapshot/2026-12-21_v0.25.1-release",
+   "date": "2026-12-21",
+   "doc_type": "roadmap-snapshot",
+   "generated_at": "2026-12-21T17:24:11Z",
+   "git_hash": "d699580",
+   "name": "v0.25.1-release",
+   "release": "v0.25.1",
+   "slug": "2026-12-21_v0.25.1-release",
+   "source": "docs/roadmap/2026-12-21_v0.25.1-release.md",
+   "source_hash": 3087172,
+   "supersedes": "roadmap-snapshot/2026-12-13_v0.25.0-release",
+   "title": "Roadmap",
+   "truth_state": "snapshot",
+   "wiki_key": "roadmap-snapshot/2026-12-21_v0.25.1-release"
   },
   {
    "aliases": [
