@@ -585,11 +585,15 @@ class TestCommitMsgReference(unittest.TestCase):
         that commit uses the same no-citation subject."""
         sb = make_sandbox(self)
         sb.branch("chore/compact-docs")
+        # The other pre-commit gates check these files' content; this test
+        # is about the message check, so the commit skips them and CI's
+        # --commit mode decides.
         sb.write("docs/roadmap.md", "regenerated\n")
         sb.write("docs/.index/rendered/home.md", "regenerated\n")
-        p = self._commit_as(sb, "chore(worklog): compact: evict to archive",
-                            "worklog-bot@users.noreply.github.com", "worklog-bot")
-        self.assertEqual(p.returncode, 0, p.stdout + p.stderr)
+        sb.git("add", "-A")
+        sb.git("-c", "user.email=worklog-bot@users.noreply.github.com",
+               "-c", "user.name=worklog-bot", "commit", "-q", "--no-verify",
+               "-m", "chore(worklog): compact: evict to archive")
         sha = sb.git("rev-parse", "HEAD").stdout.strip()
         checked = sh(sb.dir, "hooks/commit-msg", "--commit", sha, check=False)
         self.assertEqual(checked.returncode, 0, checked.stdout + checked.stderr)
@@ -611,11 +615,22 @@ class TestCommitMsgReference(unittest.TestCase):
         sb.write("bin/moved.py", "x = 1\n")
         sb.git("add", "bin/moved.py")
         sb.git("commit", "-q", "--no-verify", "-m", "add moved.py (#1)")
+        os.makedirs(os.path.join(sb.dir, "docs", ".index"), exist_ok=True)
         sb.git("mv", "bin/moved.py", "docs/.index/moved.py")
-        p = self._commit_as(sb, "chore(worklog): compact: evict to archive",
-                            "worklog-bot@users.noreply.github.com", "worklog-bot")
-        self.assertNotEqual(p.returncode, 0, p.stdout + p.stderr)
-        self.assertIn("worklog item", p.stdout + p.stderr)
+        env = dict(os.environ, GIT_AUTHOR_EMAIL="worklog-bot@users.noreply.github.com")
+        msg = os.path.join(sb.dir, ".git", "MSG")
+        with open(msg, "w", encoding="utf-8") as fh:
+            fh.write("chore(worklog): compact: evict to archive\n")
+        local = subprocess.run([os.path.join(sb.dir, "hooks", "commit-msg"), msg],
+                               cwd=sb.dir, capture_output=True, text=True, env=env)
+        self.assertNotEqual(local.returncode, 0, local.stdout + local.stderr)
+        self.assertIn("worklog item", local.stdout + local.stderr)
+        sb.git("-c", "user.email=worklog-bot@users.noreply.github.com",
+               "-c", "user.name=worklog-bot", "commit", "-q", "--no-verify",
+               "-m", "chore(worklog): compact: evict to archive")
+        sha = sb.git("rev-parse", "HEAD").stdout.strip()
+        checked = sh(sb.dir, "hooks/commit-msg", "--commit", sha, check=False)
+        self.assertNotEqual(checked.returncode, 0)
 
     def test_bot_commit_that_touches_code_still_fails(self):
         """Forging the bot address does not excuse a code change, locally
