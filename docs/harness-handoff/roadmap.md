@@ -2,7 +2,7 @@
 wiki_key: roadmap
 doc_type: roadmap
 truth_state: current
-source_hash: 6e88a8a3
+source_hash: 3234f007
 generated_at: 2026-12-18T21:59:29Z
 ---
 
@@ -13,7 +13,7 @@ generated_at: 2026-12-18T21:59:29Z
 
 # Roadmap
 
-_4 epic(s) in flight, 40 open item(s), 23 blocked, 2 unclassified._
+_4 epic(s) in flight, 37 open item(s), 22 blocked, 2 unclassified._
 
 ## Now
 
@@ -35,12 +35,10 @@ _4 epic(s) in flight, 40 open item(s), 23 blocked, 2 unclassified._
 
 ## Next
 
-### Safe parallel updates  ·  P1  ·  12 of 27 done  ·  → REL-002
+### Safe parallel updates  ·  P1  ·  15 of 27 done  ·  → REL-002
 
 | # | Item | Type | Priority | Status | Blocked by |
 |---|---|---|---|---|---|
-| [16](https://github.com/SpillwaveSolutions/harness-handoff/issues/16) | Delegate subtasks under a parent, each with its own holder and its own checkpoint | story | P2 | todo | — |
-| [63](https://github.com/SpillwaveSolutions/harness-handoff/issues/63) | Create subtasks that name a parent, a holder, and an empty checkpoint | task | P2 | todo | — |
 | [21](https://github.com/SpillwaveSolutions/harness-handoff/issues/21) | Read, in the same sync run, any duplicate tracker ticket a race created | story | P2 | todo | — |
 | [73](https://github.com/SpillwaveSolutions/harness-handoff/issues/73) | Report both tickets and a proposed survivor in the same run | task | P2 | todo | — |
 | [22](https://github.com/SpillwaveSolutions/harness-handoff/issues/22) | See, for each subtask under review, the evidence for the revision named in the review request | story | P2 | todo | — |
@@ -56,11 +54,10 @@ _4 epic(s) in flight, 40 open item(s), 23 blocked, 2 unclassified._
 
 ## Later
 
-### Safe parallel updates  ·  P1  ·  12 of 27 done
+### Safe parallel updates  ·  P1  ·  15 of 27 done
 
 | # | Item | Type | Priority | Status | Blocked by |
 |---|---|---|---|---|---|
-| [64](https://github.com/SpillwaveSolutions/harness-handoff/issues/64) | Refuse an unknown holder | task | P2 | todo | [63](https://github.com/SpillwaveSolutions/harness-handoff/issues/63) |
 | [74](https://github.com/SpillwaveSolutions/harness-handoff/issues/74) | Say when duplicates could not be checked | task | P2 | todo | [73](https://github.com/SpillwaveSolutions/harness-handoff/issues/73) |
 | [75](https://github.com/SpillwaveSolutions/harness-handoff/issues/75) | Show the reviewer evidence judged against the requested revision | task | P2 | todo | [74](https://github.com/SpillwaveSolutions/harness-handoff/issues/74) |
 | [76](https://github.com/SpillwaveSolutions/harness-handoff/issues/76) | Name the revision when no evidence matches it | task | P2 | todo | [75](https://github.com/SpillwaveSolutions/harness-handoff/issues/75) |
@@ -121,9 +118,6 @@ GitHub issues that are not in plans/harness-handoff-build.plan.md. Defaults stan
 
 | # | Item | Type | Priority | Status | Blocked by |
 |---|---|---|---|---|---|
-| [16](https://github.com/SpillwaveSolutions/harness-handoff/issues/16) | Delegate subtasks under a parent, each with its own holder and its own checkpoint | story | P2 | todo | — |
-| [63](https://github.com/SpillwaveSolutions/harness-handoff/issues/63) | Create subtasks that name a parent, a holder, and an empty checkpoint | task | P2 | todo | — |
-| [64](https://github.com/SpillwaveSolutions/harness-handoff/issues/64) | Refuse an unknown holder | task | P2 | todo | [63](https://github.com/SpillwaveSolutions/harness-handoff/issues/63) |
 | [21](https://github.com/SpillwaveSolutions/harness-handoff/issues/21) | Read, in the same sync run, any duplicate tracker ticket a race created | story | P2 | todo | — |
 | [73](https://github.com/SpillwaveSolutions/harness-handoff/issues/73) | Report both tickets and a proposed survivor in the same run | task | P2 | todo | — |
 | [74](https://github.com/SpillwaveSolutions/harness-handoff/issues/74) | Say when duplicates could not be checked | task | P2 | todo | [73](https://github.com/SpillwaveSolutions/harness-handoff/issues/73) |
@@ -173,9 +167,7 @@ graph TD
     01M9PHYHZDHW5K25V8HP2HEYE0["📦 Safe handoff"]
     01M9PHYJ4A818GEJHEDCK9XEF8["📦 Safe parallel updates"]
     01M9PHYJ8Z36ACMEM7Q7CDCY36["📦 Sponsor steering"]
-    01M9PHYRP5AJ31NKWNDECB0ZCE["📦 Delegate subtasks under a pare"]
-    01M9PHYRTYAQ34VKBY5DXDSVHA["📦 Create subtasks that name a pa"]
-    01M9PHYRZSG1C9AGVFD10M2VVW["📦 Refuse an unknown holder"]
+    01M9PHYJDRV46PMQXVA2JDBR51["📦 Out of scope for now"]
     01M9PHYTY1H05TM6MX53KD8H64["📦 Read in the same sync run any"]
     01M9PHYV2PVBHR5C6DRCFHHEFW["📦 Report both tickets and a prop"]
     01M9PHYV7AG4SKKHFJ0YWRK914["📦 Say when duplicates could not"]
@@ -203,6 +195,7 @@ graph TD
     01M9PHYYJMH94YR6Z00JY37X9J["📦 Read a republished snapshot th"]
     01M9PHYYQGK5SBFR1GSHGZGEAT["📦 Carry unresolved annotations o"]
     01M9PHYYW73X1RYZGYZQHMJ2JP["📦 List notes whose text moved"]
+    01M9PHZ0A41RGM6GNY3TA4VZ9V["❓ Decide whether any parallel-sa"]
     01MA0061Y03B5NH3S4E6X0AEC6["🐛 Refuse permitted when an evide"]
     01MA006203C98TDKZRJPKKSR30["🐛 Show a revision by its first 8"]
     01MA0062203NR9FM9KSDZ3RBWB["🐛 Require the claim and record t"]
@@ -210,9 +203,7 @@ graph TD
     01MA0062817ZZJFVM50E07TDPJ["🔧 Record an ADR on how harness-h"]
     01MA00629VY2G7ZNW904QNF6B6["🐛 Report only Resume here resolu"]
     01MA0062BT7E6H0VBD169RYZYZ["🐛 Use one source of truth for pr"]
-    01M9PHYJ4A818GEJHEDCK9XEF8 --> 01M9PHYRP5AJ31NKWNDECB0ZCE
-    01M9PHYRP5AJ31NKWNDECB0ZCE --> 01M9PHYRTYAQ34VKBY5DXDSVHA
-    01M9PHYRP5AJ31NKWNDECB0ZCE --> 01M9PHYRZSG1C9AGVFD10M2VVW
+    01MA0062FQXWM04QGYJQJ4XJCM["🔧 Protect main and require the c"]
     01M9PHYJ4A818GEJHEDCK9XEF8 --> 01M9PHYTY1H05TM6MX53KD8H64
     01M9PHYTY1H05TM6MX53KD8H64 --> 01M9PHYV2PVBHR5C6DRCFHHEFW
     01M9PHYTY1H05TM6MX53KD8H64 --> 01M9PHYV7AG4SKKHFJ0YWRK914
@@ -240,12 +231,12 @@ graph TD
     01M9PHYJ8Z36ACMEM7Q7CDCY36 --> 01M9PHYYJMH94YR6Z00JY37X9J
     01M9PHYYJMH94YR6Z00JY37X9J --> 01M9PHYYQGK5SBFR1GSHGZGEAT
     01M9PHYYJMH94YR6Z00JY37X9J --> 01M9PHYYW73X1RYZGYZQHMJ2JP
+    01M9PHYJDRV46PMQXVA2JDBR51 --> 01M9PHZ0A41RGM6GNY3TA4VZ9V
     01M9PHYHZDHW5K25V8HP2HEYE0 --> 01MA0061Y03B5NH3S4E6X0AEC6
     01M9PHYHZDHW5K25V8HP2HEYE0 --> 01MA006203C98TDKZRJPKKSR30
     01M9PHYHZDHW5K25V8HP2HEYE0 --> 01MA0062203NR9FM9KSDZ3RBWB
     01M9PHYHZDHW5K25V8HP2HEYE0 --> 01MA00629VY2G7ZNW904QNF6B6
     01M9PHYHZDHW5K25V8HP2HEYE0 --> 01MA0062BT7E6H0VBD169RYZYZ
-    01M9PHYRTYAQ34VKBY5DXDSVHA -.-> 01M9PHYRZSG1C9AGVFD10M2VVW
     01M9PHYV2PVBHR5C6DRCFHHEFW -.-> 01M9PHYV7AG4SKKHFJ0YWRK914
     01M9PHYV7AG4SKKHFJ0YWRK914 -.-> 01M9PHYVH0S9HZFH01YYEC2R01
     01M9PHYVH0S9HZFH01YYEC2R01 -.-> 01M9PHYVNR3PM5SAPCC1EH4G2A
@@ -269,12 +260,12 @@ graph TD
     01M9PHYYDNB38YRGTHPG984WAG -.-> 01M9PHYYQGK5SBFR1GSHGZGEAT
     01M9PHYYQGK5SBFR1GSHGZGEAT -.-> 01M9PHYYW73X1RYZGYZQHMJ2JP
     classDef todo fill:#f4f4f4,stroke:#999999
-    class 01M9PHYHZDHW5K25V8HP2HEYE0,01M9PHYJ4A818GEJHEDCK9XEF8,01M9PHYJ8Z36ACMEM7Q7CDCY36,01M9PHYRP5AJ31NKWNDECB0ZCE,01M9PHYRTYAQ34VKBY5DXDSVHA,01M9PHYRZSG1C9AGVFD10M2VVW,01M9PHYTY1H05TM6MX53KD8H64,01M9PHYV2PVBHR5C6DRCFHHEFW,01M9PHYV7AG4SKKHFJ0YWRK914,01M9PHYVBZRA7923J4WYY1F72C,01M9PHYVH0S9HZFH01YYEC2R01,01M9PHYVNR3PM5SAPCC1EH4G2A,01M9PHYVTKX0GKP3D96HTK5324,01M9PHYVZ7HJXX46GD4ZMMR6AC,01M9PHYW3W7G5SDB38MPV31P37,01M9PHYW8M9FE8W7S9WHM9NK5C,01M9PHYWDMHKQTD4S2555FWDBN,01M9PHYWJJCSJNY2XXBDHWJAA1,01M9PHYWQFPMJ16ZE35G44TW48,01M9PHYWW8QSKMCBGHEE676EMP,01M9PHYX0XK304Y5SPDYG3MKGD,01M9PHYX5JPY11T2JK1FSE31YA,01M9PHYXBN856TPZNRTPMJ4S4A,01M9PHYXH728T6Q7X5H5WB6NT7,01M9PHYXP39GBPD5JVAVDMVM3Z,01M9PHYXTZ3S5M6TF8K3HTNRH8,01M9PHYXZMVEX2NRBT1TA9M6W3,01M9PHYY4CEBBVX8W04RWDS2GQ,01M9PHYY8ZD5TMBC0QR2DDMTPD,01M9PHYYDNB38YRGTHPG984WAG,01M9PHYYJMH94YR6Z00JY37X9J,01M9PHYYQGK5SBFR1GSHGZGEAT,01M9PHYYW73X1RYZGYZQHMJ2JP,01MA0062433Y3VF7JQSKVCMH4Q todo
+    class 01M9PHYHZDHW5K25V8HP2HEYE0,01M9PHYJ4A818GEJHEDCK9XEF8,01M9PHYJ8Z36ACMEM7Q7CDCY36,01M9PHYJDRV46PMQXVA2JDBR51,01M9PHYTY1H05TM6MX53KD8H64,01M9PHYV2PVBHR5C6DRCFHHEFW,01M9PHYV7AG4SKKHFJ0YWRK914,01M9PHYVBZRA7923J4WYY1F72C,01M9PHYVH0S9HZFH01YYEC2R01,01M9PHYVNR3PM5SAPCC1EH4G2A,01M9PHYVTKX0GKP3D96HTK5324,01M9PHYVZ7HJXX46GD4ZMMR6AC,01M9PHYW3W7G5SDB38MPV31P37,01M9PHYW8M9FE8W7S9WHM9NK5C,01M9PHYWDMHKQTD4S2555FWDBN,01M9PHYWJJCSJNY2XXBDHWJAA1,01M9PHYWQFPMJ16ZE35G44TW48,01M9PHYWW8QSKMCBGHEE676EMP,01M9PHYX0XK304Y5SPDYG3MKGD,01M9PHYX5JPY11T2JK1FSE31YA,01M9PHYXBN856TPZNRTPMJ4S4A,01M9PHYXH728T6Q7X5H5WB6NT7,01M9PHYXP39GBPD5JVAVDMVM3Z,01M9PHYXTZ3S5M6TF8K3HTNRH8,01M9PHYXZMVEX2NRBT1TA9M6W3,01M9PHYY4CEBBVX8W04RWDS2GQ,01M9PHYY8ZD5TMBC0QR2DDMTPD,01M9PHYYDNB38YRGTHPG984WAG,01M9PHYYJMH94YR6Z00JY37X9J,01M9PHYYQGK5SBFR1GSHGZGEAT,01M9PHYYW73X1RYZGYZQHMJ2JP,01M9PHZ0A41RGM6GNY3TA4VZ9V,01MA0062433Y3VF7JQSKVCMH4Q,01MA0062FQXWM04QGYJQJ4XJCM todo
     classDef in_progress fill:#d9f2d9,stroke:#2e7d32
     class 01MA0061Y03B5NH3S4E6X0AEC6,01MA006203C98TDKZRJPKKSR30,01MA0062203NR9FM9KSDZ3RBWB,01MA0062817ZZJFVM50E07TDPJ,01MA00629VY2G7ZNW904QNF6B6,01MA0062BT7E6H0VBD169RYZYZ in_progress
 ```
 
-_+4 more items not shown_
+_+1 more items not shown_
 
 ### Hierarchy
 
@@ -283,9 +274,7 @@ graph TD
     01M9PHYHZDHW5K25V8HP2HEYE0["📦 Safe handoff"]
     01M9PHYJ4A818GEJHEDCK9XEF8["📦 Safe parallel updates"]
     01M9PHYJ8Z36ACMEM7Q7CDCY36["📦 Sponsor steering"]
-    01M9PHYRP5AJ31NKWNDECB0ZCE["📦 Delegate subtasks under a pare"]
-    01M9PHYRTYAQ34VKBY5DXDSVHA["📦 Create subtasks that name a pa"]
-    01M9PHYRZSG1C9AGVFD10M2VVW["📦 Refuse an unknown holder"]
+    01M9PHYJDRV46PMQXVA2JDBR51["📦 Out of scope for now"]
     01M9PHYTY1H05TM6MX53KD8H64["📦 Read in the same sync run any"]
     01M9PHYV2PVBHR5C6DRCFHHEFW["📦 Report both tickets and a prop"]
     01M9PHYV7AG4SKKHFJ0YWRK914["📦 Say when duplicates could not"]
@@ -313,6 +302,7 @@ graph TD
     01M9PHYYJMH94YR6Z00JY37X9J["📦 Read a republished snapshot th"]
     01M9PHYYQGK5SBFR1GSHGZGEAT["📦 Carry unresolved annotations o"]
     01M9PHYYW73X1RYZGYZQHMJ2JP["📦 List notes whose text moved"]
+    01M9PHZ0A41RGM6GNY3TA4VZ9V["❓ Decide whether any parallel-sa"]
     01MA0061Y03B5NH3S4E6X0AEC6["🐛 Refuse permitted when an evide"]
     01MA006203C98TDKZRJPKKSR30["🐛 Show a revision by its first 8"]
     01MA0062203NR9FM9KSDZ3RBWB["🐛 Require the claim and record t"]
@@ -320,9 +310,7 @@ graph TD
     01MA0062817ZZJFVM50E07TDPJ["🔧 Record an ADR on how harness-h"]
     01MA00629VY2G7ZNW904QNF6B6["🐛 Report only Resume here resolu"]
     01MA0062BT7E6H0VBD169RYZYZ["🐛 Use one source of truth for pr"]
-    01M9PHYJ4A818GEJHEDCK9XEF8 --> 01M9PHYRP5AJ31NKWNDECB0ZCE
-    01M9PHYRP5AJ31NKWNDECB0ZCE --> 01M9PHYRTYAQ34VKBY5DXDSVHA
-    01M9PHYRP5AJ31NKWNDECB0ZCE --> 01M9PHYRZSG1C9AGVFD10M2VVW
+    01MA0062FQXWM04QGYJQJ4XJCM["🔧 Protect main and require the c"]
     01M9PHYJ4A818GEJHEDCK9XEF8 --> 01M9PHYTY1H05TM6MX53KD8H64
     01M9PHYTY1H05TM6MX53KD8H64 --> 01M9PHYV2PVBHR5C6DRCFHHEFW
     01M9PHYTY1H05TM6MX53KD8H64 --> 01M9PHYV7AG4SKKHFJ0YWRK914
@@ -350,6 +338,7 @@ graph TD
     01M9PHYJ8Z36ACMEM7Q7CDCY36 --> 01M9PHYYJMH94YR6Z00JY37X9J
     01M9PHYYJMH94YR6Z00JY37X9J --> 01M9PHYYQGK5SBFR1GSHGZGEAT
     01M9PHYYJMH94YR6Z00JY37X9J --> 01M9PHYYW73X1RYZGYZQHMJ2JP
+    01M9PHYJDRV46PMQXVA2JDBR51 --> 01M9PHZ0A41RGM6GNY3TA4VZ9V
     01M9PHYHZDHW5K25V8HP2HEYE0 --> 01MA0061Y03B5NH3S4E6X0AEC6
     01M9PHYHZDHW5K25V8HP2HEYE0 --> 01MA006203C98TDKZRJPKKSR30
     01M9PHYHZDHW5K25V8HP2HEYE0 --> 01MA0062203NR9FM9KSDZ3RBWB
@@ -357,4 +346,4 @@ graph TD
     01M9PHYHZDHW5K25V8HP2HEYE0 --> 01MA0062BT7E6H0VBD169RYZYZ
 ```
 
-_+4 more items not shown_
+_+1 more items not shown_
