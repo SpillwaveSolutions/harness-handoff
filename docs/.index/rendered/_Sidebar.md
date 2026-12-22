@@ -19,7 +19,7 @@
 ### History
 
 - [[Index-Releases]]
-- Latest snapshot: [[Roadmap-2026-12-13_v0.25.0-release]]
+- Latest snapshot: [[Roadmap-2026-12-21_v0.25.1-release]]
 - [[Index-Status]]
 - [[Index-Decisions]]
 

@@ -2,6 +2,10 @@
 
 _What shipped, with the frozen evidence for each release. Generated; do not edit._
 
+## v0.25.1 — 2026-12-21
+
+- Roadmap snapshot: [[Roadmap-2026-12-21_v0.25.1-release]]
+
 ## v0.25.0 — 2026-12-13
 
 - Design: [[Design-Freeze-2026-12-13_v0.25.0-release]]

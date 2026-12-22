@@ -1,8 +1,8 @@
 # Changelog
 
-## 0.25.1 — unreleased
+## 0.25.1 — 2026-12-21
 
-Fixes from the review of the 0.25.0 handoff work.
+Fixes from the review of the 0.25.0 handoff work, the first safe-parallel-update stories (delegate, combine conflicts, late changes), and what harness-handoff needed to replace Wiki Ticket on other projects: the port of its compaction commit fix and a plugin published from this repository.
 
 - **Who wrote the tracker text, and who the sponsor is (#180, #181, #182).** `.work/config.yml` names the sponsors under `handoff.sponsors` (this repo: `RichardHightower`, `rick`; matching ignores case). The tracker side of a Resume here conflict shows the editor the tracker reports; the block's own who line is shown only as `(unverified)` (#180). Only a configured sponsor's tracker-verified text stands over the worker's in `worklog resolve`; any other tracker editor's text is a conflict the worker may resolve either way, the other side kept as a note (#181). An approval is named the sponsor's only when its author is a configured sponsor; otherwise `show` says `not the sponsor`. With no sponsors configured, nobody is the sponsor (#182).
 
