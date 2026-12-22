@@ -1,5 +1,5 @@
 {
- "git_hash": "efd72f6",
+ "git_hash": "95723cd",
  "pages": [
   {
    "frozen": false,
@@ -25,7 +25,7 @@
    "frozen": false,
    "page_name": "Index-Releases",
    "render": "as-is",
-   "render_hash": "a89823701da9",
+   "render_hash": "1fba3818e69a",
    "source": "docs/.index/rendered/releases.md",
    "title": "Releases Index",
    "truth_state": "current",
@@ -45,7 +45,7 @@
    "frozen": false,
    "page_name": "Index-Traceability",
    "render": "as-is",
-   "render_hash": "b9f9a129e6f9",
+   "render_hash": "49705159088d",
    "source": "docs/.index/rendered/traceability.md",
    "title": "Traceability Index",
    "truth_state": "current",
@@ -875,7 +875,7 @@
    "frozen": false,
    "page_name": "Release-v0.25.0",
    "render": "as-is",
-   "render_hash": "ba7b50aaa1d3",
+   "render_hash": "50d9264dee78",
    "source": "docs/.index/rendered/releases/v0.25.0.md",
    "title": "Release v0.25.0",
    "truth_state": "shipped",
@@ -885,7 +885,7 @@
    "frozen": false,
    "page_name": "Release-v0.25.1",
    "render": "as-is",
-   "render_hash": "9e4857f7ba75",
+   "render_hash": "f2142cf59b67",
    "source": "docs/.index/rendered/releases/v0.25.1.md",
    "title": "Release v0.25.1",
    "truth_state": "shipped",
@@ -5095,10 +5095,10 @@
    "frozen": false,
    "page_name": "Ticket-01M9Q5TJQ1450XFGQWDTR1KCGF",
    "render": "as-is",
-   "render_hash": "13481623fc96",
+   "render_hash": "18f698ea8547",
    "source": "docs/.index/rendered/tickets/01M9Q5TJQ1450XFGQWDTR1KCGF.md",
    "title": "Cut the v0.25.0 release",
-   "truth_state": "in-progress",
+   "truth_state": "done",
    "wiki_key": "item/01M9Q5TJQ1450XFGQWDTR1KCGF"
   },
   {
@@ -5135,10 +5135,10 @@
    "frozen": false,
    "page_name": "Ticket-01MACT3QGQH6CFE95MW2WS6CPQ",
    "render": "as-is",
-   "render_hash": "210e8452277b",
+   "render_hash": "444b5d84646a",
    "source": "docs/.index/rendered/tickets/01MACT3QGQH6CFE95MW2WS6CPQ.md",
    "title": "Cut the v0.25.1 release",
-   "truth_state": "in-progress",
+   "truth_state": "done",
    "wiki_key": "item/01MACT3QGQH6CFE95MW2WS6CPQ"
   },
   {
@@ -5730,26 +5730,38 @@
    "wiki_key": "design/2026-12-13_v0.25.0-release"
   },
   {
-   "banner": "> **Current** : this is the living version; regenerated at 2026-12-13T08:10:56Z. Historical snapshots are linked from [[Index-Releases]].",
+   "banner": "> **Snapshot** of release v0.25.1 (2026-12-21) : frozen record. The current version is [[Code-Walkthrough]].",
+   "frozen": true,
+   "page_name": "Design-Freeze-2026-12-21_v0.25.1-release",
+   "render": "doc+banner",
+   "render_hash": "cfc3c95da56e",
+   "source": "docs/designs/2026-12-21_v0.25.1-release.md",
+   "source_hash": "32a244098397",
+   "title": "Design freeze: v0.25.1",
+   "truth_state": "snapshot",
+   "wiki_key": "design/2026-12-21_v0.25.1-release"
+  },
+  {
+   "banner": "> **Current** : this is the living version; regenerated at 2026-12-22T00:10:23Z. Historical snapshots are linked from [[Index-Releases]].",
    "frozen": false,
    "page_name": "Code-Walkthrough",
    "render": "doc+banner",
-   "render_hash": "c295d4f54569",
+   "render_hash": "680685fb27b1",
    "source": "docs/designs/current_code_walkthrough.md",
-   "source_hash": "d36fdf6204b8",
-   "title": "Worklog \u2014 Code Walkthrough",
+   "source_hash": "e7b8cb858767",
+   "title": "Worklog: Code Walkthrough",
    "truth_state": "current",
    "wiki_key": "design/current-code-walkthrough"
   },
   {
-   "banner": "> **Current** : this is the living version; regenerated at 2026-12-13T08:10:56Z. Historical snapshots are linked from [[Index-Releases]].",
+   "banner": "> **Current** : this is the living version; regenerated at 2026-12-22T00:10:23Z. Historical snapshots are linked from [[Index-Releases]].",
    "frozen": false,
    "page_name": "Design-Doc",
    "render": "doc+banner",
-   "render_hash": "9022af6fe4c6",
+   "render_hash": "2b31f5c03930",
    "source": "docs/designs/current_design_doc.md",
-   "source_hash": "20a451eae5fd",
-   "title": "Worklog \u2014 Software Design Document",
+   "source_hash": "7e422989f72b",
+   "title": "Worklog: Software Design Document",
    "truth_state": "current",
    "wiki_key": "design/current-design-doc"
   },
@@ -6090,13 +6102,13 @@
    "wiki_key": "plugin-guide"
   },
   {
-   "banner": "> **Current** : this is the living version; regenerated at 2026-12-22T00:48:15Z. Historical snapshots are linked from [[Index-Releases]].",
+   "banner": "> **Current** : this is the living version; regenerated at 2026-12-22T01:28:00Z. Historical snapshots are linked from [[Index-Releases]].",
    "frozen": false,
    "page_name": "Roadmap",
    "render": "doc+banner",
-   "render_hash": "7a6e49c31fba",
+   "render_hash": "4dcfddadc374",
    "source": "docs/roadmap.md",
-   "source_hash": "f2d9b45ef0c8",
+   "source_hash": "e2a679ad96fb",
    "title": "Roadmap",
    "truth_state": "current",
    "wiki_key": "roadmap"

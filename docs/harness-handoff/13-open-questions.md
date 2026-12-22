@@ -4,7 +4,7 @@ kind: open-questions
 schema: prd-forge/open-questions@1
 title: Open questions
 status: draft
-updated: 2026-12-16
+updated: 2026-12-21
 domain: multi-agent software delivery and work tracking
 section: 12
 order: 130
@@ -147,9 +147,12 @@ questions:
       Release 1 is the golden thread only, so same-field conflicts in parallel work, late changes, duplicate reporting and the parent close (FR-013 to FR-020 and FR-028) wait for release 2. Must any of them move into release 1?
     decider: Richard Hightower, sponsor
     by: 2027-01-31
-    blocks: [REL-001, FR-014, FR-015, FR-018]
+    decided: 2026-12-21
+    decision: >-
+      Yes, the shipped ones. FR-013, FR-014, FR-015, FR-016 and FR-017 are release 1; they shipped in 0.25.1 (HH-S-013 to HH-S-017). FR-018, FR-019, FR-020 and FR-028 stay release 2 and do not gate the release 1 exit; any of them may still ship in a 0.25.x patch.
+    blocks: [REL-001, FR-014, FR-015, FR-018]  # blocked until 2026-12-21; resolved by the decision
     spike: >-
-      Options: leave FR-014, FR-015 and FR-018 in release 2, or move any of them into release 1. Not chosen.
+      Before the decision: options were to leave FR-014, FR-015 and FR-018 in release 2, or move any of them into release 1.
   - id: Q-017
     question: >-
       How stale may the claim, the pending gates and the current revision be when a worker resumes offline: as of the last sync, or no older than a set number of hours?
@@ -190,7 +193,7 @@ links:
 | Q-013 | How many wiki annotations are lost on a republish today? | Richard Hightower, sponsor | 2027-04-30 |
 | Q-014 | How often does a ticket change hands, per week, on the board? | Richard Hightower, sponsor | 2027-01-31 |
 | Q-015 | Which teams beyond the planning board would use Harness Handoff, and how many? | Richard Hightower, sponsor | 2027-03-31 |
-| Q-016 | Release 1 is the golden thread only, so same-field conflicts in parallel work, late changes, duplicate reporting and the parent close (FR-013 to FR-020 and FR-028) wait for release 2. Must any of them move into release 1? | Richard Hightower, sponsor | 2027-01-31 |
+| Q-016 | **Decided, see details.** Release 1 is the golden thread only, so same-field conflicts in parallel work, late changes, duplicate reporting and the parent close (FR-013 to FR-020 and FR-028) wait for release 2. Must any of them move into release 1? | Richard Hightower, sponsor | 2027-01-31 |
 | Q-017 | **Decided, see details.** How stale may the claim, the pending gates and the current revision be when a worker resumes offline: as of the last sync, or no older than a set number of hours? | Richard Hightower, sponsor | 2027-01-31 |
 
 ## Q-001
@@ -459,15 +462,17 @@ Every item in this document, with each of its fields.
 
 ### Q-016
 
+**Decided:** 2026-12-21 by Richard Hightower, sponsor. Yes, the shipped ones. FR-013, FR-014, FR-015, FR-016 and FR-017 are release 1; they shipped in 0.25.1 (HH-S-013 to HH-S-017). FR-018, FR-019, FR-020 and FR-028 stay release 2 and do not gate the release 1 exit; any of them may still ship in a 0.25.x patch.
+
 **Question:** Release 1 is the golden thread only, so same-field conflicts in parallel work, late changes, duplicate reporting and the parent close (FR-013 to FR-020 and FR-028) wait for release 2. Must any of them move into release 1?
 
 **Decider:** Richard Hightower, sponsor
 
 **By:** 2027-01-31
 
-**Blocks:** REL-001, FR-014, FR-015, FR-018
+**Blocks:** REL-001, FR-014, FR-015, FR-018 (resolved by the 2026-12-21 decision)
 
-**Spike:** Options: leave FR-014, FR-015 and FR-018 in release 2, or move any of them into release 1. Not chosen.
+**Spike (before the decision):** Options: leave FR-014, FR-015 and FR-018 in release 2, or move any of them into release 1.
 
 ### Q-017
 

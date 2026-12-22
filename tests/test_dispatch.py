@@ -1275,13 +1275,9 @@ HOLDER = "sam"
 REASON = "the sponsor wrote the next action"
 
 
-class TestResolveResumeConflict(Sandbox):
-    """HH-T-026-1 / #89. HH-S-026 first acceptance bullet: resolving a
-    Resume here conflict keeps both texts. The sponsor's text stands, the
-    worker's text is a note, and the report names who chose and why.
-    Design: docs/harness-handoff/design/resume-here-sync.md.
-    The six checks are the acceptance for this task. An empty reason is
-    issue 90 and is not covered here."""
+class ResumeConflictHelpers:
+    """Build and resolve a Resume here conflict against the fake tracker.
+    Mixed into a Sandbox test case; shared with test_rel001_exit (#213)."""
 
     def _checkpoint(self, item, action, actor=None):
         args = [
@@ -1389,6 +1385,15 @@ class TestResolveResumeConflict(Sandbox):
             "--actor", HOLDER,
             "resolve", item, "--field", "resume_here", "--take", take,
             "--reason", reason)
+
+
+class TestResolveResumeConflict(ResumeConflictHelpers, Sandbox):
+    """HH-T-026-1 / #89. HH-S-026 first acceptance bullet: resolving a
+    Resume here conflict keeps both texts. The sponsor's text stands, the
+    worker's text is a note, and the report names who chose and why.
+    Design: docs/harness-handoff/design/resume-here-sync.md.
+    The six checks are the acceptance for this task. An empty reason is
+    issue 90 and is not covered here."""
 
     def test_sponsor_text_stands_and_the_worker_text_is_a_note(self):
         item, key, remote = self._both_sides()
