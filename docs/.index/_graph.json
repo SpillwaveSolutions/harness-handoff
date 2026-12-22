@@ -3882,6 +3882,11 @@
   },
   {
    "from": "item/01MAFHQS8KTZ0BT2T7KXBR2VG0",
+   "to": "pr/238",
+   "type": "lands-in"
+  },
+  {
+   "from": "item/01MAFHQS8KTZ0BT2T7KXBR2VG0",
    "to": "release/v0.25.2",
    "type": "targets"
   },
@@ -8212,8 +8217,23 @@
   },
   "item/01MAFHQS8KTZ0BT2T7KXBR2VG0": {
    "doc_type": "item",
-   "status": "in_progress",
+   "status": "done",
    "title": "Cut the v0.25.2 release"
+  },
+  "item/01MAFWN7KHTV9SAWEP0KN12AGE": {
+   "doc_type": "item",
+   "status": "todo",
+   "title": "Make init's compaction note right when the old workflow is kept"
+  },
+  "item/01MAFWN7P6HVB1M4SPNMRZK8XD": {
+   "doc_type": "item",
+   "status": "todo",
+   "title": "Cover items with acceptance criteria in the close --force help"
+  },
+  "item/01MAFWN7S3CX5TW0J3BH9YSTJ4": {
+   "doc_type": "item",
+   "status": "todo",
+   "title": "Replace the old post-merge job name in messages and comments"
   },
   "plan/2026-07-17_worklog-core_plan": {
    "doc_type": "plan",
@@ -8429,6 +8449,9 @@
    "doc_type": "pr"
   },
   "pr/235": {
+   "doc_type": "pr"
+  },
+  "pr/238": {
    "doc_type": "pr"
   },
   "pr/268": {

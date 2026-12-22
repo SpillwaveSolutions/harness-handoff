@@ -1,5 +1,5 @@
 {
- "git_hash": "ab583cf",
+ "git_hash": "7ea4199",
  "pages": [
   {
    "frozen": false,
@@ -25,7 +25,7 @@
    "frozen": false,
    "page_name": "Index-Releases",
    "render": "as-is",
-   "render_hash": "ab8b3d0bb0c1",
+   "render_hash": "3c0711dead59",
    "source": "docs/.index/rendered/releases.md",
    "title": "Releases Index",
    "truth_state": "current",
@@ -45,7 +45,7 @@
    "frozen": false,
    "page_name": "Index-Traceability",
    "render": "as-is",
-   "render_hash": "4a608138b9cb",
+   "render_hash": "583c6511b199",
    "source": "docs/.index/rendered/traceability.md",
    "title": "Traceability Index",
    "truth_state": "current",
@@ -190,6 +190,16 @@
    "title": "PR #235",
    "truth_state": "not tracked",
    "wiki_key": "pr/235"
+  },
+  {
+   "frozen": false,
+   "page_name": "PR-238",
+   "render": "as-is",
+   "render_hash": "4893b29442c1",
+   "source": "docs/.index/rendered/prs/238.md",
+   "title": "PR #238",
+   "truth_state": "not tracked",
+   "wiki_key": "pr/238"
   },
   {
    "frozen": false,
@@ -905,7 +915,7 @@
    "frozen": false,
    "page_name": "Release-v0.25.2",
    "render": "as-is",
-   "render_hash": "4fbddd187a02",
+   "render_hash": "d8409ea7e0dd",
    "source": "docs/.index/rendered/releases/v0.25.2.md",
    "title": "Release v0.25.2",
    "truth_state": "shipped",
@@ -5225,11 +5235,41 @@
    "frozen": false,
    "page_name": "Ticket-01MAFHQS8KTZ0BT2T7KXBR2VG0",
    "render": "as-is",
-   "render_hash": "9eeeea88ff6e",
+   "render_hash": "6f6b2385d186",
    "source": "docs/.index/rendered/tickets/01MAFHQS8KTZ0BT2T7KXBR2VG0.md",
    "title": "Cut the v0.25.2 release",
-   "truth_state": "in-progress",
+   "truth_state": "done",
    "wiki_key": "item/01MAFHQS8KTZ0BT2T7KXBR2VG0"
+  },
+  {
+   "frozen": false,
+   "page_name": "Ticket-01MAFWN7KHTV9SAWEP0KN12AGE",
+   "render": "as-is",
+   "render_hash": "5ca9fc86eb9e",
+   "source": "docs/.index/rendered/tickets/01MAFWN7KHTV9SAWEP0KN12AGE.md",
+   "title": "Make init's compaction note right when the old workflow is kept",
+   "truth_state": "open",
+   "wiki_key": "item/01MAFWN7KHTV9SAWEP0KN12AGE"
+  },
+  {
+   "frozen": false,
+   "page_name": "Ticket-01MAFWN7P6HVB1M4SPNMRZK8XD",
+   "render": "as-is",
+   "render_hash": "b023ec357e8f",
+   "source": "docs/.index/rendered/tickets/01MAFWN7P6HVB1M4SPNMRZK8XD.md",
+   "title": "Cover items with acceptance criteria in the close --force help",
+   "truth_state": "open",
+   "wiki_key": "item/01MAFWN7P6HVB1M4SPNMRZK8XD"
+  },
+  {
+   "frozen": false,
+   "page_name": "Ticket-01MAFWN7S3CX5TW0J3BH9YSTJ4",
+   "render": "as-is",
+   "render_hash": "fde5a8e32802",
+   "source": "docs/.index/rendered/tickets/01MAFWN7S3CX5TW0J3BH9YSTJ4.md",
+   "title": "Replace the old post-merge job name in messages and comments",
+   "truth_state": "open",
+   "wiki_key": "item/01MAFWN7S3CX5TW0J3BH9YSTJ4"
   },
   {
    "banner": "> **Current** : this is the living version. Historical snapshots are linked from [[Index-Releases]].",
@@ -6216,13 +6256,13 @@
    "wiki_key": "plugin-guide"
   },
   {
-   "banner": "> **Current** : this is the living version; regenerated at 2026-12-22T19:31:35Z. Historical snapshots are linked from [[Index-Releases]].",
+   "banner": "> **Current** : this is the living version; regenerated at 2026-12-22T22:06:37Z. Historical snapshots are linked from [[Index-Releases]].",
    "frozen": false,
    "page_name": "Roadmap",
    "render": "doc+banner",
-   "render_hash": "f54ae2f6041e",
+   "render_hash": "aec8b94d99dc",
    "source": "docs/roadmap.md",
-   "source_hash": "33f9d43682c0",
+   "source_hash": "b3d9b693450f",
    "title": "Roadmap",
    "truth_state": "current",
    "wiki_key": "roadmap"
