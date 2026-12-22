@@ -186,6 +186,43 @@ class Review(Workspace):
                       "held the work; ada, who held the work, later recorded "
                       "fail", self.review())
 
+    def test_a_holders_verdict_on_another_revision_overrules_nothing(self):
+        self.checkpoint(self.item, sha=OLD, claim="ada",
+                        verdict=(OLD, "pass", "bea"))
+        self.checkpoint(self.item, sha=OLD, claim="ada",
+                        verdict=("c" * 40, "fail", "ada"))
+        self.checkpoint(self.item, claim="ada")
+        self.assertNotIn("later recorded", self.review())
+
+    def test_an_old_checkpoint_that_hands_the_item_to_the_reviewer(self):
+        row = {"kind": "verdict", "by": "bea", "result": "pass",
+               "revision": NEW, "recorded_by": "ada"}
+        item = {"id": "X", "owner": "bea", "checkpoint_history": [
+            {"revision": {"sha": NEW}, "recorded_by": "ada",
+             "claim": {"holder": "bea"}, "verdicts": [row]}]}
+        facts = readiness.assess(item)
+        self.assertFalse(facts["own_work"])
+        self.assertEqual(readiness.verdict_phrase(facts), "pass by bea at "
+                         "a41c0d20; recorded by ada, who held the work "
+                         "(inferred from an older checkpoint)")
+        # ada's own later disagreement, also from an old checkpoint.
+        item["checkpoint_history"].append(
+            {"revision": {"sha": NEW}, "recorded_by": "ada",
+             "verdicts": [dict(row, by="ada", result="fail")]})
+        self.assertIn("ada, who held the work (inferred from an older "
+                      "checkpoint), later recorded fail",
+                      readiness.verdict_phrase(readiness.assess(item)))
+
+    def test_evidence_is_partial_while_a_check_is_stale(self):
+        def rec(sha, check):
+            return {"revision": {"sha": sha}, "evidence": [
+                {"check": check, "result": "pass", "revision": sha}]}
+        item = {"id": "X", "checkpoint_history": [rec(OLD, "lint"),
+                                                  rec(NEW, "pytest")]}
+        self.assertEqual(readiness.assess(item)["evidence"], "partial")
+        item["checkpoint_history"].append(rec(NEW, "lint"))
+        self.assertEqual(readiness.assess(item)["evidence"], "current")
+
     def test_forty_characters_can_start_a_longer_id(self):
         long = NEW + "3" * 24
         self.checkpoint(self.item, sha=long, evidence=(long, "pass"))
@@ -329,8 +366,8 @@ class Readiness(Workspace):
 
     def test_a_parent_cycle_terminates(self):
         items = {"R": {"id": "R", "parent": "C"}, "C": {"id": "C", "parent": "R"}}
-        self.assertEqual([i["id"] for _d, i, _k in readiness.subtasks(items, "R")],
-                         ["C"])
+        self.assertEqual([(i["id"], k) for _d, i, k
+                          in readiness.subtasks(items, "R")], [("C", False)])
 
 
 if __name__ == "__main__":

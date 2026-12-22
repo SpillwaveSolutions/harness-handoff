@@ -51,25 +51,40 @@ def _holders(item):
 
     `held` is the set of who held the item up to that checkpoint, as it
     recorded. Its claim adds the recorder who claimed the item for
-    themselves; a claim for anybody else names the next holder. A checkpoint from before `held_by`
-    was recorded only has its claim to go by; `guessed` is then the last
-    claim or the item's owner, which is not a recorded fact.
+    themselves; a claim for anybody else names the next holder.
+
+    A checkpoint from before `held_by` was recorded leaves the holder to be
+    worked out. `guessed` is then the last claim, else the recorder who
+    handed the item on, else the item's owner. It is not a recorded fact.
     """
     out, last_claim = [], ""
     for rec in _history(item):
         claim = rec.get("claim") if isinstance(rec.get("claim"), dict) else {}
         claimed_by = _norm(claim.get("holder"))
+        recorder = _norm(rec.get("recorded_by"))
+        held = {claimed_by} if claimed_by == recorder else set()
+        guessed = ""
         if "held_by" in rec:
-            held, guessed = {_norm(rec["held_by"])}, ""
-            if claimed_by == _norm(rec.get("recorded_by")):
-                held.add(claimed_by)
-            held -= {""}
-        else:
-            held = {claimed_by} - {""}
-            guessed = last_claim or ("" if held else _norm(item.get("owner")))
-        out.append((held, guessed, claimed_by))
+            held.add(_norm(rec["held_by"]))
+        elif not claimed_by:
+            guessed = last_claim or _norm(item.get("owner"))
+        elif claimed_by != recorder:
+            guessed = last_claim or recorder
+        out.append((held - {""}, guessed, claimed_by))
         last_claim = claimed_by or last_claim
     return out
+
+
+def _judged(row, known, guessed):
+    """The verdict row with who did the work: `known` and `guessed` holders
+    of the revision it covers, or of the item when it was recorded."""
+    by, typed = _norm(row.get("by")), _norm(row.get("recorded_by"))
+    own = by in known | guessed
+    relayed = not own and typed in known | guessed
+    decisive = by if own else typed
+    return dict(row, own_work=own,
+                relayed_by=row["recorded_by"].strip() if relayed else "",
+                inferred=(own or relayed) and decisive not in known)
 
 
 def verdicts(item):
@@ -90,19 +105,11 @@ def verdicts(item):
         worked.setdefault(sha, set()).update(held)
         maybe.setdefault(sha, set()).update({guessed} - {""})
         for row in dict_rows(rec.get("verdicts")):
-            if (row.get("kind") or "").strip() != "verdict":
-                continue
-            covered = _norm(row.get("revision"))
-            known = held | worked.get(covered, set())
-            authors = known | (({guessed} | maybe.get(covered, set())) - {""})
-            by, typed = _norm(row.get("by")), _norm(row.get("recorded_by"))
-            own = by in authors
-            relayed = not own and typed in authors
-            out.append(dict(
-                row, own_work=own,
-                relayed_by=row["recorded_by"].strip() if relayed else "",
-                inferred=(own and by not in known)
-                or (relayed and typed not in known)))
+            if (row.get("kind") or "").strip() == "verdict":
+                covered = _norm(row.get("revision"))
+                out.append(_judged(
+                    row, held | worked.get(covered, set()),
+                    ({guessed} - {""}) | maybe.get(covered, set())))
         # The next holder may work on this revision from here on.
         worked[sha].update({claimed_by} - {""})
     return out
@@ -141,10 +148,11 @@ def resolve_revision(item, asked):
 def _short(facts, sha):
     """The short name of a revision, long enough that no other revision of
     the item has the same one."""
-    name, full = shown_rev(sha), _norm(sha)
+    full = _norm(sha)
+    name = shown_rev(full)
     others = [k for k in facts["known"] if k != full]
     while len(name) < len(full) and any(
-            k.startswith(name.lower()) for k in others):
+            k.startswith(name) for k in others):
         name = full[:len(name) + 4]
     return name
 
@@ -152,15 +160,14 @@ def _short(facts, sha):
 def assess(item, revision=None):
     """The facts about one item at one revision, by default its current one.
 
-    evidence: "current" when a check ran on the revision and none that did
-    failed, "failing" when one failed, "stale" when every check ran on
+    evidence: "current" when every check ran on the revision and passed,
+    "partial" when some did and passed and others never ran on it, "failing" when one failed, "stale" when every check ran on
     another revision, "none" when there is no row at all.
     old_only: the newest row of each check that never ran on the revision.
-    "current" speaks only for the checks that did, so a caller that needs
-    every check to be current also needs old_only to be empty.
     verdict: the last verdict on the revision, else the last verdict. One
     from somebody who did not hold the work goes before the holder's own.
-    overruled: the holder's own later verdict with another result, if any.
+    overruled: the holder's own later verdict on the same revision with
+    another result, if any.
     """
     rev = _norm(revision) or current_revision(item)
     rows = evidence(item)
@@ -173,14 +180,22 @@ def assess(item, revision=None):
     ran = {(r.get("check") or "").strip() for r in mine}
     old_only = {(r.get("check") or "").strip(): r for r in rows
                 if (r.get("check") or "").strip() not in ran}
+    if state == "current" and old_only:
+        state = "partial"
     given = verdicts(item)
     covering = [v for v in given if rev and _norm(v.get("revision")) == rev]
     pool = covering or given
     independent = [v for v in pool if not v["own_work"]]
     verdict = (independent or pool or [None])[-1]
-    later = pool[-1] if pool else None
-    overruled = later if later and later["own_work"] and later is not verdict \
-        and _norm(later.get("result")) != _norm(verdict.get("result")) else None
+    overruled = None
+    if independent:
+        # `is`, not equality: the same verdict may be recorded twice.
+        at = next(i for i, v in enumerate(pool) if v is verdict)
+        after = pool[at + 1:]
+        own = [v for v in after
+               if _norm(v.get("revision")) == _norm(verdict.get("revision"))]
+        if own and _norm(own[-1].get("result")) != _norm(verdict.get("result")):
+            overruled = own[-1]
     return {
         "revision": rev, "evidence": state, "rows": rows,
         "old_only": list(old_only.values()),
@@ -204,7 +219,8 @@ def verdict_phrase(facts):
         text += "; %s not reviewed" % (
             _short(facts, facts["revision"]) or "the current revision")
     # An older checkpoint did not record its holder: say it is a guess.
-    guess = " (inferred from an older checkpoint)" if v.get("inferred") else ""
+    note = " (inferred from an older checkpoint)"
+    guess = note if v.get("inferred") else ""
     if facts["own_work"]:
         text += "; the reviewer held the work%s, so it is not a review" % guess
     elif v.get("relayed_by"):
@@ -212,8 +228,10 @@ def verdict_phrase(facts):
             v["relayed_by"], guess)
     late = facts["overruled"]
     if late:
-        text += "; %s, who held the work, later recorded %s" % (
-            (late.get("by") or "").strip(), (late.get("result") or "").strip())
+        text += "; %s, who held the work%s, later recorded %s" % (
+            (late.get("by") or "").strip(),
+            note if late.get("inferred") else "",
+            (late.get("result") or "").strip())
     return text
 
 
@@ -227,7 +245,8 @@ def evidence_phrase(facts):
     if facts["evidence"] == "stale":
         return "stale: %s, not %s" % (
             ", ".join(old), rev or "a known revision")
-    return "%s at %s" % (facts["evidence"], rev) + "".join(
+    word = "failing" if facts["evidence"] == "failing" else "current"
+    return "%s at %s" % (word, rev) + "".join(
         "; %s, stale" % o for o in old)
 
 
@@ -280,7 +299,9 @@ def subtasks(items, root):
         for it in sorted(kids.get(parent, []), key=lambda i: i["id"]):
             if it["id"] not in seen:
                 seen.add(it["id"])
-                out.append((depth, it, bool(kids.get(it["id"]))))
+                below = [k for k in kids.get(it["id"], [])
+                         if k["id"] not in seen]
+                out.append((depth, it, bool(below)))
                 walk(it["id"], depth + 1)
     walk(root, 0)
     return out
@@ -291,8 +312,10 @@ def close_words(items, parent):
     rows = subtasks(items, parent["id"])
     lines = ["%s  %s" % (parent["id"], parent.get("title") or ""),
              "%d subtask%s" % (len(rows), "" if len(rows) == 1 else "s")]
-    relayed = sum(1 for _d, it, _k in rows if it.get("status") != "cancelled"
-                  and (assess(it)["verdict"] or {}).get("relayed_by"))
+    known = {it["id"]: assess(it) for _d, it, _k in rows
+             if it.get("status") != "cancelled"}
+    relayed = sum(1 for facts in known.values()
+                  if (facts["verdict"] or {}).get("relayed_by"))
     if relayed:
         lines[1] += ", %d verdict%s recorded by the holder for the reviewer" % (
             relayed, "" if relayed == 1 else "s")
@@ -307,7 +330,7 @@ def close_words(items, parent):
         if has_kids and not _history(it):
             lines.append("%s  Judged by its own subtasks, below" % pad)
             continue
-        facts = assess(it)
+        facts = known[it["id"]]
         lines.append("%s  Verdict: %s" % (pad, verdict_phrase(facts)))
         lines.append("%s  Evidence: %s" % (pad, evidence_phrase(facts)))
     return lines
