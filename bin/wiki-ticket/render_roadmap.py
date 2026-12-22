@@ -217,7 +217,7 @@ def render(paths=PATHS, viz="deps,hierarchy", archive_paths=None):
         "wiki_key: roadmap",
         "doc_type: roadmap",
         "truth_state: current",
-        f"source_hash: {source_hash}",
+        f'source_hash: "{source_hash}"',
         f"generated_at: {gen}",
         # Quoted, and that is not cosmetic. Events carry the SHORT sha, and
         # ia._scalar coerces an all-digit value to int before it considers

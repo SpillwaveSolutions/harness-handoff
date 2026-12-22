@@ -363,5 +363,23 @@ class TestEmptyLog(unittest.TestCase):
         self.assertIn("generated_at: never", out)
 
 
+class TestSourceHashStaysAString(unittest.TestCase):
+    def test_a_leading_zero_hash_reads_back_unchanged(self):
+        """#209: an all-digit hash with a leading zero must not become an
+        int (03087172 -> 3087172) when the front matter is read back."""
+        import hashlib
+        from unittest import mock
+        from ia import parse_front_matter
+
+        class Fixed:
+            def hexdigest(self):
+                return "03087172" + "0" * 56
+
+        with mock.patch.object(hashlib, "sha256", return_value=Fixed()):
+            out = render([write_log([])])
+        meta, _ = parse_front_matter(out)
+        self.assertEqual(meta["source_hash"], "03087172")
+
+
 if __name__ == "__main__":
     unittest.main()
