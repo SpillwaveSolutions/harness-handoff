@@ -33,7 +33,8 @@ jobs:
   # Decides what this run does (bin/wiki-ticket/compact_guard.py, tested
   # in tests/test_compact_guard.py). On a push the merged PR's branch comes
   # from the GitHub API, not the merge message, and a bot PR's merge is
-  # skipped; an API failure skips the run with a warning. `compact` needs
+  # skipped; an API failure (or an answer it can't read) still runs
+  # ticket sync but skips compaction, with a warning. `compact` needs
   # `compact` in triggers.pr-merge, but the job still runs without it, so
   # per-merge ticket sync is never held back. Schedule and manual runs do
   # both. The idle-log no-op in compact.py is the second loop stop.
@@ -49,7 +50,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: main
+          ref: ${{ github.sha }}
       - name: decide
         id: decide
         env:
@@ -84,6 +85,9 @@ jobs:
       # roadmap, so it must not close a derived-docs PR (release or on
       # demand) that does.
       - name: close superseded bot PRs
+        # Only a run that compacts replaces the open compaction PR; a
+        # sync-only run leaves it for the next compacting run.
+        if: needs.guard.outputs.compact == 'true'
         run: |
           for n in $(gh pr list --state open --json number,headRefName \
                      --jq '.[] | select(.headRefName | startswith("chore/compact-")) | .number'); do

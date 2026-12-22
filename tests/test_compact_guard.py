@@ -90,8 +90,9 @@ class TestDecide(GuardCase):
         with open(path, "w") as fh:
             fh.write("#!/bin/sh\necho not-json\n")
         os.chmod(path, 0o755)
-        got, _ = self.run_guard()
-        self.assertEqual(got["compact"], "false")
+        got, out = self.run_guard()
+        self.assertEqual(got, {"run": "true", "compact": "false"})
+        self.assertIn("::warning::", out)
 
     def test_a_non_list_or_null_entry_fails_closed(self):
         """Council round 2 F6."""
@@ -104,6 +105,30 @@ class TestDecide(GuardCase):
             self.assertEqual(got, {"run": "true", "compact": "false"}, body)
             self.assertIn("::warning::", out)
             os.remove(self.out)
+
+    def test_a_merged_pr_without_a_usable_branch_fails_closed(self):
+        """Council round 3 F1: a bad head or ref is an API failure, not a
+        crash that would also stop ticket sync."""
+        merged = "2026-12-22T00:00:00Z"
+        for pr in ({"head": {"ref": 123}, "merged_at": merged},
+                   {"head": "x", "merged_at": merged},
+                   {"head": None, "merged_at": merged},
+                   {"head": {}, "merged_at": merged},
+                   {"head": {"ref": ""}, "merged_at": merged},
+                   {"merged_at": merged}):
+            self.gh([pr])
+            got, out = self.run_guard()
+            self.assertEqual(got, {"run": "true", "compact": "false"}, pr)
+            self.assertIn("::warning::", out)
+            os.remove(self.out)
+
+    def test_an_unreadable_config_syncs_but_does_not_compact(self):
+        with open(os.path.join(self.d, ".work", "config.yml"), "wb") as fh:
+            fh.write(b"triggers:\n  pr-merge: [compact]\n\xff\xfe\n")
+        self.gh([self.pr("feature/x")])
+        got, out = self.run_guard()
+        self.assertEqual(got, {"run": "true", "compact": "false"})
+        self.assertIn("::warning::could not read triggers", out)
 
     def test_a_filtered_compact_trigger_counts(self):
         """Council round 2 F4: `compact:filter` is `compact`."""

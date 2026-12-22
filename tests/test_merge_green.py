@@ -265,6 +265,13 @@ class TestPostMergeWorkflow(unittest.TestCase):
         self.assertIn('title="chore(worklog): record ticket links"', job)
         # Since #201 compaction never closes a derived-docs PR.
         sup = job.split("name: close superseded bot PRs", 1)[1].split("done\n", 1)[0]
+        # Council round 3 F2: a sync-only run never closes the open
+        # compaction PR without opening a new one.
+        self.assertIn("if: needs.guard.outputs.compact == 'true'", sup)
+        # Council round 3 F9: the guard reads the commit it judges.
+        self.assertIn("ref: ${{ github.sha }}", guard)
+        self.assertNotIn("ref: main", guard)
+        self.assertIn("still runs\n  # ticket sync but skips compaction", text)
         self.assertIn('startswith("chore/compact-")', sup)
         self.assertNotIn("derived-docs", sup)
         self.assertNotIn("post-merge", sup)

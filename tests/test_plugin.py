@@ -684,6 +684,28 @@ class TestCompactionWorkflowTemplates(unittest.TestCase):
             os.path.join(d2, ".github/workflows/worklog-compact.yml")))
         self.assertNotIn("has no 'compact'", p.stdout)
 
+    def test_an_error_is_not_an_absent_trigger(self):
+        """Council round 3 F4: init's check exits 1 only when the trigger
+        is absent; any error (here, triggers.py itself fails) exits 2, so
+        init prints no wrong note."""
+        with open(os.path.join(PLUGIN, "scripts", "init.sh"), encoding="utf-8") as fh:
+            script = fh.read()
+        code = script.split("python3 -c '\nimport sys\ntry:", 1)[1]
+        code = "import sys\ntry:" + code.split("' \\\n    || has_compact", 1)[0]
+        self.assertIn("triggers.has", code)
+        d = tempfile.mkdtemp(prefix="worklog-init-note-")
+        self.addCleanup(shutil.rmtree, d, True)
+        os.makedirs(os.path.join(d, "bin", "wiki-ticket"))
+        for body, want in (("def has(*a):\n    raise ValueError('bad')\n", 2),
+                           ("raise ImportError('broken')\n", 2),
+                           ("def has(*a):\n    return False\n", 1),
+                           ("def has(*a):\n    return True\n", 0)):
+            with open(os.path.join(d, "bin", "wiki-ticket", "triggers.py"), "w") as fh:
+                fh.write(body)
+            p = subprocess.run([sys.executable, "-c", code], cwd=d,
+                               capture_output=True, text=True)
+            self.assertEqual(p.returncode, want, body)
+
     def test_ado_origin_gets_neither(self):
         d = make_repo(self)
         sh(d, "git", "remote", "add", "origin",

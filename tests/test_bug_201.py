@@ -158,14 +158,31 @@ class TestCompactionLeavesDocsAlone(SandboxRepo):
         self.run_ok("hooks/pre-commit")
 
     def test_every_line_compaction_writes_carries_the_provenance(self):
+        """Council round 3 F7: archive.jsonl too. Eviction moves done
+        snapshots verbatim; a moved line was already in the folded log, so
+        it keeps whatever it had. Every other compactor line is new and
+        must carry this run's provenance."""
+        with open(".work/done.jsonl", encoding="utf-8") as fh:
+            before = [json.loads(l) for l in fh.read().splitlines()]
         self.run_ok(sys.executable, "bin/wiki-ticket/compact.py")
-        for path in (".work/todo.jsonl", ".work/done.jsonl"):
+        self.assertTrue(os.path.exists(".work/archive.jsonl"),
+                        "precondition: eviction ran")
+        stamped, moved = set(), 0
+        for path in (".work/todo.jsonl", ".work/done.jsonl",
+                     ".work/archive.jsonl"):
             with open(path, encoding="utf-8") as fh:
-                for line in fh:
+                for line in fh.read().splitlines():
                     e = json.loads(line)
-                    if e.get("actor") == "compactor":
-                        self.assertEqual(e.get("prov_ev"), "01A9%022d" % 9)
-                        self.assertEqual(e.get("prov_git"), "abcdef1")
+                    if e.get("actor") != "compactor":
+                        continue
+                    if e in before:
+                        moved += path == ".work/archive.jsonl"
+                        continue
+                    stamped.add(path)
+                    self.assertEqual(e.get("prov_ev"), "01A9%022d" % 9, path)
+                    self.assertEqual(e.get("prov_git"), "abcdef1", path)
+        self.assertEqual(stamped, {".work/todo.jsonl", ".work/done.jsonl"})
+        self.assertGreater(moved, 0, "eviction moved the done snapshots")
 
     def test_a_second_compaction_after_new_work_moves_only_with_the_work(self):
         self.run_ok(sys.executable, "bin/wiki-ticket/compact.py")
@@ -178,6 +195,10 @@ class TestCompactionLeavesDocsAlone(SandboxRepo):
                 "item": OPEN, "op": "update", "git": "1234567",
                 "set": {"status": "in_progress"}}) + "\n")
         self.regenerate()
+        self.assertIn("docs/roadmap.md", self.changed_docs(),
+                      "the new work must move the roadmap")
+        with open("docs/roadmap.md", encoding="utf-8") as fh:
+            self.assertIn('git_hash: "1234567"', fh.read())
         git("add", "-A")
         git("commit", "-qm", "work", "--no-verify")
         self.run_ok(sys.executable, "bin/wiki-ticket/compact.py")

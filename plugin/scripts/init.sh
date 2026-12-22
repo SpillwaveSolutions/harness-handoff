@@ -429,11 +429,20 @@ fi
 # Council F10 (#201): worklog-compact compacts on a push only when
 # triggers.pr-merge lists `compact`. An existing config is never rewritten,
 # so say what to add instead of leaving per-merge compaction silently off.
-# triggers.has also matches `compact:filter`; exit 1 means "absent", any
-# other failure prints nothing rather than a wrong note.
+# triggers.has also matches `compact:filter`; exit 1 means "absent". Any
+# error (import, unreadable config) exits 2 and prints nothing rather
+# than a wrong note.
 if [ -f .github/workflows/worklog-compact.yml ]; then
   has_compact=0
-  python3 -c 'import sys; sys.path.insert(0, "bin/wiki-ticket"); import triggers; sys.exit(0 if triggers.has("pr-merge", "compact") else 1)' \
+  python3 -c '
+import sys
+try:
+    sys.path.insert(0, "bin/wiki-ticket")
+    import triggers
+    found = triggers.has("pr-merge", "compact")
+except Exception:
+    sys.exit(2)
+sys.exit(0 if found else 1)' \
     || has_compact=$?
   if [ "$has_compact" -eq 1 ]; then
     echo

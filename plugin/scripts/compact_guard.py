@@ -40,7 +40,8 @@ BOT_PREFIXES = ("chore/compact-", "chore/derived-docs-", "chore/post-merge-")
 
 
 def merged_head(repo: str, sha: str):
-    """Head branch of the merged PR behind `sha`; "" if none; None on error."""
+    """Head branch of the merged PR behind `sha`; "" if none; None on error
+    or on any answer not shaped like the API's (fail closed)."""
     try:
         p = subprocess.run(
             ["gh", "api", f"repos/{repo}/commits/{sha}/pulls"],
@@ -58,7 +59,17 @@ def merged_head(repo: str, sha: str):
         return None
     for pr in pulls:
         if pr.get("merged_at"):
-            return (pr.get("head") or {}).get("ref") or ""
+            head = pr.get("head")
+            ref = head.get("ref") if isinstance(head, dict) else None
+            # A merged PR with no usable branch name is an API failure too.
+            if not isinstance(ref, str) or not ref:
+                return None
+            return ref
+    # No merged PR: a direct push. Known limit: GitHub can link a merge
+    # commit to its PR a moment late, so a bot PR's merge read too early
+    # looks like a direct push and compacts once more. That run finds
+    # nothing new to fold, so it opens no PR (the commit step skips an
+    # empty diff) and the loop stops there.
     return ""
 
 
@@ -75,7 +86,13 @@ def decide(event: str, repo: str, sha: str, config: str = triggers.CONFIG):
                              "the nightly run")
     if head.startswith(BOT_PREFIXES):
         return False, False, f"merge of bot PR branch {head}; nothing to do"
-    if not triggers.has("pr-merge", "compact", config):
+    try:
+        wants = triggers.has("pr-merge", "compact", config)
+    except Exception as exc:  # e.g. a config that is not UTF-8
+        return True, False, ("::warning::could not read triggers from "
+                             f"{config} ({exc}); ticket sync runs, compaction "
+                             "waits for the nightly run")
+    if not wants:
         return True, False, ("::notice::triggers.pr-merge in .work/config.yml "
                              "has no compact; ticket sync runs, compaction "
                              "waits for the nightly run. Add '- compact' to "
