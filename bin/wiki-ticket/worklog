@@ -682,7 +682,7 @@ def _resolve_resume_here(a, item, conflict):
         other = remote
         other_by = conflict.get("remote_author") or ""
         side_author = conflict.get("local_author") or ""
-    latest = checkpoint._latest(item) if isinstance(item, dict) else None
+    latest = checkpoint.latest(item) if isinstance(item, dict) else None
     previous = (latest or {}).get("next") if isinstance(latest, dict) else {}
     nxt = _next_from_block(chosen, previous, side_author)
     standing = checkpoint.next_line(chosen)
@@ -771,7 +771,7 @@ def _resolve_combine(a, item, conflict, r):
         offered = "; ".join(repr(v) for v in _distinct_values(conflict))
         sys.exit(f"worklog: choose a value with --value (offered: {offered})")
     import checkpoint
-    if checkpoint._SECRET.search(reason):
+    if checkpoint.SECRET.search(reason):
         sys.exit("remove the secret")
     if a.field in ("kind", "milestone"):  # the same rules as update
         check_taxonomy(item.get("level"), a.value if a.field == "kind" else None,
@@ -800,7 +800,7 @@ def _resolve_late(a, item):
     if not reason:
         sys.exit("give a reason")
     import checkpoint
-    if checkpoint._SECRET.search(reason):
+    if checkpoint.SECRET.search(reason):
         sys.exit("remove the secret")
     change = c.get("change") or {}
     ev = base(item["id"], "update", a.actor)
@@ -930,14 +930,14 @@ def cmd_combine(a):
         for e in evs:
             res = e.get("resolves")
             if res is not None and not (isinstance(res, dict) and all(
-                    str(v or "").strip() and not checkpoint._SECRET.search(str(v))
+                    str(v or "").strip() and not checkpoint.SECRET.search(str(v))
                     for v in res.values())):
                 sys.exit(f"nothing combined: {name} has a resolution of {e['item']} "
                          "with no reason or with a secret in it")
             dec = e.get("decides")
             if dec is not None and not (isinstance(dec, dict) and all(
                     isinstance(d, dict) and str(d.get("reason") or "").strip()
-                    and not checkpoint._SECRET.search(str(d.get("reason")))
+                    and not checkpoint.SECRET.search(str(d.get("reason")))
                     for d in dec.values())):
                 sys.exit(f"nothing combined: {name} has a decision on {e['item']} "
                          "with no reason or with a secret in it")
@@ -1177,7 +1177,7 @@ def cmd_checkpoint(a):
             and not checkpoint.gate_permits_write(item, folded.items):
         if not reason:
             sys.exit(checkpoint.GATE_REFUSAL)
-        if checkpoint._SECRET.search(reason):
+        if checkpoint.SECRET.search(reason):
             sys.exit("remove the secret")
         record["gate_override"] = {"by": a.actor, "at": recorded_at,
                                    "reason": reason}
@@ -1245,7 +1245,7 @@ def cmd_smoke(a):
     import checkpoint
     import smoke
     item = _resolve(a.item)
-    rec = checkpoint._latest(item)
+    rec = checkpoint.latest(item)
     if not rec:
         print("no checkpoint: ask the coordinator")
         sys.exit(1)
@@ -1266,7 +1266,7 @@ def cmd_smoke(a):
     if getattr(a, "record", False) and outcome["result"]:
         # The check can run for minutes. Build on the checkpoint as it is
         # now, so one written during the run is not replaced by an old copy.
-        now = checkpoint._latest(_resolve(item["id"])) or rec
+        now = checkpoint.latest(_resolve(item["id"])) or rec
         nb = now.get("baseline") if isinstance(now.get("baseline"), dict) else {}
         if (str(nb.get("command") or "").strip(),
                 str(nb.get("revision") or "").strip()) != (name, revision):

@@ -241,6 +241,7 @@ class TestCheckpointCommand(Sandbox):
         # #175: token-shaped matches name their kind and never echo the value.
         sys.path.insert(0, os.path.join(ROOT, "bin", "wiki-ticket"))
         import checkpoint
+        import checkpoint_model
         cases = {
             "ghp_abcdefghijk": "GitHub token",
             "-----BEGIN RSA PRIVATE KEY-----": "private key",
@@ -258,7 +259,7 @@ class TestCheckpointCommand(Sandbox):
             self.assertTrue(words.startswith("remove the secret"), words)
             self.assertIn(kind, words)
             self.assertNotIn(text, words)
-        self.assertEqual(checkpoint._secret_words("other"), "remove the secret")
+        self.assertEqual(checkpoint_model._secret_words("other"), "remove the secret")
 
     def test_claim_mismatch_records_the_blocker(self):
         """HH-S-012. A resuming worker who does not hold the claim records

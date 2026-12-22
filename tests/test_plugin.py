@@ -431,7 +431,12 @@ class TestInit(unittest.TestCase):
         citation guard is a file-existence test, so a missing module
         looked like a pass."""
         d = init_repo(self)
+        # #183: checkpoint.py re-exports from three modules; without them
+        # every checkpoint command fails on import.
         for rel in ("bin/wiki-ticket/doc_verify.py", "bin/wiki-ticket/provenance.py",
+                    "bin/wiki-ticket/checkpoint_model.py",
+                    "bin/wiki-ticket/checkpoint_words.py",
+                    "bin/wiki-ticket/checkpoint_tracker.py",
                     "hooks/session-end.sh"):
             path = os.path.join(d, rel)
             self.assertTrue(os.path.isfile(path), rel)

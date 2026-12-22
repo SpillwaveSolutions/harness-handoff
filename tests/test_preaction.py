@@ -342,10 +342,11 @@ class PreactionRead(unittest.TestCase):
             self.assertIn(words, proc.stderr)
         sys.path.insert(0, os.path.join(ROOT, "bin", "wiki-ticket"))
         import checkpoint
+        import checkpoint_model
         with self.assertRaises(checkpoint.Refused) as refused:
-            checkpoint._gate_rows((["g"], [GATE], ["09:45"], ["done"], None))
+            checkpoint_model._gate_rows((["g"], [GATE], ["09:45"], ["done"], None))
         self.assertIn("pending or passed", refused.exception.args[0])
-        self.assertEqual(checkpoint._gate_rows(([], [], [], [], [])), [])
+        self.assertEqual(checkpoint_model._gate_rows(([], [], [], [], [])), [])
         self.assertEqual(self.log_text(), before)
 
     def test_a_checkpoint_without_a_claim_or_gate_keeps_its_sentence(self):
