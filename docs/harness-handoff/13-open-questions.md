@@ -149,10 +149,10 @@ questions:
     by: 2027-01-31
     decided: 2026-12-21
     decision: >-
-      Yes, all of them. FR-013, FR-014, FR-015, FR-016, FR-017, FR-018, FR-019, FR-020 and FR-028 are release 1 and ship in 0.25.x releases as they land. FR-013 to FR-017 shipped in 0.25.1 (HH-S-013 to HH-S-017). FR-018, FR-019, FR-020 and FR-028 are release 1 and not yet shipped. None stays in release 2.
-    blocks: [REL-001, FR-014, FR-015, FR-018]
+      Yes, the shipped ones. FR-013, FR-014, FR-015, FR-016 and FR-017 are release 1; they shipped in 0.25.1 (HH-S-013 to HH-S-017). FR-018, FR-019, FR-020 and FR-028 stay release 2 and do not gate the release 1 exit; any of them may still ship in a 0.25.x patch.
+    blocks: [REL-001, FR-014, FR-015, FR-018]  # blocked until 2026-12-21; resolved by the decision
     spike: >-
-      Options: leave FR-014, FR-015 and FR-018 in release 2, or move any of them into release 1. Not chosen.
+      Before the decision: options were to leave FR-014, FR-015 and FR-018 in release 2, or move any of them into release 1.
   - id: Q-017
     question: >-
       How stale may the claim, the pending gates and the current revision be when a worker resumes offline: as of the last sync, or no older than a set number of hours?
@@ -462,7 +462,7 @@ Every item in this document, with each of its fields.
 
 ### Q-016
 
-**Decided:** 2026-12-21 by Richard Hightower, sponsor. Yes, all of them. FR-013, FR-014, FR-015, FR-016, FR-017, FR-018, FR-019, FR-020 and FR-028 are release 1 and ship in 0.25.x releases as they land. FR-013 to FR-017 shipped in 0.25.1 (HH-S-013 to HH-S-017). FR-018, FR-019, FR-020 and FR-028 are release 1 and not yet shipped. None stays in release 2.
+**Decided:** 2026-12-21 by Richard Hightower, sponsor. Yes, the shipped ones. FR-013, FR-014, FR-015, FR-016 and FR-017 are release 1; they shipped in 0.25.1 (HH-S-013 to HH-S-017). FR-018, FR-019, FR-020 and FR-028 stay release 2 and do not gate the release 1 exit; any of them may still ship in a 0.25.x patch.
 
 **Question:** Release 1 is the golden thread only, so same-field conflicts in parallel work, late changes, duplicate reporting and the parent close (FR-013 to FR-020 and FR-028) wait for release 2. Must any of them move into release 1?
 
@@ -470,9 +470,9 @@ Every item in this document, with each of its fields.
 
 **By:** 2027-01-31
 
-**Blocks:** REL-001, FR-014, FR-015, FR-018
+**Blocks:** REL-001, FR-014, FR-015, FR-018 (resolved by the 2026-12-21 decision)
 
-**Spike:** Options: leave FR-014, FR-015 and FR-018 in release 2, or move any of them into release 1. Not chosen.
+**Spike (before the decision):** Options: leave FR-014, FR-015 and FR-018 in release 2, or move any of them into release 1.
 
 ### Q-017
 

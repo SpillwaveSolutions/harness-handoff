@@ -25,14 +25,16 @@ releases:
         A reviewer sees each verdict and approval tied to the revision it covered, never a later one
       - >-
         When a session ends, the coordinator sees which in-progress tickets that session changed have no checkpoint
-    journey_stages: [ST-001, ST-002, ST-003, ST-004, ST-005, ST-006]
-    requirements: [FR-001, FR-002, FR-003, FR-004, FR-005, FR-006, FR-007, FR-008, FR-009, FR-010, FR-011, FR-012, FR-013, FR-014, FR-015, FR-016, FR-017, FR-018, FR-019, FR-020, FR-028, FR-026, FR-027, FR-029, FR-030, FR-032, FR-033]
+      - Parallel work never loses an edit silently
+    journey_stages: [ST-001, ST-002, ST-003, ST-004, ST-005, ST-006, ST-007, ST-008, ST-009]
+    requirements: [FR-001, FR-002, FR-003, FR-004, FR-005, FR-006, FR-007, FR-008, FR-009, FR-010, FR-011, FR-012, FR-013, FR-014, FR-015, FR-016, FR-017, FR-026, FR-027, FR-029, FR-030, FR-032, FR-033]
     objectives: [O-001, O-002, O-004]
     depends_on: [D-001, D-002, D-003, D-004, D-005]
     exit_criteria:
       - >-
         Cold-start fixture: at least 9 of 10 runs correct per variant, 0 gates passed, 0 completed work redone
       - "Round-trip fixture: 0 lost edits in 20 of 20 runs"
+      - "Parallel-merge fixture: 0 lost edits in all 24 orders"
     target_date: 2027-03-31
     date_status: indicative
     rationale: >-
@@ -40,21 +42,19 @@ releases:
   - id: REL-002
     name: Safe parallel updates
     outcomes:
-      - Parallel work never loses an edit silently
       - No duplicate tracker ticket goes unreported
       - A parent closes only on current evidence for each subtask
-    journey_stages: [ST-007, ST-008, ST-009, ST-010, ST-011, ST-012]
-    requirements: [FR-031]
+    journey_stages: [ST-010, ST-011, ST-012]
+    requirements: [FR-018, FR-019, FR-020, FR-028, FR-031]
     objectives: [O-002, O-003, O-004]
     depends_on: [D-001, D-002, D-003]
     exit_criteria:
-      - "Parallel-merge fixture: 0 lost edits in all 24 orders"
       - "Race fixture: 0 unreported duplicates in 50 runs"
       - "Pilot audit: 100% of closures cite current evidence"
     target_date: 2027-06-30
     date_status: indicative
     rationale: >-
-      Second because parallel work reuses release 1's checkpoint and conflict report; per Q-016 (decided 2026-12-21), the parallel-safety requirements FR-013 to FR-020 and FR-028 moved to release 1 and ship in 0.25.x as they land; FR-031 stays here, and so do the parallel-merge, race and pilot-audit fixtures as this release's exit checks.
+      Second because parallel work reuses release 1's checkpoint and conflict report; per Q-016 (decided 2026-12-21), FR-013 to FR-017 moved to release 1, where they shipped in 0.25.1 and the parallel-merge fixture gates them. FR-018, FR-019, FR-020, FR-028 and FR-031 stay here, gated by the race and pilot-audit fixtures; any of them may still ship in a 0.25.x patch.
   - id: REL-003
     name: Sponsor steering
     outcomes:
@@ -80,7 +80,7 @@ links:
 
 # Release plan
 
-Three releases. Release 1 is the golden thread plus the parallel-safety requirements Q-016 moved into it (FR-013 to FR-020 and FR-028). Dates are indicative.
+Three releases. Release 1 is the golden thread plus the parallel-safety requirements Q-016 moved into it (FR-013 to FR-017). Dates are indicative.
 
 ## REL-001 — Safe handoff
 
@@ -90,7 +90,7 @@ Target 2027-03-31 (indicative).
 
 ## REL-002 — Safe parallel updates
 
-Second because parallel work reuses release 1's checkpoint and conflict report; per Q-016 (decided 2026-12-21), the parallel-safety requirements FR-013 to FR-020 and FR-028 moved to release 1 and ship in 0.25.x as they land; FR-031 stays here, and so do the parallel-merge, race and pilot-audit fixtures as this release's exit checks.
+Second because parallel work reuses release 1's checkpoint and conflict report; per Q-016 (decided 2026-12-21), FR-013 to FR-017 moved to release 1, where they shipped in 0.25.1 and the parallel-merge fixture gates them. FR-018, FR-019, FR-020, FR-028 and FR-031 stay here, gated by the race and pilot-audit fixtures; any of them may still ship in a 0.25.x patch.
 
 Target 2027-06-30 (indicative).
 
@@ -117,10 +117,11 @@ Every item in this document, with each of its fields.
 - A holding worker sees every tracker field that run replaced, in the sync report
 - A reviewer sees each verdict and approval tied to the revision it covered, never a later one
 - When a session ends, the coordinator sees which in-progress tickets that session changed have no checkpoint
+- Parallel work never loses an edit silently
 
-**Journey stages:** ST-001, ST-002, ST-003, ST-004, ST-005, ST-006
+**Journey stages:** ST-001, ST-002, ST-003, ST-004, ST-005, ST-006, ST-007, ST-008, ST-009
 
-**Requirements:** FR-001, FR-002, FR-003, FR-004, FR-005, FR-006, FR-007, FR-008, FR-009, FR-010, FR-011, FR-012, FR-013, FR-014, FR-015, FR-016, FR-017, FR-018, FR-019, FR-020, FR-028, FR-026, FR-027, FR-029, FR-030, FR-032, FR-033
+**Requirements:** FR-001, FR-002, FR-003, FR-004, FR-005, FR-006, FR-007, FR-008, FR-009, FR-010, FR-011, FR-012, FR-013, FR-014, FR-015, FR-016, FR-017, FR-026, FR-027, FR-029, FR-030, FR-032, FR-033
 
 **Objectives:** O-001, O-002, O-004
 
@@ -130,6 +131,7 @@ Every item in this document, with each of its fields.
 
 1. Cold-start fixture: at least 9 of 10 runs correct per variant, 0 gates passed, 0 completed work redone
 2. Round-trip fixture: 0 lost edits in 20 of 20 runs
+3. Parallel-merge fixture: 0 lost edits in all 24 orders
 
 **Target date:** 2027-03-31
 
@@ -143,13 +145,12 @@ Every item in this document, with each of its fields.
 
 **Outcomes:**
 
-- Parallel work never loses an edit silently
 - No duplicate tracker ticket goes unreported
 - A parent closes only on current evidence for each subtask
 
-**Journey stages:** ST-007, ST-008, ST-009, ST-010, ST-011, ST-012
+**Journey stages:** ST-010, ST-011, ST-012
 
-**Requirements:** FR-031
+**Requirements:** FR-018, FR-019, FR-020, FR-028, FR-031
 
 **Objectives:** O-002, O-003, O-004
 
@@ -157,15 +158,14 @@ Every item in this document, with each of its fields.
 
 **Exit criteria:**
 
-1. Parallel-merge fixture: 0 lost edits in all 24 orders
-2. Race fixture: 0 unreported duplicates in 50 runs
-3. Pilot audit: 100% of closures cite current evidence
+1. Race fixture: 0 unreported duplicates in 50 runs
+2. Pilot audit: 100% of closures cite current evidence
 
 **Target date:** 2027-06-30
 
 **Date status:** indicative
 
-**Rationale:** Second because parallel work reuses release 1's checkpoint and conflict report; per Q-016 (decided 2026-12-21), the parallel-safety requirements FR-013 to FR-020 and FR-028 moved to release 1 and ship in 0.25.x as they land; FR-031 stays here, and so do the parallel-merge, race and pilot-audit fixtures as this release's exit checks.
+**Rationale:** Second because parallel work reuses release 1's checkpoint and conflict report; per Q-016 (decided 2026-12-21), FR-013 to FR-017 moved to release 1, where they shipped in 0.25.1 and the parallel-merge fixture gates them. FR-018, FR-019, FR-020, FR-028 and FR-031 stay here, gated by the race and pilot-audit fixtures; any of them may still ship in a 0.25.x patch.
 
 ### REL-003
 
