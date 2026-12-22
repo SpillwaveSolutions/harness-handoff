@@ -23,16 +23,16 @@ it back: each `path - symbol(), lines N–M` in this file is checked with
 `bin/wiki-ticket/worklog doc-verify`, and this document should report zero fabrications.
 See §2.21 for how that works and §9.11 of the design doc for why it had to.
 
-Line citations were resolved on 2026-12-22 against tag v0.25.1. The commit is `5c9195cf4d9eca71d4243f30a81ea72c1c91b417`. Section 2.29 is the delta from the v0.25.0 freeze, and section 2.28 is the v0.25.0 delta it builds on. Earlier sections describe behavior this tree still contains.
+Line citations were resolved on 2026-12-22 against tag v0.25.1. The commit is `5c9195cf4d9eca71d4243f30a81ea72c1c91b417`. After the tag, the #209 fix added two lines to `bin/wiki-ticket/ia.py` inside `_scalar()`. Citations of later `ia.py` functions give the tag's line numbers and name the function in prose, so `doc-verify` checks only their range against the newer tree. Section 2.29 is the delta from the v0.25.0 freeze, and section 2.28 is the v0.25.0 delta it builds on. Earlier sections describe behavior this tree still contains.
 
 ## 1. Orientation
 
 Three sentences: **Worklog tracks work as an append-only JSONL event log inside
 the git repo; item state is a fold over the events, and git's union merge makes
-concurrent writes compose instead of conflict.** This edition is generated against tag v0.25.1. Section 2.29 is the delta from the v0.25.0 freeze. Earlier sections still describe the core through v0.24.12. Everything human-readable: the
-roadmap, status reports, Mermaid diagrams, and (since v0.13.0) the IA reader
-plane under `docs/.index/`: is generated from the log and committed docs, and
-everything remote, tickets, wiki pages, is a mirror driven through a typed
+concurrent writes compose instead of conflict.** This edition is generated against tag v0.25.1. Section 2.29 is the delta from the v0.25.0 freeze. Earlier sections still describe the core through v0.24.12. Everything human-readable is
+generated from the log and committed docs: the roadmap, status reports, Mermaid
+diagrams, and (since v0.13.0) the IA reader plane under `docs/.index/`.
+Everything remote (tickets, wiki pages) is a mirror driven through a typed
 dispatcher or a skill. The rules that matter are enforced by hooks and CI, not by
 memory.
 
@@ -51,7 +51,7 @@ Directory map:
 | `bin/wiki-ticket/render_roadmap.py`, `bin/wiki-ticket/viz_mermaid.py` | Byte-deterministic roadmap + diagrams. |
 | `bin/wiki-ticket/plan_capture.py`, `bin/wiki-ticket/adr.py` | Pure helpers: plan parsing (+ `ticket_refs()`, v0.19.0), ADR tooling. |
 | `bin/wiki-ticket/ia.py` | wiki_key, truth_state, inventory, normalize, sidecars (IA foundation, 671 lines). Since v0.24.7 classifies `docs/design/` and `docs/designs/` alike (#377) and reads the ledger through `published.load()`. Also `ensure_front_matter_fields()`, the additive line-scoped front-matter writer every provenance stamp goes through. |
-| `bin/wiki-ticket/ia_render.py` | Reader plane (814 lines): Home, Sidebar, indexes, publish-manifest, aliases, artifact pages (v0.14.0), (v0.19.0) the wiki-flavor seam + per-`doc_type` banners + live PR pages, and (v0.20.0) `PLAN_STATE`/`_plan_state()`, a plan's banner names its own state, and (v0.21.0) `_body_hash()`, the manifest hashes a document *below* its front matter (814 lines). |
+| `bin/wiki-ticket/ia_render.py` | Reader plane (814 lines): Home, Sidebar, indexes, publish-manifest, aliases, artifact pages (v0.14.0), (v0.19.0) the wiki-flavor seam + per-`doc_type` banners + live PR pages, and (v0.20.0) `PLAN_STATE`/`_plan_state()`, a plan's banner names its own state, and (v0.21.0) `_body_hash()`, the manifest hashes a document *below* its front matter. |
 | `bin/wiki-ticket/ia_graph.py` | Traceability graph, link-pr, ticket-body, trace-check, `build_adjacency()`/`item_links()` (v0.14.0), (v0.19.0) `pr_sync()` + the `find` search surface, and (v0.20.0) `in_trace_scope()`: the evidence gate's scope, finally enforced (548 lines). |
 | `bin/wiki-ticket/session.py` | (v0.19.0) Advisory registry of harness sessions sharing this checkout. 173 lines, blocks nothing. Since v0.24.3 it also holds the one non-advisory fact in the file: `base`, the commit a session started at, which the Stop hook diffs the log against (§2.8). |
 | `bin/wiki-ticket/provenance.py` | (v0.21.0) `merged_in`: the merge commit that landed a **frozen** document, backfilled after the fact. 154 lines, the only module that walks git history for document metadata. |
@@ -70,7 +70,7 @@ Directory map:
 | `.github/` | Three workflows (`worklog.yml`; `compact.yml`, which since v0.25.1 runs on every push to `main` as well as nightly; `post-merge.yml`, named `worklog-derived-docs` since v0.25.1 and run on demand and at release) and `merge-when-green-ruleset.json`, the mirror of the branch ruleset on `main` (§2.25). |
 | `schema/` | `capabilities`, `adapter-io`, `adr`, `doc`, `entity` JSON schemas. |
 | `tests/` | 73 stdlib-unittest suites, 1064 test functions; the executable spec. Merge safety alone accounts for `test_watermark.py` and `test_bug_merge.py`; `test_dispatch.py` (1596 lines) is the largest file; `test_doc_freshness.py` pins the release gate that checks this file (§4), and the v0.25.1 suites (`test_combine.py`, `test_late_changes.py`, `test_gate_write.py`, `test_session_check.py`, `test_delegate.py`, `test_factory_ref.py`, `test_linked_ingest.py`, `test_plugin_sync.py`, `test_readback.py`, `test_resolve_resume_retry.py`) are the newest. |
-| `docs/` | Generated roadmap, frozen plans/status/designs, ADRs 0001–0011, the spec. 53 documents under `docs/` carry `git_hash` and 92 carry `merged_in` at this commit. Since v0.24.10 a release freezes one dated note (`docs/designs/<date>_vX.Y.Z-release.md`) instead of copying this pair. |
+| `docs/` | Generated roadmap, frozen plans/status/designs, ADRs 0001–0012, the spec. 64 Markdown documents under `docs/` carry `git_hash` in their front matter and 104 carry `merged_in` at this commit. Since v0.24.10 a release freezes one dated note (`docs/designs/<date>_vX.Y.Z-release.md`) instead of copying this pair. |
 | `docs/integrations/` | Eleven per-system setup guides + index (v0.16.0), prose only, no code. |
 
 The one diagram (derived from actual imports and subprocess calls):
@@ -119,7 +119,7 @@ def check_taxonomy(level, kind, milestone):
     """Write-time rules, taxonomy spec §2. The fold is lenient; this is not."""
     if level == "epic":
         if kind in ("bug", "triage"):
-            sys.exit(f"worklog: an epic cannot be kind:{kind} - epics are "
+            sys.exit(f"worklog: an epic cannot be kind:{kind} — epics are "
                      "feature or ops (taxonomy §2.2)")
         if milestone is not None:
             sys.exit("worklog: milestone lives on leaves; epic milestones are "
@@ -127,7 +127,7 @@ def check_taxonomy(level, kind, milestone):
 ```
 Source: `bin/wiki-ticket/worklog - check_taxonomy(), lines 132–140`
 
-Note the `cmd_add` comment: kind is only written when given: an omitted kind
+Note the `cmd_add` comment: kind is only written when given, and an omitted kind
 folds to triage (§2.3), never silently to feature. Unclassified must look
 unclassified.
 
@@ -215,8 +215,8 @@ short write exits after it and says so; everything else is one atomic
 a hand-edited file missing its trailing newline: without it, `O_APPEND` would
 fuse two events into one unparseable line and lose both (spec §8.2). Three
 things are new in v0.24.10 and each closes a hole the old version merely
-assumed away. `MAX_BODY = 2048` (line 37) still caps the prose, in UTF-8 bytes
-now rather than characters; `MAX_LINE = 4096` (line 38) caps the **whole**
+assumed away. `MAX_BODY = 2048` (line 38) still caps the prose, in UTF-8 bytes
+now rather than characters; `MAX_LINE = 4096` (line 39) caps the **whole**
 encoded line at `PIPE_BUF`, because the body cap protected atomicity only if
 the rest of the event was small. `n != len(raw)` turns a short write into a
 loud exit instead of a fused line. And `.work/.lock` (`LOCK`, line 40) is held across
@@ -297,16 +297,17 @@ v0.18.0 walkthrough, that snippet is the one thing in it that is now false.
 **Where an event applies**: `position()` (v0.19.0):
 
 ```python
-def position(ev):
+def position(ev: Dict[str, Any]) -> Tuple[str, int]:
+    ...
     if ev.get("op") == "snapshot" and ev.get("through"):
         return (ev["through"], 0)
     return (ev["ev"], 1)
 ```
-Source: `bin/wiki-ticket/fold.py - position(), lines 203–225`
+Source: `bin/wiki-ticket/fold.py - position(), lines 203–225` (docstring elided)
 
 Identity is still `ev`; this is *only* ordering, and separating the two is the
 whole trick. A snapshot's own `ev` is minted at compaction time, so it sorts
-above everything: and because a snapshot **replaces** state entirely, a branch
+above everything, and because a snapshot **replaces** state entirely, a branch
 that closed an item before that compaction ran would have its close applied
 first and immediately overwritten. The work vanished even though the event was
 still in the log. Sorting the snapshot at its `through` puts it back where it
@@ -320,8 +321,8 @@ rules replace the old single global mark: an item with **no** snapshot never has
 events dropped, because nothing folded them so nothing carries their state; an
 item **with** a snapshot drops only its own events at or below that snapshot's
 `through`. `snapshot` events are always exempt and `compact` lines are removed.
-The old rule: drop everything at or below `max_ev` over the log the compaction
-read: was a *time* marker doing a *content* marker's job, and it silently lost
+The old rule (drop everything at or below `max_ev` over the log the compaction
+read) was a *time* marker doing a *content* marker's job, and it silently lost
 branch work (ADR-0006, ADR-0007).
 
 **Replay**: `fold()`. The subtleties that bite naive implementations, each with
@@ -360,7 +361,7 @@ Captured items get explicit `kind:feature`.
 **The guard is slug-scoped, not filename-scoped (v0.17.0, PR #198 + a
 same-day follow-up; `bin/wiki-ticket/worklog - cmd_plan_capture()`, lines ~344–367).**
 The original code checked only `os.path.exists(f"docs/plans/{date}-{slug}.md")`
-with `date` from `time.gmtime()` (UTC): so it enforced "plans are never
+with `date` from `time.gmtime()` (UTC), so it enforced "plans are never
 rewritten" only when the UTC date happened to match the plan's actual filename.
 A plan captured in the evening from a timezone behind UTC looks for
 *tomorrow's* UTC-dated path, finds nothing, and silently writes a duplicate:
@@ -424,7 +425,7 @@ point.
 
 **Push scope** (`push_items()`): open ∪ hash-dirty ∪ **key-dirty** (v0.18.0) ∪
 `--keys`, minus items a closed remote already settled (`skip_push_ids`). The canonical hash is computed over the *outbound* shape: after type
-degradation: so "the degraded echo coming back on pull still suppresses." A
+degradation, so "the degraded echo coming back on pull still suppresses." A
 closing item whose hash is dirty pushes an `update` with the final item shape
 *before* the `close` verb (v0.12.1; `TestCloseSyncsFields`). On a successful
 create, external identity enters the log the only way it can: `worklog link` as a
@@ -485,7 +486,7 @@ between `python3 bin/wiki-ticket/compact.py` and the commit, and that since v0.2
 commit does not go to `main` at all: the job commits on `chore/compact-<run id>`,
 opens a PR, and arms auto-merge. §2.25 is how that PR turns green. The first regenerates the
 derived docs in the order that matters: `roadmap-render`, `ia-inventory`,
-`ia-manifest`: because `ia-manifest` hashes what `ia-inventory` wrote, which
+`ia-manifest`, because `ia-manifest` hashes what `ia-inventory` wrote, which
 reads the roadmap, so running them out of order fixes nothing and leaves a stale
 body hash. The second runs `WORKLOG_SKIP_BRANCH_GUARD=1 hooks/pre-commit`, the
 `--merge-check`, and the full suite. The reason is a property of the credential:
@@ -498,12 +499,12 @@ a credential that is not `GITHUB_TOKEN` can, and that residual gap stays tracked
 rather than being written off here.
 
 v0.19.0: between the fold and the partition, `compact()` walks the **raw** input
-lines of both files a second time to build `per_item = {id: highest ev}`, and
+lines of the logs a second time (all three since the archive arrived in v0.24.10) to build `per_item = {id: highest ev}`, and
 `_snapshot(item, per_item.get(id))` writes that as `through`:
 
 ```python
     per_item = {}
-    for path in (todo_path, done_path):
+    for path in (todo_path, done_path, archive_path):
         for _line, e in _raw_lines(path):
             if e is None or e.get("op") == "compact":
                 continue
@@ -556,7 +557,7 @@ tree. If the tree settled clean, or the branch moved underneath, allow the stop
 (`hooks/stop-worklog-check.sh:19-29`).
 
 Now the part that changed in v0.24.3. The proof that this session recorded
-something used to be an *uncommitted* change to `.work/todo.jsonl`: and that
+something used to be an *uncommitted* change to `.work/todo.jsonl`, and that
 proof disappears the instant the session commits its own items, which is exactly
 what the policy tells it to do. The hook now asks `bin/wiki-ticket/session.py` where this
 session *started*:
@@ -609,10 +610,10 @@ CI (`worklog.yml`) re-runs the pre-commit script verbatim (as
 `WORKLOG_SKIP_BRANCH_GUARD=1 hooks/pre-commit` since v0.15.0: the checkout
 runs with no commit in flight, and the branch guard only makes sense for an
 actual `git commit`): "A dev can `--no-verify` past the local hook; not
-this": then unit, integration, and a subprocess-aware coverage gate
+this". Then come unit, integration, and a subprocess-aware coverage gate
 (`--fail-under=80`). Its `invariants` and `coverage` jobs are the two required
 checks the branch ruleset names, and since ADR-0011 the whole workflow declares
-`permissions: contents: read`: it inherited repo-default write, posts nothing,
+`permissions: contents: read`. Before that it inherited repo-default write, posts nothing,
 and a commit status with one of those two names from any actor holding
 `statuses: write` satisfies the ruleset (§2.25). A new PR-scoped step (v0.15.0) walks
 `git rev-list --no-merges base..HEAD` through `hooks/commit-msg` for every
@@ -650,10 +651,10 @@ if [ -f bin/wiki-ticket/ia.py ] && [ -x bin/wiki-ticket/worklog ] && [ -d docs/.
     fail "rendered pages/manifest stale; run: worklog ia-render"
   # trace-check stays warn-level here forever; --strict runs at release time
   [ ! -f bin/wiki-ticket/ia_graph.py ] || python3 bin/wiki-ticket/worklog trace-check >/dev/null 2>&1 || \
-    echo "worklog: WARNING - unlinked evidence; run: worklog trace-check" >&2
+    echo "worklog: WARNING — unlinked evidence; run: worklog trace-check" >&2
   # doc-verify, scoped to the documents THIS commit touches (--staged). ...
   [ ! -f bin/wiki-ticket/doc_verify.py ] || python3 bin/wiki-ticket/worklog doc-verify --staged --strict >/dev/null 2>&1 || \
-    echo "worklog: WARNING - a document THIS commit touches cites code that does not match the commit it was written against; run: worklog doc-verify --staged" >&2
+    echo "worklog: WARNING — a document THIS commit touches cites code that does not match the commit it was written against; run: worklog doc-verify --staged" >&2
 fi
 ```
 Source: `hooks/pre-commit` (IA block, lines 167–189)
@@ -684,7 +685,7 @@ incident: `commit-msg` exempts merge commits from its item-reference rule and
 nothing else parsed `tests/` or `plugin/`, so a resolution that missed a hunk
 committed cleanly and was only found by running the suite. It reads **staged
 content** via `git show ":$f"` rather than the worktree: an unstaged conflict
-elsewhere is not this commit's problem: and the `( |$)` in the pattern is what
+elsewhere is not this commit's problem, and the `( |$)` in the pattern is what
 keeps prose *about* conflict markers from tripping it
 (`test_bug_merge.py - test_prose_about_conflict_markers_is_not_a_conflict`).
 
@@ -694,7 +695,7 @@ with `__pycache__` (item 01KY5P9V0C).
 **CI runs the merge guards directly (v0.19.0).** `worklog.yml` gained a
 `python3 bin/wiki-ticket/compact.py --merge-check` step, because inside the hook those
 guards are gated on `WORKLOG_MERGE_COMMIT` or an on-disk `MERGE_HEAD` and
-neither exists in a CI checkout: while for a `pull_request` GitHub checks out
+neither exists in a CI checkout, while for a `pull_request` GitHub checks out
 the *merge result*, so CI sees precisely what the local hook would have seen
 (ADR-0005, #262). This is the answer to ADR-0005's own recorded consequence that
 the guards never fire on a hosted merge.
@@ -726,8 +727,8 @@ Frozen docs get additive sidecars under `docs/.index/<wiki_key>.yml`;
 sanctioned-live docs get in-place identity fields only. `truth_state` is
 recomputed every run (`DYNAMIC_FIELDS`), never pinned from a stale sidecar.
 Since v0.24.7 a frozen design that recorded no `git_hash` gets the commit that
-last touched it stamped into its sidecar (`bin/wiki-ticket/ia.py - last_touch_sha(), lines
-281–298`), the least-wrong value the normalizer can write, so
+last touched it stamped into its sidecar (`last_touch_sha()` in `bin/wiki-ticket/ia.py`, lines
+281–298 at the tag), the least-wrong value the normalizer can write, so
 `ia-inventory --check` stops blocking on `missing git_hash` (#377). The ledger's
 self-description is now appended as `publish` events through `published.record()`
 rather than dumped over a JSON dict.
@@ -737,7 +738,7 @@ committed files → `docs/.index/_inventory.json` (one record per doc).
 
 **Render** (`ia_render.write_all()`): Home, Sidebar, decisions/releases/status
 indexes, truth banners, `publish-manifest.json`, `aliases.json`. Deterministic:
-no wall clock: so `--check` can regenerate-and-diff. Since v0.19.0 every page
+no wall clock, so `--check` can regenerate-and-diff. Since v0.19.0 every page
 also passes through `_links()` (the `wiki_flavor` seam, §2.17) **before**
 `build_manifest()` hashes it, so `render_hash` describes the bytes that get
 published; `page_name()` sanitizes through the flavor rather than an inline
@@ -752,7 +753,7 @@ step in this pipeline. `ia_graph.pr_sync()` calls `gh pr view` once for
 sidecar; `rollup_checks()` collapses the check rollup to
 `passing|failing|pending|mixed|none` with the worst state winning.
 `render_pr_page()` reads only the sidecar, so `render_all()` stays offline and
-`--check` stays deterministic: which is exactly why the call lives in the CLI
+`--check` stays deterministic, which is exactly why the call lives in the CLI
 and not in the renderer.
 
 **Convenience wrapper:**
@@ -881,11 +882,11 @@ fi
 Source: `hooks/pre-commit` (branch-guard block)
 
 Detached HEAD is allowed (`branch=""`). Two independent exemptions cover
-"this is a merge, not authored work": `WORKLOG_MERGE_COMMIT`: set by
+"this is a merge, not authored work": `WORKLOG_MERGE_COMMIT`, set by
 `hooks/pre-merge-commit` before it `exec`s into this script, because
 `MERGE_HEAD` is **empirically not yet on disk** at the point git invokes
 `pre-merge-commit` (it only appears between that hook running and
-`commit-msg` firing): and `MERGE_HEAD` itself, present by the time a merge
+`commit-msg` firing), and `MERGE_HEAD` itself, present by the time a merge
 a hook rejected is resumed via a later plain `git commit`. A third variable,
 `WORKLOG_SKIP_BRANCH_GUARD`, is set only by non-commit callers running the
 script standalone with no commit in flight: `plugin/scripts/doctor.sh`'s
@@ -899,16 +900,21 @@ changes: it's a one-line `exec` of `pre-commit`, and `MERGE_HEAD`/
 reference a worklog item or ticket:
 
 ```bash
-[ -f "$(git rev-parse --git-path MERGE_HEAD)" ] && exit 0
+  [ -f "$(git rev-parse --git-path MERGE_HEAD)" ] && exit 0
+fi
 
-python3 - "$1" <<'PY' || fail "commit message must reference a worklog item (26-char ULID) or a ticket (#123) -- see: worklog show <id>. Merge commits are exempt."
-import re, sys
-msg = open(sys.argv[1], encoding="utf-8").read()
-sys.exit(0 if (re.search(r'\b[0-9A-HJKMNP-TV-Z]{26}\b', msg) or
-               re.search(r'#\d+', msg)) else 1)
-PY
+python3 - "$mode" "$target" <<'PY' || fail "commit message must reference a worklog item (26-char ULID) or a ticket (#123) -- see: worklog show <id>. Merge commits are exempt. A worklog-bot compaction commit that only touches the logs, the roadmap and docs/.index is exempt."
+import os, re, subprocess, sys
+
+mode, target = sys.argv[1], sys.argv[2]
+ULID = re.compile(r"\b[0-9A-HJKMNP-TV-Z]{26}\b")
+TICKET = re.compile(r"#\d+")
 ```
-Source: `hooks/commit-msg`
+Source: `hooks/commit-msg`, lines 28–36 at the commit in the front matter. The
+v0.15.0 hook read the message file and ran the two searches inline. Since
+v0.25.1 it also takes `--commit <sha>` for CI, and a message with no reference
+still passes when `compaction()` finds a `worklog-bot` author whose every path
+is a log or a derived doc (`hooks/commit-msg:53`).
 
 The ULID pattern matches `bin/wiki-ticket/ulid.py`'s Crockford base32 alphabet exactly.
 No exemption beyond merge commits (via `MERGE_HEAD`, same signal as the
@@ -1034,31 +1040,35 @@ passed**. Hand any of them the 8-character prefix that `worklog show` and
 folds into a brand-new phantom item, leaving the real one untouched:
 
 ```python
-def _resolve(item):
+def _resolve(item, r=None):
     """Resolve a full ULID or an unambiguous prefix to the real item
     (worklog 01KYA99TVC). ..."""
     _require_item(item)
-    r = fold([LOG, ".work/done.jsonl"])
+    r = r or fold(PATHS)
     match = [i for k, i in r.items.items() if k.startswith(item)]
     if not match:
         sys.exit(f"worklog: no item matching {item}")
     if len(match) > 1:
         ids = ", ".join(sorted(i["id"] for i in match))
-        sys.exit(f"worklog: {item} is ambiguous - matches {ids}")
+        sys.exit(f"worklog: {item} is ambiguous — matches {ids}")
     return match[0]
 ```
-Source: `bin/wiki-ticket/worklog - _resolve(), lines 287–306`
+Source: `bin/wiki-ticket/worklog - _resolve(), lines 287–306` (docstring elided). The
+optional `r` lets a caller that already folded the log pass that fold in, and
+the fold reads all three logs in `PATHS`, the archive included.
 
 What it receives: a full ULID or any prefix of one. What it returns: the folded
 item dict (so callers get `item["id"]`, `item["status"]`, `item["_conflicts"]`
-for free). What can fail: empty string, no match, or **ambiguous**: and that
+for free). What can fail: empty string, no match, or **ambiguous**, and that
 last case is new behavior, not just refactoring. `reopen`/`resolve`/`show`
 previously took `match[0]` when two ULIDs shared a prefix, an arbitrary pick;
 `_resolve()` exits naming both candidates instead.
 
 Callers, all of which now write under `item["id"]` rather than the raw argument:
-`cmd_update()` (line 226), `cmd_close()` (261), `cmd_reopen()` (270),
-`cmd_link()` (281), `cmd_resolve()` (408), `cmd_show()` (467). Two of those were
+`cmd_update()` (line 309), `cmd_close()` (379), `cmd_reopen()` (404),
+`cmd_link()` (415), `cmd_resolve()` (709), `cmd_show()` (1201). Later commands
+such as `cmd_unlink()`, `cmd_checkpoint()`, `cmd_smoke()` and `cmd_link_pr()`
+resolve through the same helper. Two of those were
 worse than a phantom item. `cmd_update()` used to do its current-state lookup as
 `fold(...).items.get(a.item, {})`: for a prefix that returns `{}`, so
 `check_taxonomy(cur.get("level"), ...)` ran against `level=None` (an epic could
@@ -1075,7 +1085,7 @@ copies, not to add a guard to each caller. `git diff --numstat v0.17.0..v0.17.1
 -- bin/wiki-ticket/worklog` is +30/−27 lines, one add and one delete of which is the
 `VERSION` bump.
 
-The regression suite is `tests/test_resolve.py` (new in v0.17.1, 143 lines,
+The regression suite is `tests/test_resolve.py` (new in v0.17.1 at 143 lines, 181 at this tag,
 sandbox-subprocess style copied from `test_taxonomy.py`): each of
 close/update/link by prefix asserts `len(items) == 1` with the message "prefix
 close minted a phantom item"; the two bypassed `update` guards get a test each;
@@ -1089,7 +1099,7 @@ The same release widened one unrelated check in three copies:
 `git config core.hooksPath` against the literal string `hooks` and failed
 anything else. `worklog:init` writes that relative form, but a git **worktree**
 resolves a relative `hooksPath` against the wrong CWD, so a worktree checkout
-needs the absolute path: and doctor called a correctly-wired repo broken. All
+needs the absolute path, and doctor called a correctly-wired repo broken. All
 three now accept either form, comparing
 `cd "$hookspath" && pwd -P` against `$(pwd -P)/hooks`, and the failure message
 quotes the offending value instead of asserting a single expected string.
@@ -1115,9 +1125,10 @@ wrong one keeps re-pushing.
 divergent copies of the rule:
 
 ```python
-def external_owners(items):
-    """(system, key) -> sorted ids of every item claiming that remote ticket."""
-    owners = {}
+def external_owners(items: Iterable[Dict[str, Any]]) -> Dict[Tuple[Any, str], List[str]]:
+    """(system, key) -> sorted ids of every item claiming that remote ticket.
+    ..."""
+    owners: Dict[Tuple[Any, str], List[str]] = {}
     for i in items:
         ext = i.get("external") or {}
         if ext.get("key"):
@@ -1140,7 +1151,7 @@ than one": one filter each, not two traversals.
 command folds once and hands the fold down:
 
 ```python
-    r = fold([LOG, ".work/done.jsonl"])
+    r = fold(PATHS)
     cur = _resolve(a.item, r)
     ...
     if not a.force:
@@ -1183,7 +1194,7 @@ after a create), so `cur["id"]` is filtered out of `others`.
 ```
 
 The placement is the design. Inside the loop each item looks perfectly valid on
-its own, that is *why* #226 was invisible, so the check has to be
+its own (that is *why* #226 was invisible), so the check has to be
 collection-level, before the loop. And the `continue` sits **before** `closed` is
 computed, because the closed branch is separate code from the create/update path;
 a guard at the `op = "update" if ext.get("key")` discriminator would have missed
@@ -1205,7 +1216,7 @@ is that mistakes are corrected by appending. It needs no new fold op:
 ```
 
 `link` already falls through to `_apply_mutations()`, which does whole-field
-last-writer-wins on `external`: so an *empty* external is the retraction, and a
+last-writer-wins on `external`, so an *empty* external is the retraction, and a
 clone running an older `fold.py` applies it correctly too. `{}` and never `null`,
 for the same reason `external_owners()` uses `or {}`: `cmd_list`'s reader was
 `i.get("external", {}).get("key", "-")`, and a null would have raised
@@ -1251,7 +1262,7 @@ one-owner rule cannot apply to a key the remote just handed us) and
 
 `gh issue create` prints only the new URL, so the `rev` the push contract requires
 came from a *second* call, `gh issue view … --json updatedAt`. This read happens
-after the issue exists. A rate limit there exits 4, "transient, retry me", the
+after the issue exists. A rate limit there exits 4 ("transient, retry me"), the
 dispatcher retries the whole push with `op` still `create`, and each retry files
 another issue. One transient failure, up to four live duplicates (github#235).
 
@@ -1320,7 +1331,7 @@ whole safety property, and the docstring frames it as compaction's own "never
 drop data" rule (spec §7 step 3) applied on the read side. And
 `covered.get(iid) or result.watermark` is the legacy path: a snapshot predating
 `through` still falls back to the global mark, so an un-upgraded log folds
-exactly as it did before: while still gaining the no-snapshot rule, which can
+exactly as it did before, while still gaining the no-snapshot rule, which can
 only ever *restore* data.
 
 **The second mechanism.** Fixing only the above would have shipped half a fix
@@ -1329,7 +1340,7 @@ is minted at compaction time, so it sorts above everything, and since a snapshot
 replaces state entirely, a branch's legitimately-surviving close was applied and
 then erased. A test caught it. ADR-0007 records the alternative that was
 rejected: giving the snapshot the `ev` of its `through` so ordering falls out
-naturally: because `ev` is identity and dedupe is keyed on it, so the snapshot
+naturally, because `ev` is identity and dedupe is keyed on it, so the snapshot
 would collide with the very event it replaced. Ordering had to be separated from
 identity instead.
 
@@ -1420,7 +1431,7 @@ test was "no item disappeared", and that is **necessary and not sufficient**.
 State is `fold(events sorted by id)`, so re-stamping ids reorders history
 exactly as surely as deleting them does, and the item-count check stays green
 either way. The bug this section describes passed that check. The new guard
-tests the property that actually matters: per-item order survives the replay:
+tests the property that actually matters, that per-item order survives the replay,
 and it is derived from the written result, not from the branch that produced it,
 so a future rewrite of the loop above cannot quietly take it with it.
 
@@ -1446,13 +1457,13 @@ safe.
 Finally, `check_resurrection()` itself was narrowed to the truthful question:
 would the fold actually drop this line? A resurrected event for an item with no
 snapshot is no longer flagged, because it now survives and warning about it would
-be crying wolf. What stays flagged is the real hygiene loss: and the guard keeps
+be crying wolf. What stays flagged is the real hygiene loss, and the guard keeps
 blocking the merge commit, because blocking is what routes people to
 `merge-rescue`.
 
 ### 2.17 The support modules (v0.19.0): four files, four sharp edges
 
-Each is small, stdlib-only, and imports no sibling: which is deliberate, since
+Each is small, stdlib-only, and imports no sibling, which is deliberate, since
 none of them may become a second source of truth for anything the fold owns.
 
 **`bin/wiki-ticket/item_fields.py` (#108).** `CORE` is a tuple of names that are *not*
@@ -1473,7 +1484,7 @@ CLI deliberately never learns which session it is. Since v0.24.3 the module has
 a second job that is *not* advisory: `base()` and the `base` field `touch()`
 writes are the Stop hook's fixed point (§2.8, invariants 40–41). The file is
 still defensive everywhere else: a missing or corrupt `.work/.sessions` reads
-as `{}`: and the Stop hook treats a missing base the same way, by falling back
+as `{}`, and the Stop hook treats a missing base the same way, by falling back
 to `HEAD`.
 
 **`bin/wiki-ticket/changelog.py` (#136).** Two refusals stated in the docstring: it never
@@ -1499,7 +1510,7 @@ git per commit turns a release-sized range into hundreds of subprocesses.
 **`bin/wiki-ticket/wiki_flavor.py` (#271).** The design point that keeps it small is that
 `[[Page]]` is treated as the **renderer's canonical notation**, not as Gollum
 output. Every prose string in `ia_render.py` still writes `[[Index-Releases]]`:
-readable, greppable, unchanged: and `render_links()` translates the whole page
+readable, greppable, unchanged, and `render_links()` translates the whole page
 once at the output boundary, so a second platform implements one method instead
 of editing ~40 call sites, and Gollum output stays byte-identical because for
 Gollum the translation is the identity. The seam is two methods (`link`,
@@ -1521,7 +1532,7 @@ diffs `OVERWRITE_FIELDS = ("title", "status", "priority", "milestone",
 block plus `(read N tickets in X.XXs to report the above)`. Two decisions in
 that: `body` is excluded because its before/after would drown the report, and
 the cost of the read is *printed* rather than hidden, so nobody has to wonder
-what the feature charges. It degrades to `{}`, no preview, sync continues, when
+what the feature charges. It degrades to `{}` (no preview, sync continues) when
 the adapter has no `pull`, the read fails, or the output does not parse.
 
 **…and the path it stayed silent on until v0.22.0.** The preview above was wired
@@ -1556,7 +1567,7 @@ executed at all (§6).
 **The GONE policy (ADR-0004, #241).** Adapter exit 3 used to pop
 `last_pushed_hash`, so a ticket deleted remotely re-pushed every run forever.
 Now `handle_exit()` buffers into `pending_gone`, and `commit_gone()` flushes it
-into per-item state as `gone_key` only at the **end** of `push_items()`: so an
+into per-item state as `gone_key` only at the **end** of `push_items()`, so an
 aborted run leaves nothing behind. Once `GONE_ABORT = 3` not-founds arrive with
 `adapter_ok` still false, the whole run aborts with "check
 `WORKLOG_TICKET_PROJECT` and credentials", because that pattern is a
@@ -1631,8 +1642,8 @@ nothing. The clause is carried verbatim from the pre-v0.20.0 `trace_check`, and
 `tests/test_trace_scope.py - TestScopeBoundary.test_a_cancelled_item_is_never_in_scope`
 pins it either way.
 
-Result on `main` at this tag: **16 gaps**: 15 missing PR links and one missing
-ticket, all on `bug`/`feature` work that shipped in a named milestone. This is a
+Result on `main` at the v0.20.0 tag: **16 gaps** (15 missing PR links and one missing
+ticket), all on `bug`/`feature` work that shipped in a named milestone. This is a
 list somebody finishes in an afternoon with `worklog link-pr`, which is the
 property the gate needed and did not have.
 
@@ -1686,7 +1697,7 @@ the caller falls back to output byte-identical to before:
 
 ```python
         if rec["doc_type"] == "plan":
-            return ("> **Current** - %s; plans are frozen "
+            return ("> **Current** — %s; plans are frozen "
                     "once written, a changed design gets a new plan."
                     % (_plan_state(rec) or "the current plan"))
 ```
@@ -1739,14 +1750,14 @@ Source: `bin/wiki-ticket/ulid.py - git_commit_full(), lines 88–107` (docstring
 
 What it receives: nothing. What it returns: a 40-hex sha, or `""` outside a git
 repo, before the first commit, or under `WORKLOG_NO_GIT_PROVENANCE`. What can
-fail: nothing: `_rev_parse(), lines 46–71` swallows `OSError` and memoises per
+fail: nothing, because `_rev_parse(), lines 46–71` swallows `OSError` and memoises per
 process, because `worklog` writes an event per command and shelling out per
 event would put a subprocess in the hot path of the only writer.
 
 Two details in that docstring are load-bearing and easy to skip. The first is
 *why full length*: the front-matter parser's `_scalar(), lines 107–124` turns an
 all-digit string into an `int`, so a short sha would corrupt roughly one time in
-27: and one with a leading zero would read back *still sha-shaped*, which is
+27, and one with a leading zero would read back *still sha-shaped*, which is
 worse than a crash. Writers quote the value as well (`plan_capture.front_matter(),
 lines 69–89`, `adr.scaffold(), lines 171–196`), so this is belt and braces on the
 one value the whole feature hangs from. The second is *which commit it names*: at
@@ -1770,7 +1781,7 @@ Source: `bin/wiki-ticket/render_roadmap.py - render(), lines 174–320`, reading
 
 Both files are on the regenerate-and-diff path: `hooks/pre-commit` rebuilds them
 and byte-compares. A HEAD-derived sha would differ between the run that writes
-the file and the next one, failing every commit thereafter: and on a
+the file and the next one, failing every commit thereafter, and on a
 `pull_request` CI checkout it is worse, because the sha is a synthetic
 `refs/pull/N/merge` commit that exists in no local clone, so no stored value
 could ever match. The manifest solves the same problem the same way, and records
@@ -1800,9 +1811,9 @@ answers are pinned as wrong by tests.
 
 `backfill(), lines 98–136` applies it to **frozen documents only**, and that
 single condition is the whole judgement in the function. A frozen document is
-written once, so "the commit that landed it" stays exact forever. A live one:
-the roadmap, a guide, an ADR whose status flips, the `current_*` pair you are
-reading: has been edited many times since, so stamping it with the merge that
+written once, so "the commit that landed it" stays exact forever. A live one (the
+roadmap, a guide, an ADR whose status flips, the `current_*` pair you are
+reading) has been edited many times since, so stamping it with the merge that
 *first* carried it would be a true fact that reads as a lie. Idempotence comes
 free: `ia.ensure_front_matter_fields(), lines 572–600` returns `[]` when the
 value already matches.
@@ -1895,7 +1906,7 @@ those documents publish byte-identically. The old whole-file hash moved anyway:
 
 ```python
 def _body_hash(path):
-    """Hash of the doc BELOW its front matter - what a reader actually gets.
+    """Hash of the doc BELOW its front matter — what a reader actually gets.
     ...
     """
     with open(path, encoding="utf-8") as fh:
@@ -1914,7 +1925,7 @@ instead of 89.
 ### 2.22 The plugin loader contract (v0.22.0–v0.22.1): read this one first
 
 Every other stop on this tour is Python. This one is two JSON files, and it is
-the most important thing that happened in these two releases: because for seven
+the most important thing that happened in these two releases, because for seven
 releases, **every hook this plugin shipped had never fired for anybody who
 installed it.**
 
@@ -1980,8 +1991,8 @@ Source: `tests/test_plugin.py - test_BOTH_hosts_wrap_the_event_map_under_a_hooks
 
 Its docstring records something worse than the bug and easy to miss: **this test
 used to assert the opposite.** When the Codex manifest shipped in v0.22.0 the
-wrapper was read as a Codex quirk, and the test pinned Claude's file as flat. 
-the defect was not merely untested: it was held in place by a test asserting
+wrapper was read as a Codex quirk, and the test pinned Claude's file as flat.
+The defect was not merely untested. It was held in place by a test asserting
 the wrong behaviour, which is the same shape as #291 and #292 (see the design
 doc's closing summary). Four of four other installed plugins the author could
 compare against used the wrapper.
@@ -2458,7 +2469,7 @@ Read this stop after §2.28. The git tag is v0.25.1. The commit is `5c9195cf4d9e
                                    "reason": reason}
 ```
 
-Source: `bin/wiki-ticket/worklog - cmd_checkpoint(), lines 1112–1173`. The gate is only asked about a next action, so a blocker and a red baseline stay recordable. The decision is `bin/wiki-ticket/checkpoint.py - gate_permits_write(), lines 923–939`. It reuses `next_is_permitted()` with the folded `depends_on` state from `bin/wiki-ticket/checkpoint.py - deps_ready(), lines 682–700`, which is the same predicate `show` uses through `bin/wiki-ticket/checkpoint.py - show_words(), lines 955–974`. One predicate means the read and the write cannot disagree.
+Source: `bin/wiki-ticket/worklog - cmd_checkpoint(), lines 1112–1173`. The gate is only asked about a next action, so a blocker and a red baseline stay recordable. The decision is `bin/wiki-ticket/checkpoint.py - gate_permits_write(), lines 923–939`. It reuses `next_is_permitted()` with the folded `depends_on` state from `bin/wiki-ticket/checkpoint.py - deps_ready(), lines 682–700`, which is the predicate `show` uses through `bin/wiki-ticket/checkpoint.py - show_words(), lines 955–974`. The read and the write still differ in two places at this commit. First, the write gate passes no `imports_now`: `bin/wiki-ticket/checkpoint.py:937` and `bin/wiki-ticket/checkpoint.py:938` call `preaction_words()` and `next_is_permitted()` without the import data that `worklog show --factory-import` passes in. Import drift that makes `show` report not permitted does not block the write. Issue #212 tracks this gap. Second, a checkpoint with no pre-action facts (no claim, no gate, no prerequisite) is refused only for an unfinished `depends_on` (`bin/wiki-ticket/checkpoint.py:939`). For the same checkpoint `show_words()` still asks `next_is_permitted()`, which needs a green baseline, passing evidence, and a matching claim (`bin/wiki-ticket/checkpoint.py:972` and `bin/wiki-ticket/checkpoint.py:973`). Such a checkpoint reads as not permitted in `show`, and the write gate allows the next action.
 
 **One revision rule.** `is_full_revision()` accepts a 40 or 64 character hex SHA in either case. See `bin/wiki-ticket/checkpoint.py - is_full_revision(), lines 611–617`. `smoke.py` imports it and lowercases the value before it asks git. See `bin/wiki-ticket/smoke.py - normalize_revision(), lines 139–144`. The run itself, with its time limit and output tail, is `bin/wiki-ticket/smoke.py - run_check(), lines 162–218`. `--record` copies the latest checkpoint with only the baseline changed. See `bin/wiki-ticket/smoke.py - baseline_record(), lines 263–282`.
 
@@ -2515,7 +2526,7 @@ Source: `bin/wiki-ticket/sync_dispatch.py - pull(), lines 1136–1255`. The key 
 |---|---|---|---|
 | 1 | Every `.jsonl` write ends in `\n` | `append()` self-heal; `hooks/pre-commit`; CI | next append fuses two events into one corrupt line; both lost |
 | 2 | Only `worklog` writes the log; only `compact.py` rewrites it | policy + CLAUDE.md; `sync_dispatch` shells into `worklog` | hand edits corrupt merges; invariants unauditable |
-| 3 | Fold order is `ev`, never file position or `ts`: and dedupe by `ev` runs **first**, which is what makes the order total with no tiebreak | `dedupe_and_sort()` | union-merged logs fold differently per machine |
+| 3 | Fold order is `ev`, never file position or `ts`, and dedupe by `ev` runs **first**, which is what makes the order total with no tiebreak | `dedupe_and_sort()` | union-merged logs fold differently per machine |
 | 4 | Ingested events carry deterministic `ev` and the remote's `ts` | `ulid.deterministic()`; `cmd_ingest()` | duplicate ingests silently revert local edits |
 | 5 | Push idempotency: marker `worklog:<ulid>` + canonical-hash skip | `push_items()`; marker template gate | retried pushes file duplicate tickets |
 | 6 | Canonical hash = exactly `HASH_FIELDS`, one implementation | `canonical.py` ("nothing else may reimplement it") | echo suppression breaks for every existing clone |
@@ -2567,7 +2578,7 @@ Source: `bin/wiki-ticket/sync_dispatch.py - pull(), lines 1136–1255`. The key 
 | 52 | A live design doc's `git_hash` descends from the latest tag, and that tag has a freeze record naming it (v0.24.11) | `doc_verify.freshness()`, run by `verify()` on repo-wide runs only; `tests/test_doc_freshness.py - TestFreshness, lines 25–99` | this file describes a tree several releases old while claiming to describe HEAD, and nobody is told (v0.24.4 to v0.24.10) |
 | 53 | The GitHub and Azure CI templates run the same commands (v0.24.11, #413) | `tests/test_plugin.py - TestAzurePipelinesTemplate, lines 521–578` asserts each shared command appears in both heredocs | a hook check enforced on one forge and silently absent on the other |
 | 54 | A blocker appends one checkpoint and sets status blocked. A refusal writes nothing. `show` does not start the adapter or the smoke check. A finished epic stays on its roadmap section (v0.25.0) | `bin/wiki-ticket/fold.py - fold(), lines 468–551`; `bin/wiki-ticket/worklog - cmd_show(), lines 1201–1215`; `bin/wiki-ticket/render_roadmap.py - finished_epic_ids(), lines 127–145`; `tests/test_cold_start.py - test_read_names_every_fact_and_skips_the_network(), lines 262–273` | a refused blocker changes status, show calls the tracker, or a finished epic disappears from the roadmap |
-| 55 | A next action that follows a not-permitted read is refused unless `--override-gate` gives a logged reason; two writes of one field with the same base and different values apply neither; a change to an item closed since is held, never applied or dropped; only the linked ticket is ingested (v0.25.1) | `bin/wiki-ticket/checkpoint.py - gate_permits_write(), lines 923–939`; `bin/wiki-ticket/fold.py - _combine_update(), lines 374–465`; `bin/wiki-ticket/compact.py - late_decision(), lines 632–650`; `bin/wiki-ticket/sync_dispatch.py - linked_key(), lines 331–342` | an agent acts on a stale or red read, a parallel edit silently wins, a closed item changes under its owner, or a forged marker closes an item |
+| 55 | A next action that follows a not-permitted read is refused unless `--override-gate` gives a logged reason (the gate does not yet see `--factory-import` data, #212, and passes a checkpoint without pre-action facts unless `depends_on` is unfinished); two writes of one field with the same base and different values apply neither; a change to an item closed since is held, never applied or dropped; only the linked ticket is ingested (v0.25.1) | `bin/wiki-ticket/checkpoint.py - gate_permits_write(), lines 923–939`; `bin/wiki-ticket/fold.py - _combine_update(), lines 374–465`; `bin/wiki-ticket/compact.py - late_decision(), lines 632–650`; `bin/wiki-ticket/sync_dispatch.py - linked_key(), lines 331–342` | an agent acts on a stale or red read, a parallel edit silently wins, a closed item changes under its owner, or a forged marker closes an item |
 
 ## 4. Tests as executable specification
 
@@ -2607,7 +2618,7 @@ close; local `kind` survives the round-trip; pull is an echo, not a remote edit
 **`tests/test_resolve.py - ResolveTest` (v0.17.1).** Rule proved: an id prefix
 names the *existing* item, never a new one. Regression caught: `close`/`update`/
 `link` writing events under the raw caller string, so the short id the CLI itself
-prints minted a phantom orphan: and, for `update`, made the taxonomy and
+prints minted a phantom orphan and, for `update`, made the taxonomy and
 closed-item guards run against an empty dict. Each prefix test asserts
 `len(items) == 1`, which is what a phantom breaks;
 `test_ambiguous_prefix_names_the_candidates()` pins the new refusal where the old
@@ -2686,7 +2697,7 @@ milestoned `kind:feature` item to carry the plan-gap case.
 
 **`tests/test_trace_scope.py` (v0.20.0, 6 classes).** The gate's scope, asserted
 from both sides. `TestScopeBoundary` proves an item just inside the released set
-is reported and an otherwise identical item just outside it is not: so a future
+is reported and an otherwise identical item just outside it is not, so a future
 silent widening fails loudly rather than inflating a count nobody reads.
 `TestOpsIsExempt` and `TestUnplannedIsExemptFromThePlanCheckOnly` pin the two
 exemptions, the second including
@@ -2760,8 +2771,8 @@ anything"), and an event above its item's own mark is kept.
 unsnapshotted items, and a never-compacted log is untouched.
 `TestCompactionRecordsPerItemMarks` runs a real compaction and asserts each
 snapshot carries its own item's highest `ev`, that `through` never leaks into
-item state, that compaction is still idempotent, and: the one that pins the
-*second* mechanism: `test_a_later_branch_event_survives_compaction_and_remerge`.
+item state, that compaction is still idempotent, and (the one that pins the
+*second* mechanism) `test_a_later_branch_event_survives_compaction_and_remerge`.
 `TestGuardStopsCryingWolf` proves the narrowed question: a resurrected event for
 an unsnapshotted item is no longer flagged, a genuinely refolded one still is.
 
@@ -2918,7 +2929,7 @@ changes the checks (§2.11).
    in a field on the event.
 9. (v0.21.0, and the one this document is itself subject to) **Prose that cites
    code is a claim, and an unchecked claim rots.** The fix is not to write more
-   carefully, a 46% error rate was produced by people writing carefully, it is
+   carefully (a 46% error rate was produced by people writing carefully). It is
    to pin each document to the commit it was written against and let a tool
    resolve the claims there. Note the shape: the check refuses to answer when it
    cannot answer honestly (`unstamped`, `unresolvable`) rather than degrading to
@@ -2934,7 +2945,7 @@ changes the checks (§2.11).
    manifest, or a config consumed by something outside your test loop, that is
    the question to ask out loud (§2.22).
 11. (v0.24.3, the mirror image of 10) **A gate is only as good as the evidence
-   it reads.** The Stop hook fired and blocked, it was not decoration, but its
+   it reads.** The Stop hook fired and blocked (it was not decoration), but its
    evidence was an uncommitted diff, which the record-then-commit rhythm the
    policy asks for destroys. It was reliably wrong about precisely the
    sessions that behaved correctly, which is worse than never firing, because it
@@ -2969,12 +2980,12 @@ decisions without side effects (and, since v0.19.0, the fields a push would
 overwrite). `worklog adapter check` validates a contract. `bash hooks/pre-commit`
 runs every local gate manually. `worklog ia-index` and `worklog trace-check`
 diagnose reader-plane / evidence gaps; `worklog doc-verify` (v0.21.0) tells you
-which claims in the generated documentation are wrong, and: the column that
-matters: whether they were wrong when written or merely aged. New in v0.19.0: `worklog fields` shows the
+which claims in the generated documentation are wrong, and (the column that
+matters) whether they were wrong when written or merely aged. New in v0.19.0: `worklog fields` shows the
 item model this repo actually has, `worklog find <text>` / `--links <key>` /
 `--edge <type>` searches the generated inventory and graph without leaving the
 terminal, and `worklog changelog-draft` summarizes what has landed since the last
-tag. If a merge is blocked, `worklog merge-rescue`: and run it *before*
+tag. If a merge is blocked, run `worklog merge-rescue`, and run it *before*
 `git merge --abort`, which destroys what it reads. New in the v0.24.x line:
 `worklog sync --explain <ULID>` tells you which of the three key sources
 answered for one item without touching anything; `worklog dedupe --dry-run`
@@ -3004,7 +3015,7 @@ platform** (v0.19.0 pattern) → one class in `wiki_flavor.FLAVORS` implementing
 and re-read that module's closing paragraph.
 
 **Risky files:** `bin/wiki-ticket/canonical.py` (any change churns every clone's hashes:
-the file says "Don't.": and note that `external` is deliberately *not* in
+the file says "Don't.", and note that `external` is deliberately *not* in
 `HASH_FIELDS`, which is why `sync_dispatch.is_dirty()` has to track
 `last_pushed_key` separately); `bin/wiki-ticket/fold.py` (every command's notion of truth:
 and since v0.19.0 `position()` and `apply_watermark()` are the two functions
@@ -3112,7 +3123,7 @@ unless noted):**
    Shipped in v0.24.11 (§2.21); this edition is the first generated with the
    gate in force.
 4. **`--strict` for `trace-check` is still not a CI job**, and the count is
-   53 gaps at this commit, most on historical work; every release since v0.24.5
+   53 gaps at this commit (83 under `--strict`), most on historical work; every release since v0.24.5
    shipped with them reported and accepted. Same sequencing argument as before.
 5. ~~**An Azure Pipelines template from `init.sh`** (Workstream E, #413)~~
    Shipped in v0.24.11 with the CI-wiring mapping table (§2.11).
@@ -3123,8 +3134,8 @@ unless noted):**
   evidence is now a stamped base commit that never moves, with a `HEAD`
   fallback whenever the stamp is absent or unresolvable.
 - **The nightly compaction job verifies itself before pushing** (v0.24.3,
-  §2.6). It still produces no run in `main`'s check history: only a credential
-  that is not `GITHUB_TOKEN` can: and that residual gap stays tracked on its
+  §2.6). It still produces no run in `main`'s check history. Only a credential
+  that is not `GITHUB_TOKEN` can, and that residual gap stays tracked on its
   item rather than being closed by narration.
 - **`--keys` is documented as additive** (v0.24.3). Sync scope is *open* ∪
   *hash-dirty* ∪ `--keys`; the flag can only widen a run. A bug filed against
@@ -3144,7 +3155,7 @@ unless noted):**
 - **The mid-file `__main__` guard class is closed and now tested** (v0.22.2):
   see the entry below that reported it open.
 
-**Shipped in v0.22.1 (were open: silently: since the hooks were written):**
+**Shipped in v0.22.1 (were open, silently, since the hooks were written):**
 
 - **Every plugin hook now actually loads.** `plugin/hooks/hooks.json` wraps its
   event map under a top-level `hooks` key. It never had, so no hook this plugin
@@ -3165,7 +3176,7 @@ unless noted):**
 - **`sync --dry-run` reports overwrites on the close path** (§2.18).
 - **Seven dispatcher tests that had never run now run**:
   `tests/test_dispatch.py`'s `__main__` block moved to the end of the file
-  (`tests/test_dispatch.py:528`).
+  (`tests/test_dispatch.py:528` then, `tests/test_dispatch.py:1595` at this tag).
 
 **Closed since the v0.22.1 edition of this document:**
 
@@ -3224,7 +3235,7 @@ unless noted):**
   squash-merge the stamps degrade to `unresolvable`: quiet, not wrong, which is
   the designed failure.
 
-**New in v0.21.0 (found while shipping the above, not yet fixed: filed or
+**New in v0.21.0 (found while shipping the above, not yet fixed, filed or
 noted):**
 
 1. **45 fabricated and 43 drifted citations survive in frozen documents.**
@@ -3271,13 +3282,13 @@ noted):**
 - **A plan's banner names its state** (#292): see §2.20. Carries a second,
   smaller fix: `banner()` no longer defaults `kind` on a status record.
 - **`CLAUDE.md` and its `AGENTS.md` symlink are tracked.** They never had been:
-  not ignored, just never `git add`ed: so a fresh clone of this repo got no
+  not ignored, just never `git add`ed, so a fresh clone of this repo got no
   work-tracking policy at all, and any agent session started from that clone ran
   with none of the rules this walkthrough describes as enforced by policy.
   `AGENTS.md` is stored as a real symlink (mode `120000`), not a copy. Worth
   checking in your own repo: `git ls-files CLAUDE.md AGENTS.md`.
 
-**New in v0.20.0 (found while shipping the above, not yet fixed: filed):**
+**New in v0.20.0 (found while shipping the above, not yet fixed, filed):**
 
 1. **`--strict` is still not wired into CI** (deliberate, per
    `docs/plans/2026-08-02-trace-check-scope.md`). It is named in the release
@@ -3309,7 +3320,7 @@ noted):**
   error, because the write succeeded**. Same class as #123; the last command that
   had not joined `_resolve()`.
 
-**New in v0.19.1 (found while fixing the above, not yet fixed: filed):** none
+**New in v0.19.1 (found while fixing the above, not yet fixed, filed):** none
 found and filed this release.
 
 **Shipped in v0.19.0 (were open at v0.18.0):**
@@ -3382,7 +3393,7 @@ found and filed this release.
   matching `VERSION` in `bin/wiki-ticket/worklog`. This is the first release since v0.13.0
   where that row is not stale.
 
-**New in v0.18.0 (found while fixing #226: all eight closed in v0.19.0; kept
+**New in v0.18.0 (found while fixing #226, all eight closed in v0.19.0; kept
 here because the list is what a reader of the v0.18.0 freeze will have seen):**
 
 1. **Duplicate ownership is not caught at merge time** (#237): *closed*.
@@ -3441,7 +3452,7 @@ splitting `banner()` into `_banner_text()`, which branches on `doc_type`.
   gap surface of its own.
 
 **New in v0.17.0 (found while fixing the plan-capture guard, not yet
-fixed, filed):** none found this release, both defects found were caught
+fixed, filed):** none found this release. Both defects found were caught
 and fixed within the same PR cycle before merge (see §2.3), not left open.
 
 **Shipped in v0.16.1 (were open at v0.16.0):**
@@ -3459,18 +3470,18 @@ fixed: filed):** none found and filed.
   `docs/integrations/fallback-*.md` pages + index. Zero new `bin/` code:
   see §2.12.
 
-**New in v0.16.0 (found while shipping integration guides, not yet fixed:
-filed):** none found this release: the feature is content plus one
+**New in v0.16.0 (found while shipping integration guides, not yet fixed,
+filed):** none found this release, because the feature is content plus one
 prose-only skill with no code path to regress.
 
-**README repo-layout drift: still closed (Confirmed).** `README.md:309` reads
-"**v0.22.1**" and matches `VERSION = "0.22.1"` in `bin/wiki-ticket/worklog` at this commit:
-the recurring cosmetic gap reported at v0.14.0 through v0.17.1 has now stayed
-closed for six releases, and the row was rewritten in v0.22.0 to name all three
+**README repo-layout drift: still closed (Confirmed).** `README.md:370` reads
+"**v0.25.1**" and matches `VERSION = "0.25.1"` in `bin/wiki-ticket/worklog` at this commit:
+the recurring cosmetic gap reported at v0.14.0 through v0.17.1 is still
+closed, and the row was rewritten in v0.22.0 to name all three
 hosts. The underlying cause remains unautomated: `tests/test_plugin.py` locks
 both `plugin/.claude-plugin/plugin.json` and (since v0.22.0)
 `plugin/.codex-plugin/plugin.json` to `VERSION`, but not the README prose
-(#223). It does lock the harness-hook copies via `HOOK_CANON`: which, as §2.22
+(#223). It does lock the harness-hook copies via `HOOK_CANON`, which, as §2.22
 shows, guarded the scripts' *content* while their *wiring* went unchecked for
 seven releases.
 
@@ -3520,7 +3531,7 @@ doctor` still healthy on `main`) was walked without surfacing new drift.
 4. **`docs/user_guide/cli-reference.md`'s new "Information architecture (IA)
    commands" section documents `wiki-key`, `ia-normalize`, `ia-inventory`,
    `ia-render`/`ia-manifest`, `ia-index`, `ia-graph`, `link-pr`,
-   `ticket-body`, `trace-check`: but not the new `ia-ticket` subcommand.**
+   `ticket-body`, `trace-check`, but not the new `ia-ticket` subcommand.**
    Confirmed by grep; the CLI reference has not caught up with `bin/wiki-ticket/worklog`
    for this one command.
 5. **`worklog sync --pull` cannot bootstrap a cursor-less pull** (item
@@ -3573,19 +3584,19 @@ doctor` still healthy on `main`) was walked without surfacing new drift.
 12. **The merge guards need a hook or the CI step to run** (new residual, v0.19.0:
     see the "New in v0.19.0" list above). Branch protection would close it.
 
-Final check against the code: every flow above was walked at commit
-`2160410a147a5330f15734fa5a1af69ccd6cca5a`, which carries tag `v0.24.12`, and every
-`lines N–M` in this document was derived from the `ast` bounds of the named
-symbol in *that* tree rather than carried forward from an earlier edition,
-which is the specific defect #294 was filed for. Between the v0.24.11 and
-v0.24.12 editions the `bin/` files that changed were `sync_dispatch.py` and
-`worklog` (CI-owned sync, `--force`, `dedupe --check`) plus the `VERSION`
-line; the citations those edits pushed down `sync_dispatch.py` were
-re-derived, not shifted. Do not take that on trust: run `bin/wiki-ticket/worklog doc-verify --strict` and
+Final check against the code: this edition was checked at commit
+`5c9195cf4d9eca71d4243f30a81ea72c1c91b417`, which carries tag `v0.25.1`.
+`doc-verify --strict` resolved every `path - symbol(), lines N–M` citation in
+this file at that commit and judged each symbol's definition line, and every
+quoted code block and quoted program message was compared with the source at
+that commit. A block that quotes code an earlier release shipped says which
+release it quotes (§2.25 quotes `compact.yml` as v0.24.10 shipped it). The
+lesson of #294 still applies: citations are re-derived for each edition, not
+carried forward. Do not take that on trust: run `bin/wiki-ticket/worklog doc-verify --strict` and
 this file should report zero fabrications, zero drift and, since v0.24.11,
 zero `STALE` findings. Since v0.22.2 `doc_verify._check_one()` judges the
 symbol's definition line rather than containment, so a range that merely
 overlaps the function no longer passes. The freeze record for this release is
-the note `docs/designs/2026-09-19_v0.24.11-release.md`, which pins the tag's
+the note `docs/designs/2026-12-21_v0.25.1-release.md`, which pins the tag's
 sha, the same sha this file is stamped with; no dated copy of this file was
 written, per the v0.24.10 freeze cap.

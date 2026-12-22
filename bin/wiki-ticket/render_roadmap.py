@@ -219,11 +219,14 @@ def render(paths=PATHS, viz="deps,hierarchy", archive_paths=None):
         "truth_state: current",
         f'source_hash: "{source_hash}"',
         f"generated_at: {gen}",
-        # Quoted, and that is not cosmetic. Events carry the SHORT sha, and
-        # ia._scalar coerces an all-digit value to int before it considers
-        # quotes -- so roughly one short sha in 27 would be read back as an
-        # integer, and one with a leading zero would come back corrupted but
-        # still sha-shaped. Quoting reaches the quote-strip branch first.
+        # source_hash above and git_hash below are both quoted, and that is
+        # not cosmetic. Events carry the SHORT sha, and source_hash is a hex
+        # digest prefix; either can be all digits. ia._scalar coerces an
+        # all-digit value to int before it considers quotes -- so roughly one
+        # short sha in 27 would be read back as an integer, and one with a
+        # leading zero would come back corrupted but still sha-shaped. This
+        # happened to source_hash 03087172, which _inventory.json stored as
+        # 3087172 (#209). Quoting reaches the quote-strip branch first.
     ] + ([f'git_hash: "{commit}"'] if commit else []) + [
         "---",
         "",
