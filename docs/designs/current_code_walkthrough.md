@@ -23,7 +23,7 @@ it back: each `path - symbol(), lines N–M` in this file is checked with
 `bin/wiki-ticket/worklog doc-verify`, and this document should report zero fabrications.
 See §2.21 for how that works and §9.11 of the design doc for why it had to.
 
-Line citations were resolved on 2026-12-22 against tag v0.25.1. The commit is `5c9195cf4d9eca71d4243f30a81ea72c1c91b417`. After the tag, the #209 fix added two lines to `bin/wiki-ticket/ia.py` inside `_scalar()`. Citations of later `ia.py` functions give the tag's line numbers and name the function in prose, so `doc-verify` checks only their range against the newer tree. Section 2.29 is the delta from the v0.25.0 freeze, and section 2.28 is the v0.25.0 delta it builds on. Earlier sections describe behavior this tree still contains.
+Line citations were resolved on 2026-12-22 against tag v0.25.1. The commit is `5c9195cf4d9eca71d4243f30a81ea72c1c91b417`. Section 2.29 is the delta from the v0.25.0 freeze, and section 2.28 is the v0.25.0 delta it builds on. Earlier sections describe behavior this tree still contains.
 
 ## 1. Orientation
 
@@ -579,8 +579,8 @@ Source: `hooks/stop-worklog-check.sh:41-57`. Two things to notice. The payload i
 **once**, at the top of the script (`hooks/stop-worklog-check.sh:7`), because
 stdin is not rewindable and both `stop_hook_active` and `session_id` come out of
 it. And the fallback is unconditional: an empty answer, or a sha `rev-parse`
-cannot resolve: rebased away, garbage collected, or from a session older than
-the registry's one-hour window: lands on `HEAD`, which is the behavior this
+cannot resolve (rebased away, garbage collected, or from a session older than
+the registry's one-hour window) lands on `HEAD`, which is the behavior this
 hook has always had. This is what makes the change safe to ship: its worst case
 is the old case.
 
@@ -613,8 +613,8 @@ actual `git commit`): "A dev can `--no-verify` past the local hook; not
 this". Then come unit, integration, and a subprocess-aware coverage gate
 (`--fail-under=80`). Its `invariants` and `coverage` jobs are the two required
 checks the branch ruleset names, and since ADR-0011 the whole workflow declares
-`permissions: contents: read`. Before that it inherited repo-default write, posts nothing,
-and a commit status with one of those two names from any actor holding
+`permissions: contents: read`, because it posts nothing. Before that it inherited
+repo-default write, which mattered because a commit status with one of those two names from any actor holding
 `statuses: write` satisfies the ruleset (§2.25). A new PR-scoped step (v0.15.0) walks
 `git rev-list --no-merges base..HEAD` through `hooks/commit-msg` for every
 non-merge commit on the PR, requiring `fetch-depth: 0` on the checkout since
@@ -727,8 +727,8 @@ Frozen docs get additive sidecars under `docs/.index/<wiki_key>.yml`;
 sanctioned-live docs get in-place identity fields only. `truth_state` is
 recomputed every run (`DYNAMIC_FIELDS`), never pinned from a stale sidecar.
 Since v0.24.7 a frozen design that recorded no `git_hash` gets the commit that
-last touched it stamped into its sidecar (`last_touch_sha()` in `bin/wiki-ticket/ia.py`, lines
-281–298 at the tag), the least-wrong value the normalizer can write, so
+last touched it stamped into its sidecar (`bin/wiki-ticket/ia.py - last_touch_sha(),
+lines 281–298`), the least-wrong value the normalizer can write, so
 `ia-inventory --check` stops blocking on `missing git_hash` (#377). The ledger's
 self-description is now appended as `publish` events through `published.record()`
 rather than dumped over a JSON dict.
@@ -1201,8 +1201,8 @@ a guard at the `op = "update" if ext.get("key")` discriminator would have missed
 the dirty-update-then-close path, which is the one that did the damage. Skipping
 the whole contested set (not just one side) is what removes the corruption:
 corruption needs *both* claimants pushed. Everything else in the run still syncs.
-`sync()` then returns 1 (`lines 1418–1420`) so CI cannot pass over it, and
-`report_collisions()` (`lines 500–523`) prints its own stderr block rather than a
+`sync()` then returns 1 (`lines 1732–1734`) so CI cannot pass over it, and
+`report_collisions()` (`lines 633–656`) prints its own stderr block rather than a
 `drift:` line: drift is what operators skim, and burying a live-corruption
 warning there would reproduce the original silent-failure mode in a new costume.
 
@@ -1244,7 +1244,7 @@ Source: `bin/wiki-ticket/sync_dispatch.py - is_dirty(), lines 359–374`
 
 The `prev is not None` guard is what keeps an upgrade from re-pushing every item
 in every existing clone at once, since no clone has ever written
-`last_pushed_key`. `record_push()` (`lines 324–326`) writes both fields together.
+`last_pushed_key`. `record_push()` (`lines 376–378`) writes both fields together.
 The same asymmetry shows up in `report_collisions()`'s printed repair, which ends
 with `worklog sync --keys <key>`: unlinking the impostor does **not** make the
 survivor dirty, so the damaged ticket stays wrong until it is forced back into
@@ -1976,7 +1976,7 @@ running a live plan-mode session against a real installation and noticing that
 nothing fired (PR #329).
 
 **Where to look now.** `tests/test_plugin.py - TestCodexHookParity, lines
-166–264` is six tests written against the class rather than the instance:
+161–260` is six tests written against the class rather than the instance:
 
 ```python
     def test_BOTH_hosts_wrap_the_event_map_under_a_hooks_key(self):
@@ -2000,7 +2000,7 @@ compare against used the wrapper.
 …plus `test_every_hook_command_points_at_an_executable_script(), lines 215–229`
 (a correct wrapper pointing at a script that moved or lost `+x` is the next
 version of this bug), `test_the_manifest_points_at_the_hooks_file(), lines
-186–192`, `test_the_enforcement_hooks_reach_codex(), lines 231–236`,
+181–187`, `test_the_enforcement_hooks_reach_codex(), lines 231–236`,
 `test_both_hosts_run_the_same_scripts(), lines 238–249`, and
 `test_plan_capture_is_the_only_hook_left_behind(), lines 251–259`.
 
@@ -2195,7 +2195,7 @@ built, or a probe hit that is closed on the remote never reaches
 `remote_closed` and `skip_push_ids`, and `push_items()` updates a closed ticket
 from open local state, which is the #385 regression the council caught in
 review. Colliding markers resolve to the earliest key by `_key_sort()`
-(`lines 1050–1059`), the same rule `dedupe` uses to pick a survivor, so a probe
+(`lines 1352–1361`), the same rule `dedupe` uses to pick a survivor, so a probe
 hit today and a `dedupe --collapse-agreed` tomorrow agree.
 
 **A deliberate unlink is not a lost link.** `unlinked_ids` is every item with
@@ -2225,7 +2225,7 @@ so, and the issue close comment says so, because the alternative is a reader
 who believes the class is closed.
 
 **Read it back.** `worklog sync --explain <ULID>` (`explain(), lines
-1422–1445`) prints the three sources with their values and which one answered,
+1736–1759`) prints the three sources with their values and which one answered,
 observing the remote and pushing nothing; the report counts `relinked`; a run
 that created tickets prints the `dedupe --dry-run` hint; `worklog adapter check`
 says when the clone has no push memory yet. The #412 tests run a **real** sync
@@ -2469,7 +2469,7 @@ Read this stop after §2.28. The git tag is v0.25.1. The commit is `5c9195cf4d9e
                                    "reason": reason}
 ```
 
-Source: `bin/wiki-ticket/worklog - cmd_checkpoint(), lines 1112–1173`. The gate is only asked about a next action, so a blocker and a red baseline stay recordable. The decision is `bin/wiki-ticket/checkpoint.py - gate_permits_write(), lines 923–939`. It reuses `next_is_permitted()` with the folded `depends_on` state from `bin/wiki-ticket/checkpoint.py - deps_ready(), lines 682–700`, which is the predicate `show` uses through `bin/wiki-ticket/checkpoint.py - show_words(), lines 955–974`. The read and the write still differ in two places at this commit. First, the write gate passes no `imports_now`: `bin/wiki-ticket/checkpoint.py:937` and `bin/wiki-ticket/checkpoint.py:938` call `preaction_words()` and `next_is_permitted()` without the import data that `worklog show --factory-import` passes in. Import drift that makes `show` report not permitted does not block the write. Issue #212 tracks this gap. Second, a checkpoint with no pre-action facts (no claim, no gate, no prerequisite) is refused only for an unfinished `depends_on` (`bin/wiki-ticket/checkpoint.py:939`). For the same checkpoint `show_words()` still asks `next_is_permitted()`, which needs a green baseline, passing evidence, and a matching claim (`bin/wiki-ticket/checkpoint.py:972` and `bin/wiki-ticket/checkpoint.py:973`). Such a checkpoint reads as not permitted in `show`, and the write gate allows the next action.
+Source: `bin/wiki-ticket/worklog - cmd_checkpoint(), lines 1112–1173`. The gate is only asked about a next action, so a blocker and a red baseline stay recordable. The decision is `bin/wiki-ticket/checkpoint.py - gate_permits_write(), lines 923–939`. It reuses `next_is_permitted()` with the folded `depends_on` state from `bin/wiki-ticket/checkpoint.py - deps_ready(), lines 682–700`, which is the predicate `show` uses through `bin/wiki-ticket/checkpoint.py - show_words(), lines 955–974`. The read and the write still differ in two places at this commit. First, the write gate passes no `imports_now`: `bin/wiki-ticket/checkpoint.py:937` and `bin/wiki-ticket/checkpoint.py:938` call `preaction_words()` and `next_is_permitted()` without the import data that `worklog show --factory-import` passes in. Import drift that makes `show` report not permitted does not block the write. Issue #212 tracks this gap. Second, a checkpoint with no pre-action facts (no claim, no gate, no prerequisite) is refused only for an unfinished `depends_on` (`bin/wiki-ticket/checkpoint.py:939`). For the same checkpoint `show_words()` still asks `next_is_permitted()`, which needs a green baseline, passing evidence, and a matching claim (`bin/wiki-ticket/checkpoint.py:972` and `bin/wiki-ticket/checkpoint.py:973`). For such a checkpoint `show` prints no pre-action verdict: the words carry the prerequisite sentence ("Next action: dependency-ready." when every prerequisite is done) or none at all. The refusal shows only in the exit code: `worklog show --require-permitted` exits 2 (`bin/wiki-ticket/worklog - cmd_show(), lines 1201–1215`). The write gate allows the next action all the same.
 
 **One revision rule.** `is_full_revision()` accepts a 40 or 64 character hex SHA in either case. See `bin/wiki-ticket/checkpoint.py - is_full_revision(), lines 611–617`. `smoke.py` imports it and lowercases the value before it asks git. See `bin/wiki-ticket/smoke.py - normalize_revision(), lines 139–144`. The run itself, with its time limit and output tail, is `bin/wiki-ticket/smoke.py - run_check(), lines 162–218`. `--record` copies the latest checkpoint with only the baseline changed. See `bin/wiki-ticket/smoke.py - baseline_record(), lines 263–282`.
 
@@ -3587,9 +3587,14 @@ doctor` still healthy on `main`) was walked without surfacing new drift.
 Final check against the code: this edition was checked at commit
 `5c9195cf4d9eca71d4243f30a81ea72c1c91b417`, which carries tag `v0.25.1`.
 `doc-verify --strict` resolved every `path - symbol(), lines N–M` citation in
-this file at that commit and judged each symbol's definition line, and every
-quoted code block and quoted program message was compared with the source at
-that commit. A block that quotes code an earlier release shipped says which
+this file at that commit and judged each symbol's definition line. Quoted code blocks and quoted program
+messages were compared with the source at that commit by a script, and the
+ones it flagged were restored by hand. Known gaps: `doc-verify` checks only a
+citation's start line, so end lines were mapped by script and spot-checked;
+citations that name a function with no file path (such as `_key_sort()`
+(`lines 1352–1361`)) are not machine-checked and were corrected by a separate
+sweep that matched each name to its definition at that commit; no narrative
+flow was walked end to end by hand for this edition. A block that quotes code an earlier release shipped says which
 release it quotes (§2.25 quotes `compact.yml` as v0.24.10 shipped it). The
 lesson of #294 still applies: citations are re-derived for each edition, not
 carried forward. Do not take that on trust: run `bin/wiki-ticket/worklog doc-verify --strict` and

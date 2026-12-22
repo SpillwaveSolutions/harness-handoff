@@ -15,7 +15,7 @@ doc_type: design
 
 **Purpose.** Describe the design of worklog as implemented at tag v0.25.1. The commit is `5c9195cf4d9eca71d4243f30a81ea72c1c91b417`. Section 8.13 is the delta from the v0.25.0 freeze, and section 8.12 is the v0.25.0 delta it builds on. The freeze note is `docs/designs/2026-12-21_v0.25.1-release.md`. Earlier sections describe the worklog core that this tree still contains.
 
-**Citation stamp, 2026-12-22.** Line citations in this pair were resolved against that commit. `worklog doc-verify` checks each citation there. It does not fall back to a later HEAD. After the tag, the #209 fix added two lines to `bin/wiki-ticket/ia.py` inside `_scalar()`. Citations of later `ia.py` functions give the tag's line numbers and name the function in prose, so `doc-verify` checks only their range against the newer tree.
+**Citation stamp, 2026-12-22.** Line citations in this pair were resolved against that commit. `worklog doc-verify` checks each citation there. It does not fall back to a later HEAD.
 
 **Audience.** Junior developers who need implementation-level guidance; project
 managers who need scope, dependencies, risks, and behavior.
@@ -469,7 +469,7 @@ Layers, all Confirmed from imports:
   else in `bin/`; `triggers.py` imports no sibling at all. `ia.py` reaches
   `published` through a function-local import in `load_ledger()` and
   `normalize()`, so the render plane's import graph gains a JSONL fold and no
-  git dependency (`load_ledger()` in `bin/wiki-ticket/ia.py`, lines 239–250 at the tag). They exist as separate modules for one
+  git dependency (`bin/wiki-ticket/ia.py - load_ledger(), lines 239–250`). They exist as separate modules for one
   structural reason, stated in `provenance.py`'s own docstring: `ia.py` promises
   "no wall clock, no environment" and `ia_render.py` promises **no git commands
   at all**, and the freshness gates regenerate-and-byte-compare whatever those
@@ -788,7 +788,7 @@ Decisions not (yet) in ADRs, recorded in plans/spec:
 | The sha is **full 40-hex and quoted**, both (v0.21.0) | `ia._scalar()` coerces an all-digit value to `int` *before* it considers quotes, so a 7-char short sha reads back corrupted roughly one time in 27, and one with a leading zero reads back still sha-shaped, which is worse. Quoting is the direct fix; full length makes an all-digit value vanishingly unlikely rather than routine. Belt and braces, because this value is the anchor everything else in the story hangs from | `bin/wiki-ticket/ulid.py - git_commit_full(), lines 88–107`; `bin/wiki-ticket/ia.py - _scalar(), lines 107–124`; `plan_capture.front_matter(), lines 69–89`; `adr.scaffold(), lines 171–196` |
 | The roadmap takes its `git_hash` from the newest **event**, never `git rev-parse` (v0.21.0) | `hooks/pre-commit` regenerates `docs/roadmap.md` and diffs it, so a HEAD-derived value is the parent commit on the run that writes the file and the current one on the next run: failing every commit thereafter. On a `pull_request` CI checkout it is worse: the sha is a synthetic `refs/pull/N/merge` commit that exists in no local clone, so no stored value could ever match | `bin/wiki-ticket/render_roadmap.py - top_event(), lines 31–55` and `render(), lines 174–347` |
 | Provenance is stamped on documents, not on the 366 rendered pages (v0.21.0) | Each page under `docs/.index/rendered/` is a projection of the whole log by one build, so "the commit" is a property of the *build*, not of any page. Stamping all of them would be one fact copied 366 times, would move every `render_hash` at once, and would be invisible to every reader anyway: publish strips front matter | `bin/wiki-ticket/ia_render.py - build_manifest(), lines 671–747` |
-| `merged_in` is backfilled onto **frozen** documents only (v0.21.0) | A frozen document is written once, so "the commit that landed it" is exact and stays true forever. A live document, the roadmap, a guide, an ADR whose status flips, the `current_*` design pair, has been edited many times since, so stamping it with the merge that *first* carried it would be a true fact that reads as a lie: it names a version of the file that no longer exists | `bin/wiki-ticket/provenance.py - backfill(), lines 98–136`; `is_frozen()` in `bin/wiki-ticket/ia.py`, lines 523–530 at the tag |
+| `merged_in` is backfilled onto **frozen** documents only (v0.21.0) | A frozen document is written once, so "the commit that landed it" is exact and stays true forever. A live document, the roadmap, a guide, an ADR whose status flips, the `current_*` design pair, has been edited many times since, so stamping it with the merge that *first* carried it would be a true fact that reads as a lie: it names a version of the file that no longer exists | `bin/wiki-ticket/provenance.py - backfill(), lines 98–136`; `bin/wiki-ticket/ia.py - is_frozen(), lines 523–530` |
 | Backfill runs from the release skill, not a git hook (v0.21.0) | `post-merge` fires on the default branch, where `hooks/pre-commit`'s branch guard forbids committing. The one place a merge has just happened and a commit is legitimate is the post-release step | `plugin/skills/release/SKILL.md`; `bin/wiki-ticket/worklog - cmd_provenance_backfill(), lines 1682–1691` |
 | The publish manifest hashes a document's **body**, not the whole file (v0.21.0) | Publishing strips front matter for Gollum-style wikis, so two files differing only there produce byte-identical pages. The old whole-file hash moved anyway, tripping the frozen-source guard on every metadata stamp the normalizer, `adr.mark_superseded()` or the provenance backfill writes. Hashing the body makes that guard mean *the prose changed*, which is the invariant it was always meant to protect | `bin/wiki-ticket/ia_render.py - _body_hash(), lines 658–668`; module docstring |
 | `doc-verify` never falls back to HEAD (v0.21.0, ADR-0008) | The fallback is bug #294 with extra steps: it is precisely the assumption that produced the bad citations. An unstamped or unresolvable document is *reported and skipped*, never re-checked against a tree its author never saw | `bin/wiki-ticket/doc_verify.py` module docstring and `verify(), lines 352–441` |
@@ -1027,7 +1027,7 @@ lines 897–1095` and `report_collisions(), lines 633–656`).** Before the per-
 `external_owners(items)` is filtered to keys with more than one claimant. Every
 id in a contested set is skipped: *before* the `closed` branch is computed, so
 the dirty-update-then-close path is covered too, and `sync()` returns 1
-(`lines 1418–1420`). The placement is the whole point: inside the loop each item
+(`lines 1732–1734`). The placement is the whole point: inside the loop each item
 looks perfectly valid on its own, which is why github#226 was invisible from
 the log. The report prints as its own stderr block naming every claimant and the
 two-command repair, deliberately *not* as a `drift:` line, since drift is what
@@ -1627,7 +1627,7 @@ Purpose. The diagram is the write gate on `worklog checkpoint --next-action`. Ma
 
 ### The gate refuses a write, not only a read
 
-`cmd_checkpoint()` asks `gate_permits_write()` before it appends a next action. See `bin/wiki-ticket/worklog - cmd_checkpoint(), lines 1112–1173` and `bin/wiki-ticket/checkpoint.py - gate_permits_write(), lines 923–939`. A checkpoint with pre-action facts gives its own verdict. A checkpoint without them is refused only for an unfinished `depends_on`. The first checkpoint on an item has nothing to follow and is allowed. The gate and `show` do not always agree at this commit. `gate_permits_write()` passes no `imports_now`, so import drift that `worklog show --factory-import` reports as not permitted does not block the write (`bin/wiki-ticket/checkpoint.py:937`, `bin/wiki-ticket/checkpoint.py:938`). Issue #212 tracks this gap. A checkpoint with no pre-action facts passes the gate when `depends_on` is finished, while `show_words()` still asks `next_is_permitted()` and reports not permitted because there is no matching claim (`bin/wiki-ticket/checkpoint.py:972`, `bin/wiki-ticket/checkpoint.py:973`). The refusal text is `GATE_REFUSAL`. `--override-gate REASON` records the action and writes `gate_override` with who, when, and why. An override that the gate did not need is not logged. `override_words()` renders it for `show`. See `bin/wiki-ticket/checkpoint.py - override_words(), lines 942–952`.
+`cmd_checkpoint()` asks `gate_permits_write()` before it appends a next action. See `bin/wiki-ticket/worklog - cmd_checkpoint(), lines 1112–1173` and `bin/wiki-ticket/checkpoint.py - gate_permits_write(), lines 923–939`. A checkpoint with pre-action facts gives its own verdict. A checkpoint without them is refused only for an unfinished `depends_on`. The first checkpoint on an item has nothing to follow and is allowed. The gate and `show` do not always agree at this commit. `gate_permits_write()` passes no `imports_now`, so import drift that `worklog show --factory-import` reports as not permitted does not block the write (`bin/wiki-ticket/checkpoint.py:937`, `bin/wiki-ticket/checkpoint.py:938`). Issue #212 tracks this gap. A checkpoint with no pre-action facts passes the gate when `depends_on` is finished, while `show_words()` still asks `next_is_permitted()`, which fails without a matching claim (`bin/wiki-ticket/checkpoint.py:972`, `bin/wiki-ticket/checkpoint.py:973`). The printed words then carry no pre-action verdict, only the prerequisite sentence (`dependency-ready`) or nothing; the refusal shows only as exit code 2 under `--require-permitted`. The refusal text is `GATE_REFUSAL`. `--override-gate REASON` records the action and writes `gate_override` with who, when, and why. An override that the gate did not need is not logged. `override_words()` renders it for `show`. See `bin/wiki-ticket/checkpoint.py - override_words(), lines 942–952`.
 
 The predicate itself tightened. `next_is_permitted()` now needs every evidence row to be current and passing, every gate passed at the current revision, and no import drift. See `bin/wiki-ticket/checkpoint.py - next_is_permitted(), lines 404–443`. A result counts as a pass only when `is_passing()` accepts it. See `bin/wiki-ticket/checkpoint.py - is_passing(), lines 33–35`. A gate clears only through `_gate_passed()`, which compares revisions in lower case. See `bin/wiki-ticket/checkpoint.py - _gate_passed(), lines 224–230`.
 
@@ -2479,7 +2479,7 @@ flowchart TD
 *How to read it:* each diamond is one function's question. `remembered_key()`
 (`bin/wiki-ticket/sync_dispatch.py - remembered_key(), lines 294–329`) answers the first
 three in order and returns a key string or `None`. `observe_remote()`
-(`lines 1205–1257`) fills the marker map in a first pass over the listing,
+(`lines 1515–1567`) fills the marker map in a first pass over the listing,
 **before** it builds the `owned` map, because `owned` goes through
 `remembered_key()` and a probe hit that is closed on the remote has to reach
 `remote_closed` and `skip_push_ids`, or `push_items()` would update a closed
@@ -2500,7 +2500,7 @@ not built: a sibling-worktree scan (breaks on plain clones) and a doctor check
 (detects a condition the probe now handles).
 
 **Colliding markers.** When two tickets carry the same marker, the survivor is
-the earliest by `_key_sort()` (`lines 1050–1059`), which is the rule `dedupe`
+the earliest by `_key_sort()` (`lines 1352–1361`), which is the rule `dedupe`
 uses to pick what to keep, so a probe hit today and a `dedupe --collapse-agreed`
 tomorrow agree on the ticket.
 
@@ -2965,7 +2965,7 @@ closing fence, and the body is never touched: the same discipline
 `adr.mark_superseded(), lines 199–216` established as the one sanctioned
 in-place mutation of an otherwise-stable document. Values are quoted where an
 all-digit string would otherwise be coerced to `int` by `_scalar(), lines
-101–118`. Provenance keys added this release: `git_hash` (30 documents at this
+107–124`. Provenance keys added this release: `git_hash` (30 documents at this
 tag) and `merged_in` (73).
 
 Ancillary stores (plain JSON/YAML, not event logs: direct load/dump sanctioned):
