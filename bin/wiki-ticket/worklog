@@ -410,7 +410,7 @@ def cmd_close(a):
     ev = base(item["id"], "close", a.actor)
     ev["set"] = {"status": a.status}
     if a.status == "done":
-        ev["set"].update(_parent_close(a, r.items, item, ev["ts"]))
+        ev["set"].update(_close_checks(a, r.items, item, ev["ts"]))
     elif a.approve:
         sys.exit("worklog: --approve is for closing a parent as done")
     elif a.force:
@@ -477,7 +477,8 @@ def _needs_close(items, item, value):
         return ""
     if readiness.subtasks(items, item["id"]):
         return "is a parent, and only `worklog close` sets a parent done"
-    if readiness.task_problems(item, bool(_sponsors())):
+    if item.get("acceptance_criteria") and readiness.task_problems(
+            item, bool(_sponsors())):
         return ("has acceptance criteria without current evidence, and only "
                 "`worklog close` sets it done")
     return ""
@@ -518,9 +519,10 @@ def _task_close(a, item, at):
              "--force" + (" as the sponsor." if sponsors else "."))
 
 
-def _parent_close(a, items, parent, at):
+def _close_checks(a, items, parent, at):
     """HH-S-028 (FR-028, C-001). The approval or the force to record on a
-    parent's close, or exit with why it is refused.
+    parent's close, or exit with why it is refused. An item with no subtasks
+    goes to _task_close; the rest is about a parent.
 
     With `handoff.sponsors` configured, every finished subtask needs a
     current verdict and current evidence, and the sponsor closes the parent
@@ -1161,17 +1163,25 @@ def _evs_in_history():
     return set(re.findall(r'"ev":\s*"([0-9A-HJKMNP-TV-Z]{26})"', p.stdout))
 
 
-def _report_parent_closes(items, added):
+def _report_closes(items, added):
     """HH-S-028: a worker's close was checked against the worker's own log.
-    Name each parent it closed that is not ready in this one."""
+    Name each item it closed that is not ready in this one."""
+    import checkpoint
     import readiness
     sponsors = _sponsors()
     for iid in sorted({ev["item"] for _n, ev in added
                        if (ev.get("set") or {}).get("status") == "done"}):
         item = items.get(iid) or {}
+        parent = bool(item) and bool(readiness.subtasks(items, iid))
         over = readiness.passed_over(items, item, sponsors) if item else []
+        if item and not parent and not over:
+            # A force settles it, but only a sponsor's where they are named.
+            forced = item.get("close_forced") or {}
+            if not forced or (sponsors and not checkpoint.is_sponsor(
+                    forced.get("by"), sponsors)):
+                over = readiness.task_problems(item, bool(sponsors))
         if over:
-            print(f"{iid} is a parent, closed over:")
+            print(f"{iid} {'is a parent, ' if parent else 'was '}closed over:")
             print("\n".join("  " + why for why in over))
             print(f"  to undo: worklog reopen {iid}")
 
@@ -1296,7 +1306,7 @@ def cmd_combine(a):
                     else " (a late change, applied)" if ev["ev"] in late else "")
             print(f"{ev['item']} {field}: {value!r}, by {ev.get('actor') or name} "
                   f"at {ev.get('ts') or 'an unknown time'}{note}")
-    _report_parent_closes(after.items, added)
+    _report_closes(after.items, added)
     if opened:
         print("")
         for iid, c in opened:
