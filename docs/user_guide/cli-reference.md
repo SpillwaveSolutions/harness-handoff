@@ -142,8 +142,35 @@ free text. Closing is just an event — nothing moves files at runtime.
 A parent whose children (or deeper descendants) are still open is refused:
 the command writes nothing and lists each open descendant's id, status, and
 title. Close or cancel them first, or pass `--force` to close the parent
-anyway — the children stay open and keep their parent link. `sync` uses
-`--force` when it mirrors a ticket the tracker already closed.
+anyway — the children stay open and keep their parent link.
+
+*(0.25.2, HH-S-028)* A parent also closes only on current evidence. The close
+is refused, and each subtask in the way is named, when a finished subtask has:
+
+- a verdict or evidence for another revision than its latest checkpoint's
+  (`stale`), or
+- a failing check, or a verdict that does not accept the work. `accept`,
+  `accepted`, `approve`, `approved`, and the words that pass a check (`pass`,
+  `passed`, `green`, `ok`, `success`) accept it.
+
+When `.work/config.yml` names `handoff.sponsors`, two more rules apply. A
+finished subtask with no verdict, no evidence, or only its holder's own
+verdict is refused too. And the sponsor makes the close:
+
+```bash
+bin/wiki-ticket/worklog --actor rick close 01J8X0M2QQ --approve
+```
+
+The close records the sponsor's name, the time, and the revision approved for
+each subtask under `close_approval`. `--force` past a problem is also the
+sponsor's, and is recorded under `close_forced` with what it passed over.
+Cancelled subtasks need no evidence, cancelling a parent needs no approval,
+and a repository with no sponsors and no checkpoints closes parents as before.
+The log trusts the actor name it is given, so agents must not pass a
+sponsor's name or `--approve`.
+
+`sync` still mirrors a parent that was closed in the tracker. Its report names
+each subtask that was not ready, and how to undo the close.
 
 ### review
 
@@ -188,6 +215,8 @@ bin/wiki-ticket/worklog readiness 01J8X0M2QQ
     State: in progress
     Verdict: no verdict
     Evidence: none
+Close: refused
+  01J8X0M2R2...  Document it: open (in progress)
 ```
 
 A subtask that has its own subtasks and no checkpoint is judged by them. A

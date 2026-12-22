@@ -22,6 +22,7 @@ import time
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from canonical import HASH_FIELDS, canonical_hash
 import checkpoint
+import readiness
 from fold import external_owners
 
 BIN = os.path.dirname(os.path.abspath(__file__))
@@ -276,6 +277,7 @@ class Dispatcher:
         # #385: first-class drift, reported even on --push-only.
         self.unmarked = []          # (key, title, system)
         self.remote_closed = []     # (iid, key, title)
+        self.closed_over = {}       # US-042: parent iid -> what was not ready
         self.foreign = []           # US-041: marker on a ticket not linked
         self.skip_push_ids = set()  # do not push; would rewrite a closed remote
         # #412: marker probe. What the remote already holds for each ULID,
@@ -1746,6 +1748,24 @@ class Dispatcher:
                     (owner["id"], key, owner.get("title") or ""))
                 self.skip_push_ids.add(owner["id"])
 
+    def note_parent_closes(self, items):
+        """US-042: what a parent closed in the tracker was closed over.
+
+        The tracker close skips the parent-close guard, so the report names
+        each subtask the guard would have refused for. A subtask the tracker
+        closed too is not open."""
+        by_id = {i["id"]: dict(i) for i in items}
+        for iid, _key, _title in self.remote_closed:
+            by_id[iid]["status"] = "done"
+        sponsors = checkpoint.load_sponsors(os.path.join(".work", "config.yml"))
+        for iid, _key, _title in self.remote_closed:
+            if not readiness.subtasks(by_id, iid):
+                continue
+            over = readiness.close_problems(by_id, iid, bool(sponsors))
+            if over or sponsors:
+                self.closed_over[iid] = over or [
+                    "the sponsor's approval is not recorded"]
+
     def apply_remote_closes(self, caps):
         """Close local items whose linked ticket is already closed remotely.
 
@@ -1765,6 +1785,7 @@ class Dispatcher:
         for iid, key, title in self.remote_closed:
             if self.worklog("close", iid, "--resolution",
                             "closed remotely (%s)" % key, "--force",
+                            "--from-tracker",
                             fatal=False) is None:
                 self.note("%s: remote %s is closed but could not close "
                           "locally — run `worklog close %s`"
@@ -1900,6 +1921,7 @@ class Dispatcher:
         # Observe even on --push-only: unmarked remotes and closed-on-remote
         # linked items are the gaps push-only cannot see (#385).
         self.observe_remote(caps, items)
+        self.note_parent_closes(items)
         self.apply_remote_closes(caps)
         if self.remote_closed and not self.dry_run:
             items = self.fold_items()
@@ -1974,6 +1996,12 @@ class Dispatcher:
                 else:
                     print("  - %s (%s)  %s — closed locally"
                           % (iid[:8], key, title))
+                if iid in self.closed_over:
+                    print("    this is a parent, closed in the tracker over:")
+                    for why in self.closed_over[iid]:
+                        print("      " + why)
+                    if not self.dry_run:
+                        print("    to undo: worklog reopen %s" % iid)
         if self.drift:
             print("drift:")
             for line in self.drift:

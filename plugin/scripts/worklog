@@ -396,9 +396,69 @@ def cmd_close(a):
                 "parent anyway.")
     ev = base(item["id"], "close", a.actor)
     ev["set"] = {"status": a.status}
+    if a.status == "done":
+        ev["set"].update(_parent_close(a, r.items, item, ev["ts"]))
+    elif a.approve:
+        sys.exit("worklog: --approve is for closing a parent as done")
     if a.resolution:
         ev["set"]["resolution"] = a.resolution
     append(ev)
+
+
+def _sponsors():
+    import checkpoint
+    return checkpoint.load_sponsors(os.path.join(".work", "config.yml"))
+
+
+def _parent_close(a, items, parent, at):
+    """HH-S-028 (FR-028, C-001). The approval or the force to record on a
+    parent's close, or exit with why it is refused.
+
+    With `handoff.sponsors` configured, every finished subtask needs a
+    current verdict and current evidence, and the sponsor closes the parent
+    with --approve. --approve is explicit because the actor defaults to
+    $USER: an agent on the sponsor's machine must not approve by default.
+    --force past a problem is the sponsor's too, and is recorded. A close
+    that the tracker already made (--from-tracker) is recorded as that."""
+    import checkpoint
+    import readiness
+    if not readiness.subtasks(items, parent["id"]):
+        if a.approve:
+            sys.exit(f"worklog: {parent['id']} has no subtasks; --approve is "
+                     "for closing a parent")
+        return {}
+    sponsors = _sponsors()
+    named = ", ".join(sponsors)
+    is_sponsor = checkpoint.is_sponsor(a.actor, sponsors)
+    if a.approve and not is_sponsor:
+        sys.exit("worklog: only the sponsor approves closing a parent, and "
+                 f"{a.actor} is not in handoff.sponsors in .work/config.yml "
+                 f"(sponsors: {named or 'none'})")
+    problems = readiness.close_problems(items, parent["id"], bool(sponsors))
+    lines = "\n".join("  " + p for p in problems)
+    if a.force or a.from_tracker:
+        if sponsors and not is_sponsor and not a.from_tracker:
+            sys.exit("worklog: only the sponsor may force a parent closed "
+                     f"(sponsors: {named})" + ("\n" + lines if lines else ""))
+        if not problems and not sponsors:
+            return {}
+        return {"close_forced": {
+            "by": "the tracker" if a.from_tracker else a.actor, "at": at,
+            "over": problems or ["no sponsor's approval"]}}
+    if problems:
+        sys.exit(f"worklog: {parent['id']} cannot close yet:\n{lines}\n"
+                 f"See `worklog readiness {parent['id']}`. Record a verdict "
+                 "and evidence for the current revision, or pass --force"
+                 + (" as the sponsor." if sponsors else "."))
+    if not sponsors:
+        return {}
+    if not a.approve:
+        sys.exit(f"worklog: {parent['id']} is ready and waits for the "
+                 f"sponsor's approval ({named}). The sponsor runs: "
+                 f"worklog --actor {sponsors[0]} close {parent['id']} --approve")
+    return {"close_approval": {
+        "by": a.actor, "at": at,
+        "subtasks": readiness.approved_subtasks(items, parent["id"])}}
 
 
 def cmd_reopen(a):
@@ -1249,7 +1309,7 @@ def cmd_readiness(a):
     import readiness
     r = fold(PATHS)
     parent = _resolve(a.item, r)
-    print("\n".join(readiness.close_words(r.items, parent)))
+    print("\n".join(readiness.close_words(r.items, parent, _sponsors())))
 
 
 def cmd_smoke(a):
@@ -2283,6 +2343,11 @@ c.add_argument("--resolution")
 c.add_argument("--force", action="store_true",
                help="close even though child items are still open; they "
                     "stay open and keep their parent link")
+c.add_argument("--approve", action="store_true",
+               help="the sponsor's approval of a parent's close; required "
+                    "when .work/config.yml names handoff.sponsors")
+c.add_argument("--from-tracker", dest="from_tracker", action="store_true",
+               help=argparse.SUPPRESS)  # sync: the ticket is already closed
 
 rw = sub.add_parser("review", help="the evidence and verdicts for the "
                                    "revision under review")

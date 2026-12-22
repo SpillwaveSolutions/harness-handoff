@@ -523,7 +523,8 @@ def fold(paths: Iterable[str] = ("todo.jsonl", "done.jsonl")) -> FoldResult:
             _note_writes(result, iid, ev)
             if item.get("status") in CLOSED_STATUSES or "status" not in item:
                 item["status"] = "todo"
-            item.pop("resolution", None)
+            for gone in ("resolution", "close_approval", "close_forced"):
+                item.pop(gone, None)
             continue
 
         if op == "checkpoint":

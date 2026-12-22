@@ -55,6 +55,13 @@ A parent with open children is refused and the open ones are listed.
 Close or cancel the children first; `--force` is for a deliberate close
 that leaves them open.
 
+A parent is also refused while a finished child's verdict or evidence is for an
+older revision. When `.work/config.yml` names `handoff.sponsors`, every
+finished child needs a current verdict and evidence, and only the sponsor
+closes the parent, with `--approve`. Never pass `--approve`, `--force`, or a
+sponsor's name as `--actor` for them: run `worklog readiness <ulid>`, report
+what it says, and ask the sponsor to close it.
+
 After closing items, run the ticket-sync skill so linked tickets close
 remotely too.
 

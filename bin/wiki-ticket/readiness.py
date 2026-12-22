@@ -3,7 +3,8 @@
 HH-S-019 (FR-019): the evidence and verdicts for the revision a review
 request names, each marked current or stale. HH-S-020 (FR-020): every
 subtask's state, its verdict and the revision that verdict covers, and
-whether its evidence is current.
+whether its evidence is current. HH-S-028 (FR-028): why a parent may not
+close yet.
 
 Read-only. Everything comes from the item's checkpoint history in the folded
 log, so a verdict recorded in an earlier checkpoint still counts for the
@@ -192,7 +193,55 @@ def subtasks(items, root):
     return out
 
 
-def close_words(items, parent):
+def close_problems(items, root, strict):
+    """FR-028. Why the parent `root` may not close, one line per reason,
+    each naming its subtask. Empty when nothing is in the way.
+
+    An open subtask, a verdict or evidence for another revision, and a
+    failing check or verdict always refuse. `strict`, which is on when the
+    repository names its sponsors, also refuses what is missing: a finished
+    subtask with no verdict, no evidence, or only its own holder's verdict.
+    Without it, a repository that keeps no checkpoints closes parents as
+    before. A cancelled subtask needs no evidence.
+    """
+    out = []
+    for _depth, it, has_kids in subtasks(items, root):
+        name = "%s  %s: " % (it["id"], it.get("title") or "")
+        status = it.get("status") or "unknown"
+        if status == "cancelled":
+            continue
+        if status != "done":
+            out.append(name + "open (%s)" % status.replace("_", " "))
+            continue
+        if has_kids and not _history(it):
+            continue
+        facts = assess(it)
+        verdict = facts["verdict"]
+        if verdict and not facts["covers"]:
+            out.append(name + "stale, " + verdict_phrase(facts))
+        elif verdict and not accepts(verdict.get("result")):
+            out.append(name + "not accepted, " + verdict_phrase(facts))
+        elif strict and (not verdict or facts["own_work"]):
+            out.append(name + verdict_phrase(facts))
+        if facts["evidence"] in ("stale", "failing") or (
+                strict and facts["evidence"] == "none"):
+            out.append(name + "evidence " + evidence_phrase(facts))
+    return out
+
+
+def approved_subtasks(items, root):
+    """What a sponsor's approval covered: each finished subtask's revision
+    and who reviewed it."""
+    out = []
+    for _depth, it, _has_kids in subtasks(items, root):
+        facts = assess(it)
+        if it.get("status") == "done" and facts["revision"]:
+            out.append({"id": it["id"], "revision": facts["revision"],
+                        "verdict_by": (facts["verdict"] or {}).get("by") or ""})
+    return out
+
+
+def close_words(items, parent, sponsors):
     """FR-020. Each subtask before a parent's close, as lines."""
     rows = subtasks(items, parent["id"])
     lines = ["%s  %s" % (parent["id"], parent.get("title") or ""),
@@ -210,4 +259,28 @@ def close_words(items, parent):
         facts = assess(it)
         lines.append("%s  Verdict: %s" % (pad, verdict_phrase(facts)))
         lines.append("%s  Evidence: %s" % (pad, evidence_phrase(facts)))
+    if not rows:
+        return lines
+    problems = close_problems(items, parent["id"], bool(sponsors))
+    if (parent.get("status") or "") in CLOSED:
+        lines.append("Close: already closed (%s)%s" % (
+            parent["status"], approval_phrase(parent)))
+    elif problems:
+        lines.append("Close: refused")
+        lines += ["  " + p for p in problems]
+    elif sponsors:
+        lines.append("Close: ready, waits for the sponsor's approval (%s)"
+                     % ", ".join(sponsors))
+    else:
+        lines.append("Close: ready")
     return lines
+
+
+def approval_phrase(parent):
+    """Who approved the close and when, or who forced it, or nothing."""
+    ok, forced = parent.get("close_approval"), parent.get("close_forced")
+    if isinstance(ok, dict):
+        return ", approved by the sponsor %s at %s" % (ok.get("by"), ok.get("at"))
+    if isinstance(forced, dict):
+        return ", forced by %s at %s" % (forced.get("by"), forced.get("at"))
+    return ""
