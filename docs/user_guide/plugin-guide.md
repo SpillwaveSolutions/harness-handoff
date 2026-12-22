@@ -121,7 +121,9 @@ and polls at 60 s as fallback, up to 2 h. Pending means wait; failing
 means fix; there is no `--admin`, no bypass. After the merge it pulls the
 base branch and deletes the local feature branch. The merge starts
 `worklog-compact` on main, which compacts the work logs and leaves the
-roadmap alone. Roadmap and index regeneration and
+roadmap alone, with two exceptions. The first compaction of a log from before
+0.25.2 re-renders it once. With `ticketing.sync_owner: ci`, the ticket links
+that sync records are real changes and move it. Roadmap and index regeneration and
 `sync --report` run in `worklog-derived-docs`, on demand and when a
 release is published.
 These are the same house rules CI enforces on this repo: green gates on

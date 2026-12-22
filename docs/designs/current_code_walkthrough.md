@@ -2510,7 +2510,7 @@ Source: `bin/wiki-ticket/sync_dispatch.py - pull(), lines 1171–1290`. The key 
 **Bot commits.** `hooks/commit-msg` reads author and paths, never the subject. The rule is `compaction()` at `hooks/commit-msg:53`. The allowed derived paths are `DERIVED` at `hooks/commit-msg:42`.
 
 
-### 2.30 Close gates, duplicate tickets, and still docs (v0.25.2)
+### 2.30 Close gates, duplicate tickets, and compaction provenance (v0.25.2)
 
 Read this stop after §2.29. The git tag is v0.25.2. The commit is `52138d3966fdf23710396327dd109785eaf147df`. `VERSION` is `0.25.2` at `bin/wiki-ticket/worklog:41`. Section 8.14 of the design doc has the close-gate diagram and the table of limits. This stop follows the code.
 
@@ -2571,7 +2571,7 @@ Source: `bin/wiki-ticket/sync_dispatch.py - list_after_create(), lines 1521–15
 
 **Sponsors.** `load_sponsors()` reads `handoff.sponsors` and returns an empty list when the config cannot be read. See `bin/wiki-ticket/checkpoint_model.py - load_sponsors(), lines 548–559`. `verdict_words()` calls an approval the sponsor's only when a sponsor is named in `by` and a sponsor recorded the row. See `bin/wiki-ticket/checkpoint_words.py - verdict_words(), lines 150–218`. In a Resume here conflict the editor comes from the tracker. A name read from the block itself is marked `(unverified)`. See `bin/wiki-ticket/sync_dispatch.py - tracker_editor(), lines 185–193`. A sponsor may also override a combine conflict that is already resolved. See `bin/wiki-ticket/worklog - _override_resolved(), lines 1015–1046`.
 
-**Docs that hold still.** The compactor writes the provenance of what it folded on every line:
+**Compaction provenance.** The compactor writes the provenance of what it folded on every line. The sha goes on only when the folded event has one:
 
 ```python
     if prov:
@@ -2595,7 +2595,7 @@ A compactor line written before this change has no `prov_ev` and counts as itsel
 
 **The split.** `checkpoint.py` only re-exports. `tests/test_checkpoint.py` pins the public names and the import direction. See `tests/test_checkpoint.py - test_the_facade_exports_exactly_the_public_names(), lines 504–508` and `tests/test_checkpoint.py - test_the_model_imports_neither_sibling(), lines 515–527`.
 
-**Tests to read first.** `tests/test_readiness.py - test_missing_facts_refuse_only_where_a_sponsor_is_named(), lines 524–534` shows what naming a sponsor turns on. `tests/test_readiness.py - test_any_change_after_an_approval_shows_at_any_size(), lines 693–721` shows the digest at work. `tests/test_duplicates.py - test_fifty_races_leave_no_duplicate_unreported(), lines 309–316` is the race. `tests/test_bug_201.py - test_an_evicting_compaction_touches_only_the_logs(), lines 157–166` is the still-docs rule.
+**Tests to read first.** `tests/test_readiness.py - test_missing_facts_refuse_only_where_a_sponsor_is_named(), lines 524–534` shows what naming a sponsor turns on. `tests/test_readiness.py - test_any_change_after_an_approval_shows_at_any_size(), lines 693–721` shows the digest at work. `tests/test_duplicates.py - test_fifty_races_leave_no_duplicate_unreported(), lines 309–316` is the race. `tests/test_bug_201.py - test_an_evicting_compaction_touches_only_the_logs(), lines 157–166` shows that a compaction leaves the derived docs alone.
 
 
 ## 3. Load-bearing invariants

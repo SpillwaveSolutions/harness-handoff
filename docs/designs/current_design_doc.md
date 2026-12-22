@@ -74,7 +74,7 @@ setup guides plus an index, new in v0.16.0), and the companion
 | Skill | Prose instructions the harness model executes; the non-deterministic edge of the system. |
 | LWW | Last-writer-wins, per field, ordered by `ev`. |
 | `archive.jsonl` | The third log file (v0.24.10): closed snapshots evicted from `done.jsonl` by age or cap. Union-merged, folded by `worklog show`/`list --all`, by compaction's verify, and since v0.25.2 by the roadmap (#201). Nothing is ever deleted (spec §7 step 7). |
-| `prov_ev` / `prov_git` (event fields) | The provenance of the log a compaction folded, written on every line the compactor writes (v0.25.2, #201). Derived docs stamp themselves from it, and a compaction no longer moves them. |
+| `prov_ev` / `prov_git` (event fields) | The provenance of the log a compaction folded (v0.25.2, #201). Every line the compactor writes has `prov_ev`. It has `prov_git` only when the folded event has a git sha. Derived docs stamp themselves from it, and a compaction no longer moves them. |
 | Sponsor | A name listed under `handoff.sponsors` in `.work/config.yml` (v0.25.2). Only a sponsor approves a parent's close. The name is compared, not authenticated (§8.14). |
 | Duplicate tickets | Two or more remote tickets that carry one item's marker. A sync names them and closes none (v0.25.2, §8.14). |
 | `remembered_key` | The dispatcher's answer to "which remote ticket does this item update?": the folded `external.key`, else the per-clone `last_pushed_key`, else the remote marker map (`bin/wiki-ticket/sync_dispatch.py - remembered_key(), lines 323–358`). |
@@ -925,7 +925,7 @@ sequenceDiagram
     H-->>M: non-optional capture instruction (+ ia-index)
     M->>W: --slug s --title t --file draft.md
     W->>P: parse_tasks(draft)
-    P-->>W: tasks from "## Tasks" checkboxes
+    P-->>W: tasks from the Tasks section checkboxes
     W->>W: refuse if any docs/plans/YYYY-MM-DD-s.md exists (frozen, invariant 15.8)
     W->>L: create epic (level epic, kind feature)
     loop each task
@@ -983,10 +983,10 @@ sequenceDiagram
     Note over D: gate: ContractError aborts before any push
     D->>W: fold (subprocess)
     W-->>D: items JSON
-    D->>A: pull (observe_remote, even on --push-only, v0.24.9 / #412)
+    D->>A: pull (observe_remote, even on --push-only, v0.24.9, issue 412)
     A-->>D: every remote ticket (marker map, unmarked orphans, closed-on-remote)
     Note over D: remembered_key = external.key, else last_pushed_key, else the marker map
-    D->>W: close <ulid> for each linked ticket already closed remotely (#385)
+    D->>W: close <ulid> for each linked ticket already closed remotely (issue 385)
     D->>D: external_owners(items), collisions = keys with >1 owner (v0.18.0)
     Note over D: gate: every claimant skipped before the loop, sync() returns 1
     loop each in-scope item (open OR hash-dirty OR key-dirty OR --keys)
@@ -1783,9 +1783,10 @@ flowchart TD
     kidsCheck -->|no, or force| parentCheck{has subtasks}
     parentCheck -->|no| critCheck{acceptance criteria}
     critCheck -->|none| closeNode[close, no record]
-    critCheck -->|yes| taskCheck{evidence current}
-    taskCheck -->|yes| closeNode
-    taskCheck -->|no| forceCheck{force allowed for this actor}
+    critCheck -->|yes| taskCheck{evidence for the current revision}
+    taskCheck -->|current, partial, or none with no sponsors| closeNode
+    taskCheck -->|stale or failing| forceCheck{force passed and allowed for this actor}
+    taskCheck -->|none, sponsors named| forceCheck
     parentCheck -->|yes| probCheck{verdict or evidence problem}
     probCheck -->|yes| forceCheck
     probCheck -->|no, no sponsors| closeNode
@@ -1834,7 +1835,7 @@ Tests:
 
 ### A task with acceptance criteria
 
-`_task_close()` applies the evidence half of the rule to an item with no subtasks. See `bin/wiki-ticket/worklog - _task_close(), lines 496–519` and `bin/wiki-ticket/readiness.py - task_problems(), lines 398–412`. Stale or failing evidence refuses. Missing evidence refuses where sponsors are configured. It asks for no verdict and no approval. A task with no acceptance criteria closes as before.
+`_task_close()` applies the evidence half of the rule to an item with no subtasks. See `bin/wiki-ticket/worklog - _task_close(), lines 496–519` and `bin/wiki-ticket/readiness.py - task_problems(), lines 398–412`. Stale or failing evidence refuses. Missing evidence refuses where sponsors are configured. `partial` evidence does not refuse. It asks for no verdict and no approval. A task with no acceptance criteria closes as before.
 
 Tests:
 
@@ -1897,7 +1898,7 @@ Tests:
 
 ### A compaction leaves the derived docs alone (#201)
 
-Every line compaction writes now carries `prov_ev` and `prov_git`: the newest real event of the log it folded, and that event's sha. See `bin/wiki-ticket/compact.py - _stamp_provenance(), lines 119–132`. `provenance_event()` reads those fields on a compactor line and the event's own fields on any other. See `bin/wiki-ticket/render_roadmap.py - provenance_event(), lines 67–103`. `render()` and `build_manifest()` stamp from it. `top_event()` and `max_ev()` are unchanged, because the watermark must stay the newest raw ULID. The roadmap now folds `archive.jsonl` as well, and an eviction does not change its counts.
+Every line compaction writes now carries `prov_ev`, the newest real event of the log it folded. It also carries `prov_git`, that event's sha, when the event has one. See `bin/wiki-ticket/compact.py - _stamp_provenance(), lines 119–132`. `provenance_event()` reads those fields on a compactor line and the event's own fields on any other. See `bin/wiki-ticket/render_roadmap.py - provenance_event(), lines 67–103`. `render()` and `build_manifest()` stamp from it. `top_event()` and `max_ev()` are unchanged, because the watermark must stay the newest raw ULID. The roadmap now folds `archive.jsonl` as well, and an eviction does not change its counts.
 
 Two cases still move the roadmap in a compaction PR. The first compaction of a log written before this change re-renders once, because its old compactor lines count as themselves. With `ticketing.sync_owner: ci`, ticket sync writes link events, which are real changes. This repository's owner is `human`.
 
@@ -1909,7 +1910,7 @@ Tests:
 
 ### What one compaction run does
 
-`compact_guard.py` is the first job of `.github/workflows/compact.yml`. It reads the merged PR's branch from the GitHub API, not from the merge message. See `bin/wiki-ticket/compact_guard.py - merged_head(), lines 42–80` and `bin/wiki-ticket/compact_guard.py - decide(), lines 83–107`.
+`compact_guard.py` is the first job of `.github/workflows/compact.yml`, this repository's own workflow. A project that installs the plugin gets the same job in `.github/workflows/worklog-compact.yml`, which `init` copies from `plugin/templates/github/worklog-compact.yml`. It reads the merged PR's branch from the GitHub API, not from the merge message. See `bin/wiki-ticket/compact_guard.py - merged_head(), lines 42–80` and `bin/wiki-ticket/compact_guard.py - decide(), lines 83–107`.
 
 | Case | Run | Compact |
 |---|---|---|
@@ -2005,7 +2006,7 @@ stateDiagram-v2
     in_progress --> blocked : update
     blocked --> in_progress : update
     todo --> blocked : update
-        in_progress --> done : close, past the close gate (v0.25.2)
+    in_progress --> done : close, past the close gate (v0.25.2)
     todo --> done : close, past the close gate
     in_progress --> cancelled : close (set.status cancelled)
     todo --> cancelled : close
@@ -2660,7 +2661,7 @@ flowchart TD
     B -->|yes| K1["update that key"]
     B -->|no| C{"last_pushed_key in .work/sync-state.json?<br/>(v0.24.8, #382)"}
     C -->|yes| K2["update; relink records the missing link event"]
-    C -->|no| D{"marker map from observe_remote() has X?<br/>(#412; skipped when X was deliberately unlinked)"}
+    C -->|no| D{"marker map from observe_remote() has X?<br/>(issue 412, skipped when X was deliberately unlinked)"}
     D -->|yes, ticket open| K3["update; relink; count relinked"]
     D -->|yes, ticket closed| K4["close X locally; do not push (#385)"]
     D -->|no| E{"listing failed AND this clone has no push memory?"}
@@ -2828,9 +2829,9 @@ erDiagram
         object src "provenance for ingested events"
         string through "global mark on compact; per-item mark on snapshot (v0.19.0)"
         string git "short HEAD sha the event was authored at (v0.19.1); omitted outside a repo"
-                string rescued_from "original ev, on events re-emitted by merge-rescue (v0.19.0)"
+        string rescued_from "original ev, on events re-emitted by merge-rescue (v0.19.0)"
         string prov_ev "newest real event the compaction folded, on compactor lines (v0.25.2)"
-        string prov_git "the git sha of that event (v0.25.2)"
+        string prov_git "the git sha of that event, when it has one (v0.25.2)"
     }
     ITEM {
         string id PK "ULID"
@@ -4122,7 +4123,7 @@ easier to state than to draw.
 Note the shapes v0.19.x added: `git` is a top-level event field on
 CLI- and compactor-written events (absent on the ingested one, which the sync
 actor writes through `cmd_ingest`); `through` appears **twice with different
-scopes**, per item on the `snapshot`, globally on the `compact` line, and neither is ever inside `set`. Since v0.25.2 every compactor line, the `snapshot` lines included, also carries `prov_ev` and `prov_git`; the `compact` line above shows them.
+scopes**, per item on the `snapshot`, globally on the `compact` line, and neither is ever inside `set`. Since v0.25.2 every compactor line, the `snapshot` lines included, also carries `prov_ev`, and `prov_git` when the folded event has a sha; the `compact` line above shows both.
 
 **Exit-code catalog (adapter contract §3.6):** 0 success · 2 auth (abort) ·
 3 not-found (re-push next run) · 4 transient (retry ×3) · 5 remote conflict

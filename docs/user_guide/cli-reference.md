@@ -1167,7 +1167,9 @@ sidecar, do not restore a default.
 
 Compact the event log per spec §7, verifying `fold(new) == fold(old)`
 before writing. Requires `--yes`. Meant for CI (the `worklog-compact` job on
-the main branch), not day-to-day use — compaction is
+the main branch, which `/worklog:init` installs as
+`.github/workflows/worklog-compact.yml`; this repository's own copy is
+`.github/workflows/compact.yml`), not day-to-day use — compaction is
 also what physically migrates old `type` events to `level`/`kind`.
 
 The job runs after every merge to `main`, nightly, and by hand. A merge
@@ -1178,7 +1180,8 @@ the GitHub API which PR was merged and skips the merge of a bot PR. When it
 cannot tell, it warns and leaves compaction to the nightly run.
 
 *(0.25.2, #201)* Compaction does not change `docs/roadmap.md`. Each line it
-writes keeps the provenance of the log it folded (`prov_ev`, `prov_git`).
+writes keeps the provenance of the log it folded (`prov_ev`, and `prov_git`
+when there is a git sha).
 The first compaction of a log written before 0.25.2 still re-renders the
 roadmap once. With `ticketing.sync_owner: ci`, the link events that ticket
 sync writes are real changes, and they move the roadmap in the same PR.

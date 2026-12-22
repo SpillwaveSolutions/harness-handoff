@@ -319,7 +319,7 @@ handoff:
 |---|---|---|
 | An item with no acceptance criteria and no subtasks | closes | closes |
 | An item with acceptance criteria | refused when its evidence is stale or failing | also refused when it has no evidence |
-| A parent | refused when a subtask is open, or a finished one has a stale or failing check or verdict | also refused when a finished subtask has no evidence or no independent verdict; then the sponsor closes it with `--approve` |
+| A parent | refused when a subtask is open, or a finished one has a stale or failing check or verdict | also refused when a finished subtask has no evidence or no independent verdict. With nothing in the way, the sponsor closes it with `--approve`. Past a problem, only the sponsor's `--force` closes it |
 | `--force` past a problem | anyone | the sponsor only |
 
 A close forced past a problem is recorded on the item with what it passed
@@ -796,7 +796,9 @@ cannot see (#385):
   still both create a ticket. A run that created one lists the tracker again
   before it ends, names each ticket of the item, and proposes which to keep.
   It closes nothing. Later reports repeat the duplicate until somebody runs
-  `worklog dedupe --collapse-agreed`. When the check was not possible, the
+  `worklog dedupe --collapse-agreed`. When some of the tickets are open and
+  some are closed, that command leaves them alone, and you close the extra
+  ticket in the tracker by hand. When the check was not possible, the
   report says `duplicates could not be checked` and why.
 
 One thing does not go in the drift report: a ticket claimed by more than one
