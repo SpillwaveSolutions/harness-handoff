@@ -1,5 +1,5 @@
 {
- "git_hash": "6d5292b",
+ "git_hash": "0317688",
  "pages": [
   {
    "frozen": false,
@@ -45,7 +45,7 @@
    "frozen": false,
    "page_name": "Index-Traceability",
    "render": "as-is",
-   "render_hash": "55619c5d29ee",
+   "render_hash": "3263eee1b292",
    "source": "docs/.index/rendered/traceability.md",
    "title": "Traceability Index",
    "truth_state": "current",
@@ -5155,7 +5155,7 @@
    "frozen": false,
    "page_name": "Ticket-01MAFGZTB5XZJ9YR45126AH2TF",
    "render": "as-is",
-   "render_hash": "16436c016d09",
+   "render_hash": "d93e2d0a2a5d",
    "source": "docs/.index/rendered/tickets/01MAFGZTB5XZJ9YR45126AH2TF.md",
    "title": "Evidence audit for Release 2",
    "truth_state": "open",
@@ -5175,10 +5175,10 @@
    "frozen": false,
    "page_name": "Ticket-01MAFGZTBG6YN9D345MMKZQXVP",
    "render": "as-is",
-   "render_hash": "94ee419b5b75",
+   "render_hash": "927e30258b56",
    "source": "docs/.index/rendered/tickets/01MAFGZTBG6YN9D345MMKZQXVP.md",
    "title": "Add a read-only audit of the evidence behind each close",
-   "truth_state": "open",
+   "truth_state": "in-progress",
    "wiki_key": "item/01MAFGZTBG6YN9D345MMKZQXVP"
   },
   {
@@ -5350,9 +5350,9 @@
    "frozen": false,
    "page_name": "CLI-Reference",
    "render": "doc+banner",
-   "render_hash": "dbedcefb9f91",
+   "render_hash": "f810dac3181d",
    "source": "docs/user_guide/cli-reference.md",
-   "source_hash": "e1fc009cd24e",
+   "source_hash": "ec9ec4d09545",
    "title": "WikiTicket SDD \u2014 CLI Reference",
    "truth_state": "current",
    "wiki_key": "cli-reference"
@@ -6174,13 +6174,13 @@
    "wiki_key": "plugin-guide"
   },
   {
-   "banner": "> **Current** : this is the living version; regenerated at 2026-12-22T18:47:28Z. Historical snapshots are linked from [[Index-Releases]].",
+   "banner": "> **Current** : this is the living version; regenerated at 2026-12-22T18:50:06Z. Historical snapshots are linked from [[Index-Releases]].",
    "frozen": false,
    "page_name": "Roadmap",
    "render": "doc+banner",
-   "render_hash": "f746b9f80e1c",
+   "render_hash": "80ffafc0ecae",
    "source": "docs/roadmap.md",
-   "source_hash": "4a57937eef1b",
+   "source_hash": "d20b6d109c0b",
    "title": "Roadmap",
    "truth_state": "current",
    "wiki_key": "roadmap"

@@ -1,6 +1,6 @@
 # Add a read-only audit of the evidence behind each close
 
-`01MAFGZTBG6YN9D345MMKZQXVP` · task/feature · **open**
+`01MAFGZTBG6YN9D345MMKZQXVP` · task/feature · **in-progress**
 
 Add a read-only audit of the evidence behind each close
 

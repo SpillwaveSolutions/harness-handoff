@@ -117,7 +117,7 @@ for f in worklog fold.py ulid.py render_roadmap.py viz_mermaid.py plan_capture.p
          ia.py ia_render.py ia_graph.py canonical.py sync_dispatch.py session.py \
          item_fields.py wiki_flavor.py changelog.py \
          doc_verify.py checkpoint.py checkpoint_model.py checkpoint_words.py checkpoint_tracker.py \
-         smoke.py provenance.py published.py triggers.py compact_guard.py readiness.py; do
+         smoke.py provenance.py published.py triggers.py compact_guard.py readiness.py close_audit.py; do
   cp -p "$PLUGIN_ROOT/scripts/$f" "bin/wiki-ticket/$f"
   chmod +x "bin/wiki-ticket/$f"
   wrote+=("bin/wiki-ticket/$f")

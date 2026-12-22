@@ -1528,6 +1528,23 @@ def cmd_readiness(a):
     print("\n".join(readiness.close_words(r.items, parent, _sponsors())))
 
 
+def cmd_audit(a):
+    """O-004. Whether each close cites evidence for the revision it covers."""
+    import close_audit
+    if a.first < 1:
+        sys.exit("worklog: --first must be 1 or more")
+    for path in a.log or []:
+        if not os.path.exists(path):
+            sys.exit(f"worklog: no log at {path}")
+    try:
+        lines, code = close_audit.run(a.log or PATHS, _sponsors(), a.since,
+                                      a.first)
+    except close_audit.BadDate as e:
+        sys.exit(f"worklog: {e.args[0]}")
+    print("\n".join(lines))
+    sys.exit(code)
+
+
 def cmd_smoke(a):
     """Re-run the recorded smoke check at the baseline revision.
 
@@ -2581,6 +2598,16 @@ rd = sub.add_parser("readiness", help="each subtask's state, verdict, and "
                                       "evidence, before a parent's close")
 rd.set_defaults(fn=cmd_readiness)
 rd.add_argument("item")
+
+au = sub.add_parser("audit", help="whether each close cites evidence for "
+                                  "the revision it covers; read-only")
+au.set_defaults(fn=cmd_audit)
+au.add_argument("--since", help="count closes from this time on: YYYY-MM-DD "
+                                "or YYYY-MM-DDTHH:MM:SSZ (UTC)")
+au.add_argument("--first", type=int, default=20, metavar="N",
+                help="stop after this many counted closes (default 20)")
+au.add_argument("--log", action="append", metavar="PATH",
+                help="read this log instead of .work; repeat for several")
 
 ro = sub.add_parser("reopen"); ro.set_defaults(fn=cmd_reopen)
 ro.add_argument("item")

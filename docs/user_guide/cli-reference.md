@@ -273,6 +273,40 @@ holder recorded for a reviewer. A check that ran only on an older revision is
 named, as in `partial at a41c0d20; lint at 8996527e, stale`. A canceled
 subtask needs no verdict.
 
+### audit
+
+*(0.25.2)* Whether each close cites evidence for the revision it covers. It
+changes nothing.
+
+```bash
+bin/wiki-ticket/worklog audit --since 2026-12-23 --first 20
+```
+
+```
+Audit of closes: 2 counted, target 20
+pass: 01J8X0M2R1...  Write the check
+  closed 2026-12-23, revision a41c0d20...
+  pass by bea at a41c0d20
+fail: 01J8X0M2R2...  Document it
+  closed 2026-12-24, revision a41c0d20...
+  no verdict
+Not counted:
+  01J8X0M2R3...  Tidy the changelog: no acceptance criteria
+Result: failed, 1 of 2 closes lack current evidence
+```
+
+It counts the first `N` items closed as done since the start that have
+acceptance criteria or subtasks. A task passes when every check passed on its
+latest checkpoint's revision and somebody who did not do the work accepted that
+revision. A parent passes when a sponsor approved the close and no subtask
+changed since. A forced close fails. `--log PATH` reads another log, and can be
+repeated. It exits 0 when the audit passed, 1 when a close failed, and 2 when
+there are fewer closes than the target.
+
+The log records what people entered, so evidence added after the close counts
+too. Compaction keeps only an item's last event time, so a close it has folded
+is dated by that event.
+
 ### reopen
 
 Reopen a closed item: moves it back to `todo` and drops the stale

@@ -13,7 +13,7 @@ _The evidence chain: plan → item → ticket → code → release, forward and 
 - produced-by: [[Plan-release-2-evidence-audit]]
 
 ### Add a read-only audit of the evidence behind each close
-`01MAFGZTBG6YN9D345MMKZQXVP` · status: todo
+`01MAFGZTBG6YN9D345MMKZQXVP` · status: in_progress
 - belongs-to: Evidence audit for Release 2
 - produced-by: [[Plan-release-2-evidence-audit]]
 
