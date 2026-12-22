@@ -2,7 +2,7 @@
 
 ## 0.25.3 — unreleased
 
-- **`worklog audit` checks the evidence behind each close (O-004).** `worklog` now records on the item what each close rested on, or why it falls short, so later evidence, a reopen, or compaction cannot change it. The audit reads those results, names the closes it did not count, and writes nothing. A close with no result, such as one from an older version, keeps the audit from passing: start it after that close with `--since`. `worklog sync` now closes an item whose ticket only the pull found closed, instead of ingesting the status. A close that fails there is named and tried again on every pull. Release 2 exits on 20 closes that all pass.
+- **`worklog audit` checks the evidence behind each close (O-004).** `worklog` now records on the item what each close rested on, or why it falls short, so later evidence, a reopen, or compaction cannot change it. The audit reads those results, names the closes it did not count, and writes nothing. A close with no result, such as one from an older version, keeps the audit from passing: start it after that close with `--since`. `worklog sync` now closes an item whose ticket only the pull found closed, instead of ingesting the status. A close that fails is named and tried again on every sync, and the item is not pushed over the closed ticket until then. Release 2 exits on 20 closes that all pass.
 
 ## 0.25.2 — 2026-12-22
 

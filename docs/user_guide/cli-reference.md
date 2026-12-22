@@ -318,7 +318,11 @@ when its second close comes after the last ticket counted. A change to the list 
 sponsors does not change an earlier result.
 
 `Not counted` names the closes with no acceptance criteria, up to the last
-ticket counted.
+ticket counted. `Not judged` says how many closes of other tickets came later.
+
+A close that `sync` finds in the tracker is judged with the evidence this log has
+when `sync` runs, so record the checkpoint and the verdict before you close the
+ticket there.
 
 A close with no result cannot pass or fail, so the audit names it and does not
 finish. An older `worklog` records none, and neither does a done status set with

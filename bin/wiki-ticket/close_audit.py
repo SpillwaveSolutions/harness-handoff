@@ -127,7 +127,7 @@ def _readable(result):
         return False
     need = {"task": "rev", "parent": "digest"}.get(kind)
     return bool(result["against"] or not need
-                or result.get(need) and result.get("why"))
+                or (result.get(need) and result.get("why")))
 
 
 def _results(item):
@@ -141,7 +141,8 @@ def _changed(items, item, result):
     if not result.get("digest") or result["digest"] == \
             readiness.subtask_digest(items, item["id"], True):
         return []
-    return [readiness.CHANGED] + readiness.close_problems(
+    return [readiness.CHANGED + ". Start a new audit after the parent is "
+            "closed again"] + readiness.close_problems(
         items, item["id"], True)
 
 
@@ -169,20 +170,22 @@ def closes(items):
     for item in items.values():
         for result in _results(item):
             why = list(result.get("against") or [])
-            out.append((item, result, why or _changed(items, item, result)))
+            out.append((item, result, why + _changed(items, item, result)))
     return sorted(out, key=lambda c: c[1]["ev"])
 
 
 def audit(found, since=0, first=None):
-    """(counted, left_out, unrecorded): the closes since the start of the first `first`
+    """(counted, left_out, unrecorded, later): the closes since the start of the first `first`
     tickets to close. Closing one ticket twice is two closes to judge, and
-    one toward the target: a later close of a counted ticket still counts."""
-    counted, left_out, unrecorded, tickets = [], [], [], set()
+    one toward the target: a later close of a counted ticket still counts.
+    `later` is how many closes of other tickets came after those."""
+    counted, left_out, unrecorded, tickets, later = [], [], [], set(), 0
     for close in found:
         item, result, why = close
         if _at(result["ev"]) < since:
             continue
         if first and len(tickets) == first and item["id"] not in tickets:
+            later += 1
             continue
         if result["kind"] == UNRECORDED:
             unrecorded.append((item, result))
@@ -192,7 +195,7 @@ def audit(found, since=0, first=None):
             continue
         counted.append(close)
         tickets.add(item["id"])
-    return counted, left_out, unrecorded
+    return counted, left_out, unrecorded, later
 
 
 def _day(result):
@@ -206,7 +209,7 @@ def _name(item):
 PASSED, FAILED, BAD_INPUT, NOT_FINISHED = 0, 1, 2, 3
 
 
-def words(counted, left_out, unrecorded, target, errors=()):
+def words(counted, left_out, unrecorded, later, target, errors=()):
     """(the report as plain lines that read top to bottom, the exit code)."""
     tickets = len({item["id"] for item, _r, _w in counted})
     lines = ["Audit of closes: %d counted on %d ticket%s, target %d tickets" % (
@@ -226,6 +229,9 @@ def words(counted, left_out, unrecorded, target, errors=()):
         lines.append("Closed with no result to judge:")
         lines += ["  %s: closed %s" % (_name(item), _day(result))
                   for item, result in unrecorded]
+    if later:
+        lines.append("Not judged: %d later close%s, past the target" % (
+            later, "" if later == 1 else "s"))
     if errors:
         lines.append("Could not read:")
         lines += ["  " + e for e in errors]
@@ -250,7 +256,7 @@ def words(counted, left_out, unrecorded, target, errors=()):
 
 def run(paths, since=None, target=20):
     """(lines, exit code)."""
-    start = start_ms(since) if since else 0
+    start = 0 if since is None else start_ms(since)
     folded = fold(paths)
     bad = ["%s: close result %r" % (_name(item), result)
            for item in folded.items.values()

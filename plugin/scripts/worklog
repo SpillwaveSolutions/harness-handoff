@@ -2628,8 +2628,8 @@ au.set_defaults(fn=cmd_audit)
 au.add_argument("--since", help="count closes from this time on: YYYY-MM-DD "
                                 "or YYYY-MM-DDTHH:MM:SSZ (UTC)")
 au.add_argument("--first", type=int, default=20, metavar="N",
-                help="stop after this many different tickets that have acceptance "
-                     "criteria or subtasks (default 20)")
+                help="judge the closes of the first N tickets that have acceptance "
+                     "criteria or subtasks, or were forced (default 20)")
 au.add_argument("--log", action="append", metavar="PATH",
                 help="read this log instead of .work; repeat for several")
 

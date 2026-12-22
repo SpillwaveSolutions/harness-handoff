@@ -1195,7 +1195,7 @@ class Dispatcher:
         self.adapter_ok = True   # a clean pull proves the project is reachable
         max_rev = cursor
         ingest_failed = False
-        pulled_closed = self._unclosed_before(by_id)
+        pulled_closed = []
         for raw in p.stdout.splitlines():
             if not raw.strip():
                 continue
@@ -1302,45 +1302,63 @@ class Dispatcher:
         if max_rev:
             self.state.setdefault("cursors", {})[system] = max_rev
 
-    def _unclosed_before(self, by_id):
-        """The closes that failed in earlier pulls, as [(id, key, title)].
+    def _add_waiting_closes(self, caps, items):
+        """Add to remote_closed the closes that failed in earlier runs, which
+        the state file keeps. Until such a close is settled the item is not
+        pushed, or its open status would overwrite the closed ticket.
 
-        Their tickets are read by key, because the cursor is past them. One
-        that was reopened, or whose item is closed or gone, is forgotten. One
-        that cannot be read now is kept."""
+        Each ticket is read by key, because the pull's cursor is past it. The
+        close is dropped when the item is closed or gone, when the ticket was
+        reopened, or when the tracker says that the ticket does not exist.
+        Exit 3 alone does not say so: an adapter can also give it when it
+        cannot reach the project, so the listing must have worked too. A
+        ticket that cannot be read is named, and waits."""
         waiting = self.state.get("unclosed") or {}
-        for iid in [i for i in waiting if (by_id.get(i) or {}).get(
-                "status", "done") in CLOSED_STATUSES]:
-            del waiting[iid]
-        if not waiting or self.dry_run:
-            return []
-        out = []
+        by_id = {i["id"]: i for i in items}
+        listed = {c[0] for c in self.remote_closed}
         for iid, key in list(waiting.items()):
-            # One call for each: a deleted ticket fails the whole call.
-            p = self.run_adapter("pull", "--keys", key)
+            item = by_id.get(iid) or {}
+            if item.get("status", "done") in CLOSED_STATUSES:
+                del waiting[iid]
+                continue
+            self.skip_push_ids.add(iid)
+            if iid in listed or self.dry_run:
+                continue
+            p = self.run_adapter(*(
+                ["get", key] if "get" in caps["supports"]
+                else ["pull", "--keys", key]))
             try:
                 status = json.loads(p.stdout.splitlines()[0])["status"] \
                     if p.returncode == 0 else None
             except (ValueError, KeyError, TypeError, IndexError):
                 status = None
-            if status is None:
-                self.note("%s: could not read remote %s, whose close is still "
-                          "to be applied" % (iid[:8], key))
-            elif status == "done":
-                out.append((iid, key, by_id[iid].get("title") or ""))
-            else:
+            if status == "done":
+                self.remote_closed.append((iid, key, item.get("title") or ""))
+            elif status is not None:
                 del waiting[iid]
-        return out
+                self.skip_push_ids.discard(iid)
+            elif p.returncode == 3 and self.listed:
+                del waiting[iid]
+                self.skip_push_ids.discard(iid)
+                self.note("%s: remote %s no longer exists, so its close is "
+                          "not applied — run `worklog close %s` or `worklog "
+                          "unlink %s`" % (iid[:8], key, iid, iid))
+            else:
+                self.note("%s: could not read remote %s, whose close is still "
+                          "to be applied; not pushed" % (iid[:8], key))
+        self._keep_waiting(waiting)
+
+    def _keep_waiting(self, waiting):
+        """Put the closes that still wait, {item: ticket}, in the state."""
+        self.state.pop("unclosed", None)
+        if waiting:
+            self.state["unclosed"] = waiting
 
     def _close_pulled(self, caps, items, pulled):
-        """Close the items whose ticket the pull found closed, as
-        apply_remote_closes does for the first listing.
-
-        One that cannot be closed is named, and kept in the same state file
-        as the cursor. Every later pull tries it again, so the cursor can
-        move on: a cursor held for one ticket would in time hide the changes
-        past the adapter's listing limit."""
-        pulled = list(dict.fromkeys(pulled))
+        """Close the items whose ticket only the pull found closed, as
+        apply_remote_closes does for the first listing. The cursor moves on
+        although one fails: held for one ticket, it would in time hide the
+        changes past the adapter's listing limit."""
         if not pulled:
             return
         # apply_remote_closes reads this list and leaves what it closed in
@@ -1349,16 +1367,7 @@ class Dispatcher:
         self.note_parent_closes(items, checkpoint.load_sponsors(
             os.path.join(".work", "config.yml")))
         self.apply_remote_closes(caps)
-        done = self.remote_closed
-        self.remote_closed = before + [c for c in done if c not in before]
-        if self.dry_run:
-            return
-        waiting = self.state.setdefault("unclosed", {})
-        for close in pulled:
-            if close in done:
-                waiting.pop(close[0], None)
-            else:
-                waiting[close[0]] = close[1]
+        self.remote_closed = before + self.remote_closed
 
     def commit_gone(self):
         """Flush the run's buffered gone marks into state.
@@ -1853,13 +1862,15 @@ class Dispatcher:
         Skip the subsequent push of those items (skip_push_ids): an update
         would rewrite a closed ticket from stale open-log state. After the
         close, record last_pushed_hash against the closed shape so the next
-        run does not treat the status change as dirty.
+        run does not treat the status change as dirty. A close that fails is
+        named, and kept in the state file for _add_waiting_closes.
         """
         if not self.remote_closed:
             return
         if self.dry_run:
             return
         closed = []
+        waiting = self.state.get("unclosed") or {}
         # `close --from-tracker` believes only these items, and only from a
         # process this sync started, so a record left by a killed sync opens
         # nothing.
@@ -1878,10 +1889,13 @@ class Dispatcher:
                     self.note("%s: remote %s is closed but could not close "
                               "locally — run `worklog close %s`"
                               % (iid[:8], key, iid))
+                    waiting[iid] = key
                     continue
+                waiting.pop(iid, None)
                 closed.append((iid, key, title))
         finally:
             del self.state["closed_in_tracker"]
+            self._keep_waiting(waiting)
             self._save_state()
         self.remote_closed = closed
         by_id = {i["id"]: i for i in self.fold_items()}
@@ -2018,6 +2032,7 @@ class Dispatcher:
         # Observe even on --push-only: unmarked remotes and closed-on-remote
         # linked items are the gaps push-only cannot see (#385).
         self.observe_remote(caps, items)
+        self._add_waiting_closes(caps, items)
         self.note_parent_closes(items, checkpoint.load_sponsors(
             os.path.join(".work", "config.yml")))
         self.apply_remote_closes(caps)

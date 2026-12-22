@@ -1,16 +1,22 @@
 #!/usr/bin/env python3
 """O-004: every close cites evidence for the revision it covers. The Release 2
 exit is 20 closes that all pass `worklog audit`."""
+import itertools
 import json
 import os
+import shutil
 import sys
+import tempfile
 import unittest
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 sys.path.insert(0, os.path.join(HERE, "..", "bin", "wiki-ticket"))
 import close_audit  # noqa: E402
+import compact  # noqa: E402
 import fold  # noqa: E402
+import readiness  # noqa: E402
+import ulid  # noqa: E402
 import test_combine  # noqa: E402
 import test_readiness as tr  # noqa: E402
 
@@ -108,7 +114,7 @@ class Audit(tr.Workspace):
         result = close_audit.judge(items, items["A"], {"ev": "0" * 26, "set": {
             "close_forced": {"by": "rick"}}})
         items["A"]["close_results"] = [result]
-        ((_item, _result, why),), left_out, _none = close_audit.audit(
+        ((_item, _result, why),), left_out, _none, _later = close_audit.audit(
             close_audit.closes(items))
         self.assertEqual((why, left_out), (["forced by rick"], []))
 
@@ -123,6 +129,7 @@ class Audit(tr.Workspace):
         self.assertIn("2 counted on 1 ticket,", out)
         self.assertIn("fail: " + item, out)
         self.assertNotIn("Other", out)
+        self.assertIn("Not judged: 1 later close, past the target\n", out)
 
     def test_too_few_closes_is_not_a_pass(self):
         self.wl("close", self.task())
@@ -411,12 +418,18 @@ class Audit(tr.Workspace):
         harness = os.path.join(root, "docs", "harness-handoff",
                                "roadmap-work", "todo.jsonl")
         for paths in (work, [harness], work + [harness]):
-            done = [i["id"] for i in fold.fold(paths).items.values()
-                    if i.get("status") == "done"]
-            lines, _code = close_audit.run(paths, target=5000)
-            named = "\n".join(lines)
-            self.assertTrue(done)
-            self.assertEqual([i for i in done if i not in named], [])
+            lines, code = close_audit.run(paths, target=5000)
+            failed = any(line.startswith("fail: ") for line in lines)
+            self.assertEqual(code, close_audit.FAILED if failed
+                             else close_audit.NOT_FINISHED)
+            bare = lines[lines.index("Closed with no result to judge:"):]
+            for item in fold.fold(paths).items.values():
+                kinds = {r["kind"] for r in item.get("close_results") or []}
+                self.assertEqual(any(line.startswith("  " + item["id"])
+                                     for line in bare),
+                                 fold.UNRECORDED in kinds, item["id"])
+                if item.get("status") == "done":
+                    self.assertTrue(kinds, item["id"])
 
     def test_other_logs_can_be_read_together(self):
         self.wl("close", self.task())
@@ -438,6 +451,7 @@ class Audit(tr.Workspace):
 
     def test_bad_input_is_refused(self):
         for args, words in ((("--since", "yesterday"), "YYYY-MM-DD"),
+                            (("--since", ""), "YYYY-MM-DD"),
                             (("--since", "2026-02-31"), "not a real date"),
                             (("--first", "0"), "1 or more"),
                             (("--log", "nowhere"), "no log at nowhere")):
@@ -513,7 +527,7 @@ class TrackerClosed(tr._td.Sandbox):
                   encoding="utf-8") as fh:
             return json.load(fh)
 
-    def missed_close(self, refuse=True):
+    def missed_close(self, refuse=True, args=("--pull-only",)):
         """A run whose listing fails, whose pull sees the close, and whose
         `worklog close` is refused."""
         real = os.path.join(self.dir, "bin", "wiki-ticket", "worklog")
@@ -524,7 +538,7 @@ class TrackerClosed(tr._td.Sandbox):
                 fh.write(text.replace("def cmd_close(a):\n", "def cmd_close(a):\n"
                                       "    sys.exit('refused')\n", 1))
         self.fake("_fail_next_pull", "1")
-        out = self.sync("--pull-only")
+        out = self.sync(*args)
         with open(real, "w", encoding="utf-8") as fh:
             fh.write(text)
         return out
@@ -539,7 +553,7 @@ class TrackerClosed(tr._td.Sandbox):
             self.assertEqual(self.sync_state()["unclosed"], {self.kid: key})
             self.assertEqual(self.show(self.kid)["status"], "todo")
         self.assertIn("Kid \u2014 closed locally", self.missed_close(False))
-        self.assertEqual(self.sync_state()["unclosed"], {})
+        self.assertEqual(self.sync_state().get("unclosed"), None)
         self.assertEqual(len(self.results(self.kid)), 1)
 
     def test_a_waiting_close_is_dropped_when_the_ticket_is_reopened(self):
@@ -549,10 +563,10 @@ class TrackerClosed(tr._td.Sandbox):
         self.missed_close()
         self.edit_tickets(lambda tickets: tickets[key].update(closed=False))
         self.missed_close(False)
-        self.assertEqual(self.sync_state()["unclosed"], {})
+        self.assertEqual(self.sync_state().get("unclosed"), None)
         self.assertEqual(self.show(self.kid)["status"], "todo")
 
-    def test_a_waiting_close_whose_ticket_is_gone_is_named_and_kept(self):
+    def test_a_waiting_close_whose_ticket_is_gone_waits_until_the_listing_works(self):
         self.sync()
         key = self.show(self.kid)["external"]["key"]
         self.close_ticket()
@@ -561,6 +575,25 @@ class TrackerClosed(tr._td.Sandbox):
         self.assertIn("could not read remote %s, whose close" % key,
                       self.missed_close(False))
         self.assertEqual(self.sync_state()["unclosed"], {self.kid: key})
+        self.assertIn("remote %s no longer exists" % key,
+                      self.sync("--push-only"))
+        self.assertEqual(self.sync_state().get("unclosed"), None)
+
+    def test_a_waiting_close_is_not_overwritten_by_a_push(self):
+        """Not by a push-only run either, and not while it cannot be read."""
+        self.sync()
+        key = self.show(self.kid)["external"]["key"]
+        self.close_ticket()
+        self.missed_close()
+        self.wl("update", self.kid, "--title", "Edited")
+        self.missed_close(args=("--push-only",))
+        with open(self.fake_state, encoding="utf-8") as fh:
+            ticket = json.load(fh)["tickets"][key]
+        self.assertEqual((ticket["closed"], ticket["item"]["title"]),
+                         (True, "Kid"))
+        self.assertEqual(self.sync_state()["unclosed"], {self.kid: key})
+        self.assertIn("Edited \u2014 closed locally", self.sync("--push-only"))
+        self.assertEqual(self.sync_state().get("unclosed"), None)
 
     def test_a_canceled_item_stays_canceled_and_the_report_says_so(self):
         self.sync()
@@ -568,6 +601,173 @@ class TrackerClosed(tr._td.Sandbox):
         self.close_ticket()
         self.assertIn("is done, and the item stays cancelled",
                       self.sync("--pull-only"))
+
+
+class EveryOrder(unittest.TestCase):
+    """Two branches write two events each, after a close they share. Every
+    choice of events and every order they can merge in is folded. Three rules
+    must hold, whatever the order:
+
+    1. The report is the same with and without a compaction, also when it ran
+       halfway through.
+    2. A close that no result judges never leaves a pass. That is worked out
+       here from the events alone.
+    3. A parent whose subtask differs from what a sponsor approved never
+       passes."""
+
+    OPS = ("close", "old close", "reopen", "cancel", "change")
+    START = 1790000000000
+
+    def setUp(self):
+        self.dir = tempfile.mkdtemp(prefix="worklog-orders-")
+        self.addCleanup(shutil.rmtree, self.dir, ignore_errors=True)
+
+    def path(self, name):
+        return os.path.join(self.dir, name + ".jsonl")
+
+    def write(self, name, events):
+        with open(self.path(name), "w", encoding="utf-8") as fh:
+            fh.writelines(json.dumps(e) + "\n" for e in events)
+
+    def fold(self, events):
+        self.write("branch", events)
+        return fold.fold([self.path("branch")]).items
+
+    def event(self, step, item, op, **more):
+        return dict({"ev": ulid.new(self.START + step * 1000), "item": item,
+                     "op": op, "ts": "2026-09-21T00:00:%02dZ" % step,
+                     "actor": "ada"}, **more)
+
+    def checkpoint(self, step, item, sha):
+        return self.event(step, item, "checkpoint", set={
+            "revision": {"sha": sha}, "recorded_by": "ada", "held_by": "ada",
+            "evidence": [{"check": "pytest", "result": "pass",
+                          "revision": sha}],
+            "verdicts": [{"kind": "verdict", "result": "pass", "by": "bea",
+                          "recorded_by": "ada", "revision": sha}]})
+
+    def act(self, op, step, seen, ids, parent):
+        """The event `op` writes on a branch that has seen `seen`."""
+        target, kid = ids
+        if op == "change":
+            return self.checkpoint(step, kid if parent else target, OLD)
+        if op == "reopen":
+            return self.event(step, target, "reopen")
+        if op == "cancel":
+            return self.event(step, target, "close",
+                              set={"status": "cancelled"})
+        event = self.event(step, target, "close", set={"status": "done"})
+        items = self.fold(seen)
+        if parent:
+            event["set"]["close_approval"] = {
+                "by": "rick", "at": event["ts"], "strict": True,
+                "digest": readiness.subtask_digest(items, target, True)}
+        return event if op == "old close" else close_audit.note(
+            items, items[target], event)
+
+    def scenario(self, number, ops, order, parent):
+        """(the ids, the merged events) of one choice and one order."""
+        target, kid = (ulid.encode(self.START, bytes([n]) + b"\0" * 5
+                                   + number.to_bytes(4, "big"))
+                       for n in (1, 2))
+        base = [self.event(0, target, "create", set={
+            "title": "T", "status": "todo", "level": "story", "owner": "ada",
+            "acceptance_criteria": "It runs"})]
+        if parent:
+            base += [self.event(0, kid, "create", set={
+                "title": "K", "status": "done", "level": "task",
+                "owner": "ada", "parent": target})]
+        base.append(self.checkpoint(1, kid if parent else target, NEW))
+        base.append(self.act("close", 2, base, (target, kid), parent))
+        branches, merged = {"x": list(base), "y": list(base)}, list(base)
+        todo = {"x": list(ops[:2]), "y": list(ops[2:])}
+        for step, name in enumerate(order, 3):
+            event = self.act(todo[name].pop(0), step, branches[name],
+                             (target, kid), parent)
+            branches[name].append(event)
+            merged.append(event)
+        return target, merged
+
+    @staticmethod
+    def unjudged(target, events):
+        """True when a stretch of `done` has no result, or a close by an
+        older worklog is in it."""
+        judged = None       # None: not done. Else: a result was recorded.
+        for event in events:
+            if event["item"] != target or event["op"] not in ("close",
+                                                              "reopen"):
+                continue
+            if (event.get("set") or {}).get("status") != "done":
+                if judged is False:
+                    return True
+                judged = None
+            elif "add" in event:
+                judged = True
+            elif "again" not in event:
+                return True
+            else:
+                judged = bool(judged)
+        return judged is False
+
+    def report(self, paths):
+        """item -> what the audit says about it, over every item of a log."""
+        items = fold.fold(paths).items
+        out = {}
+        for item, result, why in close_audit.closes(items):
+            out.setdefault(item["id"], []).append(
+                (result["ev"], result["kind"], bool(result.get("undone")),
+                 tuple(why)))
+        return out, items
+
+    def check(self, batch, cut):
+        """`batch`: [(target, events, parent)]. `cut`: how many events of
+        each scenario a compaction saw."""
+        for name in ("todo", "done", "archive"):
+            if os.path.exists(self.path(name)):
+                os.remove(self.path(name))
+        everything = [e for _t, events, _p in batch for e in events]
+        self.write("full", everything)
+        want, _items = self.report([self.path("full")])
+        size = max(len(events) for _t, events, _p in batch)
+        self.write("todo", [e for _t, events, _p in batch
+                            for e in events[:len(events) - size + cut]])
+        compact.compact(self.path("todo"), self.path("done"))
+        with open(self.path("todo"), "a", encoding="utf-8") as fh:
+            fh.writelines(json.dumps(e) + "\n" for _t, events, _p in batch
+                          for e in events[len(events) - size + cut:])
+        got, items = self.report([self.path(n) for n in
+                                  ("todo", "done", "archive")])
+        self.assertEqual(got, want)
+        for target, events, parent in batch:
+            says = got[target]
+            what = [(e["op"], e.get("set", {}).get("status"), "add" in e,
+                     "again" in e) for e in events[2:]]
+            if self.unjudged(target, events):
+                self.assertIn(fold.UNRECORDED, [kind for _e, kind, _u, _w
+                                                in says], what)
+            if parent:
+                now = readiness.subtask_digest(items, target, True)
+                for result in items[target]["close_results"]:
+                    if result.get("digest") not in (None, now):
+                        why = [w for ev, _k, _u, w in says
+                               if ev == result["ev"]]
+                        self.assertTrue(why and all(why), what)
+
+    def test_every_order_of_two_branches(self):
+        orders = sorted(set(itertools.permutations("xxyy")))
+        batch = []
+        for parent in (False, True):
+            for ops in itertools.product(self.OPS, repeat=4):
+                for order in orders:
+                    target, events = self.scenario(len(batch), ops, order,
+                                                   parent)
+                    batch.append((target, events, parent))
+        self.assertEqual(len(batch), 2 * 5 ** 4 * 6)
+        for start in range(0, len(batch), 250):
+            part = batch[start:start + 250]
+            size = max(len(events) for _t, events, _p in part)
+            for cut in (size, size - 2):
+                self.check(part, cut)
 
 
 class Combined(unittest.TestCase):

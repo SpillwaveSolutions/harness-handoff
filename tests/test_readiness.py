@@ -1051,7 +1051,8 @@ class TrackerClose(_td.Sandbox):
             raise KeyboardInterrupt
         run = types.SimpleNamespace(
             dry_run=False, state={}, remote_closed=[("P", "k", "")],
-            _save_state=lambda: seen.append(dict(run.state)), worklog=stop)
+            _save_state=lambda: seen.append(dict(run.state)), worklog=stop,
+            _keep_waiting=lambda waiting: None)
         with self.assertRaises(KeyboardInterrupt):
             sync_dispatch.Dispatcher.apply_remote_closes(run, {})
         self.assertEqual(seen[1], {"pid": os.getpid(), "items": ["P"]})

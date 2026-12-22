@@ -302,8 +302,12 @@ def _track_close(item: Dict[str, Any], ev: Dict[str, Any]) -> None:
     that records none, such as an older worklog. It is marked `unrecorded`
     with its time, whatever other closes stand beside it, so the order in
     which two branches fold does not matter. `again` is how a worklog that
-    records results says that the item was done already. A snapshot or a
-    create that is done is marked only when no result came with it."""
+    records results says that the item was done already.
+
+    After every event a done item has a result that stands. When none does,
+    as when another branch reopened the item before an `again`, this event is
+    marked too. A snapshot then never has anything to add, so compaction
+    cannot change what the audit reads."""
     results = item.get("close_results") or []
     if item.get("status") != "done":
         if results:
@@ -311,14 +315,13 @@ def _track_close(item: Dict[str, Any], ev: Dict[str, Any]) -> None:
                 dict(r, undone=True) if isinstance(r, dict) else r
                 for r in results]
         return
-    sets_done = (ev.get("set") or {}).get("status") == "done"
-    if ev["op"] in ("snapshot", "create"):
-        missing = not any(isinstance(r, dict) and not r.get("undone")
-                          for r in results)
-    else:
-        missing = (sets_done or ev["op"] == "close") and not (
-            ev.get("again") or (ev.get("add") or {}).get("close_results"))
-    if missing:
+    closing = ev["op"] == "close" or (
+        ev["op"] == "update"
+        and (ev.get("set") or {}).get("status") == "done")
+    bare = closing and not (
+        ev.get("again") or (ev.get("add") or {}).get("close_results"))
+    if bare or not any(isinstance(r, dict) and not r.get("undone")
+                       for r in results):
         item["close_results"] = results + [
             {"ev": position(ev)[0], "kind": UNRECORDED}]
 
