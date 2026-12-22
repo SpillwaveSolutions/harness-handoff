@@ -20,8 +20,10 @@ import unittest
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from test_bug_412 import ROOT, Sandbox  # noqa: E402
+sys.path.insert(0, os.path.join(ROOT, "bin", "wiki-ticket"))
+import sync_dispatch  # noqa: E402
 
-RUNS = 50
+RUNS = int(os.environ.get("WORKLOG_RACE_RUNS", "50"))  # the exit bar is 50
 
 # Wraps the fake adapter for one of two racing clones. Calls to the shared
 # state file are serialized, as a tracker serializes its own writes. The
@@ -173,13 +175,18 @@ class NotChecked(Raced):
         capped = os.path.join(self.dir, "capped")
         with open(capped, "w", encoding="utf-8") as fh:
             fh.write("#!/bin/sh\n%s %s \"$@\" | sed "
-                     "'s/\"max_title\"/\"listing_cap\": 1, \"max_title\"/'\n"
+                     "'s/\"max_title\"/\"listing_cap\": 2, \"max_title\"/'\n"
                      % (sys.executable, self.adapter))
         os.chmod(capped, 0o755)
         self.sync("--push-only")
+        self.assertNotIn(self.WORDS, self.sync("--push-only"))
+        # One marked ticket and one without a marker fill a listing of two.
+        state = self.fake_state_obj()
+        state["tickets"]["FAKE#5"] = dict(state["tickets"]["FAKE#1"], marker=None)
+        self.write_fake(state)
         self.env["WORKLOG_TICKET_ADAPTER"] = capped
         out = self.sync("--push-only")
-        self.assertIn(self.WORDS + "the tracker lists at most 1 tickets", out)
+        self.assertIn(self.WORDS + "the tracker lists at most 2 tickets", out)
 
     def test_a_line_that_does_not_parse(self):
         self.sync("--push-only")
@@ -192,6 +199,44 @@ class NotChecked(Raced):
         self.env["WORKLOG_TICKET_ADAPTER"] = torn
         self.assertIn(self.WORDS + "1 listed ticket(s) could not be read",
                       self.sync("--push-only"))
+
+    def dispatcher(self, **caps):
+        """A dispatcher that already created one ticket, and records the
+        listing it asks for."""
+        d = sync_dispatch.Dispatcher(self.adapter, retry_base_delay=0)
+        d.asked = []
+        d.lines = ['{"external": {"key": "1"}, "id": "A"}']
+
+        def run_adapter(*args, stdin=None):
+            d.asked.append(args)
+            return subprocess.CompletedProcess(args, 0, "\n".join(d.lines), "")
+        d.run_adapter = run_adapter
+        d.created_here = {"A": {"key": "1", "rev": "2026-12-22T12:00:00Z"}}
+        return d
+
+    def test_the_second_listing_reaches_back_to_the_opening_one(self):
+        """The other ticket can be as old as the opening listing, however
+        long the pushes before our first create took."""
+        d = self.dispatcher()
+        d.listed_at -= 3 * 3600
+        self.assertEqual(d.list_after_create({"fresh_listing": True})[1], None)
+        (args,) = d.asked
+        self.assertEqual(args[0:2], ("pull", "--since"))
+        self.assertLessEqual(args[2], "2026-12-22T08:00:00Z")
+        self.assertGreater(args[2], "2026-12-22T07:50:00Z")
+
+    def test_a_create_with_no_rev_lists_everything(self):
+        d = self.dispatcher()
+        d.created_here["A"]["rev"] = None
+        d.list_after_create({"fresh_listing": True})
+        self.assertEqual(d.asked[0][2], sync_dispatch.EPOCH)
+
+    def test_a_capped_or_odd_second_listing_is_not_trusted(self):
+        d = self.dispatcher()
+        self.assertIn("at most 1 tickets", d.list_after_create({"listing_cap": 1})[1])
+        d.lines.append("[1, 2]")
+        self.assertIn("1 listed ticket(s) could not be read",
+                      d.list_after_create({})[1])
 
     def test_a_listing_that_lags_longer_than_the_run_waits(self):
         self.env["WORKLOG_FAKE_NO_FRESH"] = "1"
@@ -218,7 +263,9 @@ class Race(unittest.TestCase):
         try:
             fake = os.path.join(ROOT, "adapters", "fake", "adapter")
             wl = os.path.join(ROOT, "bin", "wiki-ticket", "worklog")
-            env = dict(os.environ, WORKLOG_NO_SESSION_WARN="1",
+            fresh = seed % 2 == 0   # half the runs have only the lagging list
+            env = dict(os.environ, WORKLOG_FAKE_NO_FRESH="" if fresh else "1",
+                       WORKLOG_NO_SESSION_WARN="1",
                        WORKLOG_FAKE_STATE=os.path.join(root, "tracker.json"))
             subprocess.run([sys.executable, fake, "_lag",
                             str(rnd.randint(1, 5))], env=env, check=True)
@@ -251,7 +298,11 @@ class Race(unittest.TestCase):
                      if item in duplicate_lines(out)
                      and all("%s (" % k in duplicate_lines(out) for k in keys)
                      and "proposed to keep: FAKE#" in duplicate_lines(out)]
-            return len(keys), bool(named), [o for o, _e in outs]
+            # A lagging list may honestly not have caught up. Silence is the
+            # failure, and with a fresh list nothing but both names will do.
+            said = [out for out, _err in outs
+                    if "duplicates could not be checked: " in out]
+            return len(keys), bool(named or (said and not fresh)), [o for o, _e in outs]
         finally:
             shutil.rmtree(root, ignore_errors=True)
 

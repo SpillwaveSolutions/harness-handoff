@@ -76,7 +76,7 @@ CAPABILITIES_SCHEMA = {
         },
         "listing_cap": {
             "type": "integer",
-            "description": "The most tickets one `pull --since` can return. At or above it the dispatcher says duplicates could not be checked. Absent means no cap."
+            "description": "The most tickets one `pull --since` can return without `--fresh`. A listing that long, whatever it holds, makes the dispatcher say duplicates could not be checked. Absent means no cap."
         }
     }
 }
@@ -288,6 +288,7 @@ class Dispatcher:
         self.probe_guard_said = False
         # FR-018: the duplicate check at the end of the run.
         self.listed = None          # the opening listing, or None if it failed
+        self.listed_at = time.monotonic()  # when that listing was asked for
         self.unread_lines = 0       # listing lines that did not parse
         self.created_here = {}      # iid -> the create response of this run
         self.closed_here = set()    # keys this run closed
@@ -1329,19 +1330,40 @@ class Dispatcher:
                           % p.returncode)
                 return None
             sys.exit("worklog dedupe: pull failed (exit %d)" % p.returncode)
-        tickets = []
-        for raw in p.stdout.splitlines():
-            if not raw.strip():
-                continue
-            try:
-                tickets.append(json.loads(raw))
-            except json.JSONDecodeError:
-                self.unread_lines += 1
-                self.note("dedupe: unparseable NDJSON line skipped")
+        tickets, self.unread_lines = self._parse_tickets(p.stdout)
+        for _ in range(self.unread_lines):
+            self.note("dedupe: unparseable NDJSON line skipped")
         # A clean board listing proves the project is reachable (ADR-0004),
         # including on --push-only where pull() never runs.
         self.adapter_ok = True
         return tickets
+
+    @staticmethod
+    def _parse_tickets(text):
+        """(tickets, how many lines were not a JSON object)."""
+        tickets, unread = [], 0
+        for raw in text.splitlines():
+            if not raw.strip():
+                continue
+            try:
+                line = json.loads(raw)
+            except json.JSONDecodeError:
+                line = None
+            if isinstance(line, dict):
+                tickets.append(line)
+            else:
+                unread += 1
+        return tickets, unread
+
+    @staticmethod
+    def _capped(caps, tickets):
+        """Why a listing may be cut short, or None. Every line counts: a
+        listing full of tickets with no marker leaves out marked ones too."""
+        cap = caps.get("listing_cap")
+        if cap and len(tickets) >= cap:
+            return ("the tracker lists at most %d tickets, so some may not "
+                    "have been compared" % cap)
+        return None
 
     def historical_keys_by_item(self):
         """item ULID -> keys that a `link` event ever recorded.
@@ -1487,8 +1509,10 @@ class Dispatcher:
 
     # --- duplicates a race created, in the run that created them (FR-018) ---
 
-    # How far before this run's first create the second listing reaches. The
-    # other run's ticket is at most a search lag older than ours.
+    # The other run's ticket is newer than this run's opening listing, or was
+    # missing from it because the tracker's index lagged. This is the lag
+    # allowed for: the second listing reaches back to the opening one, and
+    # this much further.
     RACE_WINDOW_MS = 60 * 60 * 1000
     LIST_TRIES = 4
 
@@ -1506,11 +1530,14 @@ class Dispatcher:
         since = EPOCH
         if fresh:
             # The tracker's own clock, so a wrong local one cannot hide it.
-            first = min(rev_to_ms(r.get("rev"))
-                        for r in self.created_here.values())
-            since = time.strftime(
-                "%Y-%m-%dT%H:%M:%SZ",
-                time.gmtime((first - self.RACE_WINDOW_MS) / 1000))
+            # Only the time that passed comes from here.
+            revs = [r.get("rev") for r in self.created_here.values()]
+            if all(revs):       # no rev, no clock to go by: list everything
+                passed = (time.monotonic() - self.listed_at) * 1000
+                first = min(rev_to_ms(r) for r in revs)
+                since = time.strftime(
+                    "%Y-%m-%dT%H:%M:%SZ", time.gmtime(
+                        (first - passed - self.RACE_WINDOW_MS) / 1000))
         want = {str(r["key"]) for r in self.created_here.values()}
         delay, tickets, why = self.base_delay, [], None
         for attempt in range(self.LIST_TRIES):
@@ -1525,14 +1552,10 @@ class Dispatcher:
                 if p.returncode == 4:
                     continue
                 break
-            tickets, unread = [], 0
-            for raw in p.stdout.splitlines():
-                if not raw.strip():
-                    continue
-                try:
-                    tickets.append(json.loads(raw))
-                except json.JSONDecodeError:
-                    unread += 1
+            tickets, unread = self._parse_tickets(p.stdout)
+            if not fresh and self._capped(caps, tickets):
+                why = self._capped(caps, tickets)
+                break
             if unread:
                 why = "%d listed ticket(s) could not be read" % unread
                 break
@@ -1557,11 +1580,9 @@ class Dispatcher:
                 "the tracker did not list its tickets" if self.probe_failed
                 else "this adapter cannot list tickets")
         else:
-            cap = caps.get("listing_cap")
-            if cap and sum(1 for t in self.listed if t.get("id")) >= cap:
-                self.unchecked.append(
-                    "the tracker lists at most %d tickets, so some were not "
-                    "compared" % cap)
+            capped = self._capped(caps, self.listed)
+            if capped:
+                self.unchecked.append(capped)
             if self.unread_lines:
                 self.unchecked.append("%d listed ticket(s) could not be read"
                                       % self.unread_lines)
@@ -1569,7 +1590,7 @@ class Dispatcher:
         if self.created_here and "pull" in caps["supports"]:
             again, why = self.list_after_create(caps)
             by_key.update({self._ticket_key(t): t for t in again})
-            if why:
+            if why and why not in self.unchecked:
                 self.unchecked.append(why)
         by_key.pop(None, None)
         # The tracker's listing may lag; what this run did is certain.
@@ -1677,6 +1698,7 @@ class Dispatcher:
         carries a marker, and a GitHub close never writes a log event.
         This is not full pull-sync — title/body are not ingested.
         """
+        self.listed_at = time.monotonic()
         tickets = self.fetch_remote_tickets(caps, fatal=False)
         if tickets is None:
             self.probe_failed = "pull" in caps.get("supports", [])
@@ -1979,9 +2001,9 @@ class Dispatcher:
                     ", created by this run" if mine else ""))
             print("    proposed to keep: %s, because %s" % (survivor, why))
             if len({closed for _k, _l, closed, _m in rows}) > 1:
-                print("    nothing was closed. One is open and one is closed, "
-                      "so `worklog dedupe` leaves them: close the extra in "
-                      "the tracker")
+                print("    nothing was closed. Some are open and some are "
+                      "closed, so `worklog dedupe` leaves them: close the "
+                      "extra in the tracker")
             else:
                 print("    nothing was closed. When the coordinator agrees: "
                       "worklog dedupe --collapse-agreed")

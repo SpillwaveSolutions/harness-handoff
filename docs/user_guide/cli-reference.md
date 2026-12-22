@@ -834,8 +834,8 @@ ticket lists the tracker again before it ends. If an item has more than one
 ticket, the report names each one with its link and says which it proposes to
 keep, by the rule `dedupe` uses. Nothing is closed: the coordinator confirms
 with `worklog dedupe --collapse-agreed`, and until then every report lists the
-duplicate again. When the listing fails, is capped, or does not show the
-ticket this run just made, the report says `duplicates could not be checked`
+duplicate again. When the listing fails, is capped, holds a line that
+cannot be read, or does not show the ticket this run just made, the report says `duplicates could not be checked`
 and why.
 
 ```

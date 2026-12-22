@@ -38,7 +38,7 @@
     },
     "listing_cap": {
       "type": "integer",
-      "description": "The most tickets one `pull --since` can return. At or above it the dispatcher says duplicates could not be checked. Absent means no cap."
+      "description": "The most tickets one `pull --since` can return without `--fresh`. A listing that long, whatever it holds, makes the dispatcher say duplicates could not be checked. Absent means no cap."
     }
   }
 }
