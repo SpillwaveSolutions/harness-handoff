@@ -2,8 +2,18 @@
 
 _The evidence chain: plan → item → ticket → code → release, forward and backward. Generated from `docs/.index/_graph.json`; do not edit._
 
+### Replace the old post-merge job name in messages and comments
+`01MAFWN7S3CX5TW0J3BH9YSTJ4` · status: todo
+
+### Cover items with acceptance criteria in the close --force help
+`01MAFWN7P6HVB1M4SPNMRZK8XD` · status: todo
+
+### Make init's compaction note right when the old workflow is kept
+`01MAFWN7KHTV9SAWEP0KN12AGE` · status: todo
+
 ### Cut the v0.25.2 release
-`01MAFHQS8KTZ0BT2T7KXBR2VG0` · status: in_progress
+`01MAFHQS8KTZ0BT2T7KXBR2VG0` · status: done
+- lands-in: pr/238
 - targets: release/v0.25.2
 
 ### Run the audit after the 20th close and publish every result

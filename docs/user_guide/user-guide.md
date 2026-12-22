@@ -75,7 +75,7 @@ holds (even a cancelled one), and `unlink` is the supported undo.
 
 You rarely type all 26 characters. Every command that names an existing item
 (`update`, `close`, `link`, `unlink`, `reopen`, `resolve`, `show`,
-`checkpoint`, `smoke`) takes any
+`checkpoint`, `smoke`, `review`, `readiness`) takes any
 unambiguous prefix — paste the short id `worklog list` and `worklog show` print. A prefix
 that matches two items is refused and the candidates are named; a prefix that
 matches nothing is refused and nothing is written.
@@ -240,6 +240,10 @@ bin/wiki-ticket/worklog update <ulid> --status in_progress
 bin/wiki-ticket/worklog close <ulid> --status done --resolution "merged in PR #7"
 ```
 
+An item with acceptance criteria, or a parent with subtasks, can be refused
+here until its evidence is current. See
+[Closing on current evidence](#closing-on-current-evidence).
+
 ### 4. Regenerate the roadmap and commit together
 
 ```bash
@@ -291,6 +295,67 @@ When a session ends, the SessionEnd hook runs `worklog session-check
 checkpoint from that session, or it is marked: `worklog show` on it leads with
 `no checkpoint`, and the next session's start names it. The next checkpoint
 clears the mark.
+
+### Closing on current evidence
+
+*(0.25.2)* A close is checked against the checkpoints. Evidence and verdicts
+count only for the revision they name. Once a checkpoint names a newer
+revision, the older results are stale. Two commands show where an item stands,
+and neither changes anything:
+
+```bash
+bin/wiki-ticket/worklog review <ulid> --revision <sha>   # one item's checks and verdict
+bin/wiki-ticket/worklog readiness <parent-ulid>          # every subtask before a parent closes
+```
+
+How strict the close is depends on whether `.work/config.yml` names a sponsor:
+
+```yaml
+handoff:
+  sponsors: [RichardHightower, rick]   # every name the sponsor goes by
+```
+
+| Closing as done | No sponsors named | Sponsors named |
+|---|---|---|
+| An item with no acceptance criteria and no subtasks | closes | closes |
+| An item with acceptance criteria | refused when its evidence is stale or failing | also refused when it has no evidence |
+| A parent | refused when a subtask is open, or a finished one has a stale or failing check or verdict | also refused when a finished subtask has no evidence or no independent verdict. With nothing in the way, the sponsor closes it with `--approve`. Past a problem, only the sponsor's `--force` closes it |
+| `--force` past a problem | anyone | the sponsor only |
+
+A close forced past a problem is recorded on the item with what it passed
+over. To satisfy the check instead, record a checkpoint on the current
+revision:
+
+```bash
+bin/wiki-ticket/worklog checkpoint <ulid> \
+    --url https://github.com/org/repo/pull/104 --sha <sha> \
+    --baseline-revision <sha> --baseline-command smoke --baseline-result green \
+    --next-action "close it" \
+    --evidence-check pytest --evidence-revision <sha> --evidence-result pass \
+    --verdict-kind verdict --verdict-by bea --verdict-result pass --verdict-revision <sha>
+```
+
+If the last checkpoint said the next action was not permitted, for example
+because a check had failed, this write is refused with `the gate says not
+permitted`. Add `--override-gate "recording passing evidence for <sha>"`. The
+reason is logged with the checkpoint.
+
+The sponsor then closes the parent:
+
+```bash
+bin/wiki-ticket/worklog --actor rick close <parent-ulid> --approve
+```
+
+Agents must not pass a sponsor's name or `--approve`. The log trusts the name
+it is given, so this is a rule to follow and not a lock. List only accounts
+that a person uses. A parent closed in the tracker is still closed here, and
+the sync report names what was not ready.
+
+The sponsor also has the last word on a combine conflict that is already
+resolved: `worklog resolve <ulid> --field <f> --value <v> --reason "..."`
+replaces the earlier choice and records which one it replaced. The full rules
+are in the CLI Reference under [close](cli-reference.md#close) and
+[resolve](cli-reference.md#resolve).
 
 ## Unplanned work: record it BEFORE doing it
 
@@ -732,6 +797,14 @@ cannot see (#385):
   carries the item's marker and records the missing link event instead of
   filing a duplicate. `worklog sync --explain <ULID>` prints which source
   answered and changes nothing.
+- **Two tickets for one item** (0.25.2). Two sync runs at the same moment can
+  still both create a ticket. A run that created one lists the tracker again
+  before it ends, names each ticket of the item, and proposes which to keep.
+  It closes nothing. Later reports repeat the duplicate until somebody runs
+  `worklog dedupe --collapse-agreed`. When some of the tickets are open and
+  some are closed, that command leaves them alone, and you close the extra
+  ticket in the tracker by hand. When the check was not possible, the
+  report says `duplicates could not be checked` and why.
 
 One thing does not go in the drift report: a ticket claimed by more than one
 item. Sync refuses to push *those* items (corruption needs both of them
@@ -777,6 +850,38 @@ can sweep conversations: it is propose-only, staging suggestions to
 `.work/suggestions.jsonl` (gitignored, never the event log). A suggestion
 becomes real only when promoted — `bin/wiki-ticket/worklog promote <suggestion-id>`
 creates exactly one item and marks the suggestion consumed.
+
+## Upgrading from 0.25.1
+
+Run `/worklog:init` and commit what it changes. Then check these points:
+
+- **`handoff.sponsors` is new, and it is your choice.** With no sponsors
+  named, the new refusals are for stale or failing results: a check on an item
+  with acceptance criteria, or a check or verdict on a parent's subtask. Work
+  that has no checkpoints closes as before.
+- **Naming a sponsor makes closing stricter, for open work too.** An open item
+  that has acceptance criteria then needs a checkpoint with evidence before it
+  closes. A parent needs evidence and an independent verdict on every finished
+  subtask. A parent whose subtasks never had checkpoints needs the sponsor:
+  `worklog --actor <sponsor> close <ulid> --force`. Run
+  `worklog readiness <ulid>` on each open parent first to see what is missing.
+- **With no sponsor named, nobody is the sponsor.** Approvals then read
+  `not the sponsor` in `worklog show`. In a Resume here conflict the tracker's
+  text no longer wins by itself, and the worker may take either side.
+- **Parents closed before the upgrade stay closed.** Where sponsors are named,
+  `readiness` shows `no sponsor's approval` for them. Nothing needs to be done.
+- **Replace the compaction workflow.** `/worklog:init` does not overwrite
+  `.github/workflows/worklog-compact.yml`. To get the 0.25.2 version, delete
+  that file, run `/worklog:init` again, and commit. Redo any edits you made to
+  it. Until you do, ignore a note from init that says compaction is only nightly
+  and by hand. The old workflow does not read `triggers.pr-merge`, and it
+  compacts on every merge.
+- **Check `triggers.pr-merge`.** With the new workflow, a merge compacts only
+  when that list in `.work/config.yml` has `compact`. Init prints a note when it
+  is missing. A config with no `pr-merge` key needs no change.
+- **Expect one more roadmap change from compaction.** The first compaction of
+  an older log re-renders `docs/roadmap.md` once. After that, compaction leaves
+  it alone unless CI owns ticket sync.
 
 ## Where to next
 

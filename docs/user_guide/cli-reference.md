@@ -21,7 +21,8 @@ the [User Guide](user-guide.md); for the Claude Code plugin, see the
 ## Item ids
 
 Every command that names an existing item — `update`, `close`, `link`,
-`unlink`, `reopen`, `resolve`, `show`, `checkpoint`, `smoke` — accepts either the full 26-char ULID or any
+`unlink`, `reopen`, `resolve`, `show`, `checkpoint`, `smoke`, `review`,
+`readiness` — accepts either the full 26-char ULID or any
 **unambiguous prefix**, such as the short id `list` and `show` print. The
 prefix is resolved to the real item before anything is written: an ambiguous
 prefix is refused and the matching ids are named
@@ -147,8 +148,8 @@ anyway — the children stay open and keep their parent link.
 *(0.25.2, HH-S-028)* A parent also closes only on current evidence. The close
 is refused, and each subtask in the way is named, when a finished subtask has:
 
-- a verdict or evidence for another revision than its latest checkpoint's
-  (`stale`), or
+- a verdict for another revision than its latest checkpoint's, or checks that
+  all ran on another revision (`stale`), or
 - a failing check, or a verdict that does not accept the work. `accept`,
   `accepted`, `approve`, `approved`, and the words that pass a check (`pass`,
   `passed`, `green`, `ok`, `success`) accept it, in any letter case. Any other
@@ -180,9 +181,12 @@ too large.
 
 *(0.25.2, Q-005)* An item that is not a parent needs evidence too when it has
 acceptance criteria. The close is refused while a check failed on the revision
-of its latest checkpoint, or ran only on an older one. Where sponsors are named,
-no evidence at all is refused as well. `--force` is then the sponsor's and is
-recorded under `close_forced`. Record the evidence first:
+of its latest checkpoint, or while every check ran on another revision. A check
+that ran only on an older revision does not refuse the close when others passed
+on the current one. Where sponsors are named, no evidence at all is refused as
+well. `--force` is then the sponsor's and is
+recorded under `close_forced`. Canceling the item needs no evidence. Record the
+evidence first:
 
 ```bash
 bin/wiki-ticket/worklog checkpoint 01J8X0M2R2 ... --evidence-check pytest \
@@ -384,7 +388,11 @@ bin/wiki-ticket/worklog ingest 01J8X0M2QQ --system github --key "owner/repo#412"
 Record a sync conflict on a field (the dispatcher emits these when local
 and remote both changed). The fold files it under `_conflicts` until a
 later write clears it. Flags: `--field`, `--local`, `--remote`,
-`--remote-rev`, all required.
+`--remote-rev`, all required. For a Resume here conflict the dispatcher also
+passes who wrote each side and when (`--local-by`, `--local-at`,
+`--remote-by`, `--remote-at`), and `--remote-verified` when the tracker
+itself reported the editor. Only a verified editor can count as the sponsor
+in `resolve`.
 
 ### resolve
 
@@ -878,7 +886,9 @@ are never rewritten; pick a new slug to supersede.
 ### roadmap-render
 
 Regenerate `docs/roadmap.md` from the log. Run it after any item change and
-commit the roadmap together with the log. An open epic whose members are all
+commit the roadmap together with the log. The render reads `todo.jsonl`,
+`done.jsonl`, and `archive.jsonl`, so archiving a closed item does not change
+it. An open epic whose members are all
 done stays in its section as N of N done, with an empty item table.
 
 ```bash
@@ -915,7 +925,7 @@ bin/wiki-ticket/worklog sync --report    # alias of --dry-run
 | Flag | Meaning |
 |---|---|
 | `--dry-run` | Report what would happen; write nothing |
-| `--report` | Alias of `--dry-run`. Spec §10.5 / post-merge CI. |
+| `--report` | Alias of `--dry-run`. Spec §10.5 / the `worklog-derived-docs` CI job. |
 | `--keys k1,k2` | **Adds** these external keys to the run's scope; never narrows it |
 | `--push-only` / `--pull-only` | One direction only (mutually exclusive) |
 | `--retry-base-delay <s>` | Base backoff for transient adapter failures |
@@ -967,7 +977,9 @@ ticket lists the tracker again before it ends. If an item has more than one
 ticket, the report names each one with its link and says which it proposes to
 keep, by the rule `dedupe` uses. Nothing is closed: the coordinator confirms
 with `worklog dedupe --collapse-agreed`, and until then every report lists the
-duplicate again. When the listing fails, is capped, holds a line that
+duplicate again. When some of the tickets are open and some are closed,
+`dedupe` leaves them alone, and the report says to close the extra in the
+tracker. When the listing fails, is capped, holds a line that
 cannot be read, or does not show the ticket this run just made, the report says `duplicates could not be checked`
 and why.
 
@@ -1102,6 +1114,14 @@ throwaway sandbox; nothing activates until `adapter check` is green. With
 no path it checks the adapter for the configured system, falling back to
 the shipped fake (the CI test double).
 
+*(0.25.2)* An adapter may declare two more optional capabilities for the
+duplicate check in [`sync`](#sync). `fresh_listing` says that
+`pull --since <rev> --fresh` lists tickets without the tracker's search index.
+`listing_cap` is the most tickets one `pull --since` returns. An adapter that
+declares neither keeps working: `sync` repeats the ordinary listing until the
+new ticket shows up, or says duplicates could not be checked. The rules are in
+`adapters/README.md`.
+
 ### adr
 
 Architecture Decision Records in `docs/adr/NNNN-slug.md`, schema-validated
@@ -1148,9 +1168,25 @@ sidecar, do not restore a default.
 ### compact
 
 Compact the event log per spec §7, verifying `fold(new) == fold(old)`
-before writing. Requires `--yes`. Meant for CI (a nightly job on the main
-branch — `.github/workflows/compact.yml`), not day-to-day use — compaction is
+before writing. Requires `--yes`. Meant for CI (the `worklog-compact` job on
+the main branch, which `/worklog:init` installs as
+`.github/workflows/worklog-compact.yml`; this repository's own copy is
+`.github/workflows/compact.yml`), not day-to-day use — compaction is
 also what physically migrates old `type` events to `level`/`kind`.
+
+The job runs after every merge to `main`, nightly, and by hand. A merge
+compacts only when `triggers.pr-merge` in `.work/config.yml` lists `compact`,
+which is the default when the key is missing. Without it, the merge still runs
+ticket sync, and compaction waits for the nightly run. *(0.25.2)* The job asks
+the GitHub API which PR was merged and skips the merge of a bot PR. When it
+cannot tell, it warns and leaves compaction to the nightly run.
+
+*(0.25.2, #201)* Compaction does not change `docs/roadmap.md`. Each line it
+writes keeps the provenance of the log it folded (`prov_ev`, and `prov_git`
+when there is a git sha).
+The first compaction of a log written before 0.25.2 still re-renders the
+roadmap once. With `ticketing.sync_owner: ci`, the link events that ticket
+sync writes are real changes, and they move the roadmap in the same PR.
 
 Compaction replaces an item's events with a **snapshot** plus a watermark
 (`{"op":"compact","through":<ulid>}`), and the fold drops any raw event at or
@@ -1615,7 +1651,8 @@ hook with `--no-verify` only defers the failure.
   document lands in — a commit cannot know its own sha. The roadmap takes
   the value from the newest event's `git` field instead of shelling out,
   because it is regenerate-and-diffed in CI and a HEAD-derived value would
-  differ on the very next run. `merged_in` — the merge commit that landed a
+  differ on the very next run. A line that compaction wrote counts as the
+  event it folded, so compaction does not move the value (0.25.2). `merged_in` — the merge commit that landed a
   frozen document — is filled in afterwards by
   [`provenance-backfill`](#provenance-backfill).
   Neither field is required by `schema/doc.schema.json`, deliberately:
