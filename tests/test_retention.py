@@ -332,8 +332,43 @@ class TestArchiveDedupeByItem(RetentionBase):
             [r["ev"] for r in fold(self.paths).items["DUP"]["close_results"]],
             ["01A0DUP", "01A1DUP"])
 
+    def test_a_late_event_between_two_snapshots_after_one_was_dropped(self):
+        """A branch that merges after the compaction changes the item in the
+        same way as one that merged before it."""
+        first = self.seed_closed_snapshot("DUP", iso_days_ago(500), "task")
+        first["judged"] = True
+        first["set"]["close_results"] = [{"ev": "01A0DUP", "kind": "unrecorded"}]
+        second = dict(first, ev="01A4DUP", through="01A3DUP")
+        late = {"ev": "01A2DUP", "ts": iso_days_ago(400), "actor": "r",
+                "item": "DUP", "op": "reopen"}
+        found = []
+        for compact_first in (False, True):
+            write_log(self.archive, [first, second])
+            write_log(self.done, [])
+            write_log(self.todo, [self.seed_open()])
+            if compact_first:
+                self.compact()
+                self.assertEqual(len(_lines_for(self.archive, "DUP")), 1)
+            with open(self.todo, "a", encoding="utf-8") as fh:
+                fh.write(json.dumps(late) + "\n")
+            found.append(fold(self.paths).items["DUP"])
+        self.assertEqual(found[0], found[1])
+
 
 class TestCorruptArchiveLine(RetentionBase):
+    def test_a_line_that_the_fold_skips_stays_and_stops_nothing(self):
+        odd = [{"op": "snapshot", "item": "OLD"}, {"ev": "01A2X", "op": "update"},
+               {"ev": "01A2Y", "item": "OLD"}, {"note": "x"}]
+        write_log(self.archive, odd + [
+            self.seed_closed_snapshot("OLD", iso_days_ago(500), "task")])
+        write_log(self.todo, [self.seed_open()])
+        before = snap(self.paths)
+        self.compact()
+        self.assertEqual(before, snap(self.paths))
+        with open(self.archive, encoding="utf-8") as fh:
+            kept = [json.loads(line) for line in fh]
+        self.assertEqual([e for e in odd if e in kept], odd)
+
     def test_garbage_line_is_dropped_with_a_warning(self):
         write_log(self.archive, [self.seed_closed_snapshot("OLD", iso_days_ago(500), "task")])
         with open(self.archive, "a", encoding="utf-8") as fh:

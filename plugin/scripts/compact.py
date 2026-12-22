@@ -285,8 +285,16 @@ def _evict_done(done_text, folded_items, ages, cap, now):
     return _dump(kept), _dump(archived)
 
 
+def _foldable(e):
+    """True for an event that the fold reads and does not skip."""
+    return isinstance(e, dict) and "ev" in e and "op" in e and (
+        e["op"] == "compact" or "item" in e)
+
+
 def _events(text):
-    return [json.loads(line) for line in text.splitlines() if line.strip()]
+    """The events the fold reads in `text`, a log that this run wrote."""
+    parsed = (json.loads(line) for line in text.splitlines() if line.strip())
+    return [e for e in parsed if _foldable(e)]
 
 
 def _prune_archive_text(text, drop_ids, path, arriving="", others=()):
@@ -301,6 +309,9 @@ def _prune_archive_text(text, drop_ids, path, arriving="", others=()):
     everything still kept in place. After a merge of two branches that each
     compacted, an older snapshot can hold a close result that the newest lacks,
     or an undone mark that only shows through a third."""
+    # ponytail: each spare line folds its item again, with every `compact`
+    # mark. 700 snapshots with 2000 marks took 0.4 s; join the marks into one
+    # if an archive ever makes this slow.
     coming = _events(arriving)
     moved = {e.get("item") for e in coming}
     parsed = []
@@ -313,16 +324,18 @@ def _prune_archive_text(text, drop_ids, path, arriving="", others=()):
             print(f"compact: dropping unparseable line from {path}: {line!r}",
                   file=sys.stderr)
             continue
-        if e.get("item") not in drop_ids:
-            parsed.append((line, e))
+        if not _foldable(e) or e.get("item") not in drop_ids:
+            parsed.append((line, e if _foldable(e) else {}))
     newest = {}
     for e in coming + [e for _line, e in parsed]:
         if e.get("op") == "snapshot":
             newest[e["item"]] = max(newest.get(e["item"], ""), e["ev"])
     spare = {}
     for n, (_line, e) in enumerate(parsed):
-        if (e["ev"] < newest.get(e.get("item"), "")
-                if e.get("op") == "snapshot" else e.get("item") in moved):
+        older = e.get("op") == "snapshot" \
+            and e["ev"] < newest.get(e["item"], "")
+        if older or (e.get("op") not in (None, "snapshot", "compact")
+                     and e.get("item") in moved):
             spare.setdefault(e["item"], []).append(n)
     marks, by_item = [], {}
     if spare:
@@ -520,7 +533,7 @@ def _compact_locked(todo_path, done_path, archive_path):
             existing_archive = fh.read()
     original_archive = existing_archive
     others = _events(done_text) + (
-        [e for _line, e in raw_todo if e is not None] if todo_text is None
+        [e for _line, e in raw_todo if _foldable(e)] if todo_text is None
         else _events(todo_text))
     # Drop from the archive: reopened items, items refreshed into done this
     # run, and items being archived again now (newest snapshot wins).

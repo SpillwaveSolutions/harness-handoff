@@ -1309,10 +1309,10 @@ class Dispatcher:
 
         Each ticket is read by key, because the pull's cursor is past it. The
         close is dropped when the item is closed, gone, or no longer linked to
-        that ticket, when the ticket was reopened, or when the tracker says that the ticket does not exist.
-        Exit 3 alone does not say so: an adapter can also give it when it
-        cannot reach the project, so the listing must have worked too. A
-        ticket that cannot be read is named, and waits."""
+        that ticket, or when the ticket was reopened. A ticket that cannot be
+        read, or that the adapter reports gone, is named, and waits. Exit 3
+        does not prove that a ticket is gone (ADR-0004), so a person decides:
+        `worklog unlink` and `worklog close` both end the wait."""
         waiting = self.state.get("unclosed") or {}
         by_id = {i["id"]: i for i in items}
         listed = {c[0] for c in self.remote_closed}
@@ -1338,12 +1338,10 @@ class Dispatcher:
             elif status in OPEN_STATUSES:
                 del waiting[iid]
                 self.skip_push_ids.discard(iid)
-            elif p.returncode == 3 and self.listed:
-                del waiting[iid]
-                self.skip_push_ids.discard(iid)
-                self.note("%s: remote %s no longer exists, so its close is "
-                          "not applied — run `worklog close %s` or `worklog "
-                          "unlink %s`" % (iid[:8], key, iid, iid))
+            elif p.returncode == 3:
+                self.note("%s: remote %s is reported gone, so its close still "
+                          "waits; not pushed — run `worklog close %s` or "
+                          "`worklog unlink %s`" % (iid[:8], key, iid, iid))
             elif status is not None:
                 self.note("%s: remote %s is now %s, which is not an open "
                           "status, so its close still waits; not pushed"

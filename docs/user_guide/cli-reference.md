@@ -1110,7 +1110,9 @@ run otherwise cannot see:
   github --key N`.
 - **Closed on remote, still open in the log.** Sync closes the log item
   (`worklog close`, resolution `closed remotely`) and does **not** push the
-  open state back. `--dry-run` names the `worklog close <id>` instead of
+  open state back. If that close fails, the item waits and is not pushed until
+  it succeeds or the ticket is open again. When the ticket is reported gone, end
+  the wait with `worklog close` or `worklog unlink`. `--dry-run` names the `worklog close <id>` instead of
   writing.
 
 A ticket the adapter reports **gone** (definitely not found, not a transient

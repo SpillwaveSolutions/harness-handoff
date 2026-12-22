@@ -32,7 +32,9 @@ time (CLI) and in the hook/CI check.
 
 Close results (O-004). `close_results` holds what each close rested on, and
 `worklog audit` reads it. The rules:
-  1. Nothing removes an entry. When snapshots meet, their entries are joined.
+  1. Nothing removes an entry or a flag on it (`undone`, `snapshot`). When
+     snapshots meet, their entries are joined: two that differ only in flags
+     become one with the flags of both, and any others both stay.
   2. While the item is not done, its entries are marked `undone`, and they
      stay so. An entry that one side of a merge has undone is undone.
   3. An event that closes the item as done and carries no result came from a
@@ -322,25 +324,28 @@ def _close_results(item: Dict[str, Any]) -> List[Any]:
     return results
 
 
-def _keep_close_results(item: Dict[str, Any], before: Dict[str, Any]) -> None:
-    """Join the entries the item had before a snapshot to the snapshot's own
-    (rules 1 and 2 of close results, at the top of this file)."""
-    mine = list(_close_results(item))
-    # With the kind: a snapshot's entry has the `ev` of the last event it
-    # folded, which may be a close that has a result.
-    at = {(r["ev"], str(r.get("kind"))): n for n, r in enumerate(mine)
-          if isinstance(r, dict) and isinstance(r.get("ev"), str)}
-    for old in _close_results(before):
-        n = None
-        if isinstance(old, dict) and isinstance(old.get("ev"), str):
-            n = at.get((old["ev"], str(old.get("kind"))))
-        if n is not None:
-            if old.get("undone"):
-                mine[n] = dict(mine[n], undone=True)
-        elif old not in mine:
-            mine.append(old)
-    if mine:
-        item["close_results"] = mine
+RESULT_FLAGS = ("undone", "snapshot")
+
+
+def _split_flags(entry: Any) -> Tuple[Any, set]:
+    """(the entry without its flags, the flags that are set)."""
+    if not isinstance(entry, dict):
+        return entry, set()
+    return ({k: v for k, v in entry.items() if k not in RESULT_FLAGS},
+            {f for f in RESULT_FLAGS if entry.get(f)})
+
+
+def _join_results(mine: List[Any], more: List[Any]) -> List[Any]:
+    """`mine` with every entry and every flag of `more` (rule 1)."""
+    mine = list(mine)
+    for entry in more:
+        bare, flags = _split_flags(entry)
+        same = [n for n, m in enumerate(mine) if _split_flags(m)[0] == bare]
+        if not same:
+            mine.append(entry)
+        elif not any(flags <= _split_flags(mine[n])[1] for n in same):
+            mine[same[0]] = dict(mine[same[0]], **dict.fromkeys(flags, True))
+    return mine
 
 
 def _track_close(item: Dict[str, Any], ev: Dict[str, Any]) -> None:
@@ -361,8 +366,11 @@ def _track_close(item: Dict[str, Any], ev: Dict[str, Any]) -> None:
         mark = {"ev": position(ev)[0], "kind": UNRECORDED}
         if snapshot:
             mark["snapshot"] = True
-        if mark not in results:
-            results = results + [mark]
+        same = [m for m in results if _split_flags(m)[0] == _split_flags(mark)[0]]
+        if done and all(m.get("undone") for m in same):
+            results = results + [mark]      # rule 5: this one stands
+        else:
+            results = _join_results(results, [mark])
     if not done:
         results = [dict(r, undone=True) if isinstance(r, dict) else r
                    for r in results]
@@ -375,7 +383,9 @@ def _from_snapshot(ev: Dict[str, Any], before: Dict[str, Any]) -> Dict[str, Any]
     item = {"id": ev["item"]}
     _apply_mutations(item, ev)
     _normalize_taxonomy(item, defaults=False)
-    _keep_close_results(item, before)
+    results = _join_results(_close_results(item), _close_results(before))
+    if results:
+        item["close_results"] = results
     _track_close(item, ev)
     return item
 

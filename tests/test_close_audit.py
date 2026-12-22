@@ -446,6 +446,45 @@ class Audit(tr.Workspace):
             self.assertNotIn("Not judged", out)
             self.wl("compact", "--yes")
 
+    def test_a_merge_keeps_the_mark_of_a_hidden_close(self):
+        """An older snapshot ends at a close with no result, which a newer
+        snapshot from another branch knows as only that."""
+        hidden = self.task("Hidden")
+        self.wl("close", self.task())
+        last = "7" + "0" * 25
+        old = {"ev": "7" + "1" * 25, "through": last, "item": hidden,
+               "op": "snapshot", "ts": "2026-12-22T20:00:00Z",
+               "actor": "compactor", "set": {
+                   "title": "Hidden", "level": "task", "status": "done"}}
+        new = dict(old, ev="7" + "2" * 25, judged=True, set=dict(
+            old["set"], close_results=[{"ev": last, "kind": "unrecorded"}]))
+        base = self.log()
+        for rows in ((old, new), (new, old)):
+            for later in (last, last[:-1] + "1"):
+                with self.subTest(first=rows[0]["ev"], later=later):
+                    self.write_log("", "done")
+                    self.write_log(base + "".join(
+                        json.dumps(dict(row, through=later) if "judged" in row
+                                   else row) + "\n" for row in rows))
+                    for _ in range(2):
+                        out = self.audit("--first", "1", code=3)
+                        self.assertIn("No result to judge:\n  " + hidden, out)
+                        self.wl("compact", "--yes")
+
+    def test_a_join_loses_no_entry_and_no_flag(self):
+        entry = {"ev": "A", "kind": "task", "why": "ok", "against": []}
+        failed = dict(entry, against=["no verdict"])
+        for flags in ({}, {"undone": True}, {"snapshot": True},
+                      {"undone": True, "snapshot": True}):
+            for others in ({}, {"undone": True}, {"snapshot": True}):
+                got = fold._join_results([dict(entry, **flags)],
+                                         [dict(entry, **others)])
+                self.assertEqual(got, [dict(entry, **flags, **{
+                    k: v for k, v in others.items() if k not in flags})])
+                self.assertEqual(fold._join_results(got, got), got)
+        self.assertEqual(fold._join_results([entry], [failed, 7, [entry]]),
+                         [entry, failed, 7, [entry]])
+
     def test_a_reissued_close_still_says_again(self):
         event = {"ev": "0" * 26, "item": "A", "op": "close", "again": True,
                  "ts": "2026-01-01T00:00:00Z", "actor": "ada",
@@ -730,17 +769,19 @@ class TrackerClosed(tr._td.Sandbox):
                       self.missed_close(False, args=("--push-only",)))
         self.assertEqual(self.sync_state()["unclosed"], {self.kid: key})
 
-    def test_a_waiting_close_whose_ticket_is_gone_waits_until_the_listing_works(self):
+    def test_a_waiting_close_whose_ticket_is_gone_waits_for_a_person(self):
+        """The tracker may only be out of reach, also when it lists others."""
         self.sync()
         key = self.show(self.kid)["external"]["key"]
         self.close_ticket()
         self.missed_close()
         self.edit_tickets(lambda tickets: tickets.pop(key))
-        self.assertIn("could not read remote %s, whose close" % key,
-                      self.missed_close(False))
-        self.assertEqual(self.sync_state()["unclosed"], {self.kid: key})
-        self.assertIn("remote %s no longer exists" % key,
-                      self.sync("--push-only"))
+        for run in (lambda: self.missed_close(False),
+                    lambda: self.sync("--push-only"), self.sync):
+            self.assertIn("remote %s is reported gone" % key, run())
+            self.assertEqual(self.sync_state()["unclosed"], {self.kid: key})
+        self.wl("unlink", self.kid)
+        self.assertNotIn("reported gone", self.sync("--push-only"))
         self.assertEqual(self.sync_state().get("unclosed"), None)
 
     def test_a_waiting_close_is_dropped_when_the_link_changes(self):
