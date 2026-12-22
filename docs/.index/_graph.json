@@ -8089,6 +8089,11 @@
    "status": "done",
    "title": "Cut the v0.25.1 release"
   },
+  "item/01MAF5B6615DVQRFXTBAZ365WQ": {
+   "doc_type": "item",
+   "status": "done",
+   "title": "Make decision cards the default for every ask in CLAUDE.md and AGENTS.md"
+  },
   "plan/2026-07-17_worklog-core_plan": {
    "doc_type": "plan",
    "source": "docs/plans/2026-07-17_worklog-core_plan.md",

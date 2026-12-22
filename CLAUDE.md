@@ -68,6 +68,25 @@ notes here.
   write must be a well-formed event terminated with a newline; a hand-edit that drops the
   trailing newline corrupts the next merge.
 
+- **Every ask to the person is a decision card.** Whenever you need something from them
+  (a choice, an approval, a missing fact, a step only they can take), put it on a card
+  with the ask-user tool your harness gives you, never only in prose. This is the
+  default in every thread and session. People arrive cold, from a list of threads, and
+  a request buried in a reply leaves the work waiting.
+  - One question per card, understandable without reading the thread: what is needed
+    and what it unblocks.
+  - Two to four options, each saying what happens if it is picked. Mark the one you
+    recommend and say why in one line.
+  - Never end a turn on "let me know" or "I need X from you" without a card. A reply
+    beside the card carries results or links, not a second copy of the question.
+  - While you wait, keep going on the recommended option if it can be undone. If it
+    cannot, wait for the answer.
+  - Do not make cards for choices you can make yourself and they can easily reverse:
+    make the choice and say what you did.
+  - A subagent or worker that cannot reach the person returns the question, options,
+    and recommendation to its parent, which posts the card. If no card tool exists,
+    open the reply with the question and the same numbered options.
+
 - **One session per working directory.** Two assistant sessions sharing a checkout switch
   branches out from under each other mid-operation and independently "fix" the same
   problem in different ways. Give each session its own `git worktree`. `worklog` warns
