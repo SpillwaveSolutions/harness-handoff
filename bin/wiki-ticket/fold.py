@@ -314,7 +314,9 @@ UNRECORDED = "unrecorded"
 def _close_results(item: Dict[str, Any]) -> List[Any]:
     """The item's `close_results`. Anything but a list is kept as the one
     entry of a list, which the audit then names as unreadable."""
-    results = item.get("close_results") or []
+    results = item.get("close_results")
+    if results is None:
+        return []
     if not isinstance(results, list):
         results = item["close_results"] = [results]
     return results
@@ -376,14 +378,6 @@ def _from_snapshot(ev: Dict[str, Any], before: Dict[str, Any]) -> Dict[str, Any]
     _keep_close_results(item, before)
     _track_close(item, ev)
     return item
-
-
-def snapshot_adds_nothing(older: Dict[str, Any], newer: Dict[str, Any]) -> bool:
-    """True when the item is the same without the older of two snapshots."""
-    item: Dict[str, Any] = {}
-    for ev in sorted((older, newer), key=position):
-        item = _from_snapshot(ev, item)
-    return item == _from_snapshot(newer, {})
 
 
 def _apply_mutations(item: Dict[str, Any], ev: Dict[str, Any]) -> None:
@@ -577,9 +571,14 @@ def _combine_update(result: "FoldResult", item: Dict[str, Any],
 
 def fold(paths: Iterable[str] = ("todo.jsonl", "done.jsonl")) -> FoldResult:
     result = FoldResult()
-    events = apply_watermark(dedupe_and_sort(read_lines(paths, result), result), result)
+    return fold_events(read_lines(paths, result), result)
 
-    for ev in events:
+
+def fold_events(events: Iterable[Dict[str, Any]],
+                result: Optional[FoldResult] = None) -> FoldResult:
+    """The fold of events already read, in any order."""
+    result = result or FoldResult()
+    for ev in apply_watermark(dedupe_and_sort(events, result), result):
         iid, op = ev["item"], ev["op"]
         known = iid in result.items
 

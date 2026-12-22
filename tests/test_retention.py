@@ -317,6 +317,21 @@ class TestArchiveDedupeByItem(RetentionBase):
         self.assertEqual([e["ev"] for e in lines], ["01A2DUP"])
         self.assertEqual(fold(self.paths).items["DUP"]["title"], "second")
 
+    def test_two_snapshots_from_an_older_version_both_stay(self):
+        """Each may have hidden a close of its own, so neither is spare."""
+        first = self.seed_closed_snapshot("DUP", iso_days_ago(500), "task")
+        second = dict(first, ev="01A2DUP", through="01A1DUP")
+        write_log(self.archive, [first, second])
+        write_log(self.todo, [self.seed_open()])
+        before = snap(self.paths)
+        self.compact()
+        self.assertEqual(before, snap(self.paths))
+        self.assertEqual([e["ev"] for e in _lines_for(self.archive, "DUP")],
+                         ["01A1DUP", "01A2DUP"])
+        self.assertEqual(
+            [r["ev"] for r in fold(self.paths).items["DUP"]["close_results"]],
+            ["01A0DUP", "01A1DUP"])
+
 
 class TestCorruptArchiveLine(RetentionBase):
     def test_garbage_line_is_dropped_with_a_warning(self):

@@ -1,5 +1,5 @@
 {
- "git_hash": "657af60",
+ "git_hash": "d421168",
  "pages": [
   {
    "frozen": false,
@@ -45,7 +45,7 @@
    "frozen": false,
    "page_name": "Index-Traceability",
    "render": "as-is",
-   "render_hash": "8ce297f72647",
+   "render_hash": "b91377461188",
    "source": "docs/.index/rendered/traceability.md",
    "title": "Traceability Index",
    "truth_state": "current",
@@ -5175,7 +5175,7 @@
    "frozen": false,
    "page_name": "Ticket-01MAFGZTB5XZJ9YR45126AH2TF",
    "render": "as-is",
-   "render_hash": "881c0b70a4f3",
+   "render_hash": "7f742825f826",
    "source": "docs/.index/rendered/tickets/01MAFGZTB5XZJ9YR45126AH2TF.md",
    "title": "Evidence audit for Release 2",
    "truth_state": "open",
@@ -5270,6 +5270,26 @@
    "title": "Test close results through merge-rescue",
    "truth_state": "open",
    "wiki_key": "item/01MAFR9MA1Y6ZT54TMH45JX549"
+  },
+  {
+   "frozen": false,
+   "page_name": "Ticket-01MAFT5A5HE5S04ZM47J0GPA5D",
+   "render": "as-is",
+   "render_hash": "e3263c78835a",
+   "source": "docs/.index/rendered/tickets/01MAFT5A5HE5S04ZM47J0GPA5D.md",
+   "title": "Refuse a done status set by hand with ingest",
+   "truth_state": "open",
+   "wiki_key": "item/01MAFT5A5HE5S04ZM47J0GPA5D"
+  },
+  {
+   "frozen": false,
+   "page_name": "Ticket-01MAFT5A84BQF1FC65B2KD7P4Y",
+   "render": "as-is",
+   "render_hash": "2e53d7bc02f9",
+   "source": "docs/.index/rendered/tickets/01MAFT5A84BQF1FC65B2KD7P4Y.md",
+   "title": "Give the evidence audit's functions clearer names",
+   "truth_state": "open",
+   "wiki_key": "item/01MAFT5A84BQF1FC65B2KD7P4Y"
   },
   {
    "banner": "> **Current** : this is the living version. Historical snapshots are linked from [[Index-Releases]].",
@@ -5420,9 +5440,9 @@
    "frozen": false,
    "page_name": "CLI-Reference",
    "render": "doc+banner",
-   "render_hash": "e13de4e57ff3",
+   "render_hash": "d81378b7830f",
    "source": "docs/user_guide/cli-reference.md",
-   "source_hash": "9112a4e08c93",
+   "source_hash": "e2a0726da9c3",
    "title": "WikiTicket SDD \u2014 CLI Reference",
    "truth_state": "current",
    "wiki_key": "cli-reference"
@@ -6244,13 +6264,13 @@
    "wiki_key": "plugin-guide"
   },
   {
-   "banner": "> **Current** : this is the living version; regenerated at 2026-12-22T20:50:11Z. Historical snapshots are linked from [[Index-Releases]].",
+   "banner": "> **Current** : this is the living version; regenerated at 2026-12-22T21:22:47Z. Historical snapshots are linked from [[Index-Releases]].",
    "frozen": false,
    "page_name": "Roadmap",
    "render": "doc+banner",
-   "render_hash": "20d8e3977368",
+   "render_hash": "1d2999433345",
    "source": "docs/roadmap.md",
-   "source_hash": "f4fd6847a94f",
+   "source_hash": "15890e519a7b",
    "title": "Roadmap",
    "truth_state": "current",
    "wiki_key": "roadmap"

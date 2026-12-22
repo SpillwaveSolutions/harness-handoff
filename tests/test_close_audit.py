@@ -430,6 +430,22 @@ class Audit(tr.Workspace):
                                                "it"), len(statuses), out)
                     self.wl("compact", "--yes")
 
+    def test_a_close_hidden_before_the_target_shows_past_it(self):
+        """The mark has the date of the last event, not of the close."""
+        hidden = self.task("Hidden")
+        self.wl("close", self.task())
+        self.assertIn("Result: passed", self.audit("--first", "1"))
+        self.write_log(self.log() + json.dumps({
+            "ev": "7" + "1" * 25, "through": "7" + "0" * 25, "item": hidden,
+            "op": "snapshot", "ts": "2026-12-22T20:00:00Z",
+            "actor": "compactor", "set": {"title": "Hidden", "level": "task",
+                                          "status": "done"}}) + "\n")
+        for _ in range(2):
+            out = self.audit("--first", "1", code=3)
+            self.assertIn("No result to judge:\n  " + hidden, out)
+            self.assertNotIn("Not judged", out)
+            self.wl("compact", "--yes")
+
     def test_a_reissued_close_still_says_again(self):
         event = {"ev": "0" * 26, "item": "A", "op": "close", "again": True,
                  "ts": "2026-01-01T00:00:00Z", "actor": "ada",
@@ -461,11 +477,46 @@ class Audit(tr.Workspace):
                     self.wl("add", "Something to compact")
                     self.wl("compact", "--yes")
 
+    def test_three_snapshots_that_only_differ_together_still_compact(self):
+        """The first one's close stands in the last, and the middle one, from
+        another branch, was canceled. Only all three say it was undone."""
+        def snapshot(n, status, results):
+            ev = "01J8X0M2QQ4T7N0B6V5C3D2E%dF" % n
+            return json.dumps({
+                "ev": ev, "item": "I", "op": "snapshot", "actor": "a",
+                "ts": "2025-01-0%dT00:00:00Z" % n, "through": ev,
+                "judged": True, "set": {
+                    "title": "Three", "status": status, "level": "task",
+                    "close_results": results}}) + "\n"
+        a, b = ({"ev": "01J8X0M2QQ4T7N0B6V5C3D2%sF" % n, "kind": "task",
+                 "rev": NEW, "why": "ok", "against": []} for n in ("0A", "0B"))
+        rows = [snapshot(1, "done", [a]), snapshot(2, "cancelled", []),
+                snapshot(3, "done", [b, a])]
+        paths = [os.path.join(self.dir, ".work", n + ".jsonl")
+                 for n in ("todo", "done", "archive")]
+        for cut in range(4):
+            with self.subTest(archived=cut):
+                self.write_log("".join(rows[cut:]), "done")
+                self.write_log("".join(rows[:cut]), "archive")
+                want = fold.fold(paths).items["I"]["close_results"]
+                self.assertEqual([r.get("undone") for r in want], [None, True])
+                for _ in range(2):
+                    self.wl("add", "Something to compact")
+                    self.wl("compact", "--yes")
+                    self.assertEqual(
+                        fold.fold(paths).items["I"]["close_results"], want)
+
     def test_a_result_that_cannot_be_read_stops_a_pass(self):
         item = self.task()
         self.wl("close", item)
         log = self.log()
         ev = "01J8X0M2QQ4T7N0B6V5C3D2E1F"
+        for value in (False, 0, "", {}):
+            rows = [json.loads(line) for line in log.splitlines()]
+            rows[0]["set"]["close_results"] = value
+            self.write_log("".join(json.dumps(row) + "\n" for row in rows))
+            self.assertIn(": close result ",
+                          self.audit("--first", "1", code=2))
         for bad in ("x", {"ev": ev}, {"ev": ev, "kind": "task", "rev": 7,
                                       "against": ["no verdict"]},
                     {"ev": ev, "kind": "none", "against": [], "why": 7},
@@ -931,7 +982,9 @@ class EveryOrder(unittest.TestCase):
         for name in ("todo", "done", "archive"):
             if os.path.exists(self.path(name)):
                 os.remove(self.path(name))
-        with open(self.path("todo"), "w", encoding="utf-8") as fh:
+        # With both older, the merge meets in the archive.
+        where = "archive" if older == "xy" else "todo"
+        with open(self.path(where), "w", encoding="utf-8") as fh:
             fh.write("\n".join(dict.fromkeys(lines)) + "\n")
         paths = [self.path(n) for n in ("todo", "done", "archive")]
         got, items = self.report(paths)

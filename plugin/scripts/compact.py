@@ -34,7 +34,7 @@ import time
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import ulid  # noqa: E402
 from fold import (fold, CLOSED_STATUSES, external_owners,  # noqa: E402
-                  snapshot_adds_nothing)
+                  fold_events)
 from render_roadmap import max_ev, provenance_event  # noqa: E402
 
 
@@ -285,21 +285,23 @@ def _evict_done(done_text, folded_items, ages, cap, now):
     return _dump(kept), _dump(archived)
 
 
-def _prune_archive_text(text, drop_ids, path, arriving=""):
+def _events(text):
+    return [json.loads(line) for line in text.splitlines() if line.strip()]
+
+
+def _prune_archive_text(text, drop_ids, path, arriving="", others=()):
     """Archive lines minus `drop_ids`, minus anything that does not parse
-    (fold ignores it and step 9 forbids writing it back), minus older
-    duplicate snapshots of one item (newest ev wins). `arriving` is what this
-    run adds to the archive: an item in it is dropped here. A snapshot whose
-    close results the newest one lacks stays, as after a merge of two branches
-    that each compacted. Never drops state that the fold still needs: step 8
-    verifies the result."""
-    newest = {}
-    coming = [json.loads(line) for line in arriving.splitlines()
-              if line.strip()]
-    for e in coming:
-        if e.get("op") == "snapshot" and e.get("ev", "") > newest.get(
-                e["item"], {}).get("ev", ""):
-            newest[e["item"]] = e
+    (fold ignores it and step 9 forbids writing it back), minus lines that no
+    longer change their item. Those are older snapshots of one item (newest ev
+    wins), and every other line of an item that this run archives again.
+    `arriving` is what this run adds to the archive, and `others` is every
+    event in the other logs as this run leaves them.
+
+    Each line goes only when the item folds to the same state without it, with
+    everything still kept in place. After a merge of two branches that each
+    compacted, an older snapshot can hold a close result that the newest lacks,
+    or an undone mark that only shows through a third."""
+    coming = _events(arriving)
     moved = {e.get("item") for e in coming}
     parsed = []
     for line in text.splitlines():
@@ -311,24 +313,38 @@ def _prune_archive_text(text, drop_ids, path, arriving=""):
             print(f"compact: dropping unparseable line from {path}: {line!r}",
                   file=sys.stderr)
             continue
-        if e.get("item") in drop_ids:
-            continue
-        parsed.append((line, e))
-    for _line, e in parsed:
-        if e.get("op") == "snapshot" and e.get("item"):
-            if e["item"] not in moved and e.get("ev", "") > newest.get(
-                    e["item"], {}).get("ev", ""):
-                newest[e["item"]] = e
-    kept = []
-    for line, e in parsed:
-        last = newest.get(e.get("item"))
-        if e.get("op") == "snapshot" and last and last is not e:
-            if snapshot_adds_nothing(e, last):
-                continue
-        elif e.get("item") in moved:
-            continue
-        kept.append(line + "\n")
-    return "".join(kept)
+        if e.get("item") not in drop_ids:
+            parsed.append((line, e))
+    newest = {}
+    for e in coming + [e for _line, e in parsed]:
+        if e.get("op") == "snapshot":
+            newest[e["item"]] = max(newest.get(e["item"], ""), e["ev"])
+    spare = {}
+    for n, (_line, e) in enumerate(parsed):
+        if (e["ev"] < newest.get(e.get("item"), "")
+                if e.get("op") == "snapshot" else e.get("item") in moved):
+            spare.setdefault(e["item"], []).append(n)
+    marks, by_item = [], {}
+    if spare:
+        for e in [*others, *coming]:
+            if e.get("op") == "compact":
+                marks.append(e)
+            elif e.get("item") in spare:
+                by_item.setdefault(e["item"], []).append(e)
+        marks += [e for _line, e in parsed if e.get("op") == "compact"]
+    kept = dict(enumerate(parsed))
+    mine = {}
+    for n, (_line, e) in kept.items():
+        if e.get("item") in spare:
+            mine.setdefault(e["item"], {})[n] = e
+    for item, numbers in spare.items():
+        fixed, rows = marks + by_item.get(item, []), mine[item]
+        want = fold_events(fixed + list(rows.values())).items.get(item)
+        for n in sorted(numbers, key=lambda n: parsed[n][1]["ev"]):
+            fewer = [e for m, e in rows.items() if m != n]
+            if fold_events(fixed + fewer).items.get(item) == want:
+                del rows[n], kept[n]
+    return "".join(line + "\n" for line, _e in kept.values())
 
 
 def _raw_lines(path):
@@ -503,11 +519,14 @@ def _compact_locked(todo_path, done_path, archive_path):
         with open(archive_path, encoding="utf-8") as fh:
             existing_archive = fh.read()
     original_archive = existing_archive
+    others = _events(done_text) + (
+        [e for _line, e in raw_todo if e is not None] if todo_text is None
+        else _events(todo_text))
     # Drop from the archive: reopened items, items refreshed into done this
     # run, and items being archived again now (newest snapshot wins).
     existing_archive = _prune_archive_text(existing_archive,
                                            open_ids | fresh_ids,
-                                           archive_path, newly_archived)
+                                           archive_path, newly_archived, others)
     archive_text = existing_archive + newly_archived
 
     if (todo_text is None and done_text == original_done

@@ -175,16 +175,20 @@ def closes(items):
 
 
 def audit(found, since=0, first=None):
-    """(counted, left_out, unrecorded, later): the closes since the start of the first `first`
-    tickets to close. Closing one ticket twice is two closes to judge, and
-    one toward the target: a later close of a counted ticket still counts.
-    `later` is how many closes of other tickets came after those."""
+    """(counted, left_out, unrecorded, later): the closes since the start of
+    the first `first` tickets to close. Closing one ticket twice is two closes
+    to judge, and one toward the target: a later close of a counted ticket
+    still counts. `later` is how many closes of other tickets came after those.
+
+    An older version's snapshot has the date of the last event it folded, and
+    the close it may hide came at any time before. It is never `later`."""
     counted, left_out, unrecorded, tickets, later = [], [], [], set(), 0
     for close in found:
         item, result, why = close
         if _at(result["ev"]) < since:
             continue
-        if first and len(tickets) == first and item["id"] not in tickets:
+        if first and len(tickets) == first and item["id"] not in tickets \
+                and not result.get("snapshot"):
             later += 1
             continue
         if result["kind"] == UNRECORDED:

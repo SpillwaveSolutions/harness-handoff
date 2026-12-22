@@ -14,5 +14,7 @@ Evidence audit for Release 2
 - [[Ticket-01MAFR9M52R1G2F6D9VZ6J80YM]] Name the closes the evidence audit did not judge — The audit counts the closes that came after the target number of tickets, but it does not name them, and it does not mention closes from before the start date. (open)
 - [[Ticket-01MAFR9M7N9FKCHAG6ZGR6VE3F]] Test the evidence audit on a fixed copy of real logs — One test reads this repository's live logs, so its result depends on what is in them on that day. (open)
 - [[Ticket-01MAFR9MA1Y6ZT54TMH45JX549]] Test close results through merge-rescue — When one branch has compacted the log and another still has the original lines, merge-rescue writes the lost lines again. (open)
+- [[Ticket-01MAFT5A5HE5S04ZM47J0GPA5D]] Refuse a done status set by hand with ingest — worklog ingest is for changes from a tracker. (open)
+- [[Ticket-01MAFT5A84BQF1FC65B2KD7P4Y]] Give the evidence audit's functions clearer names — Names such as words, note, bare and stands in the audit and in the fold are short and do not say what they do. (open)
 
-Progress: 1/8 done
+Progress: 1/10 done

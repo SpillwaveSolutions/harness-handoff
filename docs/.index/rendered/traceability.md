@@ -2,6 +2,14 @@
 
 _The evidence chain: plan → item → ticket → code → release, forward and backward. Generated from `docs/.index/_graph.json`; do not edit._
 
+### Give the evidence audit's functions clearer names
+`01MAFT5A84BQF1FC65B2KD7P4Y` · status: todo
+- belongs-to: Evidence audit for Release 2
+
+### Refuse a done status set by hand with ingest
+`01MAFT5A5HE5S04ZM47J0GPA5D` · status: todo
+- belongs-to: Evidence audit for Release 2
+
 ### Test close results through merge-rescue
 `01MAFR9MA1Y6ZT54TMH45JX549` · status: todo
 - belongs-to: Evidence audit for Release 2
@@ -54,6 +62,8 @@ _The evidence chain: plan → item → ticket → code → release, forward and 
 - contains: Name the closes the evidence audit did not judge
 - contains: Test the evidence audit on a fixed copy of real logs
 - contains: Test close results through merge-rescue
+- contains: Refuse a done status set by hand with ingest
+- contains: Give the evidence audit's functions clearer names
 - produced-by: [[Plan-release-2-evidence-audit]]
 
 ### Make decision cards the default for every ask in CLAUDE.md and AGENTS.md

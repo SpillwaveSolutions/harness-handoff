@@ -332,7 +332,8 @@ audit after such a close with `--since`.
 
 A version before 0.25.3 can also hide a close when it compacts the log. The audit
 names every item that such a version compacted, open or done, with the date of
-the item's last event at the time. Those before `--since` do not count. Update
+the item's last event at the time. Those before `--since` do not count, and those
+past the target still do. Update
 every machine before you start an audit: one that compacts later with an older
 version keeps the audit from finishing.
 
