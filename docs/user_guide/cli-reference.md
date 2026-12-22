@@ -271,6 +271,28 @@ remote one. Either way it's a normal update event that outsorts the
 conflict, so the fold clears it. Open conflicts surface in `worklog list`
 (stderr warning), `worklog show`, and the status report.
 
+A Resume here conflict needs `--reason`, and the text not chosen is kept
+as a note. The tracker side's author is the editor the tracker reports; when
+the tracker reports none, the name on the block's `Resume here (who, when)`
+line is shown with `(unverified)`. On GitHub the reported editor is the last
+editor of the whole issue body, not necessarily the person who wrote the
+Resume here block: an edit anywhere in the body changes it. The tracker text stands over the
+worker's only when that reported editor is one of `handoff.sponsors`:
+
+```yaml
+handoff:
+  sponsors: [RichardHightower, rick]   # every name the sponsor goes by
+```
+
+Then `--take local` is refused with `refused: a text the sponsor wrote
+stands`. A name marked `(unverified)`, the bare tracker, or any other editor
+is not the sponsor, and the worker may take either side. A conflict
+recorded before the tracker reported editors is treated as unverified.
+
+List only accounts that a person uses under `handoff.sponsors`. If a worker
+or bot syncs with a sponsor's token, the tracker reports the sponsor as the
+editor of every change it makes.
+
 A combine conflict (two workers wrote one field in parallel, see `combine`)
 is resolved by choosing a value and saying why:
 
@@ -356,8 +378,8 @@ bin/wiki-ticket/worklog wiki-plan
 
 Per-event artifact routing from `.work/config.yml`. Prints JSON
 `{event, actions}` for one event, or every event as a dict. Skills and
-post-merge CI read this instead of hardcoding when to ticket-sync /
-wiki-publish / regenerate docs.
+the compaction and derived-docs CI jobs read this instead of hardcoding
+when to ticket-sync / wiki-publish / regenerate docs.
 
 Events: `plan-capture`, `pr-open`, `pr-merge`, `release`, `status-report`.
 An event key that is present (even as `[]`) is the authority. Missing keys
@@ -541,7 +563,14 @@ When a checkpoint is present, the words name:
 - Each verdict and approval with the revision it covers. A passing verdict
   on an older revision says `verdict at` that revision and that the current
   revision is `not reviewed`. The sponsor's approval of the current revision
-  says `approved by the sponsor at` that revision. A verdict with no
+  says `approved by the sponsor at` that revision. Only a `--verdict-by`
+  name listed under `handoff.sponsors` in `.work/config.yml` (any case) is
+  the sponsor, and only when a sponsor recorded the checkpoint (the
+  `--actor` writing it). A sponsor's name typed by someone else says
+  `approval naming <name> at` that revision, `recorded by` that writer, and
+  `not verified as the sponsor's`. Anyone else's approval says
+  `approval by <name> at` that revision and `not the sponsor`. With no sponsors configured, nobody is the
+  sponsor. A verdict with no
   revision says `verdict: revision unknown` and covers nothing. A verdict is
   never shown as the sponsor's approval. A checkpoint with no verdicts keeps
   the words it already had. Rows are recorded with `--verdict-kind`,
@@ -771,11 +800,13 @@ ticketing:
   ci_dedupe_check: true    # default false
 ```
 
-With `sync_owner: ci`, the `worklog-post-merge` job runs
+With `sync_owner: ci`, the `worklog-compact` job runs
 `worklog sync --push-only --force` after every merge to `main` with the
-bot token, before it renders the roadmap, and the link events ride the
-same derived-docs PR. A manual `worklog sync` that would push is refused
-with exit 1 unless you pass `--force`; `--report`, `--explain`, and
+bot token, before it compacts, and the link events ride the compaction
+PR. The `worklog-derived-docs` job runs the same sync on demand and when a
+release is published, before it renders the roadmap, and its link events
+ride the derived-docs PR (#190). A manual `worklog sync` that would push is
+refused with exit 1 unless you pass `--force`; `--report`, `--explain`, and
 `--pull-only` stay open, and `session-doctor` says the repo is CI-owned at
 session start. With `ci_dedupe_check: true`, `worklog-invariants` runs
 `worklog dedupe --dry-run --check` on every PR and fails on any agreed
@@ -1007,9 +1038,9 @@ Resolve a merge the **resurrection guard** blocked, without losing events.
 bin/wiki-ticket/worklog merge-rescue
 ```
 
-Reach for this in exactly one situation: the nightly compaction landed on
-`main` while you were working, you merged `main` into your branch, and the
-merge was refused with *"N event(s) at/below their item's compact watermark
+Reach for this in exactly one situation: a compaction (after every
+merge, and nightly) landed on `main` while you were working, you merged
+`main` into your branch, and the merge was refused with *"N event(s) at/below their item's compact watermark
 are back … Run: worklog merge-rescue"*. Union merge takes both sides, so the
 merge brought back lines compaction had already folded into a snapshot — and,
 worse, any event **your branch** authored below that watermark now sorts under

@@ -552,6 +552,10 @@ def build(actions, blockers, url, sha, baseline_revision, baseline_command,
     gate_rows = _gate_rows(gates)
     prereq_rows = _prereq_rows(prerequisites)
     verdict_rows = _verdict_rows(verdicts)
+    for row in verdict_rows:
+        # Council F1: who typed the row. `by` is whatever the writer typed;
+        # an approval is the sponsor's only when a sponsor recorded it.
+        row["recorded_by"] = (actor or "").strip()
     factory_ref = _factory_ref(factory)
     record = {
         "recorded_at": recorded_at,
@@ -627,13 +631,17 @@ def _shown_rev(sha):
     return text[:SHORT_REV] if _full_rev(text) else text
 
 
-def verdict_words(rec):
+def verdict_words(rec, sponsors=None):
     """Name each verdict and approval with the revision it covers.
 
     A verdict covers its own revision only. A different current revision
     is not reviewed. An empty revision covers nothing. An approval of the
-    current revision is the sponsor's. A verdict is never that approval.
-    No rows adds nothing.
+    current revision is the sponsor's only when its `by` is a configured
+    sponsor (#182) and a configured sponsor recorded the row (council F1:
+    `by` is typed by the writer); anyone else's is an approval by that
+    person, and a sponsor's name typed by someone else is unverified. With no
+    sponsors configured, nobody is the sponsor. A verdict is never that
+    approval. No rows adds nothing.
     """
     if not isinstance(rec, dict):
         return ""
@@ -659,6 +667,21 @@ def verdict_words(rec):
             continue
         shown = _shown_rev(revision)
         covers = revision == current
+        if kind == "approval" and covers and not is_sponsor(by, sponsors):
+            sentences.append(
+                "By: %s. Result: %s. approval by %s at %s; not the sponsor."
+                % (by, result, by, current_shown or shown))
+            continue
+        writer = (row.get("recorded_by") or "").strip()
+        if kind == "approval" and covers and not is_sponsor(writer, sponsors):
+            # Council F1: the row names a sponsor, but a sponsor did not
+            # record it (or it predates recorded_by), so it is a claim.
+            sentences.append(
+                "By: %s. Result: %s. approval naming %s at %s, recorded by "
+                "%s; not verified as the sponsor's."
+                % (by, result, by, current_shown or shown,
+                   writer or "an unnamed writer"))
+            continue
         if kind == "approval" and covers:
             sentences.append(
                 "By: %s. Result: %s. approved by the sponsor at %s."
@@ -758,6 +781,66 @@ def load_workers(path):
     when the key is absent, so the caller can fall back; an empty list
     when it is present and empty.
     """
+    return handoff_list(path, "workers")
+
+
+UNVERIFIED = "(unverified)"
+
+
+def load_sponsors(path):
+    """#181. Names under `handoff.sponsors`: every name a sponsor goes by
+    (a tracker login, a worklog actor). An empty list when none is
+    configured, and then nobody is the sponsor.
+
+    An unreadable config also reads as no sponsors, so a read error makes
+    nobody the sponsor instead of stopping `worklog show`.
+    """
+    try:
+        return handoff_list(path, "sponsors") or []
+    except SystemExit:
+        return []
+
+
+def bare_name(name):
+    """The name without a trailing ' (unverified)' mark."""
+    name = (name or "").strip()
+    if name.lower().endswith(UNVERIFIED):
+        name = name[:-len(UNVERIFIED)].strip()
+    return name
+
+
+TRACKER_FALLBACK = "tracker"
+
+
+def is_sponsor(name, sponsors):
+    """True when a verified name matches a configured sponsor, any case.
+
+    A name marked unverified is never the sponsor, whatever it says.
+    """
+    name = (name or "").strip()
+    if not name or name.lower().endswith(UNVERIFIED):
+        return False
+    if name.casefold() == TRACKER_FALLBACK:
+        # The name used when the tracker reported no editor at all. It
+        # names nobody, so it is never the sponsor, whatever the config.
+        return False
+    return name.casefold() in {
+        str(s).strip().casefold() for s in sponsors or [] if str(s).strip()}
+
+
+def names_sponsor(name, sponsors):
+    """True when the name, unverified mark aside, matches a sponsor.
+
+    For reporting only: it never grants sponsor status."""
+    return is_sponsor(bare_name(name), sponsors)
+
+
+def handoff_list(path, key):
+    """Names under a top-level `handoff:` block's `<key>:` list.
+
+    Either a block list (`- ada`) or an inline list (`[ada, bea]`). None
+    when the key is absent; an empty list when it is present and empty.
+    """
     try:
         with open(path, encoding="utf-8") as fh:
             lines = fh.read().splitlines()
@@ -766,8 +849,9 @@ def load_workers(path):
     except OSError as exc:
         # An unreadable config must not widen the roster to the log.
         raise SystemExit("worklog: cannot read %s: %s" % (path, exc))
-    in_handoff = in_workers = False
-    workers_indent = child_indent = None
+    in_handoff = in_key = False
+    label = key + ":"
+    key_indent = child_indent = None
     found = None
     for raw in lines:
         if not raw.strip() or raw.lstrip().startswith("#"):
@@ -776,33 +860,33 @@ def load_workers(path):
         body = raw.split(" #", 1)[0].strip()
         if indent == 0:
             in_handoff = body.startswith("handoff:")
-            in_workers = False
+            in_key = False
             child_indent = None
             continue
         if not in_handoff:
             continue
-        if in_workers and indent == workers_indent and body.startswith("-"):
-            # An indentless block list: `workers:` then `- ada` at its indent.
+        if in_key and indent == key_indent and body.startswith("-"):
+            # An indentless block list: `<key>:` then `- ada` at its indent.
             name = body[1:].strip().strip("'\"")
             if name:
                 found.append(name)
             continue
         if child_indent is None:
             child_indent = indent
-        if indent == child_indent and body.startswith("workers:"):
+        if indent == child_indent and body.startswith(label):
             found = []
-            rest = body[len("workers:"):].strip()
+            rest = body[len(label):].strip()
             if rest.startswith("[") and rest.endswith("]"):
                 found = [w.strip().strip("'\"") for w in rest[1:-1].split(",")
                          if w.strip()]
-                in_workers = False
+                in_key = False
             else:
-                in_workers = True
-                workers_indent = indent
+                in_key = True
+                key_indent = indent
             continue
-        if in_workers:
-            if indent <= workers_indent or not body.startswith("-"):
-                in_workers = False
+        if in_key:
+            if indent <= key_indent or not body.startswith("-"):
+                in_key = False
                 continue
             name = body[1:].strip().strip("'\"")
             if name:
@@ -846,7 +930,7 @@ def blocker_words(nxt):
     return "Status: blocked. Blocker: %s. Who can clear it: %s." % (text, clearer)
 
 
-def words(item, deps=None, imports_now=None):
+def words(item, deps=None, imports_now=None, sponsors=None):
     """The latest checkpoint in words, or the empty-ticket sentence.
 
     A missing history invents no next action. The caller shows this on the
@@ -890,7 +974,7 @@ def words(item, deps=None, imports_now=None):
     preaction = preaction_words(rec, deps, imports_now)
     if preaction:
         parts.append(preaction)
-    verdict = verdict_words(rec)
+    verdict = verdict_words(rec, sponsors)
     if verdict:
         parts.append(verdict)
     override = override_words(rec)
@@ -952,7 +1036,7 @@ def override_words(rec):
                (ov.get("reason") or "").strip()))
 
 
-def show_words(item, items, imports_now=None):
+def show_words(item, items, imports_now=None, sponsors=None):
     """The words `worklog show` prints and whether the next action is
     permitted. Exactly one Next action verdict appears.
 
@@ -960,7 +1044,7 @@ def show_words(item, items, imports_now=None):
     the folded depends_on. Otherwise the prerequisite sentence gives it.
     """
     ready = deps_ready(item, items)
-    text = words(item, ready, imports_now)
+    text = words(item, ready, imports_now, sponsors)
     rec = _latest(item)
     has_preaction = bool(rec and preaction_words(rec, ready, imports_now))
     extra = prerequisite_words(item, items, verdict=not has_preaction)
@@ -1127,6 +1211,17 @@ def adopt_next_action(record, text, edited_by=""):
 # later task and is not one of these.
 KEEP_THE_NOTE = "keep the other text as a note"
 SPONSOR_STANDS = "refused: a text the sponsor wrote stands"
+
+
+def not_sponsor_words(editor, sponsors):
+    """#181. Why the tracker text does not stand over the worker's."""
+    editor = (editor or "").strip() or "tracker"
+    if names_sponsor(editor, sponsors):
+        return ("The tracker text names %s, a sponsor, but the tracker did "
+                "not report that editor, so it is not the sponsor's text. "
+                "The worker may choose either text." % bare_name(editor))
+    return ("The tracker text was edited by %s, who is not a configured "
+            "sponsor. The worker may choose either text." % editor)
 
 
 def choice_report(by, reason):

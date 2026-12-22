@@ -6,6 +6,7 @@ _What shipped, with the frozen evidence for each release. Generated; do not edit
 
 - Design: [[Design-Freeze-2026-12-21_v0.25.1-release]]
 - Roadmap snapshot: [[Roadmap-2026-12-21_v0.25.1-release]]
+- Shipped: Cut the v0.25.1 release
 
 ## v0.25.0 — 2026-12-13
 

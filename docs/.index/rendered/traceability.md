@@ -3,7 +3,7 @@
 _The evidence chain: plan → item → ticket → code → release, forward and backward. Generated from `docs/.index/_graph.json`; do not edit._
 
 ### Cut the v0.25.1 release
-`01MACT3QGQH6CFE95MW2WS6CPQ` · status: in_progress
+`01MACT3QGQH6CFE95MW2WS6CPQ` · status: done
 - targets: release/v0.25.1
 
 ### Bring the EPCC reading copies onto current main
