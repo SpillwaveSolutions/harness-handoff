@@ -17,7 +17,7 @@ code:
 
 # Idempotent ticket create, with duplicates reported and collapsed
 
-**Status: proposed.** Release 2 (FR-018). Q-016 still asks whether duplicate reporting moves into release 1. A guarantee that the tracker never receives a second ticket is a non-goal (R-003, and the scope note in section 6).
+**Status: proposed.** Release 2 (FR-018), as decided under Q-016 on 2026-12-21. A guarantee that the tracker never receives a second ticket is a non-goal (R-003, and the scope note in section 6).
 
 The write-adrs to-do names TR-009 next to this decision. TR-009 is a different right: the holding worker decides what to change on an item it holds (ST-008), the coordinator may reverse it, and the change is recorded with the worker's name. It does not govern creating a ticket or closing a duplicate. The right that does is TR-011, Repair a duplicate tracker ticket (ST-010). This ADR follows TR-011. TR-009 stays with the parallel-edit work in HH-001.
 

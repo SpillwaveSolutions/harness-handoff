@@ -6,7 +6,6 @@ slug: field-level-conflict-on-fold
 title: Field-level conflict detection when folding the log
 date: 2026-12-12
 status: accepted
-accepted: 2026-12-22
 deciders: [Richard Hightower]
 requirements: [FR-014, FR-015]
 related: [FR-016, TR-010, P-002, ADR-0001, ADR-0005]
