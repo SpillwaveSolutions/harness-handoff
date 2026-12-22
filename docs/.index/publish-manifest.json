@@ -1,5 +1,5 @@
 {
- "git_hash": "abb89dc",
+ "git_hash": "84b7b98",
  "pages": [
   {
    "frozen": false,
@@ -45,7 +45,7 @@
    "frozen": false,
    "page_name": "Index-Traceability",
    "render": "as-is",
-   "render_hash": "de8bd865c141",
+   "render_hash": "171d2fe47ce7",
    "source": "docs/.index/rendered/traceability.md",
    "title": "Traceability Index",
    "truth_state": "current",
@@ -5392,6 +5392,36 @@
    "wiki_key": "item/01MAG04DDYR8XHY730SSMRW3JV"
   },
   {
+   "frozen": false,
+   "page_name": "Ticket-01MAG1JJ2VD3DTZGR5GWQY92Z8",
+   "render": "as-is",
+   "render_hash": "0316c438360c",
+   "source": "docs/.index/rendered/tickets/01MAG1JJ2VD3DTZGR5GWQY92Z8.md",
+   "title": "Fix the broken Index-Status link in the wiki sidebar",
+   "truth_state": "open",
+   "wiki_key": "item/01MAG1JJ2VD3DTZGR5GWQY92Z8"
+  },
+  {
+   "frozen": false,
+   "page_name": "Ticket-01MAG1JJ6BAHHK9T08VE8K8PXZ",
+   "render": "as-is",
+   "render_hash": "17475ee61676",
+   "source": "docs/.index/rendered/tickets/01MAG1JJ6BAHHK9T08VE8K8PXZ.md",
+   "title": "Stop counting pages on the old wiki as published here",
+   "truth_state": "open",
+   "wiki_key": "item/01MAG1JJ6BAHHK9T08VE8K8PXZ"
+  },
+  {
+   "frozen": false,
+   "page_name": "Ticket-01MAG1JJ975AB4GQEVNZ0KT8JD",
+   "render": "as-is",
+   "render_hash": "86f059818012",
+   "source": "docs/.index/rendered/tickets/01MAG1JJ975AB4GQEVNZ0KT8JD.md",
+   "title": "Decide which wiki titles should stop saying WikiTicket SDD",
+   "truth_state": "open",
+   "wiki_key": "item/01MAG1JJ975AB4GQEVNZ0KT8JD"
+  },
+  {
    "banner": "> **Current** : this is the living version. Historical snapshots are linked from [[Index-Releases]].",
    "frozen": false,
    "page_name": "ADR-0001-event-log-fold-union-merge",
@@ -6376,13 +6406,13 @@
    "wiki_key": "plugin-guide"
   },
   {
-   "banner": "> **Current** : this is the living version; regenerated at 2026-12-22T23:07:09Z. Historical snapshots are linked from [[Index-Releases]].",
+   "banner": "> **Current** : this is the living version; regenerated at 2026-12-22T23:32:21Z. Historical snapshots are linked from [[Index-Releases]].",
    "frozen": false,
    "page_name": "Roadmap",
    "render": "doc+banner",
-   "render_hash": "9af9d0f1bc68",
+   "render_hash": "3072b802aafe",
    "source": "docs/roadmap.md",
-   "source_hash": "673d73118e8b",
+   "source_hash": "5acbcb184f7c",
    "title": "Roadmap",
    "truth_state": "current",
    "wiki_key": "roadmap"
