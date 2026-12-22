@@ -3846,6 +3846,11 @@
    "type": "belongs-to"
   },
   {
+   "from": "item/01MAFGZTBG6YN9D345MMKZQXVM",
+   "to": "release/v0.25.2",
+   "type": "targets"
+  },
+  {
    "from": "item/01MAFGZTBG6YN9D345MMKZQXVP",
    "to": "item/01MAFGZTB5XZJ9YR45126AH2TF",
    "type": "belongs-to"
@@ -8166,7 +8171,7 @@
   },
   "item/01MAFGZTBG6YN9D345MMKZQXVM": {
    "doc_type": "item",
-   "status": "in_progress",
+   "status": "done",
    "title": "Refuse closing a task with acceptance criteria and no current evidence"
   },
   "item/01MAFGZTBG6YN9D345MMKZQXVP": {

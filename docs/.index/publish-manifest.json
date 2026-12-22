@@ -1,5 +1,5 @@
 {
- "git_hash": "6d5292b",
+ "git_hash": "ab583cf",
  "pages": [
   {
    "frozen": false,
@@ -25,7 +25,7 @@
    "frozen": false,
    "page_name": "Index-Releases",
    "render": "as-is",
-   "render_hash": "53885d994ded",
+   "render_hash": "8dba8e017f07",
    "source": "docs/.index/rendered/releases.md",
    "title": "Releases Index",
    "truth_state": "current",
@@ -45,7 +45,7 @@
    "frozen": false,
    "page_name": "Index-Traceability",
    "render": "as-is",
-   "render_hash": "1e6df4de3365",
+   "render_hash": "32bf23857ad9",
    "source": "docs/.index/rendered/traceability.md",
    "title": "Traceability Index",
    "truth_state": "current",
@@ -895,7 +895,7 @@
    "frozen": false,
    "page_name": "Release-v0.25.2",
    "render": "as-is",
-   "render_hash": "aec4c05400c3",
+   "render_hash": "c54501bc2e80",
    "source": "docs/.index/rendered/releases/v0.25.2.md",
    "title": "Release v0.25.2",
    "truth_state": "shipped",
@@ -5165,7 +5165,7 @@
    "frozen": false,
    "page_name": "Ticket-01MAFGZTB5XZJ9YR45126AH2TF",
    "render": "as-is",
-   "render_hash": "16436c016d09",
+   "render_hash": "32a1b9a80c22",
    "source": "docs/.index/rendered/tickets/01MAFGZTB5XZJ9YR45126AH2TF.md",
    "title": "Evidence audit for Release 2",
    "truth_state": "open",
@@ -5175,10 +5175,10 @@
    "frozen": false,
    "page_name": "Ticket-01MAFGZTBG6YN9D345MMKZQXVM",
    "render": "as-is",
-   "render_hash": "73f922a89a44",
+   "render_hash": "6ee1ff84626a",
    "source": "docs/.index/rendered/tickets/01MAFGZTBG6YN9D345MMKZQXVM.md",
    "title": "Refuse closing a task with acceptance criteria and no current evidence",
-   "truth_state": "in-progress",
+   "truth_state": "done",
    "wiki_key": "item/01MAFGZTBG6YN9D345MMKZQXVM"
   },
   {
@@ -6194,13 +6194,13 @@
    "wiki_key": "plugin-guide"
   },
   {
-   "banner": "> **Current** : this is the living version; regenerated at 2026-12-22T18:55:41Z. Historical snapshots are linked from [[Index-Releases]].",
+   "banner": "> **Current** : this is the living version; regenerated at 2026-12-22T19:31:35Z. Historical snapshots are linked from [[Index-Releases]].",
    "frozen": false,
    "page_name": "Roadmap",
    "render": "doc+banner",
-   "render_hash": "e670b4e0e325",
+   "render_hash": "f54ae2f6041e",
    "source": "docs/roadmap.md",
-   "source_hash": "d98b981797f1",
+   "source_hash": "33f9d43682c0",
    "title": "Roadmap",
    "truth_state": "current",
    "wiki_key": "roadmap"
@@ -6606,9 +6606,9 @@
    "frozen": true,
    "page_name": "Roadmap-2026-12-22_v0.25.2-release",
    "render": "doc+banner",
-   "render_hash": "bcba10deeb80",
+   "render_hash": "c299b06432bb",
    "source": "docs/roadmap/2026-12-22_v0.25.2-release.md",
-   "source_hash": "d98b981797f1",
+   "source_hash": "33f9d43682c0",
    "title": "Roadmap",
    "truth_state": "snapshot",
    "wiki_key": "roadmap-snapshot/2026-12-22_v0.25.2-release"
