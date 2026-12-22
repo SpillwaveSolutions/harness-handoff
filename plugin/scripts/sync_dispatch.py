@@ -1195,6 +1195,7 @@ class Dispatcher:
         self.adapter_ok = True   # a clean pull proves the project is reachable
         max_rev = cursor
         ingest_failed = False
+        pulled_closed = []
         for raw in p.stdout.splitlines():
             if not raw.strip():
                 continue
@@ -1239,6 +1240,14 @@ class Dispatcher:
             # add/del is future work; INGEST_FIELDS only.
             changed = [f for f in INGEST_FIELDS
                        if f in line and line[f] != mapped_local.get(f)]
+            if "status" in changed and line["status"] == "done":
+                # The first listing missed this close: it failed, was capped,
+                # or the ticket closed since. `close` records what the close
+                # rested on, and an ingest cannot (O-004).
+                changed.remove("status")
+                if local.get("status") not in CLOSED_STATUSES:
+                    pulled_closed.append(
+                        (iid, str(ext.get("key")), local.get("title") or ""))
             if not changed:
                 continue
             both = last is not None and canonical_hash(mapped_local) != last
@@ -1278,6 +1287,8 @@ class Dispatcher:
                     ingest_failed = True
                     self.note("pull: ingest failed on %s; cursor held"
                               % iid[:8])
+        if not self._close_pulled(caps, items, pulled_closed):
+            ingest_failed = True    # the next pull returns the ticket again
         # A --keys pull is a point query: do not move the since cursor.
         # A failed ingest must not advance it either, or that remote edit
         # is skipped until the ticket changes again.
@@ -1288,6 +1299,21 @@ class Dispatcher:
             return
         if max_rev:
             self.state.setdefault("cursors", {})[system] = max_rev
+
+    def _close_pulled(self, caps, items, pulled):
+        """Close the items whose ticket the pull found closed, as
+        apply_remote_closes does for the first listing, and add them to the
+        report. False when one could not be closed."""
+        if not pulled:
+            return True
+        before, self.remote_closed = self.remote_closed, pulled
+        self.note_parent_closes(items, checkpoint.load_sponsors(
+            os.path.join(".work", "config.yml")))
+        self.apply_remote_closes(caps)
+        done = self.remote_closed
+        self.remote_closed = before + [c for c in done if c not in before]
+        return len(done) == len(pulled)
+
     def commit_gone(self):
         """Flush the run's buffered gone marks into state.
 

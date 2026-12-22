@@ -8,10 +8,10 @@ current evidence.
 `worklog` judges a close when it happens and writes the result on the item,
 under `close_results`. Evidence added later cannot repair it, a reopen cannot
 hide it, and compaction keeps it. The audit reads those results and writes
-nothing. It works out one thing itself: whether a subtask changed under a
-parent that is still closed. Each approval is compared with the subtasks it
-covered, so one branch's approval does not settle another's. A write that
-reopens such a parent, or closes it again, records the change first.
+nothing. It works out one thing itself: whether each approval of a parent still
+covers the subtasks as they are now. The log cannot always show whether a
+change came before or after a reopen, because branches merge and compaction
+drops events, so any difference fails that close, also after a reopen.
 
 A result is a small object, because it shares one 4096-byte event:
   ev       the close event. Its time is the time of the close.
@@ -22,7 +22,6 @@ A result is a small object, because it shares one 4096-byte event:
   why      what the close rests on, when nothing is against it
   against  why it fails, or an empty list
   undone   the item was reopened later. The fold sets it.
-A later change is {"of": <that close's ev>, "against": [...]}.
 """
 import calendar
 import json
@@ -107,27 +106,35 @@ def judge(items, item, event):
     return out
 
 
+def _texts(value):
+    return isinstance(value, list) and all(isinstance(t, str) for t in value)
+
+
 def _readable(result):
-    return isinstance(result, dict) and bool(
-        ULID_RE.match(str(result.get("of") or result.get("ev"))))
+    """False for a result that `judge` and the fold cannot have written. A
+    missing field must not read as nothing against the close."""
+    if not isinstance(result, dict) or not ULID_RE.match(
+            str(result.get("ev"))):
+        return False
+    kind = result["kind"]
+    if kind == UNRECORDED:
+        return True
+    if kind not in ("task", "parent", "none") or not _texts(
+            result.get("against")):
+        return False
+    need = {"task": "rev", "parent": "digest"}.get(kind)
+    return bool(result["against"] or not need
+                or result.get(need) and result.get("why"))
 
 
 def _results(item):
     return [r for r in item.get("close_results") or [] if _readable(r)]
 
 
-def _standing(item):
-    """The results of the close the item is under now. Two branches that
-    each closed it leave two."""
-    if item.get("status") != "done":
-        return []
-    return [r for r in _results(item) if "of" not in r and not r.get("undone")]
-
-
 def _changed(items, item, result):
-    """What changed under a closed parent since the approval this result
-    records, or an empty list. An approval needs a sponsor, so it was always
-    made under the strict rules."""
+    """What differs now from the subtasks a parent's approval covered, or an
+    empty list. An approval needs a sponsor, so it was always made under the
+    strict rules."""
     if not result.get("digest") or result["digest"] == \
             readiness.subtask_digest(items, item["id"], True):
         return []
@@ -136,27 +143,13 @@ def _changed(items, item, result):
 
 
 def note(items, item, event):
-    """Add to `event` what the audit must know, before it is appended: the
-    result of a close as done, or what changed under a parent that this event
-    reopens or closes again. An item that is already done keeps its result:
-    closing it twice is one close. Returns the event."""
-    status = (event.get("set") or {}).get("status")
-    if event["op"] == "reopen":
-        status = "todo"
-    if status is None:
-        return event
-    new = []
-    if item.get("status") != "done":
-        if status == "done":
-            new = [judge(items, item, event)]
-    else:
-        for result in _standing(item):
-            over = _changed(items, item, result)[:2]
-            if over:
-                new.append({"of": result["ev"],
-                            "against": [_clip(t) for t in over]})
-    if new:
-        event.setdefault("add", {})["close_results"] = new
+    """Add the result of a close as done to `event`, before it is appended.
+    An item that is already done keeps its result: closing it twice is one
+    close. Returns the event."""
+    if (event.get("set") or {}).get("status") == "done" \
+            and item.get("status") != "done":
+        event.setdefault("add", {})["close_results"] = [
+            judge(items, item, event)]
     return event
 
 
@@ -169,18 +162,9 @@ def closes(items):
     first."""
     out = []
     for item in items.values():
-        found = _results(item)
-        standing = _standing(item)
-        for result in found:
-            if "of" in result:
-                continue
+        for result in _results(item):
             why = list(result.get("against") or [])
-            for later in found:
-                if later.get("of") == result["ev"]:
-                    why += later.get("against") or []
-            if result in standing and not why:
-                why += _changed(items, item, result)
-            out.append((item, result, why))
+            out.append((item, result, why or _changed(items, item, result)))
     return sorted(out, key=lambda c: c[1]["ev"])
 
 
@@ -190,17 +174,16 @@ def audit(found, since=0, first=None):
     one toward the target: a later close of a counted ticket still counts."""
     counted, left_out, unrecorded, tickets = [], [], [], set()
     for close in found:
-        item, result, _why = close
+        item, result, why = close
         if _at(result["ev"]) < since:
             continue
         if first and len(tickets) == first and item["id"] not in tickets:
             continue
-        if result.get("kind") == UNRECORDED:
+        if result["kind"] == UNRECORDED:
             unrecorded.append(item)
             continue
-        if result.get("kind") == "none":
-            left_out.append((item, "; ".join(
-                ["no acceptance criteria"] + (result.get("against") or []))))
+        if result["kind"] == "none" and not why:
+            left_out.append((item, "no acceptance criteria"))
             continue
         counted.append(close)
         tickets.add(item["id"])
@@ -223,7 +206,7 @@ def words(counted, left_out, unrecorded, target, errors=()):
         lines.append("%s: %s" % ("fail" if why else "pass", _name(item)))
         closed = "  closed " + time.strftime(
             "%Y-%m-%d", time.gmtime(_at(result["ev"]) / 1000))
-        if result.get("kind") == "task":
+        if result["kind"] == "task":
             closed += ", revision " + (result.get("rev") or "none recorded")
         lines.append(closed + (", reopened later" if result.get("undone")
                                else ""))
@@ -253,7 +236,7 @@ def words(counted, left_out, unrecorded, target, errors=()):
     if more > 0:
         return lines + ["Result: not finished, %d more ticket%s needed" % (
             more, "" if more == 1 else "s")], NOT_FINISHED
-    return lines + ["Result: passed, every close cites current evidence"], PASSED
+    return lines + ["Result: passed, every counted close cites current evidence"], PASSED
 
 
 def run(paths, since=None, target=20):

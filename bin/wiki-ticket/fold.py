@@ -303,11 +303,10 @@ def _track_close(item: Dict[str, Any], ev: Dict[str, Any]) -> None:
     if item.get("status") != "done":
         if results:
             item["close_results"] = [
-                r if not isinstance(r, dict) or "of" in r
-                else dict(r, undone=True) for r in results]
+                dict(r, undone=True) if isinstance(r, dict) else r
+                for r in results]
         return
-    if not any(isinstance(r, dict) and "of" not in r and not r.get("undone")
-               for r in results):
+    if not any(isinstance(r, dict) and not r.get("undone") for r in results):
         item["close_results"] = results + [
             {"ev": position(ev)[0], "kind": UNRECORDED}]
 

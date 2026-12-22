@@ -10,6 +10,8 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 sys.path.insert(0, os.path.join(HERE, "..", "bin", "wiki-ticket"))
 import close_audit  # noqa: E402
+import sync_dispatch  # noqa: E402
+import test_combine  # noqa: E402
 import test_readiness as tr  # noqa: E402
 
 NEW, OLD = tr.NEW, tr.OLD
@@ -101,13 +103,14 @@ class Audit(tr.Workspace):
         self.assertIn("approved by the sponsor rick",
                       self.audit("--first", "1"))
 
-    def test_a_forced_close_that_is_not_counted_names_who_forced_it(self):
+    def test_a_forced_close_fails_without_acceptance_criteria_too(self):
         items = {"A": {"id": "A", "title": "Plain", "status": "todo"}}
         result = close_audit.judge(items, items["A"], {"ev": "0" * 26, "set": {
             "close_forced": {"by": "rick"}}})
-        _counted, left_out, _none = close_audit.audit([(items["A"], result, [])])
-        self.assertEqual(left_out[0][1],
-                         "no acceptance criteria; forced by rick")
+        items["A"]["close_results"] = [result]
+        ((_item, _result, why),), left_out, _none = close_audit.audit(
+            close_audit.closes(items))
+        self.assertEqual((why, left_out), (["forced by rick"], []))
 
     def test_a_counted_ticket_is_judged_past_the_target(self):
         item = self.task()
@@ -202,32 +205,40 @@ class Audit(tr.Workspace):
         self.assertIn("2 counted on 1 ticket, target 2 tickets", out)
         self.assertIn("1 more ticket needed", out)
 
-    def test_a_change_under_a_parent_outlasts_every_way_to_undo_it(self):
+    def test_a_reopen_on_another_branch_does_not_hide_a_change(self):
+        """The branch that reopened the parent had not seen the subtask
+        change, so only the merged log shows both."""
         self.sponsors()
         kid = self.finished("Kid")
         self.wl("close", self.parent, "--approve", actor="rick")
-        self.wl("reopen", kid)
-        changed = self.log()
-        ways = {
-            "close": lambda: self.wl("close", self.parent, "--force",
-                                     "--approve", actor="rick"),
-            "blocker": lambda: self.wl(
-                "checkpoint", self.parent, "--url", tr.URL + NEW, "--sha", NEW,
-                "--blocker", "waits", "--blocker-link", "https://example.com/1",
-                "--baseline-revision", NEW, "--baseline-command", "pytest",
-                "--baseline-result", "green", "--cleared-by", "rick"),
-            "ingest": lambda: self.wl(
-                "ingest", self.parent, "--system", "github", "--key", "7",
-                "--rev", "2", "--rev-ts-ms", str(1 << 41),
-                "--set", "status=todo")}
-        for name, way in ways.items():
-            with self.subTest(way=name):
-                self.write_log(changed)
-                way()
-                out = self.audit(code=1)
-                self.assertEqual(out.count("fail: " + self.parent), 1)
-                self.assertEqual(
-                    out.count("the subtasks changed after the close"), 1)
+        shared = self.log()
+        self.checkpoint(kid, sha=OLD)
+        change = self.log()[len(shared):]
+        self.write_log(shared)
+        self.wl("reopen", self.parent)
+        self.assertIn("pass: " + self.parent, self.audit("--first", "1"))
+        self.write_log(self.log() + change)
+        for _ in range(2):
+            out = self.audit(code=1)
+            self.assertRegex(out, "fail: %s.*\\n.*, reopened later\\n"
+                                  "  the subtasks changed after the close"
+                             % self.parent)
+            self.wl("compact", "--yes")
+
+    def test_a_ticket_closed_many_times_keeps_every_failure(self):
+        """A snapshot is not appended, so the 4096-byte limit of one event
+        does not apply to it, and no result has to be dropped."""
+        item = self.task("\u00e9" * 60, verdict=None)
+        for _ in range(25):
+            self.wl("close", item)
+            self.wl("reopen", item)
+        before = self.audit(code=1)
+        self.assertEqual(before.count("\nfail: "), 25)
+        self.wl("compact", "--yes")
+        self.assertGreater(max(map(len, self.log().splitlines())), 4096)
+        self.assertEqual(self.audit(code=1), before)
+        self.wl("close", item)
+        self.assertEqual(self.audit(code=1).count("\nfail: "), 26)
 
     def test_a_task_that_gets_a_subtask_later_is_still_a_task(self):
         item = self.task()
@@ -326,12 +337,20 @@ class Audit(tr.Workspace):
     def test_a_result_that_cannot_be_read_stops_a_pass(self):
         item = self.task()
         self.wl("close", item)
-        rows = [json.loads(line) for line in self.log().splitlines()]
-        rows[-1]["add"]["close_results"] += [{"kind": "task"}, "x"]
-        self.write_log("".join(json.dumps(row) + "\n" for row in rows))
-        p = self.run_wl("audit", "--first", "1")
-        self.assertEqual(p.returncode, 2, p.stdout + p.stderr)
-        self.assertIn("Good: close result 'x'", p.stdout)
+        log = self.log()
+        ev = "01J8X0M2QQ4T7N0B6V5C3D2E1F"
+        for bad in ("x", {"kind": "task"}, {"ev": ev, "kind": "task"},
+                    {"ev": ev, "kind": "other", "against": []},
+                    {"ev": ev, "kind": "task", "against": "no"},
+                    {"ev": ev, "kind": "task", "against": [], "why": "ok"},
+                    {"ev": ev, "kind": "parent", "against": [], "why": "ok"}):
+            with self.subTest(bad=bad):
+                rows = [json.loads(line) for line in log.splitlines()]
+                rows[-1]["add"]["close_results"].append(bad)
+                self.write_log("".join(json.dumps(row) + "\n" for row in rows))
+                p = self.run_wl("audit", "--first", "1")
+                self.assertEqual(p.returncode, 2, p.stdout + p.stderr)
+                self.assertIn("Good: close result %r" % (bad,), p.stdout)
 
     def test_a_result_fits_beside_the_longest_record_of_a_force(self):
         self.sponsors()
@@ -352,10 +371,13 @@ class Audit(tr.Workspace):
                 for name in ("todo", "done", "archive")]
         harness = os.path.join(root, "docs", "harness-handoff",
                                "roadmap-work", "todo.jsonl")
-        for paths in (work, [harness], work + [harness]):
+        for paths, item in ((work, "01KYFSRNDMYBVMWXJFEK2AJWJJ"),
+                            ([harness], "01M9PHYJG1X71DSNXJ4VADHB4Q")):
             lines, code = close_audit.run(paths, target=5000)
-            self.assertIn(code, (close_audit.FAILED, close_audit.NOT_FINISHED))
-            self.assertIn("Result: ", lines[-1])
+            self.assertNotEqual(code, close_audit.PASSED)
+            at = lines.index("Closed with no result to judge:")
+            self.assertTrue(any(line.startswith("  " + item)
+                                for line in lines[at:]), item)
 
     def test_other_logs_can_be_read_together(self):
         self.wl("close", self.task())
@@ -419,6 +441,48 @@ class TrackerClosed(tr._td.Sandbox):
                          % bare)
         self.assertRegex(out, "fail: %s.*\\n.*\\n  no sponsor's approval"
                          % self.parent)
+
+    def results(self, item):
+        return self.show(item).get("close_results") or []
+
+    def test_a_close_the_listing_missed_is_still_closed_and_judged(self):
+        """The listing fails and the pull works, so only the pull sees it."""
+        self.sync("--push-only")
+        self.fake("close", self.show(self.kid)["external"]["key"], "done")
+        self.fake("_fail_next_pull", "1")
+        out = self.sync()
+        self.assertRegex(out, "Kid \u2014 closed locally")
+        self.assertEqual([r["kind"] for r in self.results(self.kid)], ["none"])
+        self.assertEqual(self.show(self.kid)["status"], "done")
+        self.assertEqual(self.ingest_events(), [])
+
+    def test_a_pulled_close_that_fails_is_tried_again(self):
+        """False holds the pull's cursor, so the next pull has it again."""
+        run = sync_dispatch.Dispatcher.__new__(sync_dispatch.Dispatcher)
+        run.dry_run, run.state, run.remote_closed = False, {}, []
+        run.closed_over, run.notes = {}, []
+        run.note = run.notes.append
+        run._save_state = lambda: None
+        run.fold_items = lambda: []
+        run.worklog = lambda *_args, **_kw: None
+        self.assertFalse(run._close_pulled({}, [], [(self.kid, "1", "Kid")]))
+        self.assertIn("could not close locally", run.notes[0])
+        self.assertEqual(run.remote_closed, [])
+
+
+class Combined(unittest.TestCase):
+    def test_a_worker_s_close_keeps_the_worker_s_result(self):
+        ws = test_combine.Workspace()
+        ws.setUp()
+        self.addCleanup(ws.doCleanups)
+        item = ws.ok(ws.coord, "rick", "add", "Task", "--owner", "ada",
+                     "--acceptance-criteria", "It runs")
+        worker = ws.worker("w1")
+        ws.ok(worker, "ada", "close", item, "--force")
+        self.assertEqual(ws.combine(("worker-1", worker)).returncode, 0)
+        lines, code = close_audit.run([ws.log(ws.coord)], target=1)
+        self.assertEqual(code, close_audit.FAILED)
+        self.assertIn("  no verdict", lines)
 
 
 if __name__ == "__main__":

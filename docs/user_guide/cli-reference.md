@@ -302,8 +302,13 @@ It judges the closes as done since the start of the first `N` tickets that have
 acceptance criteria or subtasks. A task passes when every check passed
 on its latest checkpoint's revision and somebody who did not do the work
 accepted that revision, so the log must also show who held the work (an owner or
-a claim). A parent passes when a sponsor approved the close and no subtask
-changed while it was closed. A forced close fails.
+a claim). A parent passes when a sponsor approved the close and its subtasks are
+still as the sponsor approved them. A forced close fails.
+
+Any later difference in the subtasks fails the parent's earlier close, even when
+the parent was reopened first. After branches merge or the log is compacted, the
+log cannot always show which came first. Start a new audit after you reopen a
+parent and change its subtasks.
 
 `worklog` judges each close when it happens and records the result on the item.
 Evidence added later does not repair a close, a reopened close still counts, and
@@ -316,8 +321,8 @@ sponsors does not change an earlier result.
 ticket counted.
 
 A close with no result cannot pass or fail, so the audit names it and does not
-finish. An older `worklog` records none, and neither does a status that `ingest`
-sets. Start the audit after such a close with `--since`. A done item from before
+finish. An older `worklog` records none, and neither does a done status set with
+`worklog ingest` by hand. `worklog sync` closes the item instead. Start the audit after such a close with `--since`. A done item from before
 0.25.3 has the date of the last event that was compacted with its close.
 
 `--log PATH` reads another log, and can be repeated.

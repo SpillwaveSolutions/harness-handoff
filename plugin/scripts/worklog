@@ -424,25 +424,13 @@ def cmd_close(a):
 
 
 def _audited(items, item, ev):
-    """O-004: the event with what `worklog audit` must know about a close it
-    makes or undoes. Two writers do not judge a close here. `combine` copies
+    """O-004: the event with the result `worklog audit` reads, when it closes
+    the item as done. Two writers do not judge a close here. `combine` copies
     events that a worker's worklog already judged. `ingest` must write the
-    same line on every machine, so the fold marks its close unrecorded."""
+    same line on every machine, so the fold marks its close unrecorded; sync
+    closes a ticket with `close` and never ingests a done status."""
     import close_audit
     return close_audit.note(items, item, ev)
-
-
-def _note_undone(items, item, status, actor):
-    """Append what the audit must know before an event that cannot carry it
-    moves the item to `status`: a checkpoint holds only its record, and an
-    ingest is the same on every machine. Written first, because after that
-    event the approval is gone. If the second write fails, this one has
-    changed no status, and the command can run again."""
-    noted = _audited(items, item, dict(base(item["id"], "update", actor),
-                                       set={"status": status}))
-    if item.get("status") == "done" and noted.get("add"):
-        del noted["set"]
-        append(noted)
 
 
 def _sponsors():
@@ -627,12 +615,11 @@ def _close_checks(a, items, parent, at):
 def cmd_reopen(a):
     """Emit the reopen op (spec §7): fold moves the item back to todo and
     drops the stale resolution — the pair `update --status todo` leaks."""
-    r = fold(PATHS)
-    item = _resolve(a.item, r)
+    item = _resolve(a.item)
     if item.get("status") not in CLOSED_STATUSES:
         sys.exit(f"worklog: {item['id']} is not closed "
                  f"(status {item.get('status')!r}); nothing to reopen")
-    append(_audited(r.items, item, base(item["id"], "reopen", a.actor)))
+    append(base(item["id"], "reopen", a.actor))
     print(item["id"])
 
 
@@ -771,10 +758,6 @@ def cmd_ingest(a):
         ev["del"] = {"labels": sorted(a.del_label.split(","))}
     if not (sets or a.add_label or a.del_label):
         sys.exit("worklog: nothing to ingest")
-    if "status" in sets:
-        items = fold(PATHS).items
-        if a.item in items:
-            _note_undone(items, items[a.item], sets["status"], "sync")
     append(ev)
     print(ev["ev"])
 
@@ -1495,8 +1478,6 @@ def cmd_checkpoint(a):
         record["gate_override"] = {"by": a.actor, "at": recorded_at,
                                    "reason": reason}
         print("gate overridden: %s" % reason, file=sys.stderr)
-    if (record.get("next") or {}).get("type") == "blocker":
-        _note_undone(folded.items, item, "blocked", a.actor)
     ev = base(item["id"], "checkpoint", a.actor)
     ev["set"] = record
     append(ev)
@@ -2647,7 +2628,8 @@ au.set_defaults(fn=cmd_audit)
 au.add_argument("--since", help="count closes from this time on: YYYY-MM-DD "
                                 "or YYYY-MM-DDTHH:MM:SSZ (UTC)")
 au.add_argument("--first", type=int, default=20, metavar="N",
-                help="stop after this many different tickets (default 20)")
+                help="stop after this many different tickets that have acceptance "
+                     "criteria or subtasks (default 20)")
 au.add_argument("--log", action="append", metavar="PATH",
                 help="read this log instead of .work; repeat for several")
 
