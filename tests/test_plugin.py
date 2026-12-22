@@ -437,6 +437,7 @@ class TestInit(unittest.TestCase):
                     "bin/wiki-ticket/checkpoint_model.py",
                     "bin/wiki-ticket/checkpoint_words.py",
                     "bin/wiki-ticket/checkpoint_tracker.py",
+                    "bin/wiki-ticket/readiness.py",
                     "hooks/session-end.sh"):
             path = os.path.join(d, rel)
             self.assertTrue(os.path.isfile(path), rel)

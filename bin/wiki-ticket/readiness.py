@@ -1,0 +1,213 @@
+"""readiness.py -- is this revision reviewed, is this parent ready to close?
+
+HH-S-019 (FR-019): the evidence and verdicts for the revision a review
+request names, each marked current or stale. HH-S-020 (FR-020): every
+subtask's state, its verdict and the revision that verdict covers, and
+whether its evidence is current.
+
+Read-only. Everything comes from the item's checkpoint history in the folded
+log, so a verdict recorded in an earlier checkpoint still counts for the
+revision it names, and for no other (C-002, TR-005).
+"""
+from checkpoint_model import dict_rows, is_full_revision, is_passing, latest
+from checkpoint_words import _shown_rev as shown_rev
+
+CLOSED = ("done", "cancelled")
+# A verdict's result is free text. These accept the work, beside the words
+# that count as a pass for a check.
+ACCEPTS = ("accept", "accepted", "approve", "approved")
+
+
+class BadRevision(Exception):
+    """The requested revision cannot be looked up. args[0] says why."""
+
+
+def _norm(sha):
+    return str(sha or "").strip().lower()
+
+
+def accepts(result):
+    return is_passing(result) or _norm(result) in ACCEPTS
+
+
+def _history(item):
+    return dict_rows((item or {}).get("checkpoint_history"))
+
+
+def current_revision(item):
+    """The full revision of the latest checkpoint, or an empty string."""
+    rev = (latest(item) or {}).get("revision")
+    return _norm(rev.get("sha")) if isinstance(rev, dict) else ""
+
+
+def holder(item):
+    """Who did the work: the last claim holder, else the item's owner."""
+    for rec in reversed(_history(item)):
+        claim = rec.get("claim") if isinstance(rec.get("claim"), dict) else {}
+        if (claim.get("holder") or "").strip():
+            return claim["holder"].strip()
+    return (item.get("owner") or "").strip()
+
+
+def evidence(item):
+    """The newest row of each check at each revision, oldest first."""
+    rows = {}
+    for rec in _history(item):
+        for row in dict_rows(rec.get("evidence")):
+            key = ((row.get("check") or "").strip(), _norm(row.get("revision")))
+            rows.pop(key, None)
+            rows[key] = row
+    return list(rows.values())
+
+
+def verdicts(item):
+    """Every verdict on the item, oldest first. An approval is not one."""
+    return [row for rec in _history(item) for row in dict_rows(rec.get("verdicts"))
+            if (row.get("kind") or "").strip() == "verdict"]
+
+
+def resolve_revision(item, asked):
+    """The full revision a request names. A short name of 7 characters or
+    more stands for the one recorded revision that starts with it. A name
+    nothing recorded matches is kept as typed: there is no evidence for it.
+    """
+    want = _norm(asked)
+    if is_full_revision(want):
+        return want
+    if len(want) < 7 or set(want) - set("0123456789abcdef"):
+        raise BadRevision("give the revision: 7 or more characters of a "
+                          "commit id, not %r" % (asked or ""))
+    known = {current_revision(item)}
+    known |= {_norm(r.get("revision")) for r in evidence(item) + verdicts(item)}
+    found = sorted(k for k in known if k.startswith(want))
+    if len(found) > 1:
+        raise BadRevision("%s names more than one revision: %s"
+                          % (want, ", ".join(found)))
+    return found[0] if found else want
+
+
+def assess(item, revision=None):
+    """The facts about one item at one revision, by default its current one.
+
+    evidence: "current" when a check ran on the revision and none that did
+    failed, "failing" when one failed, "stale" when every check ran on
+    another revision, "none" when there is no row at all.
+    verdict: the last verdict on the revision, else the last verdict.
+    """
+    rev = _norm(revision) or current_revision(item)
+    rows = evidence(item)
+    mine = [r for r in rows if rev and _norm(r.get("revision")) == rev]
+    if mine:
+        state = ("current" if all(is_passing(r.get("result")) for r in mine)
+                 else "failing")
+    else:
+        state = "stale" if rows else "none"
+    given = verdicts(item)
+    covering = [v for v in given if rev and _norm(v.get("revision")) == rev]
+    verdict = (covering or given or [None])[-1]
+    by = _norm((verdict or {}).get("by"))
+    return {
+        "revision": rev, "evidence": state, "rows": rows,
+        "verdict": verdict, "covers": bool(covering),
+        "own_work": bool(by) and by == _norm(holder(item)),
+    }
+
+
+def verdict_phrase(facts):
+    """'no verdict', or the verdict with the revision it covers."""
+    v = facts["verdict"]
+    if not v:
+        return "no verdict"
+    text = "%s by %s at %s" % (
+        (v.get("result") or "").strip() or "no result",
+        (v.get("by") or "").strip() or "unnamed",
+        shown_rev(v.get("revision")) or "an unknown revision")
+    if not facts["covers"]:
+        text += "; %s not reviewed" % (
+            shown_rev(facts["revision"]) or "the current revision")
+    if facts["own_work"]:
+        text += "; the reviewer holds the work, so it is not a review"
+    return text
+
+
+def evidence_phrase(facts):
+    rev = shown_rev(facts["revision"])
+    if facts["evidence"] == "none":
+        return "none"
+    if facts["evidence"] == "stale":
+        ran = sorted({shown_rev(r.get("revision")) for r in facts["rows"]})
+        return "stale (ran at %s, not %s)" % (
+            ", ".join(ran), rev or "a known revision")
+    if facts["evidence"] == "failing":
+        return "failing at %s" % rev
+    return "current at %s" % rev
+
+
+def review_words(item, revision=None):
+    """FR-019. What a reviewer reads before a verdict, as lines."""
+    asked = resolve_revision(item, revision) if revision else ""
+    facts = assess(item, asked)
+    rev = facts["revision"]
+    lines = ["%s  %s" % (item["id"], item.get("title") or "")]
+    if not rev:
+        return lines + ["No checkpoint names a revision, so there is nothing "
+                        "to review yet."]
+    name = shown_rev(rev)
+    now = current_revision(item)
+    lines.append("Revision under review: %s%s" % (
+        rev, "" if asked else " (the latest checkpoint's)"))
+    if now and now != rev:
+        lines.append("The latest checkpoint is at another revision: %s" % now)
+    if facts["evidence"] in ("none", "stale"):
+        lines.append("Evidence: no evidence for %s" % name)
+    else:
+        lines.append("Evidence:")
+    for r in facts["rows"]:
+        mark = "current" if _norm(r.get("revision")) == rev else "stale"
+        lines.append("  %s: %s at %s, %s" % (
+            (r.get("check") or "").strip() or "unnamed",
+            (r.get("result") or "").strip(), shown_rev(r.get("revision")), mark))
+    lines.append("Verdict: %s" % verdict_phrase(facts))
+    return lines
+
+
+def subtasks(items, root):
+    """[(depth, item, has children)] under `root`, parents first.
+
+    `seen` guards against a parent cycle, which the fold does not reject.
+    """
+    kids = {}
+    for it in items.values():
+        if it.get("parent") and not it.get("_orphan"):
+            kids.setdefault(it["parent"], []).append(it)
+    out, seen = [], {root}
+
+    def walk(parent, depth):
+        for it in sorted(kids.get(parent, []), key=lambda i: i["id"]):
+            if it["id"] not in seen:
+                seen.add(it["id"])
+                out.append((depth, it, bool(kids.get(it["id"]))))
+                walk(it["id"], depth + 1)
+    walk(root, 0)
+    return out
+
+
+def close_words(items, parent):
+    """FR-020. Each subtask before a parent's close, as lines."""
+    rows = subtasks(items, parent["id"])
+    lines = ["%s  %s" % (parent["id"], parent.get("title") or ""),
+             "%d subtask%s" % (len(rows), "" if len(rows) == 1 else "s")]
+    for depth, it, has_kids in rows:
+        pad = "  " * (depth + 1)
+        status = it.get("status") or "unknown"
+        lines.append("%s%s  %s" % (pad, it["id"], it.get("title") or ""))
+        lines.append("%s  State: %s" % (pad, status.replace("_", " ")))
+        if status == "cancelled":
+            continue
+        if has_kids and not _history(it):
+            lines.append("%s  Judged by its own subtasks, below" % pad)
+            continue
+        facts = assess(it)
+        lines.append("%s  Verdict: %s" % (pad, verdict_phrase(facts)))
+        lines.append("%s  Evidence: %s" % (pad, evidence_phrase(facts)))
+    return lines
