@@ -54,7 +54,7 @@ releases:
     target_date: 2027-06-30
     date_status: indicative
     rationale: >-
-      Second because parallel work reuses release 1's checkpoint and conflict report; Q-016 may pull parts forward.
+      Second because parallel work reuses release 1's checkpoint and conflict report; Q-016 (decided 2026-12-21) ships its parts in 0.25.x as they land.
   - id: REL-003
     name: Sponsor steering
     outcomes:
@@ -90,7 +90,7 @@ Target 2027-03-31 (indicative).
 
 ## REL-002 — Safe parallel updates
 
-Second because parallel work reuses release 1's checkpoint and conflict report; Q-016 may pull parts forward.
+Second because parallel work reuses release 1's checkpoint and conflict report; Q-016 (decided 2026-12-21) ships its parts in 0.25.x as they land.
 
 Target 2027-06-30 (indicative).
 
@@ -165,7 +165,7 @@ Every item in this document, with each of its fields.
 
 **Date status:** indicative
 
-**Rationale:** Second because parallel work reuses release 1's checkpoint and conflict report; Q-016 may pull parts forward.
+**Rationale:** Second because parallel work reuses release 1's checkpoint and conflict report; Q-016 (decided 2026-12-21) ships its parts in 0.25.x as they land.
 
 ### REL-003
 
