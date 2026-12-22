@@ -83,3 +83,10 @@ retention:
   task_days: 90
   subtask_days: 90
   cap: 1000
+
+# Safe handoff (HH-E-001). sponsors: every name the sponsor goes by (a
+# tracker login, a worklog actor). Only a tracker-verified editor or an
+# approval `by` that matches one of these, any case, is the sponsor. A name
+# marked "(unverified)" never is. Empty or absent: nobody is the sponsor.
+handoff:
+  sponsors: [RichardHightower, rick]

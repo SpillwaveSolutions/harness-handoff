@@ -173,6 +173,17 @@ def resolve_adapter():
         return None
 
 
+def tracker_editor(before, remote_block):
+    """US-041 / #180. Who edited the tracker's Resume here text: the account
+    the adapter reports, else the name the block's who line shows marked
+    unverified, else the tracker. Never the worker."""
+    editor = str((before or {}).get("edited_by") or "").strip()
+    if editor:
+        return editor
+    named, _when = checkpoint.block_who_when(remote_block)
+    return "%s %s" % (named, checkpoint.UNVERIFIED) if named else "tracker"
+
+
 def ticketing_config(config_path=".work/config.yml"):
     """The `ticketing:` block of .work/config.yml as {key: str}. Scalar
     children only; a missing file or block is {}. Keys this module reads:
@@ -411,12 +422,14 @@ class Dispatcher:
             # HH-T-004-2: the tracker block still matches the stored hash, so
             # this update writes the worker's checkpoint and opens no conflict.
             return False
-        remote_who, remote_when = checkpoint.block_who_when(remote_block)
+        # #180: the author is the editor the tracker reports, as keep-next
+        # uses. The block's own who line is text anyone can type, so it
+        # only names an author marked unverified.
+        _named, remote_when = checkpoint.block_who_when(remote_block)
+        remote_who = tracker_editor(before, remote_block)
         rev = ((before.get("external") or {}).get("rev") or "")
         if not remote_when:
             remote_when = rev
-        if not remote_who:
-            remote_who = "tracker"
         rec = checkpoint._latest(item) or {}
         local_who = (rec.get("recorded_by") or "").strip()
         local_when = (rec.get("recorded_at") or "").strip()
@@ -809,10 +822,7 @@ class Dispatcher:
         # US-041: the editor is the tracker account the adapter reports.
         # An adapter that cannot say falls back to the name the block shows,
         # marked unverified, or to the tracker; never to the worker.
-        editor = str(before.get("edited_by") or "").strip()
-        if not editor:
-            named, _when = checkpoint.block_who_when(remote_block)
-            editor = "%s (unverified)" % named if named else "tracker"
+        editor = tracker_editor(before, remote_block)
         copied = checkpoint.adopt_next_action(rec, text, edited_by=editor)
         if not copied:
             return False

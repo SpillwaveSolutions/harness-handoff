@@ -73,7 +73,20 @@ class VerdictRead(unittest.TestCase):
         self.assertNotIn("approved by the sponsor", text)
         self.assertIn("Evidence: no evidence for this revision.", text)
 
+    def sponsors(self, line):
+        with open(os.path.join(self.dir, ".work", "config.yml"), "w",
+                  encoding="utf-8") as fh:
+            fh.write("handoff:\n  sponsors: %s\n" % line)
+
+    def approve(self, by):
+        self.checkpoint(
+            "--verdict-kind", "approval",
+            "--verdict-by", by,
+            "--verdict-result", "approved",
+            "--verdict-revision", CURRENT)
+
     def test_the_sponsors_approval_names_the_current_revision(self):
+        self.sponsors("[RichardHightower, Sponsor]")
         self.checkpoint(
             "--verdict-kind", "approval",
             "--verdict-by", "sponsor",
@@ -85,6 +98,32 @@ class VerdictRead(unittest.TestCase):
         self.assertIn("Result: approved.", text)
         self.assertNotIn("not reviewed", text)
         self.assertNotIn("revision unknown", text)
+
+    def test_an_approval_by_a_non_sponsor_is_not_the_sponsors(self):
+        # #182: an approval names the sponsor only when `by` is one.
+        self.sponsors("[RichardHightower, rick]")
+        self.approve("bea")
+        text = self.words()
+        self.assertIn("approval by bea at a41c0d20; not the sponsor.", text)
+        self.assertNotIn("approved by the sponsor", text)
+
+    def test_a_sponsor_alias_matches_in_any_case(self):
+        self.sponsors("\n    - RichardHightower\n    - rick")
+        self.approve("RICK")
+        self.assertIn("approved by the sponsor at a41c0d20", self.words())
+
+    def test_an_unverified_sponsor_name_is_not_the_sponsor(self):
+        self.sponsors("[rick]")
+        self.approve("rick (unverified)")
+        text = self.words()
+        self.assertNotIn("approved by the sponsor", text)
+        self.assertIn("not the sponsor.", text)
+
+    def test_with_no_sponsors_configured_nobody_is_the_sponsor(self):
+        self.approve("sponsor")
+        text = self.words()
+        self.assertIn("approval by sponsor at a41c0d20; not the sponsor.", text)
+        self.assertNotIn("approved by the sponsor", text)
 
     def test_a_verdict_with_no_revision_covers_nothing(self):
         self.checkpoint(

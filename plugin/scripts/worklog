@@ -633,10 +633,14 @@ def _resolve_resume_here(a, item, conflict):
     """HH-T-026-1. The chosen text becomes the next action. The other text
     stays as a note, with who wrote it.
 
-    A missing reason writes nothing. The remote block is the sponsor's text.
-    Choosing the worker's own text while that sponsor text is present is
-    refused, and the sponsor's text stands with the worker's as the note.
-    An empty remote block is not a sponsor text.
+    A missing reason writes nothing. The remote block is the sponsor's text
+    only when its tracker-verified editor is one of `handoff.sponsors` in
+    .work/config.yml (#181). Choosing the worker's own text while that
+    sponsor text is present is refused, and the sponsor's text stands with
+    the worker's as the note. Any other editor's text (a name marked
+    unverified, the bare tracker, or a person who is not a sponsor) is a
+    conflict the worker may resolve either way. An empty remote block is
+    not a sponsor text.
     """
     import copy
     import checkpoint
@@ -652,9 +656,16 @@ def _resolve_resume_here(a, item, conflict):
     local = conflict.get("local") or ""
     take = a.take
     refused = ""
-    if take == "local" and remote.strip():
+    remote_by = (conflict.get("remote_author") or "").strip()
+    sponsors = checkpoint.load_sponsors(os.path.join(".work", "config.yml"))
+    sponsor_text = bool(remote.strip()) and checkpoint.is_sponsor(
+        remote_by, sponsors)
+    if take == "local" and sponsor_text:
         take = "remote"
-        refused = checkpoint.SPONSOR_STANDS
+        refused = "%s (%s is a configured sponsor)" % (
+            checkpoint.SPONSOR_STANDS, remote_by)
+    elif take == "local" and remote.strip():
+        print(checkpoint.not_sponsor_words(remote_by, sponsors))
     if take == "remote":
         chosen = remote
         other = local
@@ -1206,7 +1217,9 @@ def cmd_show(a):
         imports_now = checkpoint.parse_imports(getattr(a, "factory_import", None))
     except checkpoint.Refused as refused:
         sys.exit(refused.args[0])
-    words, permitted = checkpoint.show_words(item, folded.items, imports_now)
+    sponsors = checkpoint.load_sponsors(os.path.join(".work", "config.yml"))
+    words, permitted = checkpoint.show_words(item, folded.items, imports_now,
+                                             sponsors)
     item["checkpoint_words"] = words
     print(json.dumps(item, indent=2))
     # A hook or an agent loop can stop on this exit code instead of parsing
