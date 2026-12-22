@@ -25,7 +25,7 @@
    "frozen": false,
    "page_name": "Index-Releases",
    "render": "as-is",
-   "render_hash": "1fba3818e69a",
+   "render_hash": "53885d994ded",
    "source": "docs/.index/rendered/releases.md",
    "title": "Releases Index",
    "truth_state": "current",
@@ -6602,6 +6602,18 @@
    "wiki_key": "roadmap-snapshot/2026-12-21_v0.25.1-release"
   },
   {
+   "banner": "> **Snapshot** of release v0.25.2 (2026-12-22) : frozen record. The current version is [[Roadmap]].",
+   "frozen": true,
+   "page_name": "Roadmap-2026-12-22_v0.25.2-release",
+   "render": "doc+banner",
+   "render_hash": "bcba10deeb80",
+   "source": "docs/roadmap/2026-12-22_v0.25.2-release.md",
+   "source_hash": "d98b981797f1",
+   "title": "Roadmap",
+   "truth_state": "snapshot",
+   "wiki_key": "roadmap-snapshot/2026-12-22_v0.25.2-release"
+  },
+  {
    "banner": "> **Snapshot** (2026-07-18) : frozen record. The current version is [[Roadmap]].",
    "frozen": true,
    "page_name": "Roadmap-2026-07-18_v0.2-roadmap",
@@ -6759,7 +6771,7 @@
   }
  ],
  "sidebar": {
-  "render_hash": "93c9328c0f2f",
+  "render_hash": "064593b5557b",
   "source": "docs/.index/rendered/_Sidebar.md"
  },
  "version": 1

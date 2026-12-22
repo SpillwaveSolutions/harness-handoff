@@ -5601,6 +5601,21 @@
    "type": "targets"
   },
   {
+   "from": "roadmap-snapshot/2026-12-22_v0.25.2-release",
+   "to": "roadmap",
+   "type": "snapshot-of"
+  },
+  {
+   "from": "roadmap-snapshot/2026-12-22_v0.25.2-release",
+   "to": "roadmap-snapshot/2026-12-21_v0.25.1-release",
+   "type": "supersedes"
+  },
+  {
+   "from": "roadmap-snapshot/2026-12-22_v0.25.2-release",
+   "to": "release/v0.25.2",
+   "type": "targets"
+  },
+  {
    "from": "roadmap/2026-07-18_v0.2-roadmap",
    "to": "roadmap",
    "type": "snapshot-of"
@@ -8819,6 +8834,12 @@
   "roadmap-snapshot/2026-12-21_v0.25.1-release": {
    "doc_type": "roadmap-snapshot",
    "source": "docs/roadmap/2026-12-21_v0.25.1-release.md",
+   "title": "Roadmap",
+   "truth_state": "snapshot"
+  },
+  "roadmap-snapshot/2026-12-22_v0.25.2-release": {
+   "doc_type": "roadmap-snapshot",
+   "source": "docs/roadmap/2026-12-22_v0.25.2-release.md",
    "title": "Roadmap",
    "truth_state": "snapshot"
   },
