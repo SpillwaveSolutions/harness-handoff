@@ -230,7 +230,10 @@ Close: refused
 
 A subtask that has its own subtasks and no checkpoint is judged by them. A
 verdict given by the person who held the work at the time is marked as not a
-review (C-002). A cancelled subtask needs no verdict.
+review (C-002). When the holder typed in somebody else's verdict, the line
+says so: `recorded by ada, who held the work`. A check that ran only on an
+older revision is named after the current ones, as in `current at a41c0d20;
+lint stale at 8996527e`. A canceled subtask needs no verdict.
 
 ### reopen
 

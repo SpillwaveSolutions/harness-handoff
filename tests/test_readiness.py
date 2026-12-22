@@ -54,17 +54,17 @@ class Workspace(unittest.TestCase):
         return self.wl("add", title, "--parent", parent or self.parent)
 
     def checkpoint(self, item, sha=NEW, evidence=None, verdict=None,
-                   claim=None, actor=None):
+                   claim=None, actor=None, check="pytest", kind="verdict"):
         """evidence: (revision, result). verdict: (revision, result, by)."""
         args = ["checkpoint", item, "--url", URL + sha, "--sha", sha,
                 "--baseline-revision", sha, "--baseline-command", "pytest",
                 "--baseline-result", "green", "--next-action", "ask for review",
                 "--override-gate", "test fixture"]
         if evidence:
-            args += ["--evidence-check", "pytest", "--evidence-revision",
+            args += ["--evidence-check", check, "--evidence-revision",
                      evidence[0], "--evidence-result", evidence[1]]
         if verdict:
-            args += ["--verdict-kind", "verdict", "--verdict-revision",
+            args += ["--verdict-kind", kind, "--verdict-revision",
                      verdict[0], "--verdict-result", verdict[1],
                      "--verdict-by", verdict[2]]
         if claim:
@@ -154,8 +154,69 @@ class Review(Workspace):
         self.checkpoint(self.item, claim="ada", verdict=(NEW, "pass", "bea"))
         self.checkpoint(self.item, claim="ada", verdict=(NEW, "pass", "ada"))
         out = self.review()
-        self.assertIn("Verdict: pass by bea at a41c0d20", out)
+        self.assertIn("Verdict: pass by bea at a41c0d20; recorded by ada, "
+                      "who held the work", out)
         self.assertNotIn("not a review", out)
+
+    def test_an_owner_without_a_claim_hands_the_item_on(self):
+        self.wl("update", self.item, "--owner", "ada")
+        self.checkpoint(self.item)
+        self.wl("update", self.item, "--owner", "bea")
+        self.checkpoint(self.item, sha=OLD, actor="bea",
+                        verdict=(NEW, "pass", "ada"))
+        self.assertIn("the reviewer held the work",
+                      self.review("--revision", NEW))
+
+    def test_a_verdict_in_the_checkpoint_that_hands_the_item_on(self):
+        self.wl("update", self.item, "--owner", "ada")
+        self.checkpoint(self.item, claim="bea", actor="ada",
+                        verdict=(NEW, "pass", "ada"))
+        self.assertIn("the reviewer held the work", self.review())
+
+    def test_a_verdict_the_reviewer_recorded_is_not_marked(self):
+        self.checkpoint(self.item, verdict=(NEW, "pass", "ada"))
+        self.wl("update", self.item, "--owner", "cam")
+        out = self.review()
+        self.assertTrue(out.endswith("Verdict: pass by ada at a41c0d20"), out)
+
+    def test_an_approval_is_not_a_verdict(self):
+        self.checkpoint(self.item, verdict=(NEW, "approved", "rick"),
+                        kind="approval")
+        self.assertIn("Verdict: no verdict", self.review())
+
+    def test_a_name_longer_than_a_commit_id_is_refused(self):
+        self.checkpoint(self.item)
+        for bad in (NEW + "1", "a" * 65):
+            p = self.run_wl("review", self.item, "--revision", bad)
+            self.assertNotEqual(p.returncode, 0)
+            self.assertIn("not a full commit id", p.stderr)
+
+    def test_two_revisions_never_share_a_short_name(self):
+        twin = "a41c0d20" + "2" * 32
+        self.checkpoint(self.item, evidence=(twin, "pass"),
+                        verdict=(twin, "pass", "bea"))
+        out = self.review()
+        self.assertIn("no evidence for a41c0d201111", out)
+        self.assertIn("pytest: pass at a41c0d202222, stale", out)
+        self.assertIn("at a41c0d202222; a41c0d201111 not reviewed", out)
+
+    def test_which_verdict_is_shown(self):
+        def item(*rows):
+            return {"id": "X", "checkpoint_history": [
+                {"revision": {"sha": NEW}, "held_by": "ada", "verdicts": [
+                    {"kind": "verdict", "by": by, "result": "pass",
+                     "revision": sha} for by, sha in rows]}]}
+
+        def said(*rows):
+            return readiness.verdict_phrase(readiness.assess(item(*rows)))
+        self.assertEqual(said(("bea", "")), "pass by bea at an unknown "
+                         "revision; a41c0d20 not reviewed")
+        # The holder's own verdict covers this revision; bea's does not, so
+        # it cannot stand in for a review of it.
+        self.assertEqual(said(("bea", OLD), ("ada", NEW)), "pass by ada at "
+                         "a41c0d20; the reviewer held the work, so it is not "
+                         "a review")
+        self.assertEqual(said(), "no verdict")
 
     def test_own_work_stays_own_work_after_a_handoff(self):
         """The holder when the verdict was given counts, not today's."""
@@ -179,7 +240,7 @@ class Review(Workspace):
         self.assertIn("the reviewer held the work", self.review())
 
     def test_a_verdict_without_a_recorded_holder_uses_the_last_claim(self):
-        """A log from before the verdict row named its holder."""
+        """A log from before the checkpoint named its holder."""
         row = {"kind": "verdict", "by": "Ada", "result": "pass", "revision": NEW}
         first = {"revision": {"sha": OLD}, "claim": {"holder": "ada"}}
         second = {"revision": {"sha": NEW}, "verdicts": [row]}
@@ -200,20 +261,25 @@ class Readiness(Workspace):
         stale = self.finished("Stale", evidence=(OLD, "pass"),
                               verdict=(OLD, "pass", "bea"))
         red = self.finished("Red", evidence=(NEW, "fail"))
+        mixed = self.child("Mixed")
+        self.checkpoint(mixed, sha=OLD, evidence=(OLD, "pass"), check="lint")
+        self.checkpoint(mixed, evidence=(NEW, "pass"))
         open_ = self.child("Open")
         self.wl("update", open_, "--status", "in_progress")
         before = self.log()
         out = self.wl("readiness", self.parent)
         self.assertEqual(self.log(), before)
-        self.assertIn("4 subtasks", out)
+        self.assertIn("5 subtasks", out)
         parts = {i: out.split(i)[1].split("\n  0")[0]
-                 for i in (good, stale, red, open_)}
+                 for i in (good, stale, red, mixed, open_)}
         self.assertIn("State: done", parts[good])
         self.assertIn("Verdict: pass by bea at a41c0d20", parts[good])
         self.assertIn("Evidence: current at a41c0d20", parts[good])
         self.assertIn("8996527e; a41c0d20 not reviewed", parts[stale])
         self.assertIn("Evidence: stale (ran at 8996527e, not a41c0d20)", parts[stale])
         self.assertIn("Evidence: failing at a41c0d20", parts[red])
+        self.assertIn("Evidence: current at a41c0d20; lint stale at 8996527e",
+                      parts[mixed])
         self.assertIn("State: in progress", parts[open_])
         self.assertIn("Verdict: no verdict", parts[open_])
         self.assertIn("Evidence: none", parts[open_])
