@@ -2,6 +2,10 @@
 
 _The evidence chain: plan → item → ticket → code → release, forward and backward. Generated from `docs/.index/_graph.json`; do not edit._
 
+### Cut the v0.25.2 release
+`01MAFHQS8KTZ0BT2T7KXBR2VG0` · status: in_progress
+- targets: release/v0.25.2
+
 ### Make decision cards the default for every ask in CLAUDE.md and AGENTS.md
 `01MAF5B6615DVQRFXTBAZ365WQ` · status: done
 
