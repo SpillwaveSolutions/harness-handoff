@@ -1,6 +1,6 @@
 # Bound the time that archive pruning takes with a test
 
-`01MAFVP1WJEYK2MQR0NGS8PJ6S` · task/ops · **open**
+`01MAFVP1WJEYK2MQR0NGS8PJ6S` · task/ops · **in-progress**
 
 Pruning folds an item again for each archive line it might drop, with every compaction mark.
 

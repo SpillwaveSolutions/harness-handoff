@@ -2,12 +2,15 @@
 """O-004: every close cites evidence for the revision it covers. The Release 2
 exit is 20 closes that all pass `worklog audit`."""
 import itertools
+import contextlib
+import io
 import json
 import os
 import shutil
 import sys
 import tempfile
 import unittest
+from unittest import mock
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
@@ -111,11 +114,11 @@ class Audit(tr.Workspace):
 
     def test_a_forced_close_fails_without_acceptance_criteria_too(self):
         items = {"A": {"id": "A", "title": "Plain", "status": "todo"}}
-        result = close_audit.judge(items, items["A"], {"ev": "0" * 26, "set": {
+        result = close_audit.judge_close(items, items["A"], {"ev": "0" * 26, "set": {
             "close_forced": {"by": "rick"}}})
         items["A"]["close_results"] = [result]
-        ((_item, _result, why),), left_out, _none, _later = close_audit.audit(
-            close_audit.closes(items))
+        ((_item, _result, why),), left_out, _none, _later = close_audit.count_closes(
+            close_audit.every_close(items))
         self.assertEqual((why, left_out), (["forced by rick"], []))
 
     def test_a_counted_ticket_is_judged_past_the_target(self):
@@ -506,17 +509,17 @@ class Audit(tr.Workspace):
         for flags in ({}, {"undone": True}, {"snapshot": True},
                       {"undone": True, "snapshot": True}):
             for others in ({}, {"undone": True}, {"snapshot": True}):
-                got = fold._join_results([dict(entry, **flags)],
+                got = fold._join_entries([dict(entry, **flags)],
                                          [dict(entry, **others)])
                 self.assertEqual(got, [dict(entry, **flags, **{
                     k: v for k, v in others.items() if k not in flags})])
-                self.assertEqual(fold._join_results(got, got), got)
+                self.assertEqual(fold._join_entries(got, got), got)
         pair = [dict(entry, undone=True), entry]
         want = [dict(entry, undone=True), dict(entry, snapshot=True)]
         for step in (1, -1):
-            self.assertEqual(fold._join_results(
+            self.assertEqual(fold._join_entries(
                 pair[::step], [dict(entry, snapshot=True)]), want[::step])
-        self.assertEqual(fold._join_results([entry], [failed, 7, [entry]]),
+        self.assertEqual(fold._join_entries([entry], [failed, 7, [entry]]),
                          [entry, failed, 7, [entry]])
 
     def test_a_reissued_close_still_says_again(self):
@@ -633,7 +636,7 @@ class Audit(tr.Workspace):
                     compact.compact(*paths)
                 with open(path, "a", encoding="utf-8") as fh:
                     fh.writelines(json.dumps(row) + "\n" for row in rows)
-            return close_audit.run(paths, target=1)
+            return close_audit.run_audit(paths, target=1)
         for against in ((), ("no verdict",)):
             c, d = close(1, against), close(3)
             for middle in ("cancelled", "todo", "blocked"):
@@ -750,7 +753,7 @@ class Audit(tr.Workspace):
         self.assertIn("forced by rick", out)
         self.assertIn("no sponsor's approval", out)
         self.assertLessEqual(max(map(len, self.log().splitlines())), 4095)
-        self.assertLessEqual(len(json.dumps(close_audit._clip("\u00e9" * 500))),
+        self.assertLessEqual(len(json.dumps(close_audit._shorten("\u00e9" * 500))),
                              close_audit.TEXT_BYTES)
 
     def test_a_fixed_copy_of_real_logs(self):
@@ -758,11 +761,11 @@ class Audit(tr.Workspace):
         logs = os.path.join(HERE, "fixtures", "audit_logs")
         paths = [os.path.join(logs, name + ".jsonl")
                  for name in ("todo", "done", "archive", "harness")]
-        lines, code = close_audit.run(paths, target=5000)
+        lines, code = close_audit.run_audit(paths, target=5000)
         self.assertEqual(code, close_audit.NOT_FINISHED)
         with open(os.path.join(logs, "report.txt"), encoding="utf-8") as fh:
             self.assertEqual(lines, fh.read().splitlines())
-        lines, code = close_audit.run(paths, "2026-12-23", target=5000)
+        lines, code = close_audit.run_audit(paths, "2026-12-23", target=5000)
         self.assertEqual((lines, code), ([
             "Audit of closes: 0 counted on 0 tickets, target 5000 tickets",
             "Result: not finished, 5000 more tickets needed"],
@@ -823,7 +826,7 @@ class TrackerClosed(tr._td.Sandbox):
         self.sync("--push-only")
         paths = [os.path.join(self.dir, ".work", name + ".jsonl")
                  for name in ("todo", "done", "archive")]
-        lines, code = close_audit.run(paths, target=3)
+        lines, code = close_audit.run_audit(paths, target=3)
         out = "\n".join(lines)
         self.assertEqual(code, close_audit.FAILED)
         self.assertIn("pass: " + self.kid, out)
@@ -1058,7 +1061,7 @@ class EveryOrder(unittest.TestCase):
             event["set"]["close_approval"] = {
                 "by": "rick", "at": event["ts"], "strict": True,
                 "digest": readiness.subtask_digest(items, target, True)}
-        return event if op == "old close" else close_audit.note(
+        return event if op == "old close" else close_audit.record_result(
             items, items[target], event)
 
     def scenario(self, number, ops, order, parent):
@@ -1110,7 +1113,7 @@ class EveryOrder(unittest.TestCase):
         """item -> what the audit says about it, over every item of a log."""
         items = fold.fold(paths).items
         out = {}
-        for item, result, why in close_audit.closes(items):
+        for item, result, why in close_audit.every_close(items):
             out.setdefault(item["id"], []).append(
                 (result["ev"], result["kind"], bool(result.get("undone")),
                  tuple(why)))
@@ -1232,13 +1235,106 @@ class EveryOrder(unittest.TestCase):
         compact.compact(*paths)
         self.assertEqual(self.report(paths)[0], got)
 
+    def rescue(self, batch):
+        """Branch "x" compacted, "y" did not, and `merge_rescue` joins them.
+        Returns what it did as (old id, new id, item, op), or None when it
+        refused, which leaves the logs as they were.
+
+        No result that either branch knew is lost: not a failure, not a close
+        with no result, and not that a close was undone."""
+        events, known = {}, {}
+        for name in "xy":
+            events[name] = [e for _t, _m, branches, _p in batch
+                            for e in branches[name]]
+            self.write("branch", events[name])
+            known[name] = self.report([self.path("branch")])[0]
+        logs = {"base": {"todo.jsonl": [e for _t, merged, _b, _p in batch
+                                        for e in merged[:-4]]},
+                "theirs": {"todo.jsonl": events["y"]}, "ours": {}}
+        self.compacted("x", events["x"])
+        for log in ("todo", "done"):
+            with open(self.path("x-" + log), encoding="utf-8") as fh:
+                logs["ours"][log + ".jsonl"] = [json.loads(e) for e in fh]
+            self.write(log, [])
+        with mock.patch.multiple(
+                compact, _merge_state=lambda cwd: ("base", "ours", "theirs"),
+                _events_at=lambda cwd, rev, path: logs[rev].get(
+                    os.path.basename(path), [])), \
+                contextlib.redirect_stderr(io.StringIO()) as said:
+            try:
+                rescued, _dropped = compact.merge_rescue(
+                    self.path("todo"), self.path("done"))
+            except SystemExit:
+                self.assertIn("would reorder", said.getvalue())
+                for log in ("todo", "done"):
+                    self.assertEqual(os.path.getsize(self.path(log)), 0)
+                return None
+        paths = [self.path(n) for n in ("todo", "done")]
+        self.assertEqual(compact.check_resurrection(*paths), [])
+        got, items = self.report(paths)
+        for target, _merged, branches, _parent in batch:
+            what = [[(e["op"], e.get("set", {}).get("status"), "add" in e)
+                     for e in branches[name][-2:]] for name in "xy"]
+            says = {row[:2]: row for row in got[target]}
+            for name in "xy":
+                for ev, kind, undone, why in known[name][target]:
+                    self.assertIn((ev, kind), says, what)
+                    now = says[ev, kind]
+                    self.assertGreaterEqual(now[2], undone, what)
+                    if readiness.CHANGED not in " ".join(why):
+                        self.assertLessEqual(set(why), set(now[3]), what)
+            if items[target]["status"] == "done":
+                self.assertFalse(all(row[2] for row in got[target]), what)
+        return rescued
+
+    def rescue_every_order(self, parent):
+        """Every scenario that merge-rescue can repair. Where "y" wrote
+        nothing older than what "x" folded for that item, they are repaired
+        together. Where "x" closed the item and "y" changed it, each has its
+        own merge, because one refusal stops a whole merge. Every other one is
+        refused: a sample shows it. Returns (repaired, held)."""
+        together, late, older = [], [], []
+        for row in self.scenarios(parent):
+            target, _merged, branches, _parent = row
+            mine, theirs = ([e for e in branches[name]
+                             if e["item"] == target] for name in "xy")
+            new = [e for e in theirs if e not in mine]
+            closed = self.fold(branches["x"])[target]["status"] != "todo"
+            if closed and any(e["op"] == "checkpoint" for e in new):
+                late.append(row)
+            elif new and new[0]["ev"] < mine[-1]["ev"]:
+                older.append(row)
+            else:
+                together.append(row)
+        for start in range(0, len(together), 250):
+            for _o, _n, item, op in self.rescue(together[start:start + 250]):
+                # The subtask of a parent is done from the start.
+                self.assertEqual((parent, op), (True, "held: checkpoint"))
+                self.assertNotIn(item, [row[0] for row in together])
+        for row in older[::25]:
+            self.assertIsNone(self.rescue([row]))
+        held = [did for did in map(self.rescue, ([row] for row in late)) if did]
+        for did in held:
+            self.assertEqual({op for _o, _n, _i, op in did},
+                             {"held: checkpoint"})
+        return len(together), len(held)
+
+    def test_every_order_of_a_task_through_merge_rescue(self):
+        together, held = self.rescue_every_order(False)
+        self.assertGreater(together, 400)
+        self.assertGreater(held, 50)
+
+    def test_every_order_of_a_parent_through_merge_rescue(self):
+        together, _held = self.rescue_every_order(True)
+        self.assertGreater(together, 400)
+
     def test_every_order_of_two_branches_on_a_task(self):
         self.every_order(False)
 
     def test_every_order_of_two_branches_on_a_parent(self):
         self.every_order(True)
 
-    def every_order(self, parent):
+    def scenarios(self, parent):
         orders = sorted(set(itertools.permutations("xxyy")))
         batch = []
         for ops in itertools.product(self.OPS, repeat=4):
@@ -1246,6 +1342,10 @@ class EveryOrder(unittest.TestCase):
                 batch.append(self.scenario(
                     len(batch), ops, order, parent) + (parent,))
         self.assertEqual(len(batch), 5 ** 4 * 6)
+        return batch
+
+    def every_order(self, parent):
+        batch = self.scenarios(parent)
         for start in range(0, len(batch), 250):
             part = batch[start:start + 250]
             merged = [(target, events, parent)
@@ -1268,7 +1368,7 @@ class Combined(unittest.TestCase):
         worker = ws.worker("w1")
         ws.ok(worker, "ada", "close", item, "--force")
         self.assertEqual(ws.combine(("worker-1", worker)).returncode, 0)
-        lines, code = close_audit.run([ws.log(ws.coord)], target=1)
+        lines, code = close_audit.run_audit([ws.log(ws.coord)], target=1)
         self.assertEqual(code, close_audit.FAILED)
         self.assertIn("  no verdict", lines)
 

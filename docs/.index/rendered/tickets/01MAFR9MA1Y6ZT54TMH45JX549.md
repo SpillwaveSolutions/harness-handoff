@@ -1,6 +1,6 @@
 # Test close results through merge-rescue
 
-`01MAFR9MA1Y6ZT54TMH45JX549` · task/ops · **open**
+`01MAFR9MA1Y6ZT54TMH45JX549` · task/ops · **in-progress**
 
 When one branch has compacted the log and another still has the original lines, merge-rescue writes the lost lines again.
 

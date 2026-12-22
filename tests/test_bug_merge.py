@@ -410,6 +410,52 @@ class TestRescueKeepsPerItemOrder(GitRepo):
                          "only the item that had to move should be re-issued")
 
 
+class TestRescueKeepsAChangeToACompactedItem(GitRepo):
+    """A branch changed an item that main compacted, and main has no newer
+    change to it. The rescue used to give the change a new id and then refuse,
+    because that moved it above the snapshot."""
+
+    WIRE_HOOKS = True
+
+    def _fork_compact_merge(self, *main):
+        """The branch writes event 10 of I1. Main writes `main`, and compacts."""
+        write_jsonl(self.todo, [ev(1, "I1", set={"status": "todo"})])
+        self._commit("seed")
+        self._checkout("feature", new=True)
+        append_jsonl(self.todo, [ev(10, "I1", op="update",
+                                    set={"status": "in_progress"})])
+        self._commit("branch starts I1")
+        self._checkout(self.trunk)
+        append_jsonl(self.todo, [ev(20, "I2", set={"status": "todo"}), *main])
+        self._commit("main goes on")
+        compact(self.todo, self.done)
+        self._commit("nightly compaction")
+        self._checkout("feature")
+        self.assertNotEqual(self._merge(self.trunk).returncode, 0)
+
+    def test_the_change_keeps_its_id_and_is_the_state(self):
+        self._fork_compact_merge()
+        rescued, dropped = merge_rescue(self.todo, self.done)
+        self.assertEqual((rescued, dropped), ([], 1))
+        with open(self.todo, encoding="utf-8") as fh:
+            ids = [json.loads(line)["ev"] for line in fh]
+        self.assertIn("01A0010", ids)
+        items = fold([self.todo, self.done]).items
+        self.assertEqual(items["I1"]["status"], "in_progress")
+        self.assertIn("I2", items)
+        self.assertTrue(merge_check(self.todo, self.done))
+
+    def test_a_newer_change_on_main_still_stops_it(self):
+        self._fork_compact_merge(ev(21, "I1", op="update",
+                                    set={"status": "blocked"}))
+        with open(self.todo, encoding="utf-8") as fh:
+            before = fh.read()
+        with self.assertRaises(SystemExit):
+            merge_rescue(self.todo, self.done)
+        with open(self.todo, encoding="utf-8") as fh:
+            self.assertEqual(fh.read(), before)
+
+
 class TestRescueHoldsALateChangeToAClosedItem(GitRepo):
     """#117: merge-rescue holds a late change to an item the compacted side
     closed, archived or not, as a decision. It does not re-apply it, and its

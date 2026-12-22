@@ -8292,7 +8292,7 @@
   },
   "item/01MAFR9MA1Y6ZT54TMH45JX549": {
    "doc_type": "item",
-   "status": "todo",
+   "status": "in_progress",
    "title": "Test close results through merge-rescue"
   },
   "item/01MAFT5A5HE5S04ZM47J0GPA5D": {
@@ -8302,17 +8302,17 @@
   },
   "item/01MAFT5A84BQF1FC65B2KD7P4Y": {
    "doc_type": "item",
-   "status": "todo",
+   "status": "in_progress",
    "title": "Give the evidence audit's functions clearer names"
   },
   "item/01MAFV1Z8YGX5A3VA9221NM3PM": {
    "doc_type": "item",
-   "status": "todo",
+   "status": "in_progress",
    "title": "Split the archive pruning in compaction into smaller steps"
   },
   "item/01MAFVP1WJEYK2MQR0NGS8PJ6S": {
    "doc_type": "item",
-   "status": "todo",
+   "status": "in_progress",
    "title": "Bound the time that archive pruning takes with a test"
   },
   "item/01MAFWN7KHTV9SAWEP0KN12AGE": {
@@ -8344,6 +8344,16 @@
    "doc_type": "item",
    "status": "in_progress",
    "title": "Keep the time an item was last not done in its snapshot"
+  },
+  "item/01MAG2DVDKAM0JPPB3P6Q15RBM": {
+   "doc_type": "item",
+   "status": "in_progress",
+   "title": "merge-rescue stops when a branch changed an open item that main compacted"
+  },
+  "item/01MAG2DVNYD4MNAXH5RQTEFHQC": {
+   "doc_type": "item",
+   "status": "todo",
+   "title": "Let merge-rescue finish when both branches changed one item"
   },
   "plan/2026-07-17_worklog-core_plan": {
    "doc_type": "plan",

@@ -1,6 +1,6 @@
 # Give the evidence audit's functions clearer names
 
-`01MAFT5A84BQF1FC65B2KD7P4Y` · task/ops · **open**
+`01MAFT5A84BQF1FC65B2KD7P4Y` · task/ops · **in-progress**
 
 Names such as words, note, bare and stands in the audit and in the fold are short and do not say what they do.
 

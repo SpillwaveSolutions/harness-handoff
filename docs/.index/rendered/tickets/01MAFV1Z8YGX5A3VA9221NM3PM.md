@@ -1,6 +1,6 @@
 # Split the archive pruning in compaction into smaller steps
 
-`01MAFV1Z8YGX5A3VA9221NM3PM` · task/ops · **open**
+`01MAFV1Z8YGX5A3VA9221NM3PM` · task/ops · **in-progress**
 
 The function that drops spare archive lines reads the archive, finds the newest snapshots, picks candidates, gathers the other events and tests each candidate, all in one body.
 

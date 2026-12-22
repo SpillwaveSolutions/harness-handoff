@@ -13,10 +13,12 @@ import sys
 import tempfile
 import time
 import unittest
+from unittest import mock
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "bin", "wiki-ticket"))
+import compact as compact_module  # noqa: E402
 from compact import compact, _retention_config  # noqa: E402
-from fold import fold  # noqa: E402
+from fold import fold, fold_events  # noqa: E402
 
 
 def iso_days_ago(days):
@@ -168,6 +170,42 @@ class TestReopenFromArchive(RetentionBase):
 
 
 class TestNeverDeletes(RetentionBase):
+    def test_the_cost_of_pruning_stays_under_its_limit(self):
+        """Pruning folds an item once for each spare line and once more, and
+        each fold reads that item's own lines and one compaction mark. More
+        items and more marks must not make one item cost more."""
+        def snapshot(item, n):
+            row = self.seed_closed_snapshot(item, iso_days_ago(400 - n))
+            row["set"]["close_results"] = [
+                {"ev": "01A00", "kind": "none", "against": []}]
+            return dict(row, ev=row["ev"] + str(n), judged=True,
+                        through=row["through"] + str(n))
+
+        def mark(n):
+            return {"ev": "01A2%04d" % n, "op": "compact", "actor": "c",
+                    "ts": iso_days_ago(1), "through": "01A0%04d" % n}
+
+        def events_read(items, marks, copies=4):
+            rows = [snapshot("I%03d" % i, n)
+                    for i in range(items) for n in range(copies)]
+            text = "".join(json.dumps(r) + "\n"
+                           for r in rows + [mark(n) for n in range(marks)])
+            read = []
+
+            def counted(events):
+                read.append(len(events))
+                return fold_events(events)
+            with mock.patch.object(compact_module, "fold_events", counted):
+                left = compact_module._prune_archive_text(
+                    text, set(), "archive", others=[mark(marks)])
+            self.assertEqual(len(left.splitlines()), items + marks)
+            self.assertLessEqual(len(read), items * copies)
+            self.assertLessEqual(sum(read), items * copies * (copies + 1))
+            return sum(read)
+        small = events_read(20, 10)
+        self.assertEqual(events_read(20, 2000), small)
+        self.assertEqual(events_read(200, 10), small * 10)
+
     def test_archive_is_union_merge(self):
         root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
         with open(os.path.join(root, ".gitattributes"), encoding="utf-8") as fh:

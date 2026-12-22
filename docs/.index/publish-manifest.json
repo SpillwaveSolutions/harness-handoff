@@ -1,5 +1,5 @@
 {
- "git_hash": "401f8d1",
+ "git_hash": "64335cb",
  "pages": [
   {
    "frozen": false,
@@ -45,7 +45,7 @@
    "frozen": false,
    "page_name": "Index-Traceability",
    "render": "as-is",
-   "render_hash": "ece448ac7472",
+   "render_hash": "209457ade489",
    "source": "docs/.index/rendered/traceability.md",
    "title": "Traceability Index",
    "truth_state": "current",
@@ -5185,7 +5185,7 @@
    "frozen": false,
    "page_name": "Ticket-01MAFGZTB5XZJ9YR45126AH2TF",
    "render": "as-is",
-   "render_hash": "8a934d736398",
+   "render_hash": "1d1c3f0a68b3",
    "source": "docs/.index/rendered/tickets/01MAFGZTB5XZJ9YR45126AH2TF.md",
    "title": "Evidence audit for Release 2",
    "truth_state": "open",
@@ -5275,10 +5275,10 @@
    "frozen": false,
    "page_name": "Ticket-01MAFR9MA1Y6ZT54TMH45JX549",
    "render": "as-is",
-   "render_hash": "03c04f416ef7",
+   "render_hash": "8573d3363e37",
    "source": "docs/.index/rendered/tickets/01MAFR9MA1Y6ZT54TMH45JX549.md",
    "title": "Test close results through merge-rescue",
-   "truth_state": "open",
+   "truth_state": "in-progress",
    "wiki_key": "item/01MAFR9MA1Y6ZT54TMH45JX549"
   },
   {
@@ -5295,30 +5295,30 @@
    "frozen": false,
    "page_name": "Ticket-01MAFT5A84BQF1FC65B2KD7P4Y",
    "render": "as-is",
-   "render_hash": "2e53d7bc02f9",
+   "render_hash": "61a61c596053",
    "source": "docs/.index/rendered/tickets/01MAFT5A84BQF1FC65B2KD7P4Y.md",
    "title": "Give the evidence audit's functions clearer names",
-   "truth_state": "open",
+   "truth_state": "in-progress",
    "wiki_key": "item/01MAFT5A84BQF1FC65B2KD7P4Y"
   },
   {
    "frozen": false,
    "page_name": "Ticket-01MAFV1Z8YGX5A3VA9221NM3PM",
    "render": "as-is",
-   "render_hash": "bf94a490f8a1",
+   "render_hash": "abf983c5ac67",
    "source": "docs/.index/rendered/tickets/01MAFV1Z8YGX5A3VA9221NM3PM.md",
    "title": "Split the archive pruning in compaction into smaller steps",
-   "truth_state": "open",
+   "truth_state": "in-progress",
    "wiki_key": "item/01MAFV1Z8YGX5A3VA9221NM3PM"
   },
   {
    "frozen": false,
    "page_name": "Ticket-01MAFVP1WJEYK2MQR0NGS8PJ6S",
    "render": "as-is",
-   "render_hash": "27f2544f9bab",
+   "render_hash": "7124613072b0",
    "source": "docs/.index/rendered/tickets/01MAFVP1WJEYK2MQR0NGS8PJ6S.md",
    "title": "Bound the time that archive pruning takes with a test",
-   "truth_state": "open",
+   "truth_state": "in-progress",
    "wiki_key": "item/01MAFVP1WJEYK2MQR0NGS8PJ6S"
   },
   {
@@ -5380,6 +5380,26 @@
    "title": "Keep the time an item was last not done in its snapshot",
    "truth_state": "in-progress",
    "wiki_key": "item/01MAG003NDTG8NS68M7JCPACZD"
+  },
+  {
+   "frozen": false,
+   "page_name": "Ticket-01MAG2DVDKAM0JPPB3P6Q15RBM",
+   "render": "as-is",
+   "render_hash": "b83168c96b1d",
+   "source": "docs/.index/rendered/tickets/01MAG2DVDKAM0JPPB3P6Q15RBM.md",
+   "title": "merge-rescue stops when a branch changed an open item that main compacted",
+   "truth_state": "in-progress",
+   "wiki_key": "item/01MAG2DVDKAM0JPPB3P6Q15RBM"
+  },
+  {
+   "frozen": false,
+   "page_name": "Ticket-01MAG2DVNYD4MNAXH5RQTEFHQC",
+   "render": "as-is",
+   "render_hash": "036418e7ec1b",
+   "source": "docs/.index/rendered/tickets/01MAG2DVNYD4MNAXH5RQTEFHQC.md",
+   "title": "Let merge-rescue finish when both branches changed one item",
+   "truth_state": "open",
+   "wiki_key": "item/01MAG2DVNYD4MNAXH5RQTEFHQC"
   },
   {
    "banner": "> **Current** : this is the living version. Historical snapshots are linked from [[Index-Releases]].",
@@ -6366,13 +6386,13 @@
    "wiki_key": "plugin-guide"
   },
   {
-   "banner": "> **Current** : this is the living version; regenerated at 2026-12-22T23:32:03Z. Historical snapshots are linked from [[Index-Releases]].",
+   "banner": "> **Current** : this is the living version; regenerated at 2026-12-22T23:47:15Z. Historical snapshots are linked from [[Index-Releases]].",
    "frozen": false,
    "page_name": "Roadmap",
    "render": "doc+banner",
-   "render_hash": "919f5131f40c",
+   "render_hash": "4109885159ac",
    "source": "docs/roadmap.md",
-   "source_hash": "a016ae973b70",
+   "source_hash": "e8ce161f04d9",
    "title": "Roadmap",
    "truth_state": "current",
    "wiki_key": "roadmap"

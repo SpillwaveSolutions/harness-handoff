@@ -2,6 +2,12 @@
 
 _The evidence chain: plan → item → ticket → code → release, forward and backward. Generated from `docs/.index/_graph.json`; do not edit._
 
+### Let merge-rescue finish when both branches changed one item
+`01MAG2DVNYD4MNAXH5RQTEFHQC` · status: todo
+
+### merge-rescue stops when a branch changed an open item that main compacted
+`01MAG2DVDKAM0JPPB3P6Q15RBM` · status: in_progress
+
 ### Keep the time an item was last not done in its snapshot
 `01MAG003NDTG8NS68M7JCPACZD` · status: in_progress
 - belongs-to: Evidence audit for Release 2
@@ -24,15 +30,15 @@ _The evidence chain: plan → item → ticket → code → release, forward and 
 `01MAFWN7KHTV9SAWEP0KN12AGE` · status: in_progress
 
 ### Bound the time that archive pruning takes with a test
-`01MAFVP1WJEYK2MQR0NGS8PJ6S` · status: todo
+`01MAFVP1WJEYK2MQR0NGS8PJ6S` · status: in_progress
 - belongs-to: Evidence audit for Release 2
 
 ### Split the archive pruning in compaction into smaller steps
-`01MAFV1Z8YGX5A3VA9221NM3PM` · status: todo
+`01MAFV1Z8YGX5A3VA9221NM3PM` · status: in_progress
 - belongs-to: Evidence audit for Release 2
 
 ### Give the evidence audit's functions clearer names
-`01MAFT5A84BQF1FC65B2KD7P4Y` · status: todo
+`01MAFT5A84BQF1FC65B2KD7P4Y` · status: in_progress
 - belongs-to: Evidence audit for Release 2
 
 ### Refuse a done status set by hand with ingest
@@ -40,7 +46,7 @@ _The evidence chain: plan → item → ticket → code → release, forward and 
 - belongs-to: Evidence audit for Release 2
 
 ### Test close results through merge-rescue
-`01MAFR9MA1Y6ZT54TMH45JX549` · status: todo
+`01MAFR9MA1Y6ZT54TMH45JX549` · status: in_progress
 - belongs-to: Evidence audit for Release 2
 
 ### Test the evidence audit on a fixed copy of real logs

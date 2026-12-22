@@ -430,7 +430,7 @@ def _audited(items, item, ev):
     same line on every machine, so the fold marks its close unrecorded; sync
     closes a ticket with `close` and never ingests a done status."""
     import close_audit
-    return close_audit.note(items, item, ev)
+    return close_audit.record_result(items, item, ev)
 
 
 def _sponsors():
@@ -1571,7 +1571,7 @@ def cmd_audit(a):
         if not os.path.isfile(path):
             bad(f"no log at {path}")
     try:
-        lines, code = close_audit.run(a.log or PATHS, a.since, a.first)
+        lines, code = close_audit.run_audit(a.log or PATHS, a.since, a.first)
     except close_audit.BadDate as e:
         bad(e.args[0])
     print("\n".join(lines))
