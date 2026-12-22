@@ -1637,8 +1637,8 @@
   {
    "canonical_key": "roadmap",
    "doc_type": "roadmap",
-   "generated_at": "2026-12-22T01:28:00Z",
-   "git_hash": "95723cd",
+   "generated_at": "2026-12-22T01:50:57Z",
+   "git_hash": "d8001bc",
    "slug": "roadmap",
    "source": "docs/roadmap.md",
    "source_hash": "88171a7d",
