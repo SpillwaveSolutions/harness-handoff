@@ -1430,6 +1430,25 @@
    "wiki_key": "plan/2026-09-19-review-v0-24-10-and-open-tickets"
   },
   {
+   "canonical_key": "plan/2026-12-22-release-2-evidence-audit",
+   "date": "2026-12-22",
+   "doc_type": "plan",
+   "epic": "01MAFGZTB5XZJ9YR45126AH2TF",
+   "git_hash": "6d5292bea4bb74c9ffda333055a63a0e9331e5d6",
+   "items": [
+    "01MAFGZTBG6YN9D345MMKZQXVM",
+    "01MAFGZTBG6YN9D345MMKZQXVP",
+    "01MAFGZTBG6YN9D345MMKZQXVR",
+    "01MAFGZTBG6YN9D345MMKZQXVT"
+   ],
+   "slug": "release-2-evidence-audit",
+   "source": "docs/plans/2026-12-22-release-2-evidence-audit.md",
+   "status": "active",
+   "title": "Evidence audit for Release 2",
+   "truth_state": "current",
+   "wiki_key": "plan/2026-12-22-release-2-evidence-audit"
+  },
+  {
    "aliases": [
     "plan/design-docs-release-sync"
    ],
@@ -1637,11 +1656,11 @@
   {
    "canonical_key": "roadmap",
    "doc_type": "roadmap",
-   "generated_at": "2026-12-22T15:28:59Z",
-   "git_hash": "767e620",
+   "generated_at": "2026-12-22T18:47:28Z",
+   "git_hash": "6d5292b",
    "slug": "roadmap",
    "source": "docs/roadmap.md",
-   "source_hash": "c0d523c3",
+   "source_hash": "5c6170f9",
    "title": "Roadmap",
    "truth_state": "current",
    "wiki": "https://github.com/SpillwaveSolutions/wiki_ticket_sdd/wiki/Roadmap",
