@@ -13,9 +13,9 @@ revision it names, and for no other (C-002, TR-005).
 from checkpoint_model import (dict_rows, is_full_revision, is_passing,
                               is_sponsor, latest)
 from checkpoint_words import shown_rev
+from fold import CLOSED_STATUSES
 
 
-CLOSED = ("done", "cancelled")
 # A verdict's result is free text. These accept the work, beside the words
 # that count as a pass for a check.
 ACCEPTS = ("accept", "accepted", "approve", "approved")
@@ -339,25 +339,33 @@ def passed_over(items, parent, sponsors):
     """Why this closed parent should not have closed, or an empty list.
 
     For a close no guard on this log saw: one the tracker or a worker's log
-    made. A sponsor's force settles it. So does a sponsor's approval, but
-    only of the subtask revisions it names."""
+    made, or one that was right until a subtask changed. A sponsor's force
+    settles only what it recorded as passed over, and a sponsor's approval
+    only the subtask revisions it names."""
     if parent.get("status") != "done" or not subtasks(items, parent["id"]):
         return []
+    problems = close_problems(items, parent["id"], bool(sponsors))
     forced, ok = parent.get("close_forced"), parent.get("close_approval")
     if isinstance(forced, dict) and is_sponsor(forced.get("by"), sponsors):
-        return []
+        return [p for p in problems if p not in (forced.get("over") or [])]
     if isinstance(ok, dict) and is_sponsor(ok.get("by"), sponsors):
-        seen = {s.get("id"): _norm(s.get("revision"))
-                for s in dict_rows(ok.get("subtasks"))}
-        return ["%s  %s: %s, now at %s" % (
-                    s["id"], items[s["id"]].get("title") or "",
-                    "approved at %s" % shown_rev(seen[s["id"]])
-                    if s["id"] in seen else "not in the approval",
-                    shown_rev(s["revision"]))
-                for s in approved_subtasks(items, parent["id"])
-                if seen.get(s["id"]) != s["revision"]]
-    return close_problems(items, parent["id"], bool(sponsors)) + (
-        [NO_APPROVAL] if sponsors else [])
+        return _changed_since(items, parent, ok) + problems
+    return problems + ([NO_APPROVAL] if sponsors else [])
+
+
+def _changed_since(items, parent, approval):
+    """The finished subtasks whose revision is not the approved one."""
+    seen = {s.get("id"): _norm(s.get("revision"))
+            for s in dict_rows(approval.get("subtasks"))}
+    out = []
+    for s in approved_subtasks(items, parent["id"]):
+        if seen.get(s["id"]) != _norm(s["revision"]):
+            was = ("approved at %s" % shown_rev(seen[s["id"]])
+                   if s["id"] in seen else "not in the approval")
+            out.append("%s  %s: %s, now at %s" % (
+                s["id"], items[s["id"]].get("title") or "", was,
+                shown_rev(s["revision"])))
+    return out
 
 
 def approved_subtasks(items, root):
@@ -399,7 +407,7 @@ def close_words(items, parent, sponsors):
     if not rows:
         return lines
     problems = close_problems(items, parent["id"], bool(sponsors))
-    if (parent.get("status") or "") in CLOSED:
+    if (parent.get("status") or "") in CLOSED_STATUSES:
         lines.append("Close: already closed (%s)%s" % (
             parent["status"], approval_phrase(parent)))
         lines += ["  passed over: " + p

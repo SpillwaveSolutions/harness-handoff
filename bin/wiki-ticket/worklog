@@ -436,10 +436,9 @@ def _refuse_side_close(items, item, field, value):
     if field != "status" or value != "done" or item.get("status") == "done" \
             or not readiness.subtasks(items, item["id"]):
         return
-    if _sponsors() or readiness.close_problems(items, item["id"], False):
-        sys.exit(f"worklog: {item['id']} is a parent, and only `worklog close` "
-                 "sets a parent done. To settle a status conflict, choose an "
-                 "open status first")
+    sys.exit(f"worklog: {item['id']} is a parent, and only `worklog close` "
+             "sets a parent done. To settle a status conflict, choose an "
+             "open status first")
 
 
 def _parent_close(a, items, parent, at):
@@ -468,8 +467,10 @@ def _parent_close(a, items, parent, at):
                  f"(sponsors: {named or 'none'})")
     problems = readiness.close_problems(items, parent["id"], bool(sponsors))
     lines = "\n".join("  " + p for p in problems)
-    if a.force and not (a.approve and not problems):
-        if sponsors and not is_sponsor and not a.from_tracker:
+    approves_ready = a.approve and not problems  # --force adds nothing then
+    may_force = is_sponsor or a.from_tracker or not sponsors
+    if a.force and not approves_ready:
+        if not may_force:
             sys.exit("worklog: only the sponsor may force a parent closed "
                      f"(sponsors: {named})" + ("\n" + lines if lines else ""))
         over = problems + (

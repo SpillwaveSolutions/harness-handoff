@@ -482,7 +482,6 @@ class Close(Workspace):
                 self.assertIn("--from-tracker is for `worklog sync`", err)
 
     def test_ingest_cannot_close_a_parent(self):
-        self.sponsors()
         item = self.finished("Good")
         args = ("--system", "github", "--key", "7", "--rev", "r1",
                 "--rev-ts-ms", "1790000000000", "--set", "status=done")
@@ -512,6 +511,41 @@ class Close(Workspace):
                         verdict=(OLD, "pass", "bea"))
         self.assertIn("passed over: %s  Good: approved at a41c0d20, now at "
                       "8996527e" % item, self.wl("readiness", self.parent))
+
+    def test_a_subtask_reopened_or_added_after_the_close_is_named(self):
+        self.sponsors()
+        item = self.finished("Good")
+        for how in ("--approve", "--force"):
+            with self.subTest(how=how):
+                self.wl("close", self.parent, how, actor="rick")
+                self.wl("reopen", item)
+                self.assertIn("passed over: %s  Good: open (todo)" % item,
+                              self.wl("readiness", self.parent))
+                self.wl("close", item)
+                self.assertNotIn("passed over", self.wl("readiness", self.parent))
+        self.wl("close", self.parent, "--approve", actor="rick")
+        items = {i["id"]: i for i in json.loads(self.wl("fold"))}
+        items["NEW"] = {"id": "NEW", "title": "Late", "status": "todo",
+                        "parent": self.parent}
+        self.assertEqual(readiness.passed_over(
+            items, items[self.parent], ["rick"]), ["NEW  Late: open (todo)"])
+
+    def test_the_case_of_a_revision_does_not_matter(self):
+        self.sponsors()
+        self.finished("Good", sha=NEW.upper())
+        self.wl("close", self.parent, "--approve", actor="rick")
+        self.assertNotIn("passed over", self.wl("readiness", self.parent))
+        items = {i["id"]: i for i in json.loads(self.wl("fold"))}
+        for row in items[self.parent]["close_approval"]["subtasks"]:
+            row["revision"] = row["revision"].upper()
+        self.assertEqual(readiness.passed_over(
+            items, items[self.parent], ["rick"]), [])
+
+    def test_the_words_that_accept_the_work(self):
+        self.sponsors()
+        for word in readiness.ACCEPTS:
+            self.finished(word, verdict=(NEW, word.capitalize(), "bea"))
+        self.wl("close", self.parent, "--approve", actor="rick")
 
     def test_a_status_conflict_cannot_close_a_parent(self):
         self.sponsors()
@@ -622,7 +656,37 @@ class TrackerClose(_td.Sandbox):
         with self.assertRaises(KeyboardInterrupt):
             sync_dispatch.Dispatcher.apply_remote_closes(run, {})
         self.assertEqual(seen[1], {"pid": os.getpid(), "items": ["P"]})
-        self.assertEqual(seen[-1], {}, "the record is gone from the file too")
+        self.assertEqual(seen[-1], {})
+
+    def test_a_pull_of_a_closed_parent_does_not_fail(self):
+        """Sync mirrors the close before it pulls, so ingest never has to."""
+        with open(os.path.join(self.dir, ".work", "config.yml"), "w",
+                  encoding="utf-8") as fh:
+            fh.write("handoff:\n  sponsors: [rick]\n")
+        self.sync()
+        self.close_remote(self.parent)
+        key = self.show(self.parent)["external"]["key"]
+        with open(self.fake_state, encoding="utf-8") as fh:
+            state = json.load(fh)
+        ticket = state["tickets"][key]
+        self.assertTrue(ticket["closed"], "the fake reports it as done")
+        ticket["item"]["title"], ticket["rev"] = "Renamed there", _td.FUTURE_REV
+        with open(self.fake_state, "w", encoding="utf-8") as fh:
+            json.dump(state, fh)
+        out = self.sync()
+        self.assertIn("closed locally", out)
+        self.assertNotIn("ingest failed", out)
+        self.assertNotIn("cursor not advanced", out)
+        got = self.show(self.parent)
+        self.assertEqual(got["status"], "done")
+        self.assertEqual(got["title"], "Renamed there")
+        self.assertEqual(got["close_forced"]["by"], "the tracker")
+
+    def test_an_item_this_log_does_not_hold_is_skipped(self):
+        run = types.SimpleNamespace(remote_closed=[("gone", "k", "")],
+                                    closed_over={})
+        sync_dispatch.Dispatcher.note_parent_closes(run, [], [])
+        self.assertEqual(run.closed_over, {})
 
     def test_children_close_before_parents_in_either_listed_order(self):
         items = [{"id": "P", "status": "todo"},

@@ -1756,7 +1756,8 @@ class Dispatcher:
         closed too is not open."""
         by_id = {i["id"]: dict(i) for i in items}
         for iid, _key, _title in self.remote_closed:
-            by_id[iid]["status"] = "done"
+            if iid in by_id:
+                by_id[iid]["status"] = "done"
         for iid, _key, _title in self.remote_closed:
             if not readiness.subtasks(by_id, iid):
                 continue
