@@ -2,7 +2,7 @@
 wiki_key: roadmap
 doc_type: roadmap
 truth_state: current
-source_hash: "f58cd0f6"
+source_hash: "720fc362"
 generated_at: 2026-12-22T20:50:11Z
 git_hash: "657af60"
 ---

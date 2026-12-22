@@ -29,6 +29,24 @@ step 7), and defaulting there would fabricate taxonomy for items that were
 never created in the first place (e.g. a closed orphan). This is LENIENT by
 design: the fold never crashes on a bad pair; hard validation lives at write
 time (CLI) and in the hook/CI check.
+
+Close results (O-004). `close_results` holds what each close rested on, and
+`worklog audit` reads it. The rules:
+  1. Nothing removes an entry. When snapshots meet, their entries are joined.
+  2. While the item is not done, its entries are marked `undone`, and they
+     stay so. An entry that one side of a merge has undone is undone.
+  3. An event that closes the item as done and carries no result came from a
+     writer that records none. It adds an `unrecorded` entry with its time.
+     `again` on the event says that the item was done already: no entry.
+  4. A compaction that follows these rules stamps its snapshots `judged`. A
+     snapshot without the stamp, open or done, adds an `unrecorded` entry
+     with `snapshot` set: it may have folded closes that nothing recorded.
+     The entry has the time of the last event it folded, so an old snapshot
+     does not disturb an audit that starts after it.
+  5. A done item has an entry that is not `undone`. An event that leaves none
+     adds an `unrecorded` one.
+With 1 and 5 a stamped snapshot adds nothing, so compaction cannot change
+what the audit reads.
 """
 
 import json
@@ -302,57 +320,34 @@ def _close_results(item: Dict[str, Any]) -> List[Any]:
     return results
 
 
-def _keep_close_results(item: Dict[str, Any], before: Dict[str, Any],
-                        ev: Dict[str, Any]) -> None:
-    """Add to a snapshot the results the item had before it. Usually the
-    snapshot has them all. Two branches that each compacted leave two
-    snapshots, and the later one never saw the other's closes. A close that
-    either side has undone is undone. The mark of an earlier unjudged
-    snapshot is not carried to a later one, which gets its own."""
+def _keep_close_results(item: Dict[str, Any], before: Dict[str, Any]) -> None:
+    """Join the entries the item had before a snapshot to the snapshot's own
+    (rules 1 and 2 of close results, at the top of this file)."""
     mine = list(_close_results(item))
-    # With the kind: a snapshot's mark has the `ev` of its last event, which
-    # may be a close that has a result.
+    # With the kind: a snapshot's entry has the `ev` of the last event it
+    # folded, which may be a close that has a result.
     at = {(r["ev"], str(r.get("kind"))): n for n, r in enumerate(mine)
           if isinstance(r, dict) and isinstance(r.get("ev"), str)}
     for old in _close_results(before):
+        n = None
         if isinstance(old, dict) and isinstance(old.get("ev"), str):
             n = at.get((old["ev"], str(old.get("kind"))))
-            if n is not None:
-                if old.get("undone"):
-                    mine[n] = dict(mine[n], undone=True)
-                continue
-            if old.get("snapshot") and not ev.get("judged"):
-                continue
-        if old not in mine:
+        if n is not None:
+            if old.get("undone"):
+                mine[n] = dict(mine[n], undone=True)
+        elif old not in mine:
             mine.append(old)
     if mine:
         item["close_results"] = mine
 
 
 def _track_close(item: Dict[str, Any], ev: Dict[str, Any]) -> None:
-    """Keep `close_results`, which `worklog audit` reads (O-004), in step with
-    the status `ev` left. The results of an item that is not done are marked
-    `undone`, and never removed.
-
-    An event that closed the item and carries no result came from a writer
-    that records none, such as an older worklog. It is marked `unrecorded`
-    with its time, whatever other closes stand beside it, so the order in
-    which two branches fold does not matter. `again` is how a worklog that
-    records results says that the item was done already.
-
-    An older worklog's compaction hides such closes: it folds them and marks
-    nothing. A compaction that marks them stamps its snapshots `judged`, so a
-    done snapshot without the stamp is marked itself, and so is an open one
-    whose item has closed before.
-
-    After every event a done item has a result that stands. When none does,
-    as when another branch reopened the item before an `again`, this event is
-    marked too. A snapshot then never has anything to add, so compaction
-    cannot change what the audit reads."""
+    """Apply rules 2 to 5 of close results (top of this file) after `ev`."""
     results = _close_results(item)
     done = item.get("status") == "done"
-    if ev["op"] == "snapshot":
-        bare = not ev.get("judged") and bool(done or results)
+    snapshot = ev["op"] == "snapshot"
+    if snapshot:
+        bare = not ev.get("judged")
     else:
         closing = done and (ev["op"] == "close" or (
             ev["op"] == "update"
@@ -362,9 +357,10 @@ def _track_close(item: Dict[str, Any], ev: Dict[str, Any]) -> None:
     stands = any(isinstance(r, dict) and not r.get("undone") for r in results)
     if bare or (done and not stands):
         mark = {"ev": position(ev)[0], "kind": UNRECORDED}
-        if ev["op"] == "snapshot":
+        if snapshot:
             mark["snapshot"] = True
-        results = results + [mark]
+        if mark not in results:
+            results = results + [mark]
     if not done:
         results = [dict(r, undone=True) if isinstance(r, dict) else r
                    for r in results]
@@ -377,7 +373,7 @@ def _from_snapshot(ev: Dict[str, Any], before: Dict[str, Any]) -> Dict[str, Any]
     item = {"id": ev["item"]}
     _apply_mutations(item, ev)
     _normalize_taxonomy(item, defaults=False)
-    _keep_close_results(item, before, ev)
+    _keep_close_results(item, before)
     _track_close(item, ev)
     return item
 

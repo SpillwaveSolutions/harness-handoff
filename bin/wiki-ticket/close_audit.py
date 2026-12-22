@@ -121,7 +121,7 @@ def _readable(result):
         return False
     kind = result.get("kind")
     if kind == UNRECORDED:
-        return True
+        return _texts(result.get("against", []))
     if kind not in ("task", "parent", "none") or not _texts(
             result.get("against")):
         return False
@@ -226,9 +226,11 @@ def words(counted, left_out, unrecorded, later, target, errors=()):
         lines.append("Not counted:")
         lines += ["  %s: %s" % (_name(item), why) for item, why in left_out]
     if unrecorded:
-        lines.append("Closed with no result to judge:")
-        lines += ["  %s: closed %s" % (_name(item), _day(result))
-                  for item, result in unrecorded]
+        lines.append("No result to judge:")
+        lines += ["  %s: %s %s" % (
+            _name(item), "an older version compacted it, which can hide a "
+            "close. Its last event then was on" if result.get("snapshot")
+            else "closed", _day(result)) for item, result in unrecorded]
     if later:
         lines.append("Not judged: %d later close%s, past the target" % (
             later, "" if later == 1 else "s"))
@@ -244,14 +246,13 @@ def words(counted, left_out, unrecorded, later, target, errors=()):
         return lines + ["Result: no result, part of the log cannot be read"], \
             BAD_INPUT
     if unrecorded:
-        return lines + ["Result: not finished, %d close%s recorded no result. "
-                        "Start the audit after the last of them" % (
-                            len(unrecorded), "" if len(unrecorded) == 1
-                            else "s")], NOT_FINISHED
+        return lines + ["Result: not finished, %d without a result. Start the "
+                        "audit after the last of them" % len(unrecorded)], NOT_FINISHED
     if more > 0:
         return lines + ["Result: not finished, %d more ticket%s needed" % (
             more, "" if more == 1 else "s")], NOT_FINISHED
-    return lines + ["Result: passed, every counted close cites current evidence"], PASSED
+    return lines + ["Result: passed, every counted close rests on current "
+                    "evidence or a sponsor's approval"], PASSED
 
 
 def run(paths, since=None, target=20):

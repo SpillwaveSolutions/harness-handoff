@@ -750,6 +750,10 @@ def cmd_ingest(a):
                   file=sys.stderr)
             if not (sets or a.add_label or a.del_label):
                 return
+        elif mine.get("status") != "done":
+            print(f"worklog: {a.item} is done with no close result, which "
+                  "stops `worklog audit`. Use `worklog close`",
+                  file=sys.stderr)
     if sets:
         ev["set"] = sets
     if a.add_label:

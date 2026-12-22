@@ -302,6 +302,12 @@ class TestArchiveDedupeByItem(RetentionBase):
         second = self.seed_closed_snapshot("DUP", iso_days_ago(300), "task", title="second")
         second["ev"] = "01A2DUP"
         second["through"] = "01A1DUP"
+        # Without the stamp each one says that it may have hidden a close, and
+        # then both stay (fold.py, close results, rules 1 and 4).
+        for snapshot in (first, second):
+            snapshot["judged"] = True
+            snapshot["set"]["close_results"] = [
+                {"ev": "01A0DUP", "kind": "unrecorded"}]
         write_log(self.archive, [first, second])
         write_log(self.todo, [self.seed_open()])
         before = snap(self.paths)

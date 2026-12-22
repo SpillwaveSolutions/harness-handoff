@@ -318,8 +318,8 @@ when its second close comes after the last ticket counted. A change to the list 
 sponsors does not change an earlier result.
 
 `Not counted` names the closes with no acceptance criteria, up to the last
-ticket counted. `Not judged` says how many
-closes of other tickets came later. Those do not change the result.
+ticket counted. `Not judged` says how many closes of other tickets came later.
+Those do not change the result. Closes before `--since` are not mentioned.
 
 A close that `sync` finds in the tracker is judged with the evidence this log has
 when `sync` runs, so record the checkpoint and the verdict before you close the
@@ -328,8 +328,13 @@ ticket there.
 A close with no result cannot pass or fail, so the audit names it and does not
 finish. An older `worklog` records none, and neither does a done status set with
 `worklog ingest` by hand. `worklog sync` closes the item instead. Start the
-audit after such a close with `--since`. A done item from before
-0.25.3 has the date of the last event that was compacted with its close.
+audit after such a close with `--since`.
+
+A version before 0.25.3 can also hide a close when it compacts the log. The audit
+names every item that such a version compacted, open or done, with the date of
+the item's last event at the time. Those before `--since` do not count. Update
+every machine before you start an audit: one that compacts later with an older
+version keeps the audit from finishing.
 
 `--log PATH` reads another log, and can be repeated.
 
@@ -338,7 +343,7 @@ audit after such a close with `--since`. A done item from before
 | 0 | Passed: enough tickets closed, and every counted close passed |
 | 1 | A close failed, even when part of a log cannot be read |
 | 2 | Bad input, or no close failed and part of a log cannot be read |
-| 3 | Not finished: a judged close has no result, or too few tickets closed |
+| 3 | Not finished: a close has no result or may be hidden, or too few tickets closed |
 
 ### reopen
 
