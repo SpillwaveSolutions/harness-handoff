@@ -14,6 +14,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from unittest import mock
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 GUARD = os.path.join(ROOT, "bin", "wiki-ticket", "compact_guard.py")
@@ -37,12 +38,12 @@ class GuardCase(unittest.TestCase):
         with open(os.path.join(self.d, ".work", "config.yml"), "w") as fh:
             fh.write(text)
 
-    def gh(self, body=None, exit_code=0):
+    def gh(self, body=..., exit_code=0):
         """Stub `gh api`: print body (a JSON-able value), exit with code."""
         path = os.path.join(self.d, "stub", "gh")
         with open(path, "w") as fh:
             fh.write("#!/bin/sh\n")
-            if body is not None:
+            if body is not ...:
                 fh.write("cat <<'JSON'\n%s\nJSON\n" % json.dumps(body))
             fh.write("exit %d\n" % exit_code)
         os.chmod(path, os.stat(path).st_mode | stat.S_IEXEC)
@@ -77,10 +78,11 @@ class TestDecide(GuardCase):
             self.assertIn("bot PR branch " + ref, out)
             os.remove(self.out)
 
-    def test_an_api_failure_skips_with_a_warning(self):
+    def test_an_api_failure_syncs_but_does_not_compact(self):
+        """Council round 2 F3: ticket sync still runs; compaction waits."""
         self.gh(exit_code=1)
         got, out = self.run_guard()
-        self.assertEqual(got, {"run": "false", "compact": "false"})
+        self.assertEqual(got, {"run": "true", "compact": "false"})
         self.assertIn("::warning::", out)
 
     def test_unparseable_api_output_also_fails_closed(self):
@@ -89,7 +91,26 @@ class TestDecide(GuardCase):
             fh.write("#!/bin/sh\necho not-json\n")
         os.chmod(path, 0o755)
         got, _ = self.run_guard()
-        self.assertEqual(got["run"], "false")
+        self.assertEqual(got["compact"], "false")
+
+    def test_a_non_list_or_null_entry_fails_closed(self):
+        """Council round 2 F6."""
+        for body in ({"message": "Not Found"}, [None], ["x"], None, "empty"):
+            if body == "empty":
+                self.gh()  # prints nothing, exits 0
+            else:
+                self.gh(body)  # None is JSON null
+            got, out = self.run_guard()
+            self.assertEqual(got, {"run": "true", "compact": "false"}, body)
+            self.assertIn("::warning::", out)
+            os.remove(self.out)
+
+    def test_a_filtered_compact_trigger_counts(self):
+        """Council round 2 F4: `compact:filter` is `compact`."""
+        self.config("triggers:\n  pr-merge:\n    - compact:nightly-too\n")
+        self.gh([self.pr("claude/feature")])
+        got, _ = self.run_guard()
+        self.assertEqual(got, {"run": "true", "compact": "true"})
 
     def test_no_compact_trigger_still_runs_ticket_sync(self):
         """Council B1: without `compact` the job runs (ticket sync) and
@@ -123,12 +144,10 @@ class TestMergedHeadInProcess(unittest.TestCase):
     """Direct calls, for the branches a subprocess run cannot reach."""
 
     def test_missing_gh_is_an_api_failure(self):
-        old = os.environ["PATH"]
-        os.environ["PATH"] = tempfile.mkdtemp()
-        try:
+        empty = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, empty, True)
+        with mock.patch.dict(os.environ, {"PATH": empty}):
             self.assertIsNone(compact_guard.merged_head("o/r", "abc"))
-        finally:
-            os.environ["PATH"] = old
 
     def test_main_without_github_output_prints_only(self):
         env = {k: v for k, v in os.environ.items() if k != "GITHUB_OUTPUT"}

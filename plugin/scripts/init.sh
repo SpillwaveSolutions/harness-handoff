@@ -429,10 +429,16 @@ fi
 # Council F10 (#201): worklog-compact compacts on a push only when
 # triggers.pr-merge lists `compact`. An existing config is never rewritten,
 # so say what to add instead of leaving per-merge compaction silently off.
-if [ -f .github/workflows/worklog-compact.yml ] && \
-   ! python3 bin/wiki-ticket/worklog triggers pr-merge 2>/dev/null | grep -q '"compact"'; then
-  echo
-  echo "note: .work/config.yml triggers.pr-merge has no 'compact', so worklog-compact"
-  echo "runs nightly and by hand only. Add '- compact' under triggers.pr-merge to"
-  echo "compact on every merge to main."
+# triggers.has also matches `compact:filter`; exit 1 means "absent", any
+# other failure prints nothing rather than a wrong note.
+if [ -f .github/workflows/worklog-compact.yml ]; then
+  has_compact=0
+  python3 -c 'import sys; sys.path.insert(0, "bin/wiki-ticket"); import triggers; sys.exit(0 if triggers.has("pr-merge", "compact") else 1)' \
+    || has_compact=$?
+  if [ "$has_compact" -eq 1 ]; then
+    echo
+    echo "note: .work/config.yml triggers.pr-merge has no 'compact', so worklog-compact"
+    echo "compacts only nightly and by hand; ticket sync still runs on every merge."
+    echo "Add '- compact' under triggers.pr-merge to compact on every merge to main."
+  fi
 fi

@@ -14,8 +14,9 @@ On a push:
   message, so the loop guard holds whatever the merge message says. The
   merge of a bot PR (chore/compact-, chore/derived-docs-, chore/post-merge-)
   is skipped: run=false.
-- If the API call fails, the run is skipped with a warning (fail closed).
-  The nightly run catches up.
+- If the API call fails or returns anything but a list of PRs, the run
+  does not compact (fail closed) and says so with a warning; ticket sync
+  still runs. The nightly run compacts.
 - `compact` is true only when triggers.pr-merge lists `compact`. The job
   still runs without it, so per-merge ticket sync (`ticket-sync:close`)
   is never held back by the compaction trigger.
@@ -49,10 +50,13 @@ def merged_head(repo: str, sha: str):
     if p.returncode != 0:
         return None
     try:
-        pulls = json.loads(p.stdout or "[]")
+        pulls = json.loads(p.stdout)
     except json.JSONDecodeError:
         return None
-    for pr in pulls if isinstance(pulls, list) else []:
+    # Anything but a list of objects is an API failure: fail closed.
+    if not isinstance(pulls, list) or not all(isinstance(pr, dict) for pr in pulls):
+        return None
+    for pr in pulls:
         if pr.get("merged_at"):
             return (pr.get("head") or {}).get("ref") or ""
     return ""
@@ -64,12 +68,14 @@ def decide(event: str, repo: str, sha: str, config: str = triggers.CONFIG):
         return True, True, f"{event} run"
     head = merged_head(repo, sha)
     if head is None:
-        return False, False, ("::warning::could not read the merged PR for "
-                              f"{sha}; skipping this run (the nightly run "
-                              "catches up)")
+        # Ticket sync still runs (it is idempotent); compaction waits for
+        # the nightly run, since this could be a bot PR's merge.
+        return True, False, ("::warning::could not read the merged PR for "
+                             f"{sha}; ticket sync runs, compaction waits for "
+                             "the nightly run")
     if head.startswith(BOT_PREFIXES):
         return False, False, f"merge of bot PR branch {head}; nothing to do"
-    if "compact" not in triggers.resolve("pr-merge", config):
+    if not triggers.has("pr-merge", "compact", config):
         return True, False, ("::notice::triggers.pr-merge in .work/config.yml "
                              "has no compact; ticket sync runs, compaction "
                              "waits for the nightly run. Add '- compact' to "

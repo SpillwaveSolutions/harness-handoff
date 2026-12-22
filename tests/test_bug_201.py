@@ -157,6 +157,21 @@ class TestCompactionLeavesDocsAlone(SandboxRepo):
         self.regenerate()
         self.assertEqual(self.changed_docs(), "")
 
+    def test_a_ticket_link_is_a_real_change_and_is_rendered(self):
+        """Council round 2 F2: with sync_owner: ci, per-merge ticket sync
+        writes link events. They are not compactor lines, so they move the
+        roadmap (the ticket key and the provenance stamp), and the
+        compaction workflow's render step keeps the invariants green. This
+        is the one per-merge roadmap change, and only under sync_owner: ci."""
+        self.run_ok("bin/wiki-ticket/worklog", "link", OPEN, "--system",
+                    "github", "--key", "#42", "--force")
+        self.regenerate()
+        self.assertIn("docs/roadmap.md", self.changed_docs())
+        with open("docs/roadmap.md", encoding="utf-8") as fh:
+            self.assertIn("#42", fh.read())
+        git("add", "-A")
+        self.run_ok("hooks/pre-commit")
+
 
 if __name__ == "__main__":
     unittest.main()

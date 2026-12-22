@@ -71,8 +71,8 @@ jobs:
 
       # Supersede, do not rebase: an open compaction PR is stale once
       # anything else merges. This run regenerates from main and replaces
-      # it. A derived-docs PR is left alone: it is the only thing that
-      # moves the roadmap.
+      # it. A derived-docs PR is left alone: compaction does not move the
+      # roadmap, so it never supersedes one.
       - name: close superseded bot PRs
         run: |
           for n in $(gh pr list --state open --json number,headRefName \
@@ -106,8 +106,9 @@ jobs:
         if: needs.guard.outputs.compact == 'true'
         run: python3 bin/wiki-ticket/compact.py
 
-      # A no-op on a log compacted by this worklog version (#201): compaction
-      # keeps the log's provenance, so the roadmap does not move. Kept for
+      # Compaction keeps the log's provenance (#201), so it does not move
+      # the roadmap. Ticket sync (sync_owner: ci only) writes link events,
+      # which do; this render lands them in the same PR. Kept for
       # the first compaction of an older log, whose compact lines still
       # count as themselves.
       - name: regenerate derived docs

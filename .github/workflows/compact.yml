@@ -80,9 +80,9 @@ jobs:
       # GitHub never updates a bot branch, and a bot PR armed for auto-merge
       # outlives this job. Whatever is still open is stale the moment
       # anything else merges; this run regenerates from main and replaces it.
-      # Only compaction PRs: since #201 a derived-docs PR (release or on
-      # demand) is the only thing that moves the roadmap, so compaction must
-      # not close it.
+      # Only compaction PRs: since #201 compaction does not move the
+      # roadmap, so it must not close a derived-docs PR (release or on
+      # demand) that does.
       - name: close superseded bot PRs
         run: |
           for n in $(gh pr list --state open --json number,headRefName \
@@ -117,7 +117,11 @@ jobs:
         if: needs.guard.outputs.compact == 'true'
         run: python3 bin/wiki-ticket/compact.py
 
-      # Since #201 compaction leaves derived docs alone: every line it writes
+      # Ticket sync (sync_owner: ci only) writes link events, which are real
+      # changes: they move the roadmap, and this render lands them in the
+      # same PR. That is the one per-merge roadmap change, and this repo's
+      # sync_owner is human. Since #201 compaction itself leaves derived
+      # docs alone: every line it writes
       # carries the folded log's provenance (prov_ev, prov_git) and the
       # roadmap folds the archive, so these renders are no-ops on a log
       # compacted by this version. They stay as a safety net for the first

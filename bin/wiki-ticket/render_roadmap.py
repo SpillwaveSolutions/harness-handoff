@@ -222,7 +222,6 @@ def render(paths=PATHS, viz="deps,hierarchy", archive_paths=None):
     present = [p for p in archive_paths if os.path.exists(p)]
     r = fold(list(paths) + present)
     items = r.items
-    prereqs = items
 
     src = json.dumps(sorted(items.values(), key=lambda i: i["id"]),
                      sort_keys=True, separators=(",", ":"))
@@ -246,7 +245,7 @@ def render(paths=PATHS, viz="deps,hierarchy", archive_paths=None):
 
     open_non_epic = [i for i in r.open_items() if i.get("level") != "epic"]
     blocked = [i for i in open_non_epic
-               if i.get("status") == "blocked" or open_blockers(i, prereqs)]
+               if i.get("status") == "blocked" or open_blockers(i, items)]
     epics_in_flight = {root_epic_id(i["id"], items) for i in open_non_epic} - {None}
     triage = sorted((i for i in r.open_items() if i.get("kind") == "triage"),
                     key=lambda i: i["id"])
@@ -283,12 +282,12 @@ def render(paths=PATHS, viz="deps,hierarchy", archive_paths=None):
     ]
 
     for sec in ("Now", "Next", "Later"):
-        bucket = [i for i in open_non_epic if section(i, prereqs) == sec]
+        bucket = [i for i in open_non_epic if section(i, items) == sec]
         lines += ["", f"## {sec}"]
         groups = {}
         for i in bucket:
             groups.setdefault(root_epic_id(i["id"], items), []).append(i)
-        for eid in finished_epic_ids(items, sec, prereqs):
+        for eid in finished_epic_ids(items, sec, items):
             groups.setdefault(eid, [])
         if not groups:
             lines += ["", "_Nothing here._"]
@@ -318,7 +317,7 @@ def render(paths=PATHS, viz="deps,hierarchy", archive_paths=None):
             lines += ["", "| # | Item | Type | Priority | Status | Blocked by |",
                       "|---|---|---|---|---|---|"]
             for i in sorted(groups[eid], key=lambda x: (x.get("priority", "P9"), x["id"])):
-                lines.append(row(i, prereqs))
+                lines.append(row(i, items))
 
     if triage:
         lines += ["", "## Needs classification", ""]
@@ -336,7 +335,7 @@ def render(paths=PATHS, viz="deps,hierarchy", archive_paths=None):
                       "| # | Item | Type | Priority | Status | Blocked by |",
                       "|---|---|---|---|---|---|"]
             for i in sorted(by_ms[ms], key=lambda x: (x.get("priority", "P9"), x["id"])):
-                lines.append(row(i, prereqs))
+                lines.append(row(i, items))
 
     attention = []
     for iid, c in r.conflicts():
