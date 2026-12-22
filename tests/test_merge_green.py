@@ -303,7 +303,7 @@ class TestPostMergeWorkflow(unittest.TestCase):
         return steps
 
     def test_post_merge_renders_the_harness_roadmap(self):
-        """#167: both roadmaps render in the post-merge job, so a feature PR
+        """#167: both roadmaps render in the derived-docs job, so a feature PR
         needs no follow-up roadmap PR; the workflow states its token needs."""
         with open(os.path.join(ROOT, ".github", "workflows", "derived-docs.yml"), encoding="utf-8") as fh:
             text = fh.read()

@@ -648,8 +648,7 @@ class Audit(tr.Workspace):
 
     def compare_splits(self, rows, report, code):
         """`rows` give one report with `code`, whichever of them a compaction
-        saw and wherever they were. In todo.jsonl it folds them into one
-        snapshot, and then only `no longer done` can be missing."""
+        saw, and in whichever log. In todo.jsonl it folds them into one."""
         want = report(rows, [], 2)
         self.assertEqual(want[1], code, want)
         for n in range(8):
@@ -657,14 +656,7 @@ class Audit(tr.Workspace):
             late = [r for r in rows if r not in early]
             for where in range(3):
                 with self.subTest(rows=rows, early=n, where=where):
-                    got = report(early, late, where)
-                    if where:
-                        self.assertEqual(got, want)
-                    else:
-                        self.assertEqual(got[1], code)
-                        self.assertEqual(*(
-                            [line.replace(", no longer done", "")
-                             for line in lines] for lines, _ in (got, want)))
+                    self.assertEqual(report(early, late, where), want)
 
     def test_only_a_checkpoint_that_blocks_the_item_undoes_its_close(self):
         """Seen by a snapshot with no `through`, because a snapshot with one
@@ -685,26 +677,32 @@ class Audit(tr.Workspace):
                 self.assertEqual([r.get("undone") for r in got if r["ev"]
                                   == c["ev"]], [undone])
 
-    def test_a_null_is_no_result_and_a_done_item_still_needs_one(self):
-        item = self.task()
-        self.wl("close", item)
-        log = self.log()
-        rows = [json.loads(line) for line in log.splitlines()]
-        rows[0]["set"]["close_results"] = None
-        self.write_log("".join(json.dumps(row) + "\n" for row in rows))
-        self.audit("--first", "1")
-        self.write_log(log + json.dumps({
-            "ev": "7" + "0" * 25, "item": item, "op": "update", "actor": "a",
-            "ts": "2026-12-22T20:00:00Z", "set": {"close_results": None}})
-            + "\n")
-        self.assertIn("No result to judge:\n  " + item,
-                      self.audit("--first", "1", code=3))
+    def test_an_event_cannot_change_the_recorded_results(self):
+        item = self.task(evidence=(NEW, "fail"))
+        self.wl("close", item, "--force")
+        log, want = self.log(), self.audit("--first", "1", code=1)
+        for change in ({"set": {"close_results": None}},
+                       {"set": {"close_results": [], "title": "Good"}},
+                       {"set": {"close_results": "x"}},
+                       {"del": {"close_results": json.loads(self.wl(
+                           "show", item))["close_results"]}}):
+            with self.subTest(change=change):
+                self.write_log(log + json.dumps(dict({
+                    "ev": "7" + "0" * 25, "item": item, "op": "update",
+                    "actor": "a", "ts": "2026-12-22T20:00:00Z"}, **change))
+                    + "\n")
+                self.assertEqual(self.audit("--first", "1", code=1), want)
+        self.write_log("".join(json.dumps(dict(row, set=dict(
+            row["set"], close_results=None))) + "\n" if n == 0
+            else json.dumps(row) + "\n" for n, row in enumerate(
+                map(json.loads, log.splitlines()))))
+        self.assertEqual(self.audit("--first", "1", code=1), want)
 
     def test_a_result_that_cannot_be_read_stops_a_pass(self):
         item = self.task()
         self.wl("close", item)
         log = self.log()
-        ev = "01J8X0M2QQ4T7N0B6V5C3D2E1F"
+        ev = json.loads(log.splitlines()[-1])["ev"]
         for value in (False, 0, "", {}):
             rows = [json.loads(line) for line in log.splitlines()]
             rows[0]["set"]["close_results"] = value
@@ -738,8 +736,8 @@ class Audit(tr.Workspace):
         self.write_log("".join(json.dumps(row) + "\n" for row in rows))
         for _ in range(2):
             p = self.run_wl("audit", "--first", "1")
-            self.assertEqual(p.returncode, 2, p.stdout + p.stderr)
-            self.assertIn("Good: close result 'text'", p.stdout)
+            self.assertEqual(p.returncode, 3, p.stdout + p.stderr)
+            self.assertIn("No result to judge:\n  " + item, p.stdout)
             self.wl("compact", "--yes")
 
     def test_a_result_fits_beside_the_longest_record_of_a_force(self):
@@ -755,26 +753,20 @@ class Audit(tr.Workspace):
         self.assertLessEqual(len(json.dumps(close_audit._clip("\u00e9" * 500))),
                              close_audit.TEXT_BYTES)
 
-    def test_this_repository_s_own_logs_can_be_audited(self):
-        root = os.path.join(HERE, "..")
-        work = [os.path.join(root, ".work", name + ".jsonl")
-                for name in ("todo", "done", "archive")]
-        harness = os.path.join(root, "docs", "harness-handoff",
-                               "roadmap-work", "todo.jsonl")
-        for paths in (work, [harness], work + [harness]):
-            lines, code = close_audit.run(paths, target=5000)
-            failed = any(line.startswith("fail: ") for line in lines)
-            self.assertEqual(code, close_audit.FAILED if failed
-                             else close_audit.NOT_FINISHED)
-            head = "No result to judge:"
-            bare = lines[lines.index(head):] if head in lines else []
-            for item in fold.fold(paths).items.values():
-                kinds = {r["kind"] for r in item.get("close_results") or []}
-                self.assertEqual(any(line.startswith("  " + item["id"])
-                                     for line in bare),
-                                 fold.UNRECORDED in kinds, item["id"])
-                if item.get("status") == "done":
-                    self.assertTrue(kinds, item["id"])
+    def test_a_fixed_copy_of_real_logs(self):
+        """Lines copied from this repository's two logs on 2026-12-22."""
+        logs = os.path.join(HERE, "fixtures", "audit_logs")
+        paths = [os.path.join(logs, name + ".jsonl")
+                 for name in ("todo", "done", "archive", "harness")]
+        lines, code = close_audit.run(paths, target=5000)
+        self.assertEqual(code, close_audit.NOT_FINISHED)
+        with open(os.path.join(logs, "report.txt"), encoding="utf-8") as fh:
+            self.assertEqual(lines, fh.read().splitlines())
+        lines, code = close_audit.run(paths, "2026-12-23", target=5000)
+        self.assertEqual((lines, code), ([
+            "Audit of closes: 0 counted on 0 tickets, target 5000 tickets",
+            "Result: not finished, 5000 more tickets needed"],
+            close_audit.NOT_FINISHED))
 
     def test_other_logs_can_be_read_together(self):
         self.wl("close", self.task())
@@ -933,11 +925,28 @@ class TrackerClosed(tr._td.Sandbox):
         self.edit_tickets(lambda tickets: tickets.pop(key))
         for run in (lambda: self.missed_close(False),
                     lambda: self.sync("--push-only"), self.sync):
-            self.assertIn("remote %s is reported gone" % key, run())
+            self.assertIn("remote %s was not found" % key, run())
             self.assertEqual(self.sync_state()["unclosed"], {self.kid: key})
         self.wl("unlink", self.kid)
-        self.assertNotIn("reported gone", self.sync("--push-only"))
+        self.assertNotIn("was not found", self.sync("--push-only"))
         self.assertEqual(self.sync_state().get("unclosed"), None)
+
+    def test_an_empty_answer_about_one_ticket_says_it_was_not_found(self):
+        self.sync()
+        key = self.show(self.kid)["external"]["key"]
+        self.close_ticket()
+        self.missed_close()
+        real = os.path.join(self.dir, "bin", "wiki-ticket", "sync_dispatch.py")
+        with open(real, encoding="utf-8") as fh:
+            text = fh.read()
+        read = 'gone = not p.stdout.strip()'
+        self.assertIn(read, text)
+        with open(real, "w", encoding="utf-8") as fh:
+            fh.write(text.replace(read, 'p.stdout = "\\n"; ' + read))
+        out = self.missed_close(False, args=("--push-only",))
+        self.assertIn("remote %s was not found" % key, out)
+        self.assertIn("worklog unlink " + self.kid, out)
+        self.assertEqual(self.sync_state()["unclosed"], {self.kid: key})
 
     def test_a_waiting_close_ignores_an_answer_about_another_ticket(self):
         self.sync()

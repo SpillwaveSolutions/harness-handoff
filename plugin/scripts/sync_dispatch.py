@@ -221,7 +221,7 @@ def ticketing_config(config_path=".work/config.yml"):
 
 
 CI_OWNED_REFUSAL = ("sync: this repo is CI-owned (ticketing.sync_owner: ci); a "
-                    "manual push can race the post-merge job. Pass --force to "
+                    "manual push can race the worklog-compact job. Pass --force to "
                     "push anyway. --report, --explain, and --pull-only stay open.")
 
 
@@ -1310,8 +1310,8 @@ class Dispatcher:
         Each ticket is read by key, because the pull's cursor is past it. The
         close is dropped when the item is closed, gone, or no longer linked to
         that ticket, or when the ticket was reopened. A ticket that cannot be
-        read, or that the adapter reports gone, is named, and waits. Exit 3
-        does not prove that a ticket is gone (ADR-0004), so a person decides:
+        read, or that was not found, is named, and waits. Neither exit 3 nor an
+        empty answer proves that a ticket is gone (ADR-0004), so a person decides:
         `worklog unlink` and `worklog close` both end the wait."""
         waiting = self.state.get("unclosed") or {}
         by_id = {i["id"]: i for i in items}
@@ -1328,8 +1328,10 @@ class Dispatcher:
             one = "get" in caps["supports"]
             p = self.run_adapter(*(["get", key] if one
                                    else ["pull", "--keys", key]))
-            status = None
+            status, gone = None, p.returncode == 3
             if p.returncode == 0:
+                # Some trackers answer for a deleted ticket with nothing.
+                gone = not p.stdout.strip()
                 try:
                     rows = [json.loads(row) for row in (
                         [p.stdout] if one else p.stdout.splitlines())
@@ -1343,8 +1345,8 @@ class Dispatcher:
             elif status in OPEN_STATUSES:
                 del waiting[iid]
                 self.skip_push_ids.discard(iid)
-            elif p.returncode == 3:
-                self.note("%s: remote %s is reported gone, so its close still "
+            elif gone:
+                self.note("%s: remote %s was not found, so its close still "
                           "waits; not pushed — run `worklog unlink %s`, or "
                           "`worklog close %s` (a sponsor's `--force` if it "
                           "has no current evidence)" % (
@@ -2219,7 +2221,7 @@ def build_parser():
                     help="print decisions; call no mutating verbs")
     ap.add_argument("--report", dest="dry_run", action="store_true",
                     help="alias of --dry-run: print drift, change nothing "
-                         "(spec §10.5 / post-merge CI)")
+                         "(spec §10.5)")
     ap.add_argument("--keys",
                     help="comma-separated item ULIDs or external keys to ADD "
                          "to the scope. This widens a run; it cannot narrow "
@@ -2244,7 +2246,7 @@ def main(argv=None):
     if not adapter or not os.path.exists(adapter):
         print(LOCAL_ONLY)
         return 0
-    # #413: in a CI-owned repo the post-merge job is the syncer. A second
+    # #413: in a CI-owned repo the worklog-compact job is the syncer. A second
     # checkout pushing by hand is the race that mints duplicates; refuse
     # unless told otherwise. Read-only runs are always fine.
     if (ticketing_config().get("sync_owner") == "ci" and not a.pull_only

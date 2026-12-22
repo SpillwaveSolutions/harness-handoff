@@ -2608,7 +2608,9 @@ c.add_argument("--status", default="done", choices=["done", "cancelled"])
 c.add_argument("--resolution")
 c.add_argument("--force", action="store_true",
                help="close a parent past open children, stale or failing "
-                    "evidence, or a missing or rejecting verdict; what it "
+                    "evidence, or a missing or rejecting verdict, or close "
+                    "an item with acceptance criteria past stale, failing or "
+                    "missing evidence; what it "
                     "passed over is recorded, and open children stay open. "
                     "Closing as done this way is the sponsor's when "
                     ".work/config.yml names handoff.sponsors")
@@ -2760,7 +2762,7 @@ tr = sub.add_parser(
     "triggers",
     description="Per-event artifact routing from .work/config.yml. "
                 "Prints JSON {event, actions} for one event, or every "
-                "event as a dict. Skills and post-merge CI read this "
+                "event as a dict. Skills and the CI jobs read this "
                 "instead of hardcoding when to ticket-sync / wiki-publish "
                 "/ regenerate docs. Missing keys fall back to defaults "
                 "and the legacy knobs (release.sync_docs, "

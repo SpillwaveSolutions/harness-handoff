@@ -692,6 +692,28 @@ class TestCompactionWorkflowTemplates(unittest.TestCase):
             os.path.join(d2, ".github/workflows/worklog-compact.yml")))
         self.assertNotIn("has no 'compact'", p.stdout)
 
+    def test_the_note_is_right_when_init_keeps_the_old_workflow(self):
+        """The 0.25.1 copy compacts on every merge, whatever the list says,
+        and init never overwrites a workflow that is there."""
+        d = make_repo(self)
+        os.makedirs(os.path.join(d, ".work"))
+        os.makedirs(os.path.join(d, ".github", "workflows"))
+        with open(os.path.join(d, ".work", "config.yml"), "w", encoding="utf-8") as fh:
+            fh.write("version: 1\ntriggers:\n  pr-merge:\n    - roadmap-render\n")
+        old = ("name: worklog-compact\non:\n  push:\n    branches: [main]\n"
+               "jobs:\n  compact:\n    runs-on: ubuntu-latest\n")
+        path = os.path.join(d, self.WFS[0])
+        with open(path, "w", encoding="utf-8") as fh:
+            fh.write(old)
+        init = os.path.join(PLUGIN, "scripts", "init.sh")
+        p = sh(d, "bash", init)
+        self.assertEqual(read(d, self.WFS[0]), old)
+        self.assertIn("ignores that\nlist", p.stdout)
+        self.assertIn("delete the file and run init again", p.stdout)
+        self.assertNotIn("only nightly", p.stdout)
+        os.remove(path)
+        self.assertIn("only nightly", sh(d, "bash", init).stdout)
+
     def test_an_error_is_not_an_absent_trigger(self):
         """Council round 3 F4: init's check exits 1 only when the trigger
         is absent; any error (here, triggers.py itself fails) exits 2, so

@@ -39,7 +39,8 @@ DEFAULTS: Dict[str, Tuple[str, ...]] = {
     "plan-capture": ("ticket-sync", "wiki-publish:plans"),
     "pr-open": ("pr-description",),
     # #190: a merge compacts; the roadmap regenerates on demand and at
-    # release (compaction still re-renders it in its own commit).
+    # release. Compaction leaves it as it was, except for the ticket links
+    # that a sync in the same run records (sync_owner: ci).
     "pr-merge": ("compact", "ticket-sync:close"),
     "release": (
         "roadmap-render", "design-doc", "code-walkthrough", "user-guide", "readme",

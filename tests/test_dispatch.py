@@ -380,7 +380,7 @@ class TestOneOwnerPerKey(Sandbox):
         self.assertIn("claimed by more than one item", p.stdout + p.stderr)
 
     def test_report_is_dry_run_alias(self):
-        """post-merge CI and spec §10.5 say `sync --report`. The CLI only
+        """CI and spec §10.5 say `sync --report`. The CLI only
         shipped --dry-run; every merge's report step failed, masked by
         continue-on-error."""
         self.contested()

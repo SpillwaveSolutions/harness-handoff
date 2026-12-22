@@ -70,9 +70,9 @@ def _conflict_event(item, conflict):
     return ev
 
 
-def _item_events(item, through=None):
+def _item_events(item, through=None, not_done_at=""):
     """Snapshot plus any open conflicts, in fold order (snapshot, then conflicts)."""
-    events = [_snapshot(item, through)]
+    events = [_snapshot(item, through, not_done_at)]
     for c in item.get("_conflicts") or []:
         events.append(_conflict_event(item, c))
     return events
@@ -87,7 +87,7 @@ def _lock_logs(todo_path):
     return fd
 
 
-def _snapshot(item, through=None):
+def _snapshot(item, through=None, not_done_at=""):
     """A snapshot of one item's folded state.
 
     `through` is the highest ev this compaction actually folded FOR THIS
@@ -96,6 +96,10 @@ def _snapshot(item, through=None):
     from branches this compaction never saw, and dropping those loses work.
     Kept top-level rather than inside `set`, so it never becomes item state
     and never reaches the verify comparison.
+
+    `not_done_at` is where the event stood that last left the item not done
+    (fold, close results, rule 2). An item that is not done needs none: its
+    snapshot is such an event itself.
     """
     snap = {"ev": ulid.new(), "ts": _now(), "actor": "compactor",
             "item": item["id"], "op": "snapshot",
@@ -105,6 +109,8 @@ def _snapshot(item, through=None):
     # O-004: this compaction has marked every close that recorded no result
     # (fold._track_close). One by an older worklog has not, and lacks this.
     snap["judged"] = True
+    if not_done_at and item.get("status") == "done":
+        snap["not_done_at"] = not_done_at
     sha = ulid.git_commit()
     if sha:
         snap["git"] = sha
@@ -309,8 +315,9 @@ def _prune_archive_text(text, drop_ids, path, arriving="", others=()):
     everything still kept in place. After a merge of two branches that each
     compacted, an older snapshot can hold a close result that the newest lacks,
     or an undone mark that only shows through a third. An older snapshot of an
-    item that was not done always stays: it undoes the closes of a snapshot
-    that a branch may still bring."""
+    item that was not done always stays, and so does one that was last not
+    done later than the newest says: it undoes the closes of a snapshot that a
+    branch may still bring."""
     # ponytail: each spare line folds its item again, with every `compact`
     # mark. 700 snapshots with 2000 marks took 0.4 s; join the marks into one
     # if an archive ever makes this slow.
@@ -331,12 +338,14 @@ def _prune_archive_text(text, drop_ids, path, arriving="", others=()):
     newest = {}
     for e in coming + [e for _line, e in parsed]:
         if e.get("op") == "snapshot":
-            newest[e["item"]] = max(newest.get(e["item"], ""), e["ev"])
+            newest[e["item"]] = max(newest.get(e["item"], e), e,
+                                    key=lambda e: e["ev"])
     spare = {}
     for n, (_line, e) in enumerate(parsed):
-        older = e.get("op") == "snapshot" \
-            and e["ev"] < newest.get(e["item"], "") \
-            and (e.get("set") or {}).get("status") == "done"
+        last = newest.get(e.get("item"), {})
+        older = e.get("op") == "snapshot" and e["ev"] < last["ev"] \
+            and (e.get("set") or {}).get("status") == "done" \
+            and e.get("not_done_at", "") <= last.get("not_done_at", "")
         if older or (e.get("op") not in (None, "snapshot", "compact")
                      and e.get("item") in moved):
             spare.setdefault(e["item"], []).append(n)
@@ -521,7 +530,8 @@ def _compact_locked(todo_path, done_path, archive_path):
     if not todo_idle:
         for i in closed_items:
             if done_state.get(i["id"]) != _public(i) or i.get("_conflicts"):
-                fresh.extend(_item_events(i, per_item.get(i["id"])))
+                fresh.extend(_item_events(i, per_item.get(i["id"]),
+                                          before.not_done_at.get(i["id"])))
     fresh_ids = {e.get("item") for e in fresh}
     done_text = "".join(kept) + _dump(_stamp_provenance(
         fresh + ([_compact_line(watermark)] if not todo_idle else []), prov))

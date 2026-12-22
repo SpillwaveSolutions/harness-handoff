@@ -1,6 +1,6 @@
 # Ignore a hand-written change to the recorded close results
 
-`01MAFWZMQXG63DPBEJV746NZJT` · task/bug · **open**
+`01MAFWZMQXG63DPBEJV746NZJT` · task/bug · **in-progress**
 
 The record of what each close rested on should only grow.
 

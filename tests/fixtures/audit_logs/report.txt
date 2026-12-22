@@ -1,0 +1,14 @@
+Audit of closes: 0 counted on 0 tickets, target 5000 tickets
+No result to judge:
+  01KXS7W15SHYS5PSGGWHYMFKYM  Smoke test item: an older version compacted it, which can hide a close. Its last event then was on 2026-07-19
+  01KXSFEWNCJMXPZDNT7RNYTG8X  Worklog Claude plugin: an older version compacted it, which can hide a close. Its last event then was on 2026-07-19
+  01KXSFEWND18ATDAPCWJXKV8C1  Move the three skills into plugin/skills, canonical copies: an older version compacted it, which can hide a close. Its last event then was on 2026-07-19
+  01KXSFEWND2PG3PQW8GMZ9B319  /worklog:doctor — version skew report + invariant checks: an older version compacted it, which can hide a close. Its last event then was on 2026-07-19
+  01KXSNNSWJV2H5QS5CSTYASS6M  Docs, wiki publishing & dogfood discipline: an older version compacted it, which can hide a close. Its last event then was on 2026-07-19
+  01MA0J6R4FQWC7FD9ZYJN03ZAM  Be asked, when a session ends, for a checkpoint on every in-progress ticket the session changed: closed 2026-12-16
+  01MA2X8CM0D3N0P66J93VSP2QN  Resolve a Resume here conflict in one event, or make retry idempotent: closed 2026-12-17
+  01M73MV8GGW2N7Z8J71NGMQXDJ  Install the CLI under bin/wiki-ticket: an older version compacted it, which can hide a close. Its last event then was on 2026-12-22
+  01MAFGZTBG6YN9D345MMKZQXVP  Add a read-only audit of the evidence behind each close: an older version compacted it, which can hide a close. Its last event then was on 2026-12-22
+  01MAFGZTBG6YN9D345MMKZQXVM  Refuse closing a task with acceptance criteria and no current evidence: an older version compacted it, which can hide a close. Its last event then was on 2026-12-22
+  01MAFGZTBG6YN9D345MMKZQXVM  Refuse closing a task with acceptance criteria and no current evidence: closed 2026-12-22
+Result: not finished, 11 without a result. Start the audit after the last of them: --since 2026-12-22T19:31:36Z
