@@ -1,6 +1,6 @@
 # Refuse a done status set by hand with ingest
 
-`01MAFT5A5HE5S04ZM47J0GPA5D` · task/bug · **in-progress**
+`01MAFT5A5HE5S04ZM47J0GPA5D` · task/bug · **done**
 
 worklog ingest is for changes from a tracker.
 
