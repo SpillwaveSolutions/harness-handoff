@@ -5,12 +5,16 @@ _The evidence chain: plan → item → ticket → code → release, forward and 
 ### Keep wiki publishes from overwriting the hand-written Home and Roadmap
 `01MAG04DDYR8XHY730SSMRW3JV` · status: todo
 
+### Keep the time an item was last not done in its snapshot
+`01MAG003NDTG8NS68M7JCPACZD` · status: todo
+- belongs-to: Evidence audit for Release 2
+
 ### Ignore a hand-written change to the recorded close results
 `01MAFWZMQXG63DPBEJV746NZJT` · status: todo
 - belongs-to: Evidence audit for Release 2
 
 ### Make a late cancel read the same before and after a compaction
-`01MAFWZMN6Z0HHF95QS081TQ9V` · status: todo
+`01MAFWZMN6Z0HHF95QS081TQ9V` · status: in_progress
 - belongs-to: Evidence audit for Release 2
 
 ### Replace the old post-merge job name in messages and comments
@@ -35,7 +39,7 @@ _The evidence chain: plan → item → ticket → code → release, forward and 
 - belongs-to: Evidence audit for Release 2
 
 ### Refuse a done status set by hand with ingest
-`01MAFT5A5HE5S04ZM47J0GPA5D` · status: todo
+`01MAFT5A5HE5S04ZM47J0GPA5D` · status: in_progress
 - belongs-to: Evidence audit for Release 2
 
 ### Test close results through merge-rescue
@@ -97,6 +101,7 @@ _The evidence chain: plan → item → ticket → code → release, forward and 
 - contains: Bound the time that archive pruning takes with a test
 - contains: Make a late cancel read the same before and after a compaction
 - contains: Ignore a hand-written change to the recorded close results
+- contains: Keep the time an item was last not done in its snapshot
 - produced-by: [[Plan-release-2-evidence-audit]]
 
 ### Make decision cards the default for every ask in CLAUDE.md and AGENTS.md

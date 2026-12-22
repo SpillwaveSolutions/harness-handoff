@@ -3941,6 +3941,11 @@
    "type": "belongs-to"
   },
   {
+   "from": "item/01MAG003NDTG8NS68M7JCPACZD",
+   "to": "item/01MAFGZTB5XZJ9YR45126AH2TF",
+   "type": "belongs-to"
+  },
+  {
    "from": "plan/2026-07-18-claude-plugin",
    "to": "item/01KXSFEWNCJMXPZDNT7RNYTG8X",
    "type": "produces"
@@ -8292,7 +8297,7 @@
   },
   "item/01MAFT5A5HE5S04ZM47J0GPA5D": {
    "doc_type": "item",
-   "status": "todo",
+   "status": "in_progress",
    "title": "Refuse a done status set by hand with ingest"
   },
   "item/01MAFT5A84BQF1FC65B2KD7P4Y": {
@@ -8327,13 +8332,18 @@
   },
   "item/01MAFWZMN6Z0HHF95QS081TQ9V": {
    "doc_type": "item",
-   "status": "todo",
+   "status": "in_progress",
    "title": "Make a late cancel read the same before and after a compaction"
   },
   "item/01MAFWZMQXG63DPBEJV746NZJT": {
    "doc_type": "item",
    "status": "todo",
    "title": "Ignore a hand-written change to the recorded close results"
+  },
+  "item/01MAG003NDTG8NS68M7JCPACZD": {
+   "doc_type": "item",
+   "status": "todo",
+   "title": "Keep the time an item was last not done in its snapshot"
   },
   "item/01MAG04DDYR8XHY730SSMRW3JV": {
    "doc_type": "item",

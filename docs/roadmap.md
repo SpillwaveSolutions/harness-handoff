@@ -2,7 +2,7 @@
 wiki_key: roadmap
 doc_type: roadmap
 truth_state: current
-source_hash: "2e815f9d"
+source_hash: "47ada0bc"
 generated_at: 2026-12-22T23:07:09Z
 git_hash: "abb89dc"
 ---
@@ -14,25 +14,26 @@ git_hash: "abb89dc"
 
 # Roadmap
 
-_1 epic(s) in flight, 18 open item(s), 0 blocked, 0 unclassified._
+_1 epic(s) in flight, 19 open item(s), 0 blocked, 0 unclassified._
 
 ## Now
 
-### Evidence audit for Release 2  ·  P1  ·  1 of 14 done  ·  feature 5 / bug 4 / ops 5  ·  → v0.25.2
+### Evidence audit for Release 2  ·  P1  ·  1 of 15 done  ·  feature 5 / bug 5 / ops 5  ·  → v0.25.2
 
 | # | Item | Type | Priority | Status | Blocked by |
 |---|---|---|---|---|---|
 | 01MAFGZT | Add a read-only audit of the evidence behind each close | task | P1 | in progress | — |
+| 01MAFWZM | Make a late cancel read the same before and after a compaction | task | P2 | in progress | — |
+| 01MAFT5A | Refuse a done status set by hand with ingest | task | P3 | in progress | — |
 
 ## Next
 
-### Evidence audit for Release 2  ·  P1  ·  1 of 14 done  ·  feature 5 / bug 4 / ops 5  ·  → v0.25.2
+### Evidence audit for Release 2  ·  P1  ·  1 of 15 done  ·  feature 5 / bug 5 / ops 5  ·  → v0.25.2
 
 | # | Item | Type | Priority | Status | Blocked by |
 |---|---|---|---|---|---|
 | 01MAFGZT | Work the next 20 tickets through checkpoints and independent verdicts | task | P2 | todo | — |
 | 01MAFGZT | Run the audit after the 20th close and publish every result | task | P2 | todo | — |
-| 01MAFWZM | Make a late cancel read the same before and after a compaction | task | P2 | todo | — |
 
 ### (no epic)
 
@@ -43,7 +44,7 @@ _1 epic(s) in flight, 18 open item(s), 0 blocked, 0 unclassified._
 
 ## Later
 
-### Evidence audit for Release 2  ·  P1  ·  1 of 14 done  ·  feature 5 / bug 4 / ops 5
+### Evidence audit for Release 2  ·  P1  ·  1 of 15 done  ·  feature 5 / bug 5 / ops 5
 
 | # | Item | Type | Priority | Status | Blocked by |
 |---|---|---|---|---|---|
@@ -51,11 +52,11 @@ _1 epic(s) in flight, 18 open item(s), 0 blocked, 0 unclassified._
 | 01MAFR9M | Name the closes the evidence audit did not judge | task | P3 | todo | — |
 | 01MAFR9M | Test the evidence audit on a fixed copy of real logs | task | P3 | todo | — |
 | 01MAFR9M | Test close results through merge-rescue | task | P3 | todo | — |
-| 01MAFT5A | Refuse a done status set by hand with ingest | task | P3 | todo | — |
 | 01MAFT5A | Give the evidence audit's functions clearer names | task | P3 | todo | — |
 | 01MAFV1Z | Split the archive pruning in compaction into smaller steps | task | P3 | todo | — |
 | 01MAFVP1 | Bound the time that archive pruning takes with a test | task | P3 | todo | — |
 | 01MAFWZM | Ignore a hand-written change to the recorded close results | task | P3 | todo | — |
+| 01MAG003 | Keep the time an item was last not done in its snapshot | task | P3 | todo | — |
 
 ### (no epic)
 
@@ -89,6 +90,7 @@ graph TD
     01MAFWN7S3CX5TW0J3BH9YSTJ4["🐛 Replace the old post-merge job"]
     01MAFWZMN6Z0HHF95QS081TQ9V["🐛 Make a late cancel read the sa"]
     01MAFWZMQXG63DPBEJV746NZJT["🐛 Ignore a hand-written change t"]
+    01MAG003NDTG8NS68M7JCPACZD["🐛 Keep the time an item was last"]
     01MAG04DDYR8XHY730SSMRW3JV["🐛 Keep wiki publishes from overw"]
     01MAFGZTB5XZJ9YR45126AH2TF --> 01MAFGZTBG6YN9D345MMKZQXVP
     01MAFGZTB5XZJ9YR45126AH2TF --> 01MAFGZTBG6YN9D345MMKZQXVR
@@ -103,10 +105,11 @@ graph TD
     01MAFGZTB5XZJ9YR45126AH2TF --> 01MAFVP1WJEYK2MQR0NGS8PJ6S
     01MAFGZTB5XZJ9YR45126AH2TF --> 01MAFWZMN6Z0HHF95QS081TQ9V
     01MAFGZTB5XZJ9YR45126AH2TF --> 01MAFWZMQXG63DPBEJV746NZJT
+    01MAFGZTB5XZJ9YR45126AH2TF --> 01MAG003NDTG8NS68M7JCPACZD
     classDef todo fill:#f4f4f4,stroke:#999999
-    class 01M73MV8GGW2N7Z8J71NGMQXDJ,01MAFGZTB5XZJ9YR45126AH2TF,01MAFGZTBG6YN9D345MMKZQXVR,01MAFGZTBG6YN9D345MMKZQXVT,01MAFR9M20ZM4CXWH22RZD7746,01MAFR9M52R1G2F6D9VZ6J80YM,01MAFR9M7N9FKCHAG6ZGR6VE3F,01MAFR9MA1Y6ZT54TMH45JX549,01MAFT5A5HE5S04ZM47J0GPA5D,01MAFT5A84BQF1FC65B2KD7P4Y,01MAFV1Z8YGX5A3VA9221NM3PM,01MAFVP1WJEYK2MQR0NGS8PJ6S,01MAFWN7KHTV9SAWEP0KN12AGE,01MAFWN7P6HVB1M4SPNMRZK8XD,01MAFWN7S3CX5TW0J3BH9YSTJ4,01MAFWZMN6Z0HHF95QS081TQ9V,01MAFWZMQXG63DPBEJV746NZJT,01MAG04DDYR8XHY730SSMRW3JV todo
+    class 01M73MV8GGW2N7Z8J71NGMQXDJ,01MAFGZTB5XZJ9YR45126AH2TF,01MAFGZTBG6YN9D345MMKZQXVR,01MAFGZTBG6YN9D345MMKZQXVT,01MAFR9M20ZM4CXWH22RZD7746,01MAFR9M52R1G2F6D9VZ6J80YM,01MAFR9M7N9FKCHAG6ZGR6VE3F,01MAFR9MA1Y6ZT54TMH45JX549,01MAFT5A84BQF1FC65B2KD7P4Y,01MAFV1Z8YGX5A3VA9221NM3PM,01MAFVP1WJEYK2MQR0NGS8PJ6S,01MAFWN7KHTV9SAWEP0KN12AGE,01MAFWN7P6HVB1M4SPNMRZK8XD,01MAFWN7S3CX5TW0J3BH9YSTJ4,01MAFWZMQXG63DPBEJV746NZJT,01MAG003NDTG8NS68M7JCPACZD,01MAG04DDYR8XHY730SSMRW3JV todo
     classDef in_progress fill:#d9f2d9,stroke:#2e7d32
-    class 01MAFGZTBG6YN9D345MMKZQXVP in_progress
+    class 01MAFGZTBG6YN9D345MMKZQXVP,01MAFT5A5HE5S04ZM47J0GPA5D,01MAFWZMN6Z0HHF95QS081TQ9V in_progress
 ```
 
 ### Hierarchy
@@ -131,6 +134,7 @@ graph TD
     01MAFWN7S3CX5TW0J3BH9YSTJ4["🐛 Replace the old post-merge job"]
     01MAFWZMN6Z0HHF95QS081TQ9V["🐛 Make a late cancel read the sa"]
     01MAFWZMQXG63DPBEJV746NZJT["🐛 Ignore a hand-written change t"]
+    01MAG003NDTG8NS68M7JCPACZD["🐛 Keep the time an item was last"]
     01MAG04DDYR8XHY730SSMRW3JV["🐛 Keep wiki publishes from overw"]
     01MAFGZTB5XZJ9YR45126AH2TF --> 01MAFGZTBG6YN9D345MMKZQXVP
     01MAFGZTB5XZJ9YR45126AH2TF --> 01MAFGZTBG6YN9D345MMKZQXVR
@@ -145,4 +149,5 @@ graph TD
     01MAFGZTB5XZJ9YR45126AH2TF --> 01MAFVP1WJEYK2MQR0NGS8PJ6S
     01MAFGZTB5XZJ9YR45126AH2TF --> 01MAFWZMN6Z0HHF95QS081TQ9V
     01MAFGZTB5XZJ9YR45126AH2TF --> 01MAFWZMQXG63DPBEJV746NZJT
+    01MAFGZTB5XZJ9YR45126AH2TF --> 01MAG003NDTG8NS68M7JCPACZD
 ```
