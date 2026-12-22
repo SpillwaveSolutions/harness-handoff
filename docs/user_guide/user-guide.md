@@ -364,8 +364,9 @@ its rendering.
 
 ### Merging across a compaction: `worklog merge-rescue`
 
-Compaction runs in CI on `main` after every merge, and nightly. If it lands while you're working,
-your next `git merge main` can be refused with:
+Compaction runs in CI on `main` after every merge, and nightly. If it
+lands while you're working, your next `git merge main` can be refused
+with:
 
 ```
 .work/todo.jsonl: 12 event(s) at/below their item's compact watermark are
@@ -694,8 +695,8 @@ translation.
 
 The Azure template is verified live in a consuming Azure DevOps project,
 not in this repository's CI (this repository ships no ADO adapter). The
-bot jobs (`worklog-compact`, `worklog-derived-docs`) are GitHub-only today; an ADO
-deployment that wants roadmap regeneration runs
+bot jobs (`worklog-compact`, `worklog-derived-docs`) are GitHub-only
+today; an ADO deployment that wants roadmap regeneration runs
 `worklog roadmap-render`, `ia-inventory`, and `ia-manifest` from a pipeline
 on the default branch and lands the result through a PR.
 
@@ -754,7 +755,9 @@ structural answer is one syncer. Set `ticketing.sync_owner: ci` in
 `.work/config.yml` and the `worklog-compact` job becomes that syncer:
 after every merge to `main` it runs `worklog sync --push-only --force` with
 the `WORKLOG_BOT_PAT` secret, records the link events, and lands them
-through the compaction PR (#190). A manual
+through the compaction PR (#190). The `worklog-derived-docs` job runs
+the same sync on demand and when a release is published, and lands its
+link events through the derived-docs PR. A manual
 `worklog sync` that would push is refused unless you pass `--force`
 (`--report`, `--explain`, and `--pull-only` still work), and
 `session-doctor` reminds you at session start. Add

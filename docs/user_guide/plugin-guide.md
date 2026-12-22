@@ -118,8 +118,10 @@ background. The script arms `gh pr merge --auto --merge` (never squash)
 and polls at 60 s as fallback, up to 2 h. Pending means wait; failing
 means fix; there is no `--admin`, no bypass. After the merge it pulls the
 base branch and deletes the local feature branch. The merge starts
-`worklog-compact` on main. Roadmap/index regeneration and `sync --report`
-run in `worklog-derived-docs`, on demand and when a release is published.
+`worklog-compact` on main, which compacts the work logs and refreshes
+the roadmap and index it commits. The full regeneration and
+`sync --report` run in `worklog-derived-docs`, on demand and when a
+release is published.
 These are the same house rules CI enforces on this repo: green gates on
 every PR, plus a >=80% line coverage floor on `bin/*.py` (target 95).
 
