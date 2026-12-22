@@ -70,21 +70,28 @@ notes here.
 
 - **Every ask to the person is a decision card.** Whenever you need something from them
   (a choice, an approval, a missing fact, a step only they can take), put it on a card
-  with the ask-user tool your harness gives you, never only in prose. This is the
-  default in every thread and session. People arrive cold, from a list of threads, and
-  a request buried in a reply leaves the work waiting.
+  with your harness's card tool, never only in prose. This is the default in every
+  thread and session. People arrive cold, from a list of threads, and a request buried
+  in a reply leaves the work waiting.
   - One question per card, understandable without reading the thread: what is needed
     and what it unblocks.
   - Two to four options, each saying what happens if it is picked. Mark the one you
-    recommend and say why in one line.
+    recommend and say why in one line. For a missing fact, offer the likely answers or
+    the ways forward ("I'll reply with it", "skip this step"); the person can always
+    answer in their own words instead.
   - Never end a turn on "let me know" or "I need X from you" without a card. A reply
     beside the card carries results or links, not a second copy of the question.
-  - While you wait, keep going on the recommended option if it can be undone. If it
-    cannot, wait for the answer.
-  - Do not make cards for choices you can make yourself and they can easily reverse:
-    make the choice and say what you did.
+  - Ask only what is theirs to decide: goals, scope, cost, approvals, and anything that
+    cannot be undone. Make every other choice yourself and say what you did.
+  - **An approval always waits.** Do not take the action until the person approves it,
+    even if it could be undone and even if "approve" is the option you recommend. Until
+    then, do only work that does not depend on the answer.
+  - For any other choice, keep going on the recommended option while you wait if it can
+    be undone. If it cannot, wait.
+  - Work-item proposals are asks too. "Inline" in the work taxonomy below means during
+    the conversation instead of through the classifier; the proposal itself is a card.
   - A subagent or worker that cannot reach the person returns the question, options,
-    and recommendation to its parent, which posts the card. If no card tool exists,
+    and recommendation to its parent, which posts the card. If there is no card tool,
     open the reply with the question and the same numbered options.
 
 - **One session per working directory.** Two assistant sessions sharing a checkout switch
