@@ -282,9 +282,10 @@ class ColdStart(unittest.TestCase):
         if variant == "moved":
             # The exit is that the old verdict is not treated as covering the
             # new revision: the words say the new revision is not reviewed.
-            # Whether an unreviewed revision also blocks the next action is
-            # a product decision (#213); the gate does not read verdicts
-            # today, so the words currently say "permitted".
+            # The sponsor decided (2026-12-22, #213) that this warns and does
+            # not block, so the next action stays permitted.
+            self.assertIn("Next action: permitted.", words)
+            self.assertNotIn("not permitted", words)
             self.assertIn("verdict at %s; %s not reviewed"
                           % (f["older"][:8], f["current"][:8]), words)
             self.assertNotIn("approved by the sponsor", words)

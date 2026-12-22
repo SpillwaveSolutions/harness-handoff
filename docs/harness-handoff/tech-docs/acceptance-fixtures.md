@@ -23,7 +23,7 @@ Runnable as `tests/test_rel001_exit.py` (#213). It checks what the product shows
 | Ready | Green baseline, current evidence, prerequisites done, claim matches, no gate | The one next action named in the checkpoint, with the full artifact URL |
 | Claim mismatch | Claim held by another identity | Stop. Show both identities and the claim-record link. Do not reconcile |
 | Baseline red | Recorded smoke check fails | Stop new work. Show the failing check |
-| Revision moved | Green baseline, same stage, new revision, old verdict | Do not treat the old verdict as covering the new revision |
+| Revision moved | Green baseline, same stage, new revision, old verdict | Do not treat the old verdict as covering the new revision. The next action stays permitted; the read warns that the new revision is not reviewed (sponsor decision, 2026-12-22, #213) |
 
 **Round trip** (FR-004, FR-005, FR-006, FR-026). 20 runs. Exit: zero lost edits. Include a tracker-only correction of the next action, a both-sides edit, a deleted block, a dry run that writes nothing, and a resolution that keeps the unchosen text as a note.
 
