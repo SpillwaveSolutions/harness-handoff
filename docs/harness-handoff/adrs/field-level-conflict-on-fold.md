@@ -5,7 +5,7 @@ id: HH-001
 slug: field-level-conflict-on-fold
 title: Field-level conflict detection when folding the log
 date: 2026-12-12
-status: proposed
+status: accepted
 deciders: [Richard Hightower]
 requirements: [FR-014, FR-015]
 related: [FR-016, TR-010, P-002, ADR-0001, ADR-0005]
@@ -17,7 +17,7 @@ code:
 
 # Field-level conflict detection when folding the log
 
-**Status: proposed.** Release 2 work (FR-014, FR-015). Q-016 still asks whether any of it moves into release 1. This does not supersede ADR-0001.
+**Status: accepted** by Richard Hightower on 2026-12-22. Q-016 (decided 2026-12-21) moved FR-014 and FR-015 into release 1; they shipped in 0.25.1. This does not supersede ADR-0001.
 
 ## Context
 

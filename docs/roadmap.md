@@ -2,7 +2,7 @@
 wiki_key: roadmap
 doc_type: roadmap
 truth_state: current
-source_hash: "872e2ee8"
+source_hash: "d02c34b6"
 generated_at: 2026-12-22T19:47:19Z
 git_hash: "580e9f8"
 ---
@@ -18,16 +18,21 @@ _1 epic(s) in flight, 5 open item(s), 0 blocked, 0 unclassified._
 
 ## Now
 
-### Evidence audit for Release 2  ·  P1  ·  0 of 4 done
+### Evidence audit for Release 2  ·  P1  ·  1 of 4 done  ·  → v0.25.2
 
 | # | Item | Type | Priority | Status | Blocked by |
 |---|---|---|---|---|---|
-| 01MAFGZT | Refuse closing a task with acceptance criteria and no current evidence | task | P1 | in progress | — |
 | 01MAFGZT | Add a read-only audit of the evidence behind each close | task | P1 | in progress | — |
+
+### (no epic)
+
+| # | Item | Type | Priority | Status | Blocked by |
+|---|---|---|---|---|---|
+| 01MAFHQS | Cut the v0.25.2 release | task | P1 | in progress | — |
 
 ## Next
 
-### Evidence audit for Release 2  ·  P1  ·  0 of 4 done
+### Evidence audit for Release 2  ·  P1  ·  1 of 4 done  ·  → v0.25.2
 
 | # | Item | Type | Priority | Status | Blocked by |
 |---|---|---|---|---|---|
@@ -44,6 +49,14 @@ _1 epic(s) in flight, 5 open item(s), 0 blocked, 0 unclassified._
 
 _Nothing here._
 
+## Milestones
+
+### v0.25.2
+
+| # | Item | Type | Priority | Status | Blocked by |
+|---|---|---|---|---|---|
+| 01MAFHQS | Cut the v0.25.2 release | task | P1 | in progress | — |
+
 ## Visual roadmap
 
 ### Dependency graph
@@ -52,18 +65,17 @@ _Nothing here._
 graph TD
     01M73MV8GGW2N7Z8J71NGMQXDJ["📦 Install the CLI under bin/wiki"]
     01MAFGZTB5XZJ9YR45126AH2TF["📦 Evidence audit for Release 2"]
-    01MAFGZTBG6YN9D345MMKZQXVM["📦 Refuse closing a task with acc"]
     01MAFGZTBG6YN9D345MMKZQXVP["📦 Add a read-only audit of the e"]
     01MAFGZTBG6YN9D345MMKZQXVR["📦 Work the next 20 tickets throu"]
     01MAFGZTBG6YN9D345MMKZQXVT["📦 Run the audit after the 20th c"]
-    01MAFGZTB5XZJ9YR45126AH2TF --> 01MAFGZTBG6YN9D345MMKZQXVM
+    01MAFHQS8KTZ0BT2T7KXBR2VG0["🔧 Cut the v0.25.2 release"]
     01MAFGZTB5XZJ9YR45126AH2TF --> 01MAFGZTBG6YN9D345MMKZQXVP
     01MAFGZTB5XZJ9YR45126AH2TF --> 01MAFGZTBG6YN9D345MMKZQXVR
     01MAFGZTB5XZJ9YR45126AH2TF --> 01MAFGZTBG6YN9D345MMKZQXVT
     classDef todo fill:#f4f4f4,stroke:#999999
     class 01M73MV8GGW2N7Z8J71NGMQXDJ,01MAFGZTB5XZJ9YR45126AH2TF,01MAFGZTBG6YN9D345MMKZQXVR,01MAFGZTBG6YN9D345MMKZQXVT todo
     classDef in_progress fill:#d9f2d9,stroke:#2e7d32
-    class 01MAFGZTBG6YN9D345MMKZQXVM,01MAFGZTBG6YN9D345MMKZQXVP in_progress
+    class 01MAFGZTBG6YN9D345MMKZQXVP,01MAFHQS8KTZ0BT2T7KXBR2VG0 in_progress
 ```
 
 ### Hierarchy
@@ -72,11 +84,10 @@ graph TD
 graph TD
     01M73MV8GGW2N7Z8J71NGMQXDJ["📦 Install the CLI under bin/wiki"]
     01MAFGZTB5XZJ9YR45126AH2TF["📦 Evidence audit for Release 2"]
-    01MAFGZTBG6YN9D345MMKZQXVM["📦 Refuse closing a task with acc"]
     01MAFGZTBG6YN9D345MMKZQXVP["📦 Add a read-only audit of the e"]
     01MAFGZTBG6YN9D345MMKZQXVR["📦 Work the next 20 tickets throu"]
     01MAFGZTBG6YN9D345MMKZQXVT["📦 Run the audit after the 20th c"]
-    01MAFGZTB5XZJ9YR45126AH2TF --> 01MAFGZTBG6YN9D345MMKZQXVM
+    01MAFHQS8KTZ0BT2T7KXBR2VG0["🔧 Cut the v0.25.2 release"]
     01MAFGZTB5XZJ9YR45126AH2TF --> 01MAFGZTBG6YN9D345MMKZQXVP
     01MAFGZTB5XZJ9YR45126AH2TF --> 01MAFGZTBG6YN9D345MMKZQXVR
     01MAFGZTB5XZJ9YR45126AH2TF --> 01MAFGZTBG6YN9D345MMKZQXVT

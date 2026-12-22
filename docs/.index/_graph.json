@@ -3846,6 +3846,16 @@
    "type": "belongs-to"
   },
   {
+   "from": "item/01MAFGZTBG6YN9D345MMKZQXVM",
+   "to": "pr/235",
+   "type": "lands-in"
+  },
+  {
+   "from": "item/01MAFGZTBG6YN9D345MMKZQXVM",
+   "to": "release/v0.25.2",
+   "type": "targets"
+  },
+  {
    "from": "item/01MAFGZTBG6YN9D345MMKZQXVP",
    "to": "item/01MAFGZTB5XZJ9YR45126AH2TF",
    "type": "belongs-to"
@@ -3859,6 +3869,11 @@
    "from": "item/01MAFGZTBG6YN9D345MMKZQXVT",
    "to": "item/01MAFGZTB5XZJ9YR45126AH2TF",
    "type": "belongs-to"
+  },
+  {
+   "from": "item/01MAFHQS8KTZ0BT2T7KXBR2VG0",
+   "to": "release/v0.25.2",
+   "type": "targets"
   },
   {
    "from": "plan/2026-07-18-claude-plugin",
@@ -5593,6 +5608,21 @@
   {
    "from": "roadmap-snapshot/2026-12-21_v0.25.1-release",
    "to": "release/v0.25.1",
+   "type": "targets"
+  },
+  {
+   "from": "roadmap-snapshot/2026-12-22_v0.25.2-release",
+   "to": "roadmap",
+   "type": "snapshot-of"
+  },
+  {
+   "from": "roadmap-snapshot/2026-12-22_v0.25.2-release",
+   "to": "roadmap-snapshot/2026-12-21_v0.25.1-release",
+   "type": "supersedes"
+  },
+  {
+   "from": "roadmap-snapshot/2026-12-22_v0.25.2-release",
+   "to": "release/v0.25.2",
    "type": "targets"
   },
   {
@@ -8146,7 +8176,7 @@
   },
   "item/01MAFGZTBG6YN9D345MMKZQXVM": {
    "doc_type": "item",
-   "status": "in_progress",
+   "status": "done",
    "title": "Refuse closing a task with acceptance criteria and no current evidence"
   },
   "item/01MAFGZTBG6YN9D345MMKZQXVP": {
@@ -8163,6 +8193,11 @@
    "doc_type": "item",
    "status": "todo",
    "title": "Run the audit after the 20th close and publish every result"
+  },
+  "item/01MAFHQS8KTZ0BT2T7KXBR2VG0": {
+   "doc_type": "item",
+   "status": "in_progress",
+   "title": "Cut the v0.25.2 release"
   },
   "plan/2026-07-17_worklog-core_plan": {
    "doc_type": "plan",
@@ -8377,6 +8412,9 @@
   "pr/198": {
    "doc_type": "pr"
   },
+  "pr/235": {
+   "doc_type": "pr"
+  },
   "pr/268": {
    "doc_type": "pr"
   },
@@ -8588,6 +8626,9 @@
    "doc_type": "release"
   },
   "release/v0.25.1": {
+   "doc_type": "release"
+  },
+  "release/v0.25.2": {
    "doc_type": "release"
   },
   "release/v0.5.0": {
@@ -8806,6 +8847,12 @@
   "roadmap-snapshot/2026-12-21_v0.25.1-release": {
    "doc_type": "roadmap-snapshot",
    "source": "docs/roadmap/2026-12-21_v0.25.1-release.md",
+   "title": "Roadmap",
+   "truth_state": "snapshot"
+  },
+  "roadmap-snapshot/2026-12-22_v0.25.2-release": {
+   "doc_type": "roadmap-snapshot",
+   "source": "docs/roadmap/2026-12-22_v0.25.2-release.md",
    "title": "Roadmap",
    "truth_state": "snapshot"
   },

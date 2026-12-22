@@ -2,6 +2,10 @@
 
 _The evidence chain: plan → item → ticket → code → release, forward and backward. Generated from `docs/.index/_graph.json`; do not edit._
 
+### Cut the v0.25.2 release
+`01MAFHQS8KTZ0BT2T7KXBR2VG0` · status: in_progress
+- targets: release/v0.25.2
+
 ### Run the audit after the 20th close and publish every result
 `01MAFGZTBG6YN9D345MMKZQXVT` · status: todo
 - belongs-to: Evidence audit for Release 2
@@ -18,8 +22,10 @@ _The evidence chain: plan → item → ticket → code → release, forward and 
 - produced-by: [[Plan-release-2-evidence-audit]]
 
 ### Refuse closing a task with acceptance criteria and no current evidence
-`01MAFGZTBG6YN9D345MMKZQXVM` · status: in_progress
+`01MAFGZTBG6YN9D345MMKZQXVM` · status: done
 - belongs-to: Evidence audit for Release 2
+- lands-in: pr/235
+- targets: release/v0.25.2
 - produced-by: [[Plan-release-2-evidence-audit]]
 
 ### Evidence audit for Release 2
