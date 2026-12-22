@@ -32,11 +32,14 @@ time (CLI) and in the hook/CI check.
 
 Close results (O-004). `close_results` holds what each close rested on, and
 `worklog audit` reads it. The rules:
-  1. Nothing removes an entry or a flag on it (`undone`, `snapshot`). When
+  1. No command removes an entry or a flag on it (`undone`, `snapshot`). When
      snapshots meet, their entries are joined: two that differ only in flags
-     become one with the flags of both, and any others both stay.
+     become one with the flags of both, and any others both stay. An event
+     written by hand that sets the field replaces it; rule 5 then applies.
   2. While the item is not done, its entries are marked `undone`, and they
-     stay so. An entry that one side of a merge has undone is undone.
+     stay so. An entry that one side of a merge has undone is undone. A
+     canceled snapshot that merges in late undoes only what an older
+     snapshot still in the log brings before it (see the end).
   3. An event that closes the item as done and carries no result came from a
      writer that records none. It adds an `unrecorded` entry with its time.
      `again` on the event says that the item was done already: no entry.
@@ -51,6 +54,9 @@ With 1 and 5 a stamped snapshot adds nothing, so compaction does not change
 what the audit reads in the log it compacts. A branch that merges later can
 bring an older snapshot, and what that one would have undone may be folded
 away by then. Such a close is still judged by its own result.
+
+Every branch of the fold that can change a status calls `_track_close`. A new
+op that can change one must call it too.
 """
 
 import json

@@ -2,6 +2,14 @@
 
 _The evidence chain: plan → item → ticket → code → release, forward and backward. Generated from `docs/.index/_graph.json`; do not edit._
 
+### Ignore a hand-written change to the recorded close results
+`01MAFWZMQXG63DPBEJV746NZJT` · status: todo
+- belongs-to: Evidence audit for Release 2
+
+### Make a late cancel read the same before and after a compaction
+`01MAFWZMN6Z0HHF95QS081TQ9V` · status: todo
+- belongs-to: Evidence audit for Release 2
+
 ### Bound the time that archive pruning takes with a test
 `01MAFVP1WJEYK2MQR0NGS8PJ6S` · status: todo
 - belongs-to: Evidence audit for Release 2
@@ -74,6 +82,8 @@ _The evidence chain: plan → item → ticket → code → release, forward and 
 - contains: Give the evidence audit's functions clearer names
 - contains: Split the archive pruning in compaction into smaller steps
 - contains: Bound the time that archive pruning takes with a test
+- contains: Make a late cancel read the same before and after a compaction
+- contains: Ignore a hand-written change to the recorded close results
 - produced-by: [[Plan-release-2-evidence-audit]]
 
 ### Make decision cards the default for every ask in CLAUDE.md and AGENTS.md
