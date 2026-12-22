@@ -4,7 +4,7 @@ kind: open-questions
 schema: prd-forge/open-questions@1
 title: Open questions
 status: draft
-updated: 2026-12-22
+updated: 2026-12-21
 domain: multi-agent software delivery and work tracking
 section: 12
 order: 130
@@ -149,7 +149,7 @@ questions:
     by: 2027-01-31
     decided: 2026-12-21
     decision: >-
-      Yes. Parallel-safety work ships in 0.25.x releases as it lands instead of waiting for release 2. HH-S-013 to HH-S-017 shipped in 0.25.1.
+      Yes, all of them. FR-013, FR-014, FR-015, FR-016, FR-017, FR-018, FR-019, FR-020 and FR-028 are release 1 and ship in 0.25.x releases as they land. FR-013 to FR-017 shipped in 0.25.1 (HH-S-013 to HH-S-017). FR-018, FR-019, FR-020 and FR-028 are release 1 and not yet shipped. None stays in release 2.
     blocks: [REL-001, FR-014, FR-015, FR-018]
     spike: >-
       Options: leave FR-014, FR-015 and FR-018 in release 2, or move any of them into release 1. Not chosen.
@@ -462,7 +462,7 @@ Every item in this document, with each of its fields.
 
 ### Q-016
 
-**Decided:** 2026-12-21 by Richard Hightower, sponsor. Yes. Parallel-safety work ships in 0.25.x releases as it lands instead of waiting for release 2. HH-S-013 to HH-S-017 shipped in 0.25.1.
+**Decided:** 2026-12-21 by Richard Hightower, sponsor. Yes, all of them. FR-013, FR-014, FR-015, FR-016, FR-017, FR-018, FR-019, FR-020 and FR-028 are release 1 and ship in 0.25.x releases as they land. FR-013 to FR-017 shipped in 0.25.1 (HH-S-013 to HH-S-017). FR-018, FR-019, FR-020 and FR-028 are release 1 and not yet shipped. None stays in release 2.
 
 **Question:** Release 1 is the golden thread only, so same-field conflicts in parallel work, late changes, duplicate reporting and the parent close (FR-013 to FR-020 and FR-028) wait for release 2. Must any of them move into release 1?
 

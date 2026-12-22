@@ -4,7 +4,7 @@ kind: release-plan
 schema: prd-forge/release-plan@1
 title: Release plan
 status: draft
-updated: 2026-12-12
+updated: 2026-12-21
 domain: multi-agent software delivery and work tracking
 section: 13
 order: 140
@@ -26,7 +26,7 @@ releases:
       - >-
         When a session ends, the coordinator sees which in-progress tickets that session changed have no checkpoint
     journey_stages: [ST-001, ST-002, ST-003, ST-004, ST-005, ST-006]
-    requirements: [FR-001, FR-002, FR-003, FR-004, FR-005, FR-006, FR-007, FR-008, FR-009, FR-010, FR-011, FR-012, FR-026, FR-027, FR-029, FR-030, FR-032, FR-033]
+    requirements: [FR-001, FR-002, FR-003, FR-004, FR-005, FR-006, FR-007, FR-008, FR-009, FR-010, FR-011, FR-012, FR-013, FR-014, FR-015, FR-016, FR-017, FR-018, FR-019, FR-020, FR-028, FR-026, FR-027, FR-029, FR-030, FR-032, FR-033]
     objectives: [O-001, O-002, O-004]
     depends_on: [D-001, D-002, D-003, D-004, D-005]
     exit_criteria:
@@ -44,7 +44,7 @@ releases:
       - No duplicate tracker ticket goes unreported
       - A parent closes only on current evidence for each subtask
     journey_stages: [ST-007, ST-008, ST-009, ST-010, ST-011, ST-012]
-    requirements: [FR-013, FR-014, FR-015, FR-016, FR-017, FR-018, FR-019, FR-020, FR-028, FR-031]
+    requirements: [FR-031]
     objectives: [O-002, O-003, O-004]
     depends_on: [D-001, D-002, D-003]
     exit_criteria:
@@ -54,7 +54,7 @@ releases:
     target_date: 2027-06-30
     date_status: indicative
     rationale: >-
-      Second because parallel work reuses release 1's checkpoint and conflict report; Q-016 (decided 2026-12-21) ships its parts in 0.25.x as they land.
+      Second because parallel work reuses release 1's checkpoint and conflict report; per Q-016 (decided 2026-12-21), the parallel-safety requirements FR-013 to FR-020 and FR-028 moved to release 1 and ship in 0.25.x as they land; FR-031 stays here, and so do the parallel-merge, race and pilot-audit fixtures as this release's exit checks.
   - id: REL-003
     name: Sponsor steering
     outcomes:
@@ -80,7 +80,7 @@ links:
 
 # Release plan
 
-Three releases. Release 1 is exactly the golden thread. Dates are indicative.
+Three releases. Release 1 is the golden thread plus the parallel-safety requirements Q-016 moved into it (FR-013 to FR-020 and FR-028). Dates are indicative.
 
 ## REL-001 — Safe handoff
 
@@ -90,7 +90,7 @@ Target 2027-03-31 (indicative).
 
 ## REL-002 — Safe parallel updates
 
-Second because parallel work reuses release 1's checkpoint and conflict report; Q-016 (decided 2026-12-21) ships its parts in 0.25.x as they land.
+Second because parallel work reuses release 1's checkpoint and conflict report; per Q-016 (decided 2026-12-21), the parallel-safety requirements FR-013 to FR-020 and FR-028 moved to release 1 and ship in 0.25.x as they land; FR-031 stays here, and so do the parallel-merge, race and pilot-audit fixtures as this release's exit checks.
 
 Target 2027-06-30 (indicative).
 
@@ -120,7 +120,7 @@ Every item in this document, with each of its fields.
 
 **Journey stages:** ST-001, ST-002, ST-003, ST-004, ST-005, ST-006
 
-**Requirements:** FR-001, FR-002, FR-003, FR-004, FR-005, FR-006, FR-007, FR-008, FR-009, FR-010, FR-011, FR-012, FR-026, FR-027, FR-029, FR-030, FR-032, FR-033
+**Requirements:** FR-001, FR-002, FR-003, FR-004, FR-005, FR-006, FR-007, FR-008, FR-009, FR-010, FR-011, FR-012, FR-013, FR-014, FR-015, FR-016, FR-017, FR-018, FR-019, FR-020, FR-028, FR-026, FR-027, FR-029, FR-030, FR-032, FR-033
 
 **Objectives:** O-001, O-002, O-004
 
@@ -149,7 +149,7 @@ Every item in this document, with each of its fields.
 
 **Journey stages:** ST-007, ST-008, ST-009, ST-010, ST-011, ST-012
 
-**Requirements:** FR-013, FR-014, FR-015, FR-016, FR-017, FR-018, FR-019, FR-020, FR-028, FR-031
+**Requirements:** FR-031
 
 **Objectives:** O-002, O-003, O-004
 
@@ -165,7 +165,7 @@ Every item in this document, with each of its fields.
 
 **Date status:** indicative
 
-**Rationale:** Second because parallel work reuses release 1's checkpoint and conflict report; Q-016 (decided 2026-12-21) ships its parts in 0.25.x as they land.
+**Rationale:** Second because parallel work reuses release 1's checkpoint and conflict report; per Q-016 (decided 2026-12-21), the parallel-safety requirements FR-013 to FR-020 and FR-028 moved to release 1 and ship in 0.25.x as they land; FR-031 stays here, and so do the parallel-merge, race and pilot-audit fixtures as this release's exit checks.
 
 ### REL-003
 
