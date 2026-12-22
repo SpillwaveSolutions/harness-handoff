@@ -81,10 +81,13 @@ def _judged(row, known, guessed):
     by, typed = _norm(row.get("by")), _norm(row.get("recorded_by"))
     own = by in known | guessed
     relayed = not own and typed in known | guessed
-    decisive = by if own else typed
+    if own or relayed:
+        inferred = (by if own else typed) not in known
+    else:
+        inferred = bool(guessed)  # independent only if the guess is right
     return dict(row, own_work=own,
                 relayed_by=row["recorded_by"].strip() if relayed else "",
-                inferred=(own or relayed) and decisive not in known)
+                inferred=inferred, no_holder=not (known or guessed))
 
 
 def verdicts(item):
@@ -97,7 +100,9 @@ def verdicts(item):
     `relayed_by` names a holder who typed in somebody else's verdict. Only
     the holder may record a next action, so this is the usual way a review
     arrives; it counts, and every reader is told.
-    `inferred` is true when either rests on a guessed holder.
+    `inferred` is true when the answer rests on a guessed holder, and
+    `no_holder` when nobody is known to have held the work, so the log
+    cannot show that the reviewer did not do it.
     """
     out, worked, maybe = [], {}, {}
     for rec, (held, guessed, claimed_by) in zip(_history(item), _holders(item)):
@@ -110,7 +115,8 @@ def verdicts(item):
                 out.append(_judged(
                     row, held | worked.get(covered, set()),
                     ({guessed} - {""}) | maybe.get(covered, set())))
-        # The next holder may work on this revision from here on.
+        # Keep this after the loop above: the next holder may work on this
+        # revision from here on, but had not when these verdicts were given.
         worked[sha].update({claimed_by} - {""})
     return out
 
@@ -160,12 +166,14 @@ def _short(facts, sha):
 def assess(item, revision=None):
     """The facts about one item at one revision, by default its current one.
 
-    evidence: "current" when every check ran on the revision and passed,
-    "partial" when some did and passed and others never ran on it, "failing" when one failed, "stale" when every check ran on
-    another revision, "none" when there is no row at all.
+    evidence: "current" when every check ran on the revision and passed.
+    "partial" when some did and passed, and others never ran on it.
+    "failing" when one that ran on it failed. "stale" when every check ran
+    on another revision. "none" when there is no row at all.
     old_only: the newest row of each check that never ran on the revision.
-    verdict: the last verdict on the revision, else the last verdict. One
-    from somebody who did not hold the work goes before the holder's own.
+    verdict: the last verdict on the revision, else the last one on the
+    revision that was judged most recently. Among those, one from somebody
+    who did not hold the work goes before the holder's own.
     overruled: the holder's own later verdict on the same revision with
     another result, if any.
     """
@@ -184,7 +192,9 @@ def assess(item, revision=None):
         state = "partial"
     given = verdicts(item)
     covering = [v for v in given if rev and _norm(v.get("revision")) == rev]
-    pool = covering or given
+    pool = covering or [
+        v for v in given
+        if _norm(v.get("revision")) == _norm(given[-1].get("revision"))]
     independent = [v for v in pool if not v["own_work"]]
     verdict = (independent or pool or [None])[-1]
     overruled = None
@@ -226,6 +236,10 @@ def verdict_phrase(facts):
     elif v.get("relayed_by"):
         text += "; recorded by %s, who held the work%s" % (
             v["relayed_by"], guess)
+    elif v.get("no_holder"):
+        text += "; nobody is recorded as holding the work"
+    elif guess:
+        text += "; the holder is" + guess.replace("(", "").replace(")", "")
     late = facts["overruled"]
     if late:
         text += "; %s, who held the work%s, later recorded %s" % (
@@ -245,8 +259,7 @@ def evidence_phrase(facts):
     if facts["evidence"] == "stale":
         return "stale: %s, not %s" % (
             ", ".join(old), rev or "a known revision")
-    word = "failing" if facts["evidence"] == "failing" else "current"
-    return "%s at %s" % (word, rev) + "".join(
+    return "%s at %s" % (facts["evidence"], rev) + "".join(
         "; %s, stale" % o for o in old)
 
 

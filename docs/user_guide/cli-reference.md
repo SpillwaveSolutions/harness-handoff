@@ -171,8 +171,9 @@ the independent one is shown, with a note when the holder later recorded
 another result. A verdict given by the person who held the work at the time is
 marked as not a review (C-002). When the holder typed in somebody else's
 verdict, it counts and the line says so: `recorded by ada, who held the work`.
-`(inferred from an older checkpoint)` means the log did not record the holder
-then, and the last claim or the owner was used.
+`inferred from an older checkpoint` means the log did not record the holder
+then, and the last claim or the owner was used. `nobody is recorded as holding
+the work` means the log cannot show that the reviewer did not do it.
 
 ### readiness
 
@@ -200,7 +201,7 @@ bin/wiki-ticket/worklog readiness 01J8X0M2QQ
 A subtask that has its own subtasks and no checkpoint is judged by them.
 Verdicts are marked as in `review`, and the second line counts the ones the
 holder recorded for a reviewer. A check that ran only on an older revision is
-named, as in `current at a41c0d20; lint at 8996527e, stale`. A canceled
+named, as in `partial at a41c0d20; lint at 8996527e, stale`. A canceled
 subtask needs no verdict.
 
 ### reopen
