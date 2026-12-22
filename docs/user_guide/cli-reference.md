@@ -175,8 +175,9 @@ each subtask that was not ready, and how to undo the close.
 ### review
 
 What a reviewer reads before giving a verdict (HH-S-019): each check with its
-result and revision, marked current or stale against the revision under
-review, and the verdict that covers it. It changes nothing.
+result and revision, and the verdict that covers the revision under review.
+A check is `current` when it passed on that revision, `failing` when it ran
+there and did not pass, and `stale` when it ran on another. It changes nothing.
 
 ```bash
 bin/wiki-ticket/worklog review 01J8X0M2QQ --revision a41c0d2
@@ -192,7 +193,8 @@ Verdict: pass by bea at 8996527e; a41c0d20 not reviewed
 
 `--revision` takes the full commit id or its first 7 or more characters, and
 defaults to the latest checkpoint's revision. A verdict counts only for the
-revision it names.
+revision it names. When the person who held the work also recorded a verdict,
+the independent one is shown.
 
 ### readiness
 
@@ -220,8 +222,8 @@ Close: refused
 ```
 
 A subtask that has its own subtasks and no checkpoint is judged by them. A
-verdict given by the person who holds the work is marked as not a review
-(C-002).
+verdict given by the person who held the work at the time is marked as not a
+review (C-002). A cancelled subtask needs no verdict.
 
 ### reopen
 
@@ -381,7 +383,12 @@ bin/wiki-ticket/worklog resolve 01J8X0M2QQ --field title --value "Beta" \
 
 A missing or blank reason is refused with `give a reason`, and a missing
 `--value` names the values on offer. The write records who chose and why
-under `conflict_resolutions` on the item. Only this closes a combine
+under `conflict_resolutions` on the item. The sponsor may override a choice
+already made with the same command: the actor must be one of
+`handoff.sponsors`, a reason is required, and the new entry records the
+choice it `overrides` (value, who, when, why), and the `current` value when
+an ordinary update had changed the field since. Anyone else is refused and
+shown the choice that stands. Only `resolve` closes a combine
 conflict: an ordinary update of the field joins it as one more value.
 
 ### combine

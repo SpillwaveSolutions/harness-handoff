@@ -20,7 +20,7 @@ from checkpoint_model import (
 SHORT_REV = 8
 
 
-def _shown_rev(sha):
+def shown_rev(sha):
     """The short revision name the pre-action view uses: its first 8
     characters. The Revision line still carries the full SHA."""
     text = (sha or "").strip()
@@ -43,7 +43,7 @@ def factory_words(rec, imports_now=None):
         head = "Workflow: %s" % (ref.get("spec") or "").strip()
         rev = (ref.get("revision") or "").strip()
         if rev:
-            head += " at %s" % _shown_rev(rev)
+            head += " at %s" % shown_rev(rev)
         head += ", stage %s." % (ref.get("stage") or "").strip()
         parts.append(head)
         for row in dict_rows(ref.get("imports")):
@@ -104,10 +104,10 @@ def preaction_words(rec, deps_ready=None, imports_now=None):
             sentence = "Gate: gate pending: %s (%s)." % (name, link)
         elif grev == current:
             sentence = "Gate: gate passed: %s at %s (%s)." % (
-                name, _shown_rev(grev), link)
+                name, shown_rev(grev), link)
         else:
             sentence = "Gate: gate passed: %s at %s; %s not checked (%s)." % (
-                name, _shown_rev(grev), _shown_rev(current), link)
+                name, shown_rev(grev), shown_rev(current), link)
         if as_of:
             sentence += " as of %s." % as_of
         parts.append(sentence)
@@ -166,7 +166,7 @@ def verdict_words(rec, sponsors=None):
         return ""
     rev = rec.get("revision") if isinstance(rec.get("revision"), dict) else {}
     current = (rev.get("sha") or "").strip()
-    current_shown = _shown_rev(current)
+    current_shown = shown_rev(current)
     sentences = []
     for row in rows:
         if not isinstance(row, dict):
@@ -181,7 +181,7 @@ def verdict_words(rec, sponsors=None):
                 "By: %s. Result: %s. %s: revision unknown."
                 % (by, result, label))
             continue
-        shown = _shown_rev(revision)
+        shown = shown_rev(revision)
         covers = revision == current
         if kind == "approval" and covers and not is_sponsor(by, sponsors):
             sentences.append(
