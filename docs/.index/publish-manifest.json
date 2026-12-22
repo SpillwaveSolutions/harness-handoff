@@ -45,7 +45,7 @@
    "frozen": false,
    "page_name": "Index-Traceability",
    "render": "as-is",
-   "render_hash": "32bf23857ad9",
+   "render_hash": "4a608138b9cb",
    "source": "docs/.index/rendered/traceability.md",
    "title": "Traceability Index",
    "truth_state": "current",
@@ -180,6 +180,16 @@
    "title": "PR #198 \u2014 fix(plan-capture): enforce invariant 15.8 by slug, not by filename",
    "truth_state": "merged",
    "wiki_key": "pr/198"
+  },
+  {
+   "frozen": false,
+   "page_name": "PR-235",
+   "render": "as-is",
+   "render_hash": "00ac38bd36da",
+   "source": "docs/.index/rendered/prs/235.md",
+   "title": "PR #235",
+   "truth_state": "not tracked",
+   "wiki_key": "pr/235"
   },
   {
    "frozen": false,
@@ -895,7 +905,7 @@
    "frozen": false,
    "page_name": "Release-v0.25.2",
    "render": "as-is",
-   "render_hash": "c54501bc2e80",
+   "render_hash": "4fbddd187a02",
    "source": "docs/.index/rendered/releases/v0.25.2.md",
    "title": "Release v0.25.2",
    "truth_state": "shipped",
@@ -5175,7 +5185,7 @@
    "frozen": false,
    "page_name": "Ticket-01MAFGZTBG6YN9D345MMKZQXVM",
    "render": "as-is",
-   "render_hash": "6ee1ff84626a",
+   "render_hash": "0bcebf2ba175",
    "source": "docs/.index/rendered/tickets/01MAFGZTBG6YN9D345MMKZQXVM.md",
    "title": "Refuse closing a task with acceptance criteria and no current evidence",
    "truth_state": "done",

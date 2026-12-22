@@ -3847,6 +3847,11 @@
   },
   {
    "from": "item/01MAFGZTBG6YN9D345MMKZQXVM",
+   "to": "pr/235",
+   "type": "lands-in"
+  },
+  {
+   "from": "item/01MAFGZTBG6YN9D345MMKZQXVM",
    "to": "release/v0.25.2",
    "type": "targets"
   },
@@ -8405,6 +8410,9 @@
    "doc_type": "pr"
   },
   "pr/198": {
+   "doc_type": "pr"
+  },
+  "pr/235": {
    "doc_type": "pr"
   },
   "pr/268": {

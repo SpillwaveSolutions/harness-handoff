@@ -24,6 +24,7 @@ _The evidence chain: plan → item → ticket → code → release, forward and 
 ### Refuse closing a task with acceptance criteria and no current evidence
 `01MAFGZTBG6YN9D345MMKZQXVM` · status: done
 - belongs-to: Evidence audit for Release 2
+- lands-in: pr/235
 - targets: release/v0.25.2
 - produced-by: [[Plan-release-2-evidence-audit]]
 
