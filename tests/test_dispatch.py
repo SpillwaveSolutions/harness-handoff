@@ -648,7 +648,8 @@ class TestResumeBothSides(Sandbox):
         self.assertEqual(after["counters"]["updates"], 0)
         conflict = json.loads(self.wl("show", item))["_conflicts"][-1]
         self.assertEqual(conflict["field"], "resume_here")
-        self.assertEqual(conflict["remote_author"], "Rick")
+        # #180: no editor reported, so the who line's name is unverified.
+        self.assertEqual(conflict["remote_author"], "Rick (unverified)")
         self.assertEqual(conflict["remote_time"], "09:10")
         self.assertEqual(conflict["local_author"], rec["recorded_by"])
         self.assertEqual(conflict["local_time"], rec["recorded_at"])
@@ -997,8 +998,12 @@ class TestResumeResolve(Sandbox):
             "Next: hold until Rick decides\n"
             "<!-- /resume-here -->")
         ticket["item"]["body"] = "The description.\n\n" + remote_block
+        ticket["edited_by"] = "Rick"
         with open(self.fake_state, "w", encoding="utf-8") as fh:
             json.dump(state, fh)
+        with open(os.path.join(self.dir, ".work", "config.yml"), "w",
+                  encoding="utf-8") as fh:
+            fh.write("handoff:\n  sponsors: [Rick]\n")
         self.wl(
             "checkpoint", item,
             "--url", URL, "--sha", SHA,
@@ -1299,7 +1304,12 @@ class TestResolveResumeConflict(Sandbox):
 
     def _both_sides(self, remote_next="Next: hold until Rick decides",
                     local_action="route review to the worker",
-                    owner=HOLDER):
+                    owner=HOLDER, editor="Rick", sponsors="[Rick]",
+                    who="Rick"):
+        if sponsors is not None:
+            with open(os.path.join(self.dir, ".work", "config.yml"), "w",
+                      encoding="utf-8") as fh:
+                fh.write("handoff:\n  sponsors: %s\n" % sponsors)
         item = self.wl(
             "add", "Resume the ticket", "--priority", "P1",
             "--body", "The description.").strip()
@@ -1308,8 +1318,11 @@ class TestResolveResumeConflict(Sandbox):
         with open(self.fake_state, encoding="utf-8") as fh:
             state = json.load(fh)
         (key, ticket), = state["tickets"].items()
-        remote = self._block(remote_next)
+        remote = self._block(remote_next, who=who)
         ticket["item"]["body"] = "The description.\n\n" + remote
+        if editor:
+            # US-041 / #180: the tracker account that last edited the body.
+            ticket["edited_by"] = editor
         with open(self.fake_state, "w", encoding="utf-8") as fh:
             json.dump(state, fh)
         self.wl("update", item, "--owner", owner)
@@ -1590,6 +1603,155 @@ class TestResolveResumeConflict(Sandbox):
         self.assertNotIn("conflict: Resume here", nxt)
         self.assertIn(link, self._body(key))
         self.assertNotIn("route review to the worker", self._body(key))
+
+    # #181: only a configured sponsor's tracker-verified text stands.
+
+    def test_a_non_sponsor_editor_lets_the_worker_keep_its_text(self):
+        item, key, remote = self._both_sides(editor="bea")
+        conflict = self.show(item)["_conflicts"][-1]
+        self.assertEqual(conflict["remote_author"], "bea")
+        out = self._resolve(item, "local", reason="bea is not the sponsor")
+        self.assertNotIn("refused", out)
+        self.assertIn("edited by bea, who is not a configured sponsor", out)
+        self.assertIn("route review to the worker stands.", out)
+        self.assertIn("The other text is kept as a note.", out)
+        shown = self.show(item)
+        rec = shown["checkpoint_history"][-1]
+        self.assertEqual(rec["next"]["text"], "route review to the worker")
+        note = shown["resume_here_notes"][-1]
+        self.assertIn("hold until Rick decides", note["text"])
+        self.assertEqual(note["by"], "bea")
+        self.assertNotIn("refused", shown["resume_here_resolution"])
+
+    def test_a_non_sponsor_editor_may_also_be_chosen(self):
+        item, _key, _remote = self._both_sides(editor="bea")
+        out = self._resolve(item, "remote", reason="bea is right")
+        self.assertNotIn("refused", out)
+        rec = self.show(item)["checkpoint_history"][-1]
+        self.assertEqual(rec["next"]["text"], "hold until Rick decides")
+
+    def test_an_unverified_sponsor_name_is_not_the_sponsor(self):
+        # No editor reported: the who line says Rick, a sponsor, but it is
+        # text anyone can type, so the worker may keep its own text.
+        item, _key, _remote = self._both_sides(editor="")
+        conflict = self.show(item)["_conflicts"][-1]
+        self.assertEqual(conflict["remote_author"], "Rick (unverified)")
+        out = self._resolve(item, "local", reason="unverified")
+        self.assertNotIn("refused", out)
+        self.assertIn("names Rick, a sponsor, but the tracker did not "
+                      "report that editor", out)
+        rec = self.show(item)["checkpoint_history"][-1]
+        self.assertEqual(rec["next"]["text"], "route review to the worker")
+
+    def test_only_a_tracker_reported_editor_is_marked_verified(self):
+        # Council F3: the conflict records whether the tracker reported it.
+        item, _key, _remote = self._both_sides(editor="Rick")
+        self.assertIs(self.show(item)["_conflicts"][-1].get(
+            "remote_verified"), True)
+
+    def test_an_unflagged_conflict_is_not_the_sponsors_text(self):
+        # Council F3: a conflict recorded before remote_verified existed
+        # carries a plain who-line name. It must not count as the sponsor's.
+        item, _key, _remote = self._both_sides(editor="Rick")
+        log = os.path.join(self.dir, ".work", "todo.jsonl")
+        with open(log, encoding="utf-8") as fh:
+            lines = fh.read().splitlines()
+        out_lines = []
+        for line in lines:
+            ev = json.loads(line)
+            if ev.get("op") == "conflict":
+                ev["set"].pop("remote_verified", None)
+            out_lines.append(json.dumps(ev, sort_keys=True))
+        with open(log, "w", encoding="utf-8") as fh:
+            fh.write("\n".join(out_lines) + "\n")
+        out = self._resolve(item, "local", reason="old conflict")
+        self.assertNotIn("refused", out)
+        rec = self.show(item)["checkpoint_history"][-1]
+        self.assertEqual(rec["next"]["text"], "route review to the worker")
+
+    def test_a_forged_who_line_does_not_make_the_sponsor(self):
+        # bea edited the tracker and typed Rick into the who line.
+        item, _key, _remote = self._both_sides(editor="bea", who="Rick")
+        conflict = self.show(item)["_conflicts"][-1]
+        self.assertEqual(conflict["remote_author"], "bea")
+        out = self._resolve(item, "local", reason="forged")
+        self.assertNotIn("refused", out)
+        rec = self.show(item)["checkpoint_history"][-1]
+        self.assertEqual(rec["next"]["text"], "route review to the worker")
+
+    def test_a_sponsor_alias_in_any_case_stands(self):
+        item, _key, _remote = self._both_sides(
+            editor="richardhightower", sponsors="[RichardHightower, rick]")
+        out = self._resolve(item, "local", reason="try to override")
+        self.assertIn("refused: a text the sponsor wrote stands", out)
+        self.assertIn("richardhightower is a configured sponsor", out)
+        rec = self.show(item)["checkpoint_history"][-1]
+        self.assertEqual(rec["next"]["text"], "hold until Rick decides")
+
+    def test_with_no_sponsors_configured_nobody_is_the_sponsor(self):
+        item, _key, _remote = self._both_sides(sponsors=None)
+        out = self._resolve(item, "local", reason="no sponsor configured")
+        self.assertNotIn("refused", out)
+        self.assertIn("edited by Rick, who is not a configured sponsor", out)
+        rec = self.show(item)["checkpoint_history"][-1]
+        self.assertEqual(rec["next"]["text"], "route review to the worker")
+
+
+class TestTrackerAuthor(Sandbox):
+    """#180. The tracker side of a Resume here conflict names the editor
+    the tracker reports, not the block's own who line."""
+
+    def _conflict(self, editor):
+        item = self.wl(
+            "add", "Resume the ticket", "--priority", "P1",
+            "--body", "The description.").strip()
+        args = ["--url", URL, "--sha", SHA, "--baseline-revision", SHA,
+                "--baseline-command", "pytest -q", "--baseline-result",
+                "green"]
+        self.wl("checkpoint", item, *args, "--next-action", "write the fold")
+        self.sync("--push-only")
+        with open(self.fake_state, encoding="utf-8") as fh:
+            state = json.load(fh)
+        (_key, ticket), = state["tickets"].items()
+        ticket["item"]["body"] = (
+            "The description.\n\n<!-- resume-here -->\n"
+            "Resume here (Rick, 09:10)\n"
+            "Next: hold until Rick decides\n<!-- /resume-here -->")
+        if editor:
+            ticket["edited_by"] = editor
+        with open(self.fake_state, "w", encoding="utf-8") as fh:
+            json.dump(state, fh)
+        self.wl("checkpoint", item, *args,
+                "--next-action", "route review to the worker")
+        out = self.sync("--push-only")
+        self.assertIn("conflict: Resume here", out)
+        return out, json.loads(self.wl("show", item))["_conflicts"][-1]
+
+    def test_a_forged_who_line_does_not_change_the_author(self):
+        out, conflict = self._conflict("bea")
+        self.assertEqual(conflict["remote_author"], "bea")
+        self.assertEqual(conflict["remote_time"], "09:10")
+        self.assertIn("  tracker bea 09:10", out)
+        self.assertNotIn("  tracker Rick", out)
+
+    def test_no_reported_editor_marks_the_name_unverified(self):
+        out, conflict = self._conflict("")
+        self.assertEqual(conflict["remote_author"], "Rick (unverified)")
+        self.assertIn("  tracker Rick (unverified) 09:10", out)
+
+
+class TestTrackerEditorHelper(unittest.TestCase):
+    """#180. The fallback order: reported editor, unverified who, tracker."""
+
+    def test_order(self):
+        sys.path.insert(0, os.path.join(ROOT, "bin", "wiki-ticket"))
+        import sync_dispatch
+        block = "Resume here (Rick, 09:10)\nNext: x"
+        self.assertEqual(
+            sync_dispatch.tracker_editor({"edited_by": " bea "}, block), "bea")
+        self.assertEqual(
+            sync_dispatch.tracker_editor({}, block), "Rick (unverified)")
+        self.assertEqual(sync_dispatch.tracker_editor(None, ""), "tracker")
 
 
 if __name__ == "__main__":

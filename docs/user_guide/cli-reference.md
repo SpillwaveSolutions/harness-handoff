@@ -271,6 +271,28 @@ remote one. Either way it's a normal update event that outsorts the
 conflict, so the fold clears it. Open conflicts surface in `worklog list`
 (stderr warning), `worklog show`, and the status report.
 
+A Resume here conflict needs `--reason`, and the text not chosen is kept
+as a note. The tracker side's author is the editor the tracker reports; when
+the tracker reports none, the name on the block's `Resume here (who, when)`
+line is shown with `(unverified)`. On GitHub the reported editor is the last
+editor of the whole issue body, not necessarily the person who wrote the
+Resume here block: an edit anywhere in the body changes it. The tracker text stands over the
+worker's only when that reported editor is one of `handoff.sponsors`:
+
+```yaml
+handoff:
+  sponsors: [RichardHightower, rick]   # every name the sponsor goes by
+```
+
+Then `--take local` is refused with `refused: a text the sponsor wrote
+stands`. A name marked `(unverified)`, the bare tracker, or any other editor
+is not the sponsor, and the worker may take either side. A conflict
+recorded before the tracker reported editors is treated as unverified.
+
+List only accounts that a person uses under `handoff.sponsors`. If a worker
+or bot syncs with a sponsor's token, the tracker reports the sponsor as the
+editor of every change it makes.
+
 A combine conflict (two workers wrote one field in parallel, see `combine`)
 is resolved by choosing a value and saying why:
 
@@ -541,7 +563,14 @@ When a checkpoint is present, the words name:
 - Each verdict and approval with the revision it covers. A passing verdict
   on an older revision says `verdict at` that revision and that the current
   revision is `not reviewed`. The sponsor's approval of the current revision
-  says `approved by the sponsor at` that revision. A verdict with no
+  says `approved by the sponsor at` that revision. Only a `--verdict-by`
+  name listed under `handoff.sponsors` in `.work/config.yml` (any case) is
+  the sponsor, and only when a sponsor recorded the checkpoint (the
+  `--actor` writing it). A sponsor's name typed by someone else says
+  `approval naming <name> at` that revision, `recorded by` that writer, and
+  `not verified as the sponsor's`. Anyone else's approval says
+  `approval by <name> at` that revision and `not the sponsor`. With no sponsors configured, nobody is the
+  sponsor. A verdict with no
   revision says `verdict: revision unknown` and covers nothing. A verdict is
   never shown as the sponsor's approval. A checkpoint with no verdicts keeps
   the words it already had. Rows are recorded with `--verdict-kind`,
