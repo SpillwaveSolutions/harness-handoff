@@ -322,13 +322,16 @@ class TestArchivedPrerequisites(unittest.TestCase):
         self.assertIn("| [#77](https://example.test/77) |", later)
         self.assertNotIn("(missing)", later)
 
-    def test_archive_does_not_change_rows_or_source_hash(self):
+    def test_eviction_does_not_change_rows_or_source_hash(self):
+        """#201: the roadmap folds the archive, so moving a closed snapshot
+        from done.jsonl into the archive (an eviction) changes nothing."""
         todo = write_log([self.WAITER])
-        with_arch = render([todo], archive_paths=[write_log([self.snapshot()])])
-        without = render([todo], archive_paths=())
+        evicted = render([todo], archive_paths=[write_log([self.snapshot()])])
+        in_done = render([todo, write_log([self.snapshot()])], archive_paths=())
         h = lambda s: s.split("source_hash: ")[1].split("\n")[0]  # noqa: E731
-        self.assertEqual(h(with_arch), h(without))
-        self.assertNotIn("Shipped dep", with_arch)
+        self.assertEqual(h(evicted), h(in_done))
+        self.assertEqual(evicted.split("---", 2)[2], in_done.split("---", 2)[2])
+        self.assertNotIn("Shipped dep", evicted)
 
     def test_named_archive_that_does_not_exist_is_ignored(self):
         out = render([write_log([self.WAITER])],

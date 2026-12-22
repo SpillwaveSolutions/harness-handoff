@@ -102,7 +102,7 @@ class TestManifestCarriesTheGuardsInput(unittest.TestCase):
         self.assertIn("git_hash", man)
         self.assertEqual(
             man["git_hash"],
-            render_roadmap.top_event(render_roadmap.PATHS)["git"])
+            render_roadmap.provenance_event(render_roadmap.PATHS)["git"])
         for p in man["pages"]:
             self.assertNotIn("git_hash", p, p["wiki_key"])
 

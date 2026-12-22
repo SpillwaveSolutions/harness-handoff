@@ -530,11 +530,13 @@ class TestCommitMsgReference(unittest.TestCase):
         keep = ("01KYBD2HYJVNHX698WR1JD96YC", "01KYBD2HYKKC2G9NW4VA3RVC6G")
         drop = ("01KYBD2HYKKZM22DFM16ZJXYFG", "01KYBD2HYK1AT1YCN3GW8Q3QQW")
         sb.write(".work/archive.jsonl", self._archive(keep, drop))
+        sb.worklog("roadmap-render")  # #201: the roadmap folds the archive
         seeded = self._commit_as(
             sb, "seed the archive 01MA274P2MXZ7C5ABJ8113Q5X2",
             "it@test.invalid", "integration-test")
         self.assertEqual(seeded.returncode, 0, seeded.stdout + seeded.stderr)
         sb.write(".work/archive.jsonl", self._archive(keep))
+        sb.worklog("roadmap-render")
         p = self._commit_as(sb, "chore(worklog): compact: evict to archive",
                             "worklog-bot@users.noreply.github.com", "worklog-bot")
         self.assertEqual(p.returncode, 0, p.stdout + p.stderr)
@@ -552,11 +554,13 @@ class TestCommitMsgReference(unittest.TestCase):
         keep = ("01KYBD2HYJVNHX698WR1JD96YC", "01KYBD2HYKKC2G9NW4VA3RVC6G")
         drop = ("01KYBD2HYKKZM22DFM16ZJXYFG", "01KYBD2HYK1AT1YCN3GW8Q3QQW")
         sb.write(".work/archive.jsonl", self._archive(keep, drop))
+        sb.worklog("roadmap-render")  # #201: the roadmap folds the archive
         seeded = self._commit_as(
             sb, "seed the archive 01MA274P2MXZ7C5ABJ8113Q5X2",
             "it@test.invalid", "integration-test")
         self.assertEqual(seeded.returncode, 0, seeded.stdout + seeded.stderr)
         sb.write(".work/archive.jsonl", self._archive(keep))
+        sb.worklog("roadmap-render")
         blocked = self._commit_as(
             sb, "chore(worklog): compact: evict to archive",
             "it@test.invalid", "integration-test")

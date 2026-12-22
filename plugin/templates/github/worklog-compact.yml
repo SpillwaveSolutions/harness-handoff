@@ -26,16 +26,54 @@ permissions:
   contents: read
 
 jobs:
-  compact:
-    # Loop guard: merging this job's own PR is a push to main too. Skip it
-    # by the merged branch named in the merge commit. Compaction over an
-    # idle log also writes nothing and opens no PR.
+  # Decides whether this run compacts. On a push, two checks:
+  # - The merged PR's head branch comes from the API, not from the merge
+  #   commit's message, so the loop guard holds whatever the merge message
+  #   says (council F5). A bot PR's merge never compacts again. The idle-log
+  #   no-op in compact.py is the second stop: compacting an already
+  #   compacted log writes nothing and opens no PR.
+  # - triggers.pr-merge in .work/config.yml must list `compact` (council
+  #   F10). An older config without it keeps compaction nightly and manual.
+  # Schedule and manual runs always compact.
+  guard:
     if: >-
       github.ref == 'refs/heads/main' &&
-      (github.event_name != 'push' || (
-        !contains(github.event.head_commit.message, '/chore/compact-') &&
-        !contains(github.event.head_commit.message, '/chore/derived-docs-') &&
-        github.event.head_commit.author.email != 'worklog-bot@users.noreply.github.com'))
+      (github.event_name != 'push' ||
+        github.event.head_commit.author.email != 'worklog-bot@users.noreply.github.com')
+    runs-on: ubuntu-latest
+    outputs:
+      run: ${{ steps.decide.outputs.run }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - name: decide
+        id: decide
+        env:
+          GH_TOKEN: ${{ secrets.WORKLOG_BOT_PAT }}
+          EVENT: ${{ github.event_name }}
+          SHA: ${{ github.sha }}
+        run: |
+          run=true
+          if [ "$EVENT" = push ]; then
+            head=$(gh api "repos/$GITHUB_REPOSITORY/commits/$SHA/pulls" \
+                     --jq '[.[] | select(.merged_at != null)][0].head.ref // ""' || true)
+            case "$head" in
+              chore/compact-*|chore/derived-docs-*|chore/post-merge-*)
+                echo "merge of bot PR branch $head; not compacting"
+                run=false ;;
+            esac
+            if [ "$run" = true ] && ! bin/wiki-ticket/worklog triggers pr-merge \
+                 | python3 -c 'import json,sys; sys.exit(0 if "compact" in json.load(sys.stdin)["actions"] else 1)'; then
+              echo "::notice::triggers.pr-merge in .work/config.yml has no compact; add '- compact' to compact on every merge"
+              run=false
+            fi
+          fi
+          echo "run=$run" >> "$GITHUB_OUTPUT"
+
+  compact:
+    needs: guard
+    if: needs.guard.outputs.run == 'true'
     runs-on: ubuntu-latest
     env:
       GH_TOKEN: ${{ secrets.WORKLOG_BOT_PAT }}
@@ -49,12 +87,14 @@ jobs:
           fetch-depth: 0
           ref: main
 
-      # Supersede, do not rebase: an open bot PR is stale once anything
-      # else merges. This run regenerates from main and replaces it.
+      # Supersede, do not rebase: an open compaction PR is stale once
+      # anything else merges. This run regenerates from main and replaces
+      # it. A derived-docs PR is left alone: it is the only thing that
+      # moves the roadmap.
       - name: close superseded bot PRs
         run: |
           for n in $(gh pr list --state open --json number,headRefName \
-                     --jq '.[] | select(.headRefName | startswith("chore/compact-") or startswith("chore/derived-docs-")) | .number'); do
+                     --jq '.[] | select(.headRefName | startswith("chore/compact-")) | .number'); do
             gh pr close "$n" --delete-branch --comment "superseded by worklog-compact run ${GITHUB_RUN_ID}" || true
           done
 
@@ -83,9 +123,10 @@ jobs:
       - name: compact
         run: python3 bin/wiki-ticket/compact.py
 
-      # Compaction restamps the log with the current sha and the roadmap
-      # records that sha, so the roadmap is re-rendered in the same commit
-      # or the invariants check rejects it.
+      # A no-op on a log compacted by this worklog version (#201): compaction
+      # keeps the log's provenance, so the roadmap does not move. Kept for
+      # the first compaction of an older log, whose compact lines still
+      # count as themselves.
       - name: regenerate derived docs
         run: |
           bin/wiki-ticket/worklog roadmap-render

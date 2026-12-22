@@ -597,7 +597,7 @@ class TestCompactionWorkflowTemplates(unittest.TestCase):
         d_on = derived.split("\non:\n", 1)[1].split("\n\n", 1)[0]
         self.assertIn("push:\n    branches: [main]", c_on)
         self.assertIn("workflow_dispatch:", c_on)
-        self.assertIn("'/chore/compact-'", compact)  # loop guard
+        self.assertIn("chore/compact-*|chore/derived-docs-*", compact)  # loop guard
         self.assertNotIn("push:", d_on)
         self.assertNotIn("pull_request", d_on)
         self.assertIn("release:\n    types: [published]", d_on)
@@ -635,7 +635,7 @@ class TestCompactionWorkflowTemplates(unittest.TestCase):
         paths = [os.path.join(PLUGIN, "templates", "github", n)
                  for n in ("worklog-compact.yml", "worklog-derived-docs.yml")]
         paths += [os.path.join(ROOT, ".github", "workflows", n)
-                  for n in ("compact.yml", "post-merge.yml")]
+                  for n in ("compact.yml", "derived-docs.yml")]
         for path in paths:
             with open(path, encoding="utf-8") as fh:
                 text = fh.read()
@@ -655,6 +655,19 @@ class TestCompactionWorkflowTemplates(unittest.TestCase):
         self.assertIn("ref: main", compact)
         self.assertIn('startswith("chore/derived-docs-")', derived)
         self.assertNotIn('"chore/compact-"', derived)
+
+    def test_an_old_config_without_compact_gets_a_note(self):
+        """Council F10: the guard gates push-time compaction on the
+        `compact` trigger; an upgrade keeps the old config, so init says so."""
+        d = make_repo(self)
+        os.makedirs(os.path.join(d, ".work"))
+        with open(os.path.join(d, ".work", "config.yml"), "w", encoding="utf-8") as fh:
+            fh.write("version: 1\ntriggers:\n  pr-merge:\n    - roadmap-render\n")
+        p = sh(d, "bash", os.path.join(PLUGIN, "scripts", "init.sh"))
+        self.assertIn("triggers.pr-merge has no 'compact'", p.stdout)
+        d2 = make_repo(self)
+        p = sh(d2, "bash", os.path.join(PLUGIN, "scripts", "init.sh"))
+        self.assertNotIn("has no 'compact'", p.stdout)
 
     def test_ado_origin_gets_neither(self):
         d = make_repo(self)

@@ -21,7 +21,7 @@ class TestCompactCannotSkipInvariants(unittest.TestCase):
             self.worklog = fh.read()
         with open(os.path.join(ROOT, ".github/workflows/compact.yml")) as fh:
             self.compact = fh.read()
-        with open(os.path.join(ROOT, ".github/workflows/post-merge.yml")) as fh:
+        with open(os.path.join(ROOT, ".github/workflows/derived-docs.yml")) as fh:
             self.post_merge = fh.read()
 
     def test_bot_commits_carry_a_real_identity(self):

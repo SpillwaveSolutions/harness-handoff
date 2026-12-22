@@ -11,6 +11,7 @@ roadmap, change the work items.
 """
 import hashlib
 import json
+import re
 import os
 import sys
 import time
@@ -55,6 +56,52 @@ def top_event(paths):
     return top
 
 
+_ULID = re.compile(r"[0-9A-HJKMNP-TV-Z]{26}")
+
+
+def _is_ulid(value):
+    return isinstance(value, str) and bool(_ULID.fullmatch(value))
+
+
+def provenance_event(paths):
+    """The event derived docs are stamped with: {"ev", "git"} or None.
+
+    Like top_event, except that a line the compactor wrote counts as the
+    event it folded, not as itself (#201). compact.py stamps every snapshot,
+    conflict and compact line with `prov_ev` and `prov_git`: the provenance
+    of the log it read. Folding the log into snapshots then leaves the
+    roadmap's `generated_at` and `git_hash` where they were, so a
+    compaction commit touches only `.work/` and needs no re-render. A
+    compactor line without `prov_ev` (written before #201) still counts as
+    itself, so an old log renders exactly as it did.
+
+    top_event and max_ev are unchanged: compaction's watermark must stay
+    the newest raw ULID.
+    """
+    best = None
+    for path in paths:
+        try:
+            fh = open(path, encoding="utf-8")
+        except FileNotFoundError:
+            continue
+        with fh:
+            for line in fh:
+                if not line.strip():
+                    continue
+                try:
+                    ev = json.loads(line)
+                    e, g = ev.get("ev"), ev.get("git")
+                except (json.JSONDecodeError, AttributeError):
+                    continue
+                if ev.get("actor") == "compactor" and _is_ulid(ev.get("prov_ev")):
+                    e, g = ev["prov_ev"], ev.get("prov_git")
+                if isinstance(e, str) and (best is None or e > best["ev"]):
+                    best = {"ev": e}
+                    if g:
+                        best["git"] = g
+    return best
+
+
 def max_ev(paths):
     """Newest event ULID across the input files; None on an empty log."""
     top = top_event(paths)
@@ -79,19 +126,6 @@ def ref(item):
     if ext.get("key"):
         return ext["key"]
     return item["id"][:8]
-
-
-def prerequisite_index(paths, archive_paths, items):
-    """Items to resolve depends_on against: the fold plus the archive.
-
-    Compaction evicts old closed snapshots from done.jsonl into the archive,
-    so a shipped prerequisite can vanish from `items` while open work still
-    names it. Folding all files together (not archive alone) keeps a reopen
-    logged after archival winning over the archived snapshot.
-    """
-    if not any(os.path.exists(p) for p in archive_paths):
-        return items
-    return fold(list(paths) + list(archive_paths)).items
 
 
 def open_blockers(item, items):
@@ -175,17 +209,24 @@ def render(paths=PATHS, viz="deps,hierarchy", archive_paths=None):
     # Default MUST match cmd_roadmap_render's --viz default: the pre-commit
     # freshness gate diffs bare `python3 bin/wiki-ticket/render_roadmap.py` output against
     # the file worklog wrote.
-    r = fold(paths)
-    items = r.items
     if archive_paths is None:
         # A caller rendering other files gets no archive unless it names one.
         archive_paths = ARCHIVE_PATHS if tuple(paths) == PATHS else ()
-    prereqs = prerequisite_index(paths, archive_paths, items)
+    # The archive is folded in too (#201): eviction moves old closed
+    # snapshots out of done.jsonl, and a roadmap folded from todo+done
+    # alone would change (epic "N of M done" counts, source_hash) on every
+    # compaction that evicts, although no item changed. The union fold is
+    # what compaction verifies is unchanged, so the roadmap is stable
+    # across compaction.
+    present = [p for p in archive_paths if os.path.exists(p)]
+    r = fold(list(paths) + present)
+    items = r.items
+    prereqs = items
 
     src = json.dumps(sorted(items.values(), key=lambda i: i["id"]),
                      sort_keys=True, separators=(",", ":"))
     source_hash = hashlib.sha256(src.encode()).hexdigest()[:8]
-    top = top_event(paths)
+    top = provenance_event(paths)
     gen = (time.strftime("%Y-%m-%dT%H:%M:%SZ",
                          time.gmtime(ulid.timestamp_ms(top["ev"]) / 1000))
            if top else "never")

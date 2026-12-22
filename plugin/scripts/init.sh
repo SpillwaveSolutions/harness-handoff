@@ -425,3 +425,13 @@ if [ -n "${need_bot_pat:-}" ]; then
   echo "branch and open a PR). worklog-compact runs on every merge to main and"
   echo "worklog-derived-docs runs on demand and at release; both fail until it is set."
 fi
+# Council F10 (#201): worklog-compact compacts on a push only when
+# triggers.pr-merge lists `compact`. An existing config is never rewritten,
+# so say what to add instead of leaving per-merge compaction silently off.
+if [ -f .github/workflows/worklog-compact.yml ] && \
+   ! python3 bin/wiki-ticket/worklog triggers pr-merge 2>/dev/null | grep -q '"compact"'; then
+  echo
+  echo "note: .work/config.yml triggers.pr-merge has no 'compact', so worklog-compact"
+  echo "runs nightly and by hand only. Add '- compact' under triggers.pr-merge to"
+  echo "compact on every merge to main."
+fi
