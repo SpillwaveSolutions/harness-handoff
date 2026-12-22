@@ -167,7 +167,12 @@ Verdict: pass by bea at 8996527e; a41c0d20 not reviewed
 `--revision` takes the full commit id or its first 7 or more characters, and
 defaults to the latest checkpoint's revision. A verdict counts only for the
 revision it names. When the person who held the work also recorded a verdict,
-the independent one is shown.
+the independent one is shown, with a note when the holder later recorded
+another result. A verdict given by the person who held the work at the time is
+marked as not a review (C-002). When the holder typed in somebody else's
+verdict, it counts and the line says so: `recorded by ada, who held the work`.
+`(inferred from an older checkpoint)` means the log did not record the holder
+then, and the last claim or the owner was used.
 
 ### readiness
 
@@ -192,12 +197,11 @@ bin/wiki-ticket/worklog readiness 01J8X0M2QQ
     Evidence: none
 ```
 
-A subtask that has its own subtasks and no checkpoint is judged by them. A
-verdict given by the person who held the work at the time is marked as not a
-review (C-002). When the holder typed in somebody else's verdict, the line
-says so: `recorded by ada, who held the work`. A check that ran only on an
-older revision is named after the current ones, as in `current at a41c0d20;
-lint stale at 8996527e`. A canceled subtask needs no verdict.
+A subtask that has its own subtasks and no checkpoint is judged by them.
+Verdicts are marked as in `review`, and the second line counts the ones the
+holder recorded for a reviewer. A check that ran only on an older revision is
+named, as in `current at a41c0d20; lint at 8996527e, stale`. A canceled
+subtask needs no verdict.
 
 ### reopen
 

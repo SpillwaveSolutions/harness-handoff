@@ -168,6 +168,30 @@ class Review(Workspace):
                         verdict=(NEW, "pass", "ada"))
         self.assertIn("the reviewer held the work", self.review())
 
+    def test_a_reviewer_who_takes_over_in_the_same_checkpoint(self):
+        """bea did not hold the work when she reviewed it."""
+        self.wl("update", self.item, "--owner", "ada")
+        self.checkpoint(self.item, claim="bea", actor="ada",
+                        verdict=(NEW, "pass", "bea"))
+        out = self.review()
+        self.assertIn("recorded by ada, who held the work", out)
+        self.assertNotIn("not a review", out)
+        self.assertIn("1 subtask, 1 verdict recorded by the holder for the "
+                      "reviewer", self.wl("readiness", self.parent))
+
+    def test_the_holders_later_disagreement_is_shown(self):
+        self.checkpoint(self.item, claim="ada", verdict=(NEW, "pass", "bea"))
+        self.checkpoint(self.item, claim="ada", verdict=(NEW, "fail", "ada"))
+        self.assertIn("Verdict: pass by bea at a41c0d20; recorded by ada, who "
+                      "held the work; ada, who held the work, later recorded "
+                      "fail", self.review())
+
+    def test_forty_characters_can_start_a_longer_id(self):
+        long = NEW + "3" * 24
+        self.checkpoint(self.item, sha=long, evidence=(long, "pass"))
+        self.assertIn("Revision under review: " + long,
+                      self.review("--revision", NEW))
+
     def test_a_verdict_the_reviewer_recorded_is_not_marked(self):
         self.checkpoint(self.item, verdict=(NEW, "pass", "ada"))
         self.wl("update", self.item, "--owner", "cam")
@@ -244,7 +268,10 @@ class Review(Workspace):
         item["checkpoint_history"] = [second]
         self.assertFalse(readiness.assess(item)["own_work"])
         item["owner"] = "ada"
-        self.assertTrue(readiness.assess(item)["own_work"])
+        facts = readiness.assess(item)
+        self.assertTrue(facts["own_work"])
+        self.assertIn("held the work (inferred from an older checkpoint)",
+                      readiness.verdict_phrase(facts))
 
     def test_no_checkpoint(self):
         self.assertIn("nothing to review yet", self.review())
@@ -271,9 +298,9 @@ class Readiness(Workspace):
         self.assertIn("Verdict: pass by bea at a41c0d20", parts[good])
         self.assertIn("Evidence: current at a41c0d20", parts[good])
         self.assertIn("8996527e; a41c0d20 not reviewed", parts[stale])
-        self.assertIn("Evidence: stale (ran at 8996527e, not a41c0d20)", parts[stale])
+        self.assertIn("Evidence: stale: pytest at 8996527e, not a41c0d20", parts[stale])
         self.assertIn("Evidence: failing at a41c0d20", parts[red])
-        self.assertIn("Evidence: current at a41c0d20; lint stale at 8996527e",
+        self.assertIn("Evidence: current at a41c0d20; lint at 8996527e, stale",
                       parts[mixed])
         self.assertIn("State: in progress", parts[open_])
         self.assertIn("Verdict: no verdict", parts[open_])
