@@ -81,15 +81,17 @@ notes here.
     answer in their own words instead.
   - Never end a turn on "let me know" or "I need X from you" without a card. A reply
     beside the card carries results or links, not a second copy of the question.
-  - Ask only what is theirs to decide: goals, scope, cost, approvals, and anything that
-    cannot be undone. Make every other choice yourself and say what you did.
+  - Ask only for what is theirs to decide or to give: goals, scope, cost, approvals,
+    missing facts, steps only they can take, and anything that cannot be undone. Make
+    every other choice yourself and say what you did.
   - **An approval always waits.** Do not take the action until the person approves it,
     even if it could be undone and even if "approve" is the option you recommend. Until
     then, do only work that does not depend on the answer.
   - For any other choice, keep going on the recommended option while you wait if it can
     be undone. If it cannot, wait.
   - Work-item proposals are asks too. "Inline" in the work taxonomy below means during
-    the conversation instead of through the classifier; the proposal itself is a card.
+    the conversation instead of through the classifier, and its quoted "want me to file
+    this?" is the question on the card.
   - A subagent or worker that cannot reach the person returns the question, options,
     and recommendation to its parent, which posts the card. If there is no card tool,
     open the reply with the question and the same numbered options.
