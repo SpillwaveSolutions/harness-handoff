@@ -425,6 +425,60 @@ class Close(Workspace):
         self.assertIn("  %s  Still going: open (in progress)" % open_,
                       self.wl("readiness", self.parent))
 
+    def test_a_stale_subtask_is_named_beside_an_open_one(self):
+        self.child("Still going")
+        stale = self.finished("Stale", verdict=(OLD, "pass", "bea"))
+        err = self.refused()
+        self.assertIn("1 open child item:", err)
+        self.assertIn("Finished, but not ready:\n  %s  Stale: stale, pass by "
+                      "bea" % stale, err)
+        self.assertEqual(err.count("Still going"), 1)
+
+    def test_another_word_does_not_accept(self):
+        self.finished("Good", verdict=(NEW, "LGTM", "bea"))
+        self.assertIn("not accepted, LGTM by bea", self.refused())
+
+    def test_a_status_write_that_reopens_drops_the_record(self):
+        self.sponsors()
+        self.finished("Good")
+        for how in ("resolve", "ingest"):
+            with self.subTest(how=how):
+                self.wl("close", self.parent, "--approve", actor="rick")
+                self.assertIn("close_approval", self.shown())
+                if how == "resolve":
+                    self.wl("conflict", self.parent, "--field", "status",
+                            "--local", "done", "--remote", "todo",
+                            "--remote-rev", "r1")
+                    self.wl("resolve", self.parent, "--field", "status",
+                            "--take", "remote")
+                else:
+                    self.wl("ingest", self.parent, "--system", "github",
+                            "--key", "7", "--rev", "r2", "--rev-ts-ms",
+                            "1900000000000", "--set", "status=todo")
+                got = self.shown()
+                self.assertEqual(got["status"], "todo")
+                self.assertNotIn("close_approval", got)
+
+    def test_compaction_keeps_the_record(self):
+        self.sponsors()
+        self.finished("Good")
+        for args, field in ((("--approve",), "close_approval"),
+                            (("--force",), "close_forced")):
+            if field == "close_forced":
+                self.wl("reopen", self.parent)
+                self.child("Bare")
+            self.wl("close", self.parent, *args, actor="rick")
+            record = self.shown()[field]
+            self.wl("compact", "--yes")
+            self.assertEqual(self.shown()[field], record)
+            self.assertNotIn("passed over", self.wl("readiness", self.parent))
+
+    def test_naming_a_sponsor_later_changes_no_subtask(self):
+        self.child("Bare")
+        self.wl("close", self.parent, "--force", actor="rick")
+        self.sponsors()
+        self.assertNotIn("passed over", self.wl("readiness", self.parent))
+
     def test_a_verdict_on_an_older_revision_is_stale(self):
         for configured in (False, True):
             with self.subTest(sponsors=configured):
@@ -672,7 +726,8 @@ class Close(Workspace):
         self.wl("close", self.parent, "--force", "--resolution", "r" * 2990,
                 actor="rick")
         self.assertEqual(self.shown()["close_forced"]["over"],
-                         [readiness.NO_APPROVAL, "and 1 more"])
+                         [readiness.NO_APPROVAL])
+        self.assertEqual(self.shown()["close_forced"]["more"], 1)
         self.assertEqual(self.folded()[bare]["status"], "todo")
 
     def test_partial_evidence_closes_and_the_stale_check_is_named(self):
@@ -692,15 +747,18 @@ class Close(Workspace):
         self.wl("close", self.parent, "--force", "--resolution", "r" * 2500)
         got = self.shown()
         self.assertEqual(len(got["resolution"]), 2500)
-        self.assertRegex(got["close_forced"]["over"][-1], r"^and \d+ more$")
+        forced = got["close_forced"]
+        self.assertEqual(len(forced["over"]) + forced["more"], 80)
 
     def test_a_large_parent_is_closed_and_the_rest_is_counted(self):
         self.sponsors()
         for n in range(45):
             self.child("A subtask with a fairly long title, number %d" % n)
         self.wl("close", self.parent, "--force", actor="rick")
-        self.assertRegex(self.shown()["close_forced"]["over"][-1],
-                         r"^and \d+ more$")
+        forced = self.shown()["close_forced"]
+        self.assertGreater(forced["more"], 0)
+        # 45 open subtasks and the missing approval.
+        self.assertEqual(len(forced["over"]) + forced["more"], 46)
         self.assertNotIn("passed over", self.wl("readiness", self.parent))
 
     def test_a_forced_cancellation_is_recorded(self):

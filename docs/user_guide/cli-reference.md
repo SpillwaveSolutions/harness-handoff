@@ -174,7 +174,9 @@ also lists `no sponsor's approval`, and a parent that is ready is approved, not
 forced. A check that ran only on an older revision does not refuse the close
 while others passed on the current one; `readiness` names it. One log event has
 a fixed size, so for a large parent the record lists what fits and counts the
-rest.
+rest under `more`. The record leaves less room for the rest of the event: keep
+a parent's `--resolution` under about 3,000 bytes, or the close is refused as
+too large.
 
 The log trusts the actor name it is given, and the files under `.work/` can be
 written by anyone who can write the repository. The approval is therefore a
@@ -189,8 +191,12 @@ parent that a worker's log closed in the same way. A status conflict on a
 parent cannot be resolved to `done`: resolve it to an open status, then close
 the parent. `ingest` leaves a parent's status as it is instead of setting it to
 `done`, says so, and still applies the other fields. A parent canceled here
-stays canceled when its ticket is closed as done. `readiness` lists what a closed parent
-passed over when no sponsor approved or forced its close. When a subtask is
+stays canceled when its ticket is closed as done. `readiness` lists what a
+closed parent passed over when no sponsor approved or forced its close. A parent
+closed before 0.25.2 has no record, so where sponsors are named it shows
+`no sponsor's approval`; nothing needs to be done about it. The check reads the
+sponsors named now, so removing a sponsor also shows it for the parents that
+person closed. When a subtask is
 added, dropped, or changed after a sponsor's close, it says `the subtasks
 changed after the close` and lists every problem there is now.
 

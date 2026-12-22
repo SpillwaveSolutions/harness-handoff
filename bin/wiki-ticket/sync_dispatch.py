@@ -1764,7 +1764,7 @@ class Dispatcher:
             over = readiness.close_problems(by_id, iid, bool(sponsors)) + (
                 [readiness.NO_APPROVAL] if sponsors else [])
             if over:
-                self.closed_over[iid] = over
+                self.closed_over[iid] = (over, 0)
         # Children before parents, so what a parent's close records as open
         # is what stays open, whatever order the tracker listed them in.
         # A parent has more descendants than any of its children.
@@ -1817,7 +1817,8 @@ class Dispatcher:
             forced = item.get("close_forced")
             self.closed_over.pop(iid, None)
             if isinstance(forced, dict) and forced.get("over"):
-                self.closed_over[iid] = forced["over"]
+                self.closed_over[iid] = (forced["over"],
+                                         forced.get("more", 0))
             h = canonical_hash(self.outbound(item, caps))
             self.record_push(iid, h, key)
 
@@ -2019,9 +2020,11 @@ class Dispatcher:
                           % (iid[:8], key, title))
                 if iid in self.closed_over:
                     print("    this is a parent, closed in the tracker over:")
-                    for why in self.closed_over[iid]:
+                    over, more = self.closed_over[iid]
+                    for why in over:
                         print("      " + why)
-                    if self.closed_over[iid][-1].endswith(" more"):
+                    if more:
+                        print("      and %d more" % more)
                         print("    to see all: worklog readiness %s" % iid)
                     if not self.dry_run:
                         print("    to undo: worklog reopen %s" % iid)

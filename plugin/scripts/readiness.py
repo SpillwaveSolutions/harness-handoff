@@ -450,7 +450,10 @@ def passed_over(items, parent, sponsors):
     if not isinstance(record, dict) or not is_sponsor(record.get("by"), sponsors):
         return close_problems(items, parent["id"], strict) + (
             [NO_APPROVAL] if sponsors else [])
-    if record.get("digest") == subtask_digest(items, parent["id"], strict):
+    # Compared under the rules of that close: naming a sponsor later is not
+    # a change to the subtasks.
+    if record.get("digest") == subtask_digest(
+            items, parent["id"], record.get("strict", strict)):
         return []
     return [CHANGED] + close_problems(items, parent["id"], strict)
 
@@ -496,13 +499,14 @@ def close_words(items, parent, sponsors):
     closed = (parent.get("status") or "") in CLOSED_STATUSES
     if not rows and not (closed and _close_record(parent)):
         return lines
-    problems = close_problems(items, parent["id"], bool(sponsors))
     if closed:
         lines.append("Close: already closed (%s)%s" % (
             parent["status"], approval_phrase(parent)))
         lines += ["  passed over: " + p
                   for p in passed_over(items, parent, sponsors)]
-    elif problems:
+        return lines
+    problems = close_problems(items, parent["id"], bool(sponsors))
+    if problems:
         lines.append("Close: refused")
         lines += ["  " + p for p in problems]
     elif sponsors:

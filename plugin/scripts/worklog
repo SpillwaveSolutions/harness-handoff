@@ -393,6 +393,15 @@ def cmd_close(a):
             lines = "\n".join(
                 f"  {k['id']}  [{k.get('status')}]  {k.get('title', '')}"
                 for k in kids)
+            if a.status == "done":
+                # A finished subtask that is not ready is in the way too.
+                import readiness
+                still = readiness.open_problems(r.items, item["id"])
+                late = [p for p in readiness.close_problems(
+                    r.items, item["id"], bool(_sponsors())) if p not in still]
+                if late:
+                    lines += "\nFinished, but not ready:\n" + "\n".join(
+                        "  " + p for p in late)
             sys.exit(
                 f"worklog: {item['id']} has {len(kids)} open "
                 f"child item{'s' if len(kids) != 1 else ''}:\n{lines}\n"
@@ -419,28 +428,28 @@ def _sponsors():
     return checkpoint.load_sponsors(os.path.join(".work", "config.yml"))
 
 
-def _forced(a, at, over, digest=""):
-    """The record of a forced close: who, when, and what it passed over."""
+def _forced(a, at, over, **seen):
+    """The record of a forced close: who, when, and what it passed over.
+    `seen` is the digest of the subtasks and the rules it was made under."""
     import readiness
     # Outside the budget: neither a long list nor a long resolution may drop
     # the fact that no sponsor approved.
     first = [p for p in over if p == readiness.NO_APPROVAL]
     rows, more = readiness.fitting(over[len(first):], a.resolution)
-    rec = {"by": a.actor, "at": at,
-           "over": first + rows + ([f"and {more} more"] if more else [])}
-    if digest:
-        rec["digest"] = digest
+    rec = dict(seen, by=a.actor, at=at, over=first + rows)
+    if more:
+        rec["more"] = more
     return rec
 
 
-def _tracker_close(a, at, problems, sponsored, digest):
+def _tracker_close(a, at, problems, seen):
     """What to record when the tracker already closed this parent: it is
     applied whatever stands against it, and says so."""
     import readiness
-    over = ([readiness.NO_APPROVAL] if sponsored else []) + problems
+    over = ([readiness.NO_APPROVAL] if seen["strict"] else []) + problems
     if not over:
         return {}
-    return {"close_forced": dict(_forced(a, at, over, digest),
+    return {"close_forced": dict(_forced(a, at, over, **seen),
                                  by="the tracker", via=a.actor)}
 
 
@@ -521,10 +530,11 @@ def _parent_close(a, items, parent, at):
                  f"{a.actor} is not in handoff.sponsors in .work/config.yml "
                  f"(sponsors: {named or 'none'})")
     problems = readiness.close_problems(items, parent["id"], bool(sponsors))
-    digest = readiness.subtask_digest(items, parent["id"], bool(sponsors))
+    seen = {"strict": bool(sponsors), "digest": readiness.subtask_digest(
+        items, parent["id"], bool(sponsors))}
     lines = "\n".join("  " + p for p in problems)
     if a.from_tracker:
-        return _tracker_close(a, at, problems, bool(sponsors), digest)
+        return _tracker_close(a, at, problems, seen)
     approves_ready = a.approve and not problems  # --force adds nothing then
     may_force = is_sponsor or not sponsors
     if a.force and not approves_ready:
@@ -538,7 +548,7 @@ def _parent_close(a, items, parent, at):
                 else []) + problems
         if not over:
             return {}
-        return {"close_forced": _forced(a, at, over, digest)}
+        return {"close_forced": _forced(a, at, over, **seen)}
     if problems:
         sys.exit(f"worklog: {parent['id']} cannot close yet:\n{lines}\n"
                  f"See `worklog readiness {parent['id']}`. Record a verdict "
@@ -552,7 +562,7 @@ def _parent_close(a, items, parent, at):
                  f"worklog --actor {sponsors[0]} close {parent['id']} --approve")
     rows, more = readiness.fitting(
         readiness.approved_subtasks(items, parent["id"]), a.resolution)
-    approval = {"by": a.actor, "at": at, "subtasks": rows, "digest": digest}
+    approval = dict(seen, by=a.actor, at=at, subtasks=rows)
     if more:
         approval["more"] = more
     return {"close_approval": approval}
@@ -682,7 +692,7 @@ def cmd_ingest(a):
         if field == "kind" and value not in KINDS:
             sys.exit(f"worklog: bad kind {value!r}")
         sets[field] = value
-    if "status" in sets:
+    if sets.get("status") == "done":
         # Sync closes a ticket the tracker closed before it ingests anything.
         # A parent still open here means that close failed and was reported,
         # and a canceled one is closed already. Neither becomes done here,
