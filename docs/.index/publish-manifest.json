@@ -1,5 +1,5 @@
 {
- "git_hash": "3d82d83",
+ "git_hash": "d699580",
  "pages": [
   {
    "frozen": false,
@@ -25,7 +25,7 @@
    "frozen": false,
    "page_name": "Index-Releases",
    "render": "as-is",
-   "render_hash": "8788d96066a8",
+   "render_hash": "a89823701da9",
    "source": "docs/.index/rendered/releases.md",
    "title": "Releases Index",
    "truth_state": "current",
@@ -45,7 +45,7 @@
    "frozen": false,
    "page_name": "Index-Traceability",
    "render": "as-is",
-   "render_hash": "d5385d0df236",
+   "render_hash": "b9f9a129e6f9",
    "source": "docs/.index/rendered/traceability.md",
    "title": "Traceability Index",
    "truth_state": "current",
@@ -880,6 +880,16 @@
    "title": "Release v0.25.0",
    "truth_state": "shipped",
    "wiki_key": "release/v0.25.0"
+  },
+  {
+   "frozen": false,
+   "page_name": "Release-v0.25.1",
+   "render": "as-is",
+   "render_hash": "9e4857f7ba75",
+   "source": "docs/.index/rendered/releases/v0.25.1.md",
+   "title": "Release v0.25.1",
+   "truth_state": "shipped",
+   "wiki_key": "release/v0.25.1"
   },
   {
    "frozen": false,
@@ -5122,6 +5132,16 @@
    "wiki_key": "item/01M9VFCR76F6A7HA11DYNSFREQ"
   },
   {
+   "frozen": false,
+   "page_name": "Ticket-01MACT3QGQH6CFE95MW2WS6CPQ",
+   "render": "as-is",
+   "render_hash": "210e8452277b",
+   "source": "docs/.index/rendered/tickets/01MACT3QGQH6CFE95MW2WS6CPQ.md",
+   "title": "Cut the v0.25.1 release",
+   "truth_state": "in-progress",
+   "wiki_key": "item/01MACT3QGQH6CFE95MW2WS6CPQ"
+  },
+  {
    "banner": "> **Current** : this is the living version. Historical snapshots are linked from [[Index-Releases]].",
    "frozen": false,
    "page_name": "ADR-0001-event-log-fold-union-merge",
@@ -5270,9 +5290,9 @@
    "frozen": false,
    "page_name": "CLI-Reference",
    "render": "doc+banner",
-   "render_hash": "abff03fa84d6",
+   "render_hash": "cc04f1e4b51c",
    "source": "docs/user_guide/cli-reference.md",
-   "source_hash": "15634d9ad5e9",
+   "source_hash": "ed79dca33ab6",
    "title": "WikiTicket SDD \u2014 CLI Reference",
    "truth_state": "current",
    "wiki_key": "cli-reference"
@@ -6062,21 +6082,21 @@
    "frozen": false,
    "page_name": "Plugin-Guide",
    "render": "doc+banner",
-   "render_hash": "85f3631eecc5",
+   "render_hash": "6d88477ee4d7",
    "source": "docs/user_guide/plugin-guide.md",
-   "source_hash": "4803649ad3e1",
+   "source_hash": "d4ba1068f649",
    "title": "WikiTicket SDD \u2014 Plugin Guide",
    "truth_state": "current",
    "wiki_key": "plugin-guide"
   },
   {
-   "banner": "> **Current** : this is the living version; regenerated at 2026-12-14T23:49:48Z. Historical snapshots are linked from [[Index-Releases]].",
+   "banner": "> **Current** : this is the living version; regenerated at 2026-12-21T17:24:11Z. Historical snapshots are linked from [[Index-Releases]].",
    "frozen": false,
    "page_name": "Roadmap",
    "render": "doc+banner",
-   "render_hash": "21b8057e3cd4",
+   "render_hash": "4c9875777d2b",
    "source": "docs/roadmap.md",
-   "source_hash": "718dc17528ad",
+   "source_hash": "f2d9b45ef0c8",
    "title": "Roadmap",
    "truth_state": "current",
    "wiki_key": "roadmap"
@@ -6466,6 +6486,18 @@
    "wiki_key": "roadmap-snapshot/2026-12-13_v0.25.0-release"
   },
   {
+   "banner": "> **Snapshot** of release v0.25.1 (2026-12-21) : frozen record. The current version is [[Roadmap]].",
+   "frozen": true,
+   "page_name": "Roadmap-2026-12-21_v0.25.1-release",
+   "render": "doc+banner",
+   "render_hash": "ba79c05ad171",
+   "source": "docs/roadmap/2026-12-21_v0.25.1-release.md",
+   "source_hash": "f2d9b45ef0c8",
+   "title": "Roadmap",
+   "truth_state": "snapshot",
+   "wiki_key": "roadmap-snapshot/2026-12-21_v0.25.1-release"
+  },
+  {
    "banner": "> **Snapshot** (2026-07-18) : frozen record. The current version is [[Roadmap]].",
    "frozen": true,
    "page_name": "Roadmap-2026-07-18_v0.2-roadmap",
@@ -6614,16 +6646,16 @@
    "frozen": false,
    "page_name": "User-Guide",
    "render": "doc+banner",
-   "render_hash": "29278ca46d23",
+   "render_hash": "be7e51d90ef4",
    "source": "docs/user_guide/user-guide.md",
-   "source_hash": "5032485ee8a3",
+   "source_hash": "f5e4dc76836d",
    "title": "WikiTicket SDD \u2014 User Guide",
    "truth_state": "current",
    "wiki_key": "user-guide"
   }
  ],
  "sidebar": {
-  "render_hash": "ff9cb60da020",
+  "render_hash": "73b384c8c410",
   "source": "docs/.index/rendered/_Sidebar.md"
  },
  "version": 1
