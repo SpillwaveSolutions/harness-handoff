@@ -469,21 +469,53 @@ def _tracker_closed(item):
         and item["id"] in (seen.get("items") or [])
 
 
-def _closes_a_parent(items, item, value):
-    """True when setting this status would mark a parent done."""
+def _needs_close(items, item, value):
+    """Why only `worklog close` may set this item done, or an empty string:
+    it is a parent, or its acceptance criteria lack current evidence."""
     import readiness
-    return value == "done" and item.get("status") != "done" \
-        and bool(readiness.subtasks(items, item["id"]))
+    if value != "done" or item.get("status") == "done":
+        return ""
+    if readiness.subtasks(items, item["id"]):
+        return "is a parent, and only `worklog close` sets a parent done"
+    if readiness.task_problems(item, bool(_sponsors())):
+        return ("has acceptance criteria without current evidence, and only "
+                "`worklog close` sets it done")
+    return ""
 
 
 def _refuse_side_close(items, item, field, value):
-    """A resolved `status` conflict must not close a parent around the
+    """A resolved `status` conflict must not close an item around the
     checks and the approval `worklog close` asks for."""
-    if field != "status" or not _closes_a_parent(items, item, value):
-        return
-    sys.exit(f"worklog: {item['id']} is a parent, and only `worklog close` "
-             "sets a parent done. To settle a status conflict, choose an "
-             "open status first")
+    why = _needs_close(items, item, value) if field == "status" else ""
+    if why:
+        sys.exit(f"worklog: {item['id']} {why}. To settle a status conflict, "
+                 "choose an open status first")
+
+
+def _task_close(a, item, at):
+    """Q-005. The force to record on the close of an item that is not a
+    parent, or exit with why it is refused. Only an item with acceptance
+    criteria needs evidence, and only a sponsor forces past a problem where
+    sponsors are configured."""
+    import checkpoint
+    import readiness
+    sponsors = _sponsors()
+    problems = readiness.task_problems(item, bool(sponsors))
+    if not problems:
+        return {}
+    if a.from_tracker:
+        return {"close_forced": dict(_forced(a, at, problems),
+                                     by="the tracker", via=a.actor)}
+    lines = "\n".join("  " + p for p in problems)
+    if a.force and (not sponsors or checkpoint.is_sponsor(a.actor, sponsors)):
+        return {"close_forced": _forced(a, at, problems)}
+    if a.force:
+        sys.exit("worklog: only the sponsor may force a close without current "
+                 f"evidence (sponsors: {', '.join(sponsors)})\n{lines}")
+    sys.exit(f"worklog: {item['id']} has acceptance criteria and cannot close "
+             f"yet:\n{lines}\nRecord a checkpoint with a check that passed on "
+             "the current revision (`worklog checkpoint --help`), or pass "
+             "--force" + (" as the sponsor." if sponsors else "."))
 
 
 def _parent_close(a, items, parent, at):
@@ -521,7 +553,7 @@ def _parent_close(a, items, parent, at):
         if a.approve:
             sys.exit(f"worklog: {parent['id']} has no subtasks; --approve is "
                      "for closing a parent")
-        return {}
+        return _task_close(a, parent, at)
     sponsors = _sponsors()
     named = ", ".join(sponsors)
     is_sponsor = checkpoint.is_sponsor(a.actor, sponsors)
@@ -694,15 +726,15 @@ def cmd_ingest(a):
         sets[field] = value
     if sets.get("status") == "done":
         # Sync closes a ticket the tracker closed before it ingests anything.
-        # A parent still open here means that close failed and was reported,
-        # and a canceled one is closed already. Neither becomes done here,
-        # and neither stops the rest of the pull.
+        # An item still open here means that close failed and was reported,
+        # and a canceled one is closed already. Where `close` has checks to
+        # make, neither becomes done here, and neither stops the pull.
         items = fold(PATHS).items
         mine = items.get(a.item) or {}
-        if mine and _closes_a_parent(items, mine, sets["status"]):
+        why = _needs_close(items, mine, sets["status"]) if mine else ""
+        if why:
             del sets["status"]
-            print(f"worklog: {a.item} is a parent, and only `worklog close` "
-                  f"sets a parent done; it stays {mine.get('status')}",
+            print(f"worklog: {a.item} {why}; it stays {mine.get('status')}",
                   file=sys.stderr)
             if not (sets or a.add_label or a.del_label):
                 return

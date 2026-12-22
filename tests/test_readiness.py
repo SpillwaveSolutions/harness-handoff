@@ -862,6 +862,81 @@ class Close(Workspace):
                                               actor="rick"))
 
 
+class TaskClose(Workspace):
+    """Q-005: a task with acceptance criteria closes on current evidence."""
+
+    sponsors = Close.sponsors
+
+    def task(self):
+        return self.wl("add", "Write it", "--acceptance-criteria", "It runs")
+
+    def refused(self, item, *args, actor="ada"):
+        before = self.log()
+        p = self.run_wl("close", item, *args, actor=actor)
+        self.assertNotEqual(p.returncode, 0, p.stdout)
+        self.assertEqual(self.log(), before, "a refused close writes nothing")
+        return p.stderr
+
+    def closed(self, item, *args, actor="ada"):
+        self.wl("close", item, *args, actor=actor)
+        got = json.loads(self.wl("show", item))
+        self.assertEqual(got["status"], "done")
+        return got
+
+    def test_missing_evidence_refuses_where_a_sponsor_is_named(self):
+        self.closed(self.task())
+        self.sponsors()
+        item = self.task()
+        err = self.refused(item)
+        self.assertIn(item + "  Write it: evidence none", err)
+        self.assertIn("worklog checkpoint", err)
+        self.checkpoint(item, evidence=(NEW, "pass"))
+        self.assertNotIn("close_forced", self.closed(item))
+
+    def test_stale_or_failing_evidence_always_refuses(self):
+        for configured in (False, True):
+            for row, words in (((OLD, "pass"), "evidence stale: pytest at 8996527e"),
+                               ((NEW, "fail"), "evidence failing at a41c0d20: pytest")):
+                with self.subTest(sponsors=configured, words=words):
+                    if configured:
+                        self.sponsors()
+                    item = self.task()
+                    self.checkpoint(item, evidence=row)
+                    self.assertIn(words, self.refused(item))
+
+    def test_an_item_without_criteria_or_a_canceled_one_needs_none(self):
+        self.sponsors()
+        self.assertNotIn("close_forced", self.closed(self.wl("add", "Chore")))
+        self.wl("close", self.task(), "--status", "cancelled")
+
+    def test_only_the_sponsor_forces_and_it_is_recorded(self):
+        item = self.task()
+        self.checkpoint(item, evidence=(NEW, "fail"))
+        self.assertEqual(self.closed(item, "--force")["close_forced"]["by"], "ada")
+        self.sponsors()
+        item = self.task()
+        self.assertIn("only the sponsor may force", self.refused(item, "--force"))
+        forced = self.closed(item, "--force", actor="rick")["close_forced"]
+        self.assertEqual(forced["over"], [item + "  Write it: evidence none"])
+        # It never was a parent, so no subtask changed after its close.
+        self.assertNotIn("passed over", self.wl("readiness", item))
+
+    def test_no_other_command_sets_it_done(self):
+        self.sponsors()
+        item = self.task()
+        self.wl("conflict", item, "--field", "status", "--local", "todo",
+                "--remote", "done", "--remote-rev", "r1")
+        p = self.run_wl("resolve", item, "--field", "status", "--take", "remote")
+        self.assertNotEqual(p.returncode, 0)
+        self.assertIn("acceptance criteria without current evidence", p.stderr)
+        p = self.run_wl("ingest", item, "--system", "github", "--key", "7",
+                        "--rev", "r1", "--rev-ts-ms", "1900000000000",
+                        "--set", "status=done")
+        self.assertEqual(p.returncode, 0, p.stderr)
+        self.assertIn("it stays todo", p.stderr)
+        self.assertEqual(json.loads(self.wl("show", item))["status"], "todo")
+
+
 class TrackerClose(_td.Sandbox):
     """US-042 (#119): a parent closed in the tracker is reported."""
 
@@ -881,7 +956,7 @@ class TrackerClose(_td.Sandbox):
         self.assertIn("closed in the tracker over:", dry)
         out = self.sync("--push-only")
         self.assertRegex(out, r"Parent — closed locally\n"
-                              r"    this is a parent, closed in the tracker over:\n"
+                              r"    closed in the tracker over:\n"
                               r"      %s  Kid: open \(todo\)\n"
                               r"    to undo: worklog reopen %s" % (self.kid, self.parent))
         forced = self.show(self.parent)["close_forced"]
@@ -891,6 +966,19 @@ class TrackerClose(_td.Sandbox):
         with open(os.path.join(self.dir, ".work", "sync-state.json"),
                   encoding="utf-8") as fh:
             self.assertNotIn("closed_in_tracker", json.load(fh))
+
+    def test_a_task_closed_without_evidence_is_reported(self):
+        with open(os.path.join(self.dir, ".work", "config.yml"), "w",
+                  encoding="utf-8") as fh:
+            fh.write("handoff:\n  sponsors: [rick]\n")
+        self.wl("update", self.kid, "--acceptance-criteria", "It runs")
+        self.close_remote(self.kid)
+        want = "closed in the tracker over:\n      %s  Kid: evidence none" % self.kid
+        self.assertIn(want, self.sync("--dry-run"))
+        self.assertIn(want, self.sync("--push-only"))
+        got = self.show(self.kid)
+        self.assertEqual((got["status"], got["close_forced"]["by"]),
+                         ("done", "the tracker"))
 
     def test_a_long_list_points_to_readiness(self):
         for n in range(45):

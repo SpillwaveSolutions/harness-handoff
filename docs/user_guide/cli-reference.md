@@ -178,6 +178,17 @@ rest under `more`. The record leaves less room for the rest of the event: keep
 a parent's `--resolution` under about 3,000 bytes, or the close is refused as
 too large.
 
+*(0.25.2, Q-005)* An item that is not a parent needs evidence too when it has
+acceptance criteria. The close is refused while a check failed on the revision
+of its latest checkpoint, or ran only on an older one. Where sponsors are named,
+no evidence at all is refused as well. `--force` is then the sponsor's and is
+recorded under `close_forced`. Record the evidence first:
+
+```bash
+bin/wiki-ticket/worklog checkpoint 01J8X0M2R2 ... --evidence-check pytest \
+    --evidence-revision <sha> --evidence-result pass
+```
+
 The log trusts the actor name it is given, and the files under `.work/` can be
 written by anyone who can write the repository. The approval is therefore a
 rule that people and agents follow, not a lock: agents must not pass a
@@ -188,9 +199,10 @@ can write that file can get past the check.
 `sync` still mirrors a parent that was closed in the tracker. Its report names
 each subtask that was not ready, and how to undo the close. `combine` reports a
 parent that a worker's log closed in the same way. A status conflict on a
-parent cannot be resolved to `done`: resolve it to an open status, then close
-the parent. `ingest` leaves a parent's status as it is instead of setting it to
-`done`, says so, and still applies the other fields. A parent canceled here
+parent, or on an item that lacks the evidence it needs, cannot be resolved to
+`done`: resolve it to an open status, then close the item. `ingest` leaves the
+status of such an item as it is instead of setting it to `done`, says so, and
+still applies the other fields. A parent canceled here
 stays canceled when its ticket is closed as done. `readiness` lists what a
 closed parent passed over when no sponsor approved or forced its close. A parent
 closed before 0.25.2 has no record, so where sponsors are named it shows
