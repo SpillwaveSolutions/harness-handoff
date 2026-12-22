@@ -8335,6 +8335,11 @@
    "status": "todo",
    "title": "Ignore a hand-written change to the recorded close results"
   },
+  "item/01MAG04DDYR8XHY730SSMRW3JV": {
+   "doc_type": "item",
+   "status": "todo",
+   "title": "Keep wiki publishes from overwriting the hand-written Home and Roadmap"
+  },
   "plan/2026-07-17_worklog-core_plan": {
    "doc_type": "plan",
    "source": "docs/plans/2026-07-17_worklog-core_plan.md",

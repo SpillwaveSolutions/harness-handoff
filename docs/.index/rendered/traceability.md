@@ -2,6 +2,9 @@
 
 _The evidence chain: plan → item → ticket → code → release, forward and backward. Generated from `docs/.index/_graph.json`; do not edit._
 
+### Keep wiki publishes from overwriting the hand-written Home and Roadmap
+`01MAG04DDYR8XHY730SSMRW3JV` · status: todo
+
 ### Ignore a hand-written change to the recorded close results
 `01MAFWZMQXG63DPBEJV746NZJT` · status: todo
 - belongs-to: Evidence audit for Release 2

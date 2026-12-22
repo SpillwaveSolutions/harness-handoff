@@ -1,5 +1,5 @@
 {
- "git_hash": "ed6c7e1",
+ "git_hash": "abb89dc",
  "pages": [
   {
    "frozen": false,
@@ -45,7 +45,7 @@
    "frozen": false,
    "page_name": "Index-Traceability",
    "render": "as-is",
-   "render_hash": "8d377dfa9243",
+   "render_hash": "e3c64b1ba2f4",
    "source": "docs/.index/rendered/traceability.md",
    "title": "Traceability Index",
    "truth_state": "current",
@@ -5372,6 +5372,16 @@
    "wiki_key": "item/01MAFWZMQXG63DPBEJV746NZJT"
   },
   {
+   "frozen": false,
+   "page_name": "Ticket-01MAG04DDYR8XHY730SSMRW3JV",
+   "render": "as-is",
+   "render_hash": "7d6627e2108e",
+   "source": "docs/.index/rendered/tickets/01MAG04DDYR8XHY730SSMRW3JV.md",
+   "title": "Keep wiki publishes from overwriting the hand-written Home and Roadmap",
+   "truth_state": "open",
+   "wiki_key": "item/01MAG04DDYR8XHY730SSMRW3JV"
+  },
+  {
    "banner": "> **Current** : this is the living version. Historical snapshots are linked from [[Index-Releases]].",
    "frozen": false,
    "page_name": "ADR-0001-event-log-fold-union-merge",
@@ -6356,13 +6366,13 @@
    "wiki_key": "plugin-guide"
   },
   {
-   "banner": "> **Current** : this is the living version; regenerated at 2026-12-22T22:12:07Z. Historical snapshots are linked from [[Index-Releases]].",
+   "banner": "> **Current** : this is the living version; regenerated at 2026-12-22T23:07:09Z. Historical snapshots are linked from [[Index-Releases]].",
    "frozen": false,
    "page_name": "Roadmap",
    "render": "doc+banner",
-   "render_hash": "e1048a8d3111",
+   "render_hash": "e1f89f585c84",
    "source": "docs/roadmap.md",
-   "source_hash": "23006af4709d",
+   "source_hash": "af02c3575b68",
    "title": "Roadmap",
    "truth_state": "current",
    "wiki_key": "roadmap"
