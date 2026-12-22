@@ -98,6 +98,16 @@ class TestParsing(unittest.TestCase):
         self.assertEqual(meta["source_hash"], "2e9ff8ee")
 
 
+class TestLeadingZeroScalar(unittest.TestCase):
+    def test_a_leading_zero_value_stays_a_string(self):
+        """#209: a frozen snapshot's unquoted 03087172 is a hash prefix."""
+        meta, _ = ia.parse_front_matter(
+            "---\nsource_hash: 03087172\ncount: 42\nzero: 0\n---\nbody\n")
+        self.assertEqual(meta["source_hash"], "03087172")
+        self.assertEqual(meta["count"], 42)
+        self.assertEqual(meta["zero"], 0)
+
+
 class TestKeys(unittest.TestCase):
     def test_derivation_rules(self):
         cases = {

@@ -117,7 +117,7 @@ def _scalar(v):
             if sep:
                 out[pk.strip()] = _scalar(pv.strip())
         return out
-    if re.fullmatch(r"-?\d+", v):
+    if re.fullmatch(r"-?(0|[1-9]\d*)", v):  # 03087172 stays a str (#209)
         return int(v)
     if len(v) >= 2 and v[0] == v[-1] and v[0] in "\"'":
         return v[1:-1]
@@ -143,11 +143,11 @@ def dump_simple_yaml(meta):
         elif v is None:
             out.append("%s: null" % k)
         elif isinstance(v, str) and re.fullmatch(r"-?\d+", v):
-            # Round-trip safety: _scalar() turns an all-digit string back
-            # into an int, so writing it bare loses the type and, with a
-            # leading zero, the value ("0123456" -> 123456). Quoting reaches
-            # _scalar's quote-strip branch first. Matters most for git shas,
-            # where a corrupted value still looks like a sha.
+            # Round-trip safety: _scalar() turns an all-digit string without
+            # a leading zero back into an int, so writing it bare loses the
+            # type ("1234567" -> 1234567); a leading zero now stays a string
+            # (#209). Quoting reaches _scalar's quote-strip branch first.
+            # Matters most for git shas, which must stay strings.
             out.append('%s: "%s"' % (k, v))
         else:
             out.append("%s: %s" % (k, v))

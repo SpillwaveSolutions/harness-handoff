@@ -4,12 +4,15 @@ _What shipped, with the frozen evidence for each release. Generated; do not edit
 
 ## v0.25.1 — 2026-12-21
 
+- Design: [[Design-Freeze-2026-12-21_v0.25.1-release]]
 - Roadmap snapshot: [[Roadmap-2026-12-21_v0.25.1-release]]
+- Shipped: Cut the v0.25.1 release
 
 ## v0.25.0 — 2026-12-13
 
 - Design: [[Design-Freeze-2026-12-13_v0.25.0-release]]
 - Roadmap snapshot: [[Roadmap-2026-12-13_v0.25.0-release]]
+- Shipped: Cut the v0.25.0 release
 - Shipped: Bring the v0.25.0 design freeze branch current with main
 
 ## v0.24.14 — 2026-12-13
