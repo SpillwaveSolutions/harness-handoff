@@ -124,7 +124,7 @@ GitHub issues that are not in plans/harness-handoff-build.plan.md. Defaults stan
 
 ## Needs attention
 
-- **01M9PHYJ** Out of scope for now — no open children left; ready to close (with the sponsor's approval, where `handoff.sponsors` names one).
+- **01M9PHYJ** Out of scope for now — no open children left; see `worklog readiness 01M9PHYJDRV46PMQXVA2JDBR51`.
 
 ## Visual roadmap
 
