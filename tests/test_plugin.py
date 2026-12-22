@@ -597,7 +597,7 @@ class TestCompactionWorkflowTemplates(unittest.TestCase):
         d_on = derived.split("\non:\n", 1)[1].split("\n\n", 1)[0]
         self.assertIn("push:\n    branches: [main]", c_on)
         self.assertIn("workflow_dispatch:", c_on)
-        self.assertIn("chore/compact-*|chore/derived-docs-*", compact)  # loop guard
+        self.assertIn("python3 bin/wiki-ticket/compact_guard.py", compact)  # loop guard
         self.assertNotIn("push:", d_on)
         self.assertNotIn("pull_request", d_on)
         self.assertIn("release:\n    types: [published]", d_on)
@@ -667,6 +667,8 @@ class TestCompactionWorkflowTemplates(unittest.TestCase):
         self.assertIn("triggers.pr-merge has no 'compact'", p.stdout)
         d2 = make_repo(self)
         p = sh(d2, "bash", os.path.join(PLUGIN, "scripts", "init.sh"))
+        self.assertTrue(os.path.exists(
+            os.path.join(d2, ".github/workflows/worklog-compact.yml")))
         self.assertNotIn("has no 'compact'", p.stdout)
 
     def test_ado_origin_gets_neither(self):

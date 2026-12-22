@@ -136,7 +136,7 @@ class TestCompactionLeavesDocsAlone(SandboxRepo):
             with open(path, encoding="utf-8") as fh:
                 for line in fh:
                     e = json.loads(line)
-                    if e.get("actor") == "compactor" and e.get("op") == "compact":
+                    if e.get("actor") == "compactor":
                         self.assertEqual(e.get("prov_ev"), "01A9%022d" % 9)
                         self.assertEqual(e.get("prov_git"), "abcdef1")
 

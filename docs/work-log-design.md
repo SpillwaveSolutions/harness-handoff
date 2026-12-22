@@ -155,12 +155,15 @@ Rule decided 2026-12-18:
 - **The roadmap is regenerated only on demand and at release.** It is no
   longer rewritten on every merge.
 
-**Built:** compaction runs on every push to `main`, nightly and by hand
-(`.github/workflows/compact.yml`, #190). The roadmap job
-(`.github/workflows/derived-docs.yml`) runs on demand and when a release is
-published. A compaction commit touches only `.work/` (#201): every line it
-writes carries the provenance of the log it folded, and the roadmap folds
-the archive too, so compaction never moves the roadmap.
+**Built:** compaction runs nightly, by hand, and on every merge to `main`
+when `triggers.pr-merge` in `.work/config.yml` lists `compact` (this repo's
+does; `.github/workflows/compact.yml`, #190). Per-merge ticket sync runs
+either way. The roadmap job (`.github/workflows/derived-docs.yml`) runs on
+demand and when a release is published. Every line compaction writes
+carries the provenance of the log it folded, and the roadmap folds the
+archive too, so a compaction commit touches only `.work/` (#201). The one
+exception is the first compaction of a log written before #201: its old
+compact lines count as themselves, so that run re-renders the roadmap once.
 
 ## Summary of gaps
 

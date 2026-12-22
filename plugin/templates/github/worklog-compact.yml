@@ -26,15 +26,12 @@ permissions:
   contents: read
 
 jobs:
-  # Decides whether this run compacts. On a push, two checks:
-  # - The merged PR's head branch comes from the API, not from the merge
-  #   commit's message, so the loop guard holds whatever the merge message
-  #   says (council F5). A bot PR's merge never compacts again. The idle-log
-  #   no-op in compact.py is the second stop: compacting an already
-  #   compacted log writes nothing and opens no PR.
-  # - triggers.pr-merge in .work/config.yml must list `compact` (council
-  #   F10). An older config without it keeps compaction nightly and manual.
-  # Schedule and manual runs always compact.
+  # Decides what this run does (bin/wiki-ticket/compact_guard.py). On a push the merged PR's branch comes
+  # from the GitHub API, not the merge message, and a bot PR's merge is
+  # skipped; an API failure skips the run with a warning. `compact` needs
+  # `compact` in triggers.pr-merge, but the job still runs without it, so
+  # per-merge ticket sync is never held back. Schedule and manual runs do
+  # both. The idle-log no-op in compact.py is the second loop stop.
   guard:
     if: >-
       github.ref == 'refs/heads/main' &&
@@ -43,6 +40,7 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       run: ${{ steps.decide.outputs.run }}
+      compact: ${{ steps.decide.outputs.compact }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -53,23 +51,7 @@ jobs:
           GH_TOKEN: ${{ secrets.WORKLOG_BOT_PAT }}
           EVENT: ${{ github.event_name }}
           SHA: ${{ github.sha }}
-        run: |
-          run=true
-          if [ "$EVENT" = push ]; then
-            head=$(gh api "repos/$GITHUB_REPOSITORY/commits/$SHA/pulls" \
-                     --jq '[.[] | select(.merged_at != null)][0].head.ref // ""' || true)
-            case "$head" in
-              chore/compact-*|chore/derived-docs-*|chore/post-merge-*)
-                echo "merge of bot PR branch $head; not compacting"
-                run=false ;;
-            esac
-            if [ "$run" = true ] && ! bin/wiki-ticket/worklog triggers pr-merge \
-                 | python3 -c 'import json,sys; sys.exit(0 if "compact" in json.load(sys.stdin)["actions"] else 1)'; then
-              echo "::notice::triggers.pr-merge in .work/config.yml has no compact; add '- compact' to compact on every merge"
-              run=false
-            fi
-          fi
-          echo "run=$run" >> "$GITHUB_OUTPUT"
+        run: python3 bin/wiki-ticket/compact_guard.py
 
   compact:
     needs: guard
@@ -121,6 +103,7 @@ jobs:
             || echo "::warning::ticket sync failed; compaction continues" | tee -a "$GITHUB_STEP_SUMMARY"
 
       - name: compact
+        if: needs.guard.outputs.compact == 'true'
         run: python3 bin/wiki-ticket/compact.py
 
       # A no-op on a log compacted by this worklog version (#201): compaction
@@ -139,12 +122,16 @@ jobs:
         run: python3 bin/wiki-ticket/compact.py --merge-check .work/todo.jsonl .work/done.jsonl
 
       - name: commit via PR
+        env:
+          COMPACTED: ${{ needs.guard.outputs.compact }}
         run: |
           if [ -z "$(git status --porcelain .work docs)" ]; then
             echo "nothing to compact"
             exit 0
           fi
-          if git diff --quiet -- .work/todo.jsonl; then
+          if [ "$COMPACTED" != true ]; then
+            title="chore(worklog): record ticket links"
+          elif git diff --quiet -- .work/todo.jsonl; then
             title="chore(worklog): compact: evict to archive"
           else
             wm=$(python3 -c "import json; print([e.get('through') for e in map(json.loads, open('.work/todo.jsonl')) if e.get('op') == 'compact'][-1])")

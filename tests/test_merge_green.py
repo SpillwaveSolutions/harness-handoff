@@ -246,18 +246,23 @@ class TestPostMergeWorkflow(unittest.TestCase):
                         text.index("name: compact\n"))
 
     def _assert_guard(self, text):
-        """Council F5/F10: the loop guard reads the merged PR's branch from
-        the API, not the merge message, and a push compacts only when
-        triggers.pr-merge lists compact."""
+        """Wiring only: the decision itself is compact_guard.py, tested with
+        a stubbed gh in tests/test_compact_guard.py (council F5)."""
         guard = text.split("\n  guard:\n", 1)[1].split("\n  compact:\n", 1)[0]
         self.assertNotIn("head_commit.message", text)
-        self.assertIn("commits/$SHA/pulls", guard)
-        self.assertIn("chore/compact-*|chore/derived-docs-*|chore/post-merge-*)", guard)
+        self.assertIn("run: python3 bin/wiki-ticket/compact_guard.py", guard)
+        self.assertIn("compact: ${{ steps.decide.outputs.compact }}", guard)
         self.assertIn("worklog-bot@users.noreply.github.com", guard)
-        self.assertIn("triggers pr-merge", guard)
-        self.assertIn('"compact" in', guard)
         job = text.split("\n  compact:\n", 1)[1]
         self.assertTrue(job.startswith("    needs: guard\n    if: needs.guard.outputs.run == 'true'\n"))
+        # Council B1: only the compaction step waits on the compact trigger;
+        # ticket sync runs on every non-bot merge.
+        sync = job.split("- name: ci-owned ticket sync", 1)[1].split("- name:", 1)[0]
+        self.assertNotIn("needs.guard.outputs.compact", sync)
+        step = job.split("- name: compact\n", 1)[1].split("- name:", 1)[0]
+        self.assertIn("if: needs.guard.outputs.compact == 'true'", step)
+        self.assertIn("COMPACTED: ${{ needs.guard.outputs.compact }}", job)
+        self.assertIn('title="chore(worklog): record ticket links"', job)
         # Since #201 compaction never closes a derived-docs PR.
         sup = job.split("name: close superseded bot PRs", 1)[1].split("done\n", 1)[0]
         self.assertIn('startswith("chore/compact-")', sup)

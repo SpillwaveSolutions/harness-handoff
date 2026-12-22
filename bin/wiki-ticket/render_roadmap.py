@@ -21,8 +21,9 @@ import ulid
 from fold import fold, CLOSED_STATUSES, OPEN_STATUSES
 
 PATHS = (".work/todo.jsonl", ".work/done.jsonl")
-# Consulted only to resolve depends_on targets: the roadmap's rows, counts and
-# source_hash stay a pure function of PATHS.
+# Folded together with PATHS (#201): rows, counts, source_hash and the
+# provenance stamp are a function of todo+done+archive, so moving a closed
+# snapshot from done.jsonl into the archive (an eviction) changes nothing.
 ARCHIVE_PATHS = (".work/archive.jsonl",)
 KINDS = ("feature", "bug", "ops", "triage")  # fixed order: deterministic mix
 # ponytail: paths hardcoded to spec defaults; parse .work/config.yml when
@@ -226,7 +227,8 @@ def render(paths=PATHS, viz="deps,hierarchy", archive_paths=None):
     src = json.dumps(sorted(items.values(), key=lambda i: i["id"]),
                      sort_keys=True, separators=(",", ":"))
     source_hash = hashlib.sha256(src.encode()).hexdigest()[:8]
-    top = provenance_event(paths)
+    # Same files as compact.py reads for prov_ev (#201, council F4).
+    top = provenance_event(list(paths) + present)
     gen = (time.strftime("%Y-%m-%dT%H:%M:%SZ",
                          time.gmtime(ulid.timestamp_ms(top["ev"]) / 1000))
            if top else "never")

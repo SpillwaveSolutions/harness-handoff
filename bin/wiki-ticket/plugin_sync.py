@@ -33,6 +33,7 @@ SCRIPTS = [
     "bin/wiki-ticket/wiki_flavor.py", "bin/wiki-ticket/session.py", "bin/wiki-ticket/changelog.py",
     "bin/wiki-ticket/doc_verify.py", "bin/wiki-ticket/checkpoint.py", "bin/wiki-ticket/smoke.py",
     "bin/wiki-ticket/provenance.py", "bin/wiki-ticket/published.py", "bin/wiki-ticket/triggers.py",
+    "bin/wiki-ticket/compact_guard.py",
     "hooks/pre-commit", "hooks/pre-merge-commit", "hooks/commit-msg",
 ]
 
