@@ -268,8 +268,18 @@ class Audit(tr.Workspace):
         self.wl(*args, "--set", "title=Renamed")
         got = json.loads(self.wl("show", item))
         self.assertEqual((got["status"], got["title"]), ("todo", "Renamed"))
+        args = [*args[:7], "3", *args[8:]]      # a new change in the tracker
         p = self.run_wl(*args, "--allow-done")
+        self.assertEqual(p.returncode, 0, p.stderr)
         self.assertIn("done with no close result", p.stderr)
+        self.assertEqual(json.loads(self.wl("show", item))["status"], "done")
+        before = self.log()
+        args[7] = "4"
+        for flag in ((), ("--allow-done",)):
+            p = self.run_wl(*args, *flag)
+            self.assertEqual(p.returncode, 0, p.stderr)
+            self.assertIn("is done already", p.stderr)
+            self.assertEqual(self.log(), before)
 
     def test_a_close_that_ingest_writes_is_the_same_line_everywhere(self):
         """Two machines that pull one change must write one line, so neither
@@ -626,21 +636,54 @@ class Audit(tr.Workspace):
             return close_audit.run(paths, target=1)
         for against in ((), ("no verdict",)):
             c, d = close(1, against), close(3)
-            for middle in ("cancelled", "todo"):
+            for middle in ("cancelled", "todo", "blocked"):
                 for last in ([c], [d], [c, d]):
-                    rows = [snapshot(1, "done", [c]), snapshot(2, middle, []),
+                    rows = [snapshot(1, "done", [c]),
+                            snapshot(2, middle, []),
                             snapshot(3, "done", last)]
-                    want = report(rows, [], 2)
-                    self.assertNotEqual(want[1], close_audit.PASSED
-                                        if last == [c] or against else None)
-                    for n in range(1, 7):
-                        early = [r for i, r in enumerate(rows) if n >> i & 1]
-                        late = [r for r in rows if r not in early]
-                        for where in (1, 2):
-                            with self.subTest(against=against, middle=middle,
-                                              last=last, early=n, where=where):
-                                self.assertEqual(report(early, late, where),
-                                                 want)
+                    self.compare_splits(rows, report, (
+                        close_audit.FAILED if against
+                        else close_audit.NOT_FINISHED if last == [c]
+                        else close_audit.PASSED))
+
+    def compare_splits(self, rows, report, code):
+        """`rows` give one report with `code`, whichever of them a compaction
+        saw and wherever they were. In todo.jsonl it folds them into one
+        snapshot, and then only `no longer done` can be missing."""
+        want = report(rows, [], 2)
+        self.assertEqual(want[1], code, want)
+        for n in range(8):
+            early = [r for i, r in enumerate(rows) if n >> i & 1]
+            late = [r for r in rows if r not in early]
+            for where in range(3):
+                with self.subTest(rows=rows, early=n, where=where):
+                    got = report(early, late, where)
+                    if where:
+                        self.assertEqual(got, want)
+                    else:
+                        self.assertEqual(got[1], code)
+                        self.assertEqual(*(
+                            [line.replace(", no longer done", "")
+                             for line in lines] for lines, _ in (got, want)))
+
+    def test_only_a_checkpoint_that_blocks_the_item_undoes_its_close(self):
+        """Seen by a snapshot with no `through`, because a snapshot with one
+        replaces every event before it."""
+        c = {"ev": "01J8X0M2QQ4T7N0B6V5C3D20AF", "kind": "task", "rev": NEW,
+             "why": "ok", "against": []}
+        done = {"title": "T", "status": "done", "close_results": [c]}
+        for kind, undone in (("blocker", True), ("action", None)):
+            rows = [{"ev": "01J8X0M2QQ4T7N0B6V5C3D2%dXF" % n, "item": "I",
+                     "actor": "a", "ts": "2025-01-0%dT00:00:00Z" % n, **more}
+                    for n, more in enumerate((
+                        {"op": "create", "set": dict(done, close_results=[])},
+                        {"op": "checkpoint", "set": {
+                            "next": {"type": kind, "text": "x"}}},
+                        {"op": "snapshot", "judged": True, "set": done}), 1)]
+            with self.subTest(kind=kind):
+                got = fold.fold_events(rows).items["I"]["close_results"]
+                self.assertEqual([r.get("undone") for r in got if r["ev"]
+                                  == c["ev"]], [undone])
 
     def test_a_null_is_no_result_and_a_done_item_still_needs_one(self):
         item = self.task()

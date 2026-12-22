@@ -20,5 +20,6 @@ Evidence audit for Release 2
 - [[Ticket-01MAFVP1WJEYK2MQR0NGS8PJ6S]] Bound the time that archive pruning takes with a test — Pruning folds an item again for each archive line it might drop, with every compaction mark. (open)
 - [[Ticket-01MAFWZMN6Z0HHF95QS081TQ9V]] Make a late cancel read the same before and after a compaction — When a branch brings in an old canceled state of an item, the evidence audit can finish or not finish depending on whether an older copy was already cleaned out of the archive. (in-progress)
 - [[Ticket-01MAFWZMQXG63DPBEJV746NZJT]] Ignore a hand-written change to the recorded close results — The record of what each close rested on should only grow. (open)
+- [[Ticket-01MAG003NDTG8NS68M7JCPACZD]] Keep the time an item was last not done in its snapshot — When the log is compacted, a cancel and a later close become one line, and the time of the cancel is lost. (open)
 
-Progress: 1/14 done
+Progress: 1/15 done

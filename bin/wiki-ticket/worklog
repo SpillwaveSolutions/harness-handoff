@@ -744,7 +744,9 @@ def cmd_ingest(a):
         items = fold(PATHS).items
         mine = items.get(a.item) or {}
         why = _needs_close(items, mine, sets["status"]) if mine else ""
-        if not why and mine.get("status") != "done" and not a.allow_done:
+        if mine.get("status") == "done":
+            why = "is done already"     # a second close would have no result
+        elif not why and not a.allow_done:
             why = ("is not done, and `worklog ingest` records no close "
                    "result. Use `worklog close`, or --allow-done to write it "
                    "anyway")
@@ -754,7 +756,7 @@ def cmd_ingest(a):
                   file=sys.stderr)
             if not (sets or a.add_label or a.del_label):
                 return
-        elif mine.get("status") != "done":
+        else:
             print(f"worklog: {a.item} is done with no close result, which "
                   "stops `worklog audit`. Use `worklog close`",
                   file=sys.stderr)

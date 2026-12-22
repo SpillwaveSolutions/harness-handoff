@@ -2,6 +2,10 @@
 
 _The evidence chain: plan → item → ticket → code → release, forward and backward. Generated from `docs/.index/_graph.json`; do not edit._
 
+### Keep the time an item was last not done in its snapshot
+`01MAG003NDTG8NS68M7JCPACZD` · status: todo
+- belongs-to: Evidence audit for Release 2
+
 ### Ignore a hand-written change to the recorded close results
 `01MAFWZMQXG63DPBEJV746NZJT` · status: todo
 - belongs-to: Evidence audit for Release 2
@@ -94,6 +98,7 @@ _The evidence chain: plan → item → ticket → code → release, forward and 
 - contains: Bound the time that archive pruning takes with a test
 - contains: Make a late cancel read the same before and after a compaction
 - contains: Ignore a hand-written change to the recorded close results
+- contains: Keep the time an item was last not done in its snapshot
 - produced-by: [[Plan-release-2-evidence-audit]]
 
 ### Make decision cards the default for every ask in CLAUDE.md and AGENTS.md

@@ -40,7 +40,10 @@ Close results (O-004). `close_results` holds what each close rested on, and
      stay so. An entry that one side of a merge has undone is undone. A
      snapshot's entry is also undone when it is older than an event that left
      the item not done, whether or not an earlier line in the log brought
-     that entry too. The order in which branches merge then does not matter.
+     that entry too, so the order in which branches merge does not matter.
+     One case is left: a compaction that folds such an event and a later close
+     into one snapshot forgets where the event stood. An older close that
+     merges in after that is not marked. It is judged by its own result.
   3. An event that closes the item as done and carries no result came from a
      writer that records none. It adds an `unrecorded` entry with its time.
      `again` on the event says that the item was done already: no entry.
@@ -696,7 +699,7 @@ def fold_events(events: Iterable[Dict[str, Any]],
                     item["status"] = "blocked"
                     _drop_close_records(item)
                     _track_close(item, ev)
-            _note_not_done(result, item, ev)
+                    result.not_done_at[iid] = position(ev)[0]
             continue
 
         # update, link
