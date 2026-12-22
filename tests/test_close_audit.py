@@ -580,6 +580,54 @@ class Audit(tr.Workspace):
             got.append(self.audit("--first", "1", code=3))
         self.assertEqual(*got)
 
+    def test_a_cancel_that_merges_after_a_compaction_leaves_the_result(self):
+        """A known limit. With all three snapshots the cancel undoes the
+        close, and the later `done` has no result. When the first one was
+        dropped before the cancel arrived, the close stands. It is judged by
+        its own result, so a failed one still fails."""
+        def snapshot(n, status, results):
+            ev = "01J8X0M2QQ4T7N0B6V5C3D2E%dF" % n
+            return json.dumps({
+                "ev": ev, "item": "I", "op": "snapshot", "actor": "a",
+                "ts": "2025-01-0%dT00:00:00Z" % n, "through": ev,
+                "judged": True, "set": {
+                    "title": "Late", "status": status, "level": "task",
+                    "close_results": results}}) + "\n"
+        for against, codes in (([], (3, 0)), (["no verdict"], (1, 1))):
+            c = {"ev": "01J8X0M2QQ4T7N0B6V5C3D20AF", "kind": "task",
+                 "rev": NEW, "why": "ok", "against": against}
+            first, cancel, last = (snapshot(1, "done", [c]),
+                                   snapshot(2, "cancelled", []),
+                                   snapshot(3, "done", [c]))
+            for early, code in zip((True, False), codes):
+                with self.subTest(against=against, early=early):
+                    self.write_log("", "done")
+                    self.write_log(first + (cancel if early else "") + last,
+                                   "archive")
+                    self.wl("add", "Something to compact")
+                    self.wl("compact", "--yes")
+                    if not early:
+                        with open(os.path.join(self.dir, ".work",
+                                               "archive.jsonl"),
+                                  "a", encoding="utf-8") as fh:
+                            fh.write(cancel)
+                    self.audit("--first", "1", code=code)
+
+    def test_a_null_is_no_result_and_a_done_item_still_needs_one(self):
+        item = self.task()
+        self.wl("close", item)
+        log = self.log()
+        rows = [json.loads(line) for line in log.splitlines()]
+        rows[0]["set"]["close_results"] = None
+        self.write_log("".join(json.dumps(row) + "\n" for row in rows))
+        self.audit("--first", "1")
+        self.write_log(log + json.dumps({
+            "ev": "7" + "0" * 25, "item": item, "op": "update", "actor": "a",
+            "ts": "2026-12-22T20:00:00Z", "set": {"close_results": None}})
+            + "\n")
+        self.assertIn("No result to judge:\n  " + item,
+                      self.audit("--first", "1", code=3))
+
     def test_a_result_that_cannot_be_read_stops_a_pass(self):
         item = self.task()
         self.wl("close", item)

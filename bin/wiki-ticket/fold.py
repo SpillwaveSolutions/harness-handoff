@@ -47,8 +47,10 @@ Close results (O-004). `close_results` holds what each close rested on, and
      does not disturb an audit that starts after it.
   5. A done item has an entry that is not `undone`. An event that leaves none
      adds an `unrecorded` one.
-With 1 and 5 a stamped snapshot adds nothing, so compaction cannot change
-what the audit reads.
+With 1 and 5 a stamped snapshot adds nothing, so compaction does not change
+what the audit reads in the log it compacts. A branch that merges later can
+bring an older snapshot, and what that one would have undone may be folded
+away by then. Such a close is still judged by its own result.
 """
 
 import json
