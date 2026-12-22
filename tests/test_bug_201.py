@@ -83,6 +83,33 @@ class TestProvenanceEvent(unittest.TestCase):
         self.assertEqual(render_roadmap.max_ev([self.p]), ev(9)["ev"])
 
 
+class TestInventoryKeepsTheRoadmapHash(unittest.TestCase):
+    """Council round 2 F5 (#209): the docs index must carry the roadmap's
+    source_hash exactly, including a leading zero, as a string."""
+
+    def test_a_leading_zero_hash_survives_the_front_matter_round_trip(self):
+        import ia
+        text = render_roadmap.render([], archive_paths=())
+        head, rest = text.split("source_hash: ", 1)
+        old, tail = rest.split("\n", 1)
+        self.assertTrue(old.startswith('"'), "source_hash must be quoted")
+        text = head + 'source_hash: "03087172"\n' + tail
+        meta = ia.parse_front_matter(text)[0]
+        self.assertEqual(meta["source_hash"], "03087172")
+
+    def test_this_repos_inventory_matches_the_roadmap(self):
+        import ia
+        with open(os.path.join(ROOT, "docs", "roadmap.md"), encoding="utf-8") as fh:
+            fm = ia.parse_front_matter(fh.read())[0]
+        with open(os.path.join(ROOT, "docs", ".index", "_inventory.json"),
+                  encoding="utf-8") as fh:
+            inv = json.load(fh)
+        rec = [d for d in inv["docs"] if d.get("source") == "docs/roadmap.md"]
+        self.assertEqual(len(rec), 1)
+        self.assertIsInstance(rec[0]["source_hash"], str)
+        self.assertEqual(rec[0]["source_hash"], fm["source_hash"])
+
+
 class TestCompactionLeavesDocsAlone(SandboxRepo):
     """Replays the compaction workflow's steps; docs/ must not change."""
 
