@@ -2,6 +2,22 @@
 
 _The evidence chain: plan → item → ticket → code → release, forward and backward. Generated from `docs/.index/_graph.json`; do not edit._
 
+### Test close results through merge-rescue
+`01MAFR9MA1Y6ZT54TMH45JX549` · status: todo
+- belongs-to: Evidence audit for Release 2
+
+### Test the evidence audit on a fixed copy of real logs
+`01MAFR9M7N9FKCHAG6ZGR6VE3F` · status: todo
+- belongs-to: Evidence audit for Release 2
+
+### Name the closes the evidence audit did not judge
+`01MAFR9M52R1G2F6D9VZ6J80YM` · status: todo
+- belongs-to: Evidence audit for Release 2
+
+### Tell an empty answer about one ticket from an unreadable one
+`01MAFR9M20ZM4CXWH22RZD7746` · status: todo
+- belongs-to: Evidence audit for Release 2
+
 ### Cut the v0.25.2 release
 `01MAFHQS8KTZ0BT2T7KXBR2VG0` · status: in_progress
 - targets: release/v0.25.2
@@ -34,6 +50,10 @@ _The evidence chain: plan → item → ticket → code → release, forward and 
 - contains: Add a read-only audit of the evidence behind each close
 - contains: Work the next 20 tickets through checkpoints and independent verdicts
 - contains: Run the audit after the 20th close and publish every result
+- contains: Tell an empty answer about one ticket from an unreadable one
+- contains: Name the closes the evidence audit did not judge
+- contains: Test the evidence audit on a fixed copy of real logs
+- contains: Test close results through merge-rescue
 - produced-by: [[Plan-release-2-evidence-audit]]
 
 ### Make decision cards the default for every ask in CLAUDE.md and AGENTS.md

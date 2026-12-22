@@ -298,8 +298,8 @@ Not counted:
 Result: failed, 1 of 3 closes failed
 ```
 
-It judges the closes as done since the start of the first `N` tickets that have
-acceptance criteria or subtasks. A task passes when every check passed
+It takes the first `N` tickets closed as done since the start that have
+acceptance criteria or subtasks, and judges every close of those tickets. A task passes when every check passed
 on its latest checkpoint's revision and somebody who did not do the work
 accepted that revision, so the log must also show who held the work (an owner or
 a claim). A parent passes when a sponsor approved the close and its subtasks are
@@ -335,7 +335,7 @@ audit after such a close with `--since`. A done item from before
 
 | Exit code | Meaning |
 |---|---|
-| 0 | Passed: the target was reached and every close passed |
+| 0 | Passed: enough tickets closed, and every counted close passed |
 | 1 | A close failed, even when part of a log cannot be read |
 | 2 | Bad input, or no close failed and part of a log cannot be read |
 | 3 | Not finished: a judged close has no result, or too few tickets closed |

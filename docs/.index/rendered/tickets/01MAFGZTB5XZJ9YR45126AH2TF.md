@@ -10,5 +10,9 @@ Evidence audit for Release 2
 - [[Ticket-01MAFGZTBG6YN9D345MMKZQXVP]] Add a read-only audit of the evidence behind each close — Add a read-only audit of the evidence behind each close (in-progress)
 - [[Ticket-01MAFGZTBG6YN9D345MMKZQXVR]] Work the next 20 tickets through checkpoints and independent verdicts — Work the next 20 tickets through checkpoints and independent verdicts (open)
 - [[Ticket-01MAFGZTBG6YN9D345MMKZQXVT]] Run the audit after the 20th close and publish every result — Run the audit after the 20th close and publish every result (open)
+- [[Ticket-01MAFR9M20ZM4CXWH22RZD7746]] Tell an empty answer about one ticket from an unreadable one — When a sync retries a close, some trackers answer a question about a deleted ticket with success and no text. (open)
+- [[Ticket-01MAFR9M52R1G2F6D9VZ6J80YM]] Name the closes the evidence audit did not judge — The audit counts the closes that came after the target number of tickets, but it does not name them, and it does not mention closes from before the start date. (open)
+- [[Ticket-01MAFR9M7N9FKCHAG6ZGR6VE3F]] Test the evidence audit on a fixed copy of real logs — One test reads this repository's live logs, so its result depends on what is in them on that day. (open)
+- [[Ticket-01MAFR9MA1Y6ZT54TMH45JX549]] Test close results through merge-rescue — When one branch has compacted the log and another still has the original lines, merge-rescue writes the lost lines again. (open)
 
-Progress: 1/4 done
+Progress: 1/8 done

@@ -23,7 +23,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from canonical import HASH_FIELDS, canonical_hash
 import checkpoint
 import readiness
-from fold import external_owners
+from fold import OPEN_STATUSES, external_owners
 
 BIN = os.path.dirname(os.path.abspath(__file__))
 SYNC_STATE = ".work/sync-state.json"
@@ -1335,7 +1335,7 @@ class Dispatcher:
                 status = None
             if status == "done":
                 self.remote_closed.append((iid, key, item.get("title") or ""))
-            elif status is not None:
+            elif status in OPEN_STATUSES:
                 del waiting[iid]
                 self.skip_push_ids.discard(iid)
             elif p.returncode == 3 and self.listed:
@@ -1344,6 +1344,10 @@ class Dispatcher:
                 self.note("%s: remote %s no longer exists, so its close is "
                           "not applied — run `worklog close %s` or `worklog "
                           "unlink %s`" % (iid[:8], key, iid, iid))
+            elif status is not None:
+                self.note("%s: remote %s is now %s, which is not an open "
+                          "status, so its close still waits; not pushed"
+                          % (iid[:8], key, status))
             else:
                 self.note("%s: could not read remote %s, whose close is still "
                           "to be applied; not pushed" % (iid[:8], key))

@@ -113,11 +113,11 @@ def _texts(value):
 def _readable(result):
     """False for a result that `judge` and the fold cannot have written. A
     missing field must not read as nothing against the close."""
-    if not isinstance(result, dict) or not ULID_RE.match(
-            str(result.get("ev"))):
+    if not isinstance(result, dict) or not all(
+            isinstance(result.get(name, ""), str)
+            for name in ("ev", "kind", "rev", "digest", "why")):
         return False
-    if not all(isinstance(result.get(name, ""), str)
-               for name in ("kind", "rev", "digest", "why")):
+    if not ULID_RE.match(result.get("ev", "")):
         return False
     kind = result.get("kind")
     if kind == UNRECORDED:

@@ -3876,6 +3876,26 @@
    "type": "targets"
   },
   {
+   "from": "item/01MAFR9M20ZM4CXWH22RZD7746",
+   "to": "item/01MAFGZTB5XZJ9YR45126AH2TF",
+   "type": "belongs-to"
+  },
+  {
+   "from": "item/01MAFR9M52R1G2F6D9VZ6J80YM",
+   "to": "item/01MAFGZTB5XZJ9YR45126AH2TF",
+   "type": "belongs-to"
+  },
+  {
+   "from": "item/01MAFR9M7N9FKCHAG6ZGR6VE3F",
+   "to": "item/01MAFGZTB5XZJ9YR45126AH2TF",
+   "type": "belongs-to"
+  },
+  {
+   "from": "item/01MAFR9MA1Y6ZT54TMH45JX549",
+   "to": "item/01MAFGZTB5XZJ9YR45126AH2TF",
+   "type": "belongs-to"
+  },
+  {
    "from": "plan/2026-07-18-claude-plugin",
    "to": "item/01KXSFEWNCJMXPZDNT7RNYTG8X",
    "type": "produces"
@@ -8198,6 +8218,26 @@
    "doc_type": "item",
    "status": "in_progress",
    "title": "Cut the v0.25.2 release"
+  },
+  "item/01MAFR9M20ZM4CXWH22RZD7746": {
+   "doc_type": "item",
+   "status": "todo",
+   "title": "Tell an empty answer about one ticket from an unreadable one"
+  },
+  "item/01MAFR9M52R1G2F6D9VZ6J80YM": {
+   "doc_type": "item",
+   "status": "todo",
+   "title": "Name the closes the evidence audit did not judge"
+  },
+  "item/01MAFR9M7N9FKCHAG6ZGR6VE3F": {
+   "doc_type": "item",
+   "status": "todo",
+   "title": "Test the evidence audit on a fixed copy of real logs"
+  },
+  "item/01MAFR9MA1Y6ZT54TMH45JX549": {
+   "doc_type": "item",
+   "status": "todo",
+   "title": "Test close results through merge-rescue"
   },
   "plan/2026-07-17_worklog-core_plan": {
    "doc_type": "plan",

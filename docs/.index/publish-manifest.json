@@ -1,5 +1,5 @@
 {
- "git_hash": "580e9f8",
+ "git_hash": "657af60",
  "pages": [
   {
    "frozen": false,
@@ -45,7 +45,7 @@
    "frozen": false,
    "page_name": "Index-Traceability",
    "render": "as-is",
-   "render_hash": "93e0b76af728",
+   "render_hash": "8ce297f72647",
    "source": "docs/.index/rendered/traceability.md",
    "title": "Traceability Index",
    "truth_state": "current",
@@ -5175,7 +5175,7 @@
    "frozen": false,
    "page_name": "Ticket-01MAFGZTB5XZJ9YR45126AH2TF",
    "render": "as-is",
-   "render_hash": "2ffc42c2d07c",
+   "render_hash": "881c0b70a4f3",
    "source": "docs/.index/rendered/tickets/01MAFGZTB5XZJ9YR45126AH2TF.md",
    "title": "Evidence audit for Release 2",
    "truth_state": "open",
@@ -5230,6 +5230,46 @@
    "title": "Cut the v0.25.2 release",
    "truth_state": "in-progress",
    "wiki_key": "item/01MAFHQS8KTZ0BT2T7KXBR2VG0"
+  },
+  {
+   "frozen": false,
+   "page_name": "Ticket-01MAFR9M20ZM4CXWH22RZD7746",
+   "render": "as-is",
+   "render_hash": "caadbfc74837",
+   "source": "docs/.index/rendered/tickets/01MAFR9M20ZM4CXWH22RZD7746.md",
+   "title": "Tell an empty answer about one ticket from an unreadable one",
+   "truth_state": "open",
+   "wiki_key": "item/01MAFR9M20ZM4CXWH22RZD7746"
+  },
+  {
+   "frozen": false,
+   "page_name": "Ticket-01MAFR9M52R1G2F6D9VZ6J80YM",
+   "render": "as-is",
+   "render_hash": "245d5dec612b",
+   "source": "docs/.index/rendered/tickets/01MAFR9M52R1G2F6D9VZ6J80YM.md",
+   "title": "Name the closes the evidence audit did not judge",
+   "truth_state": "open",
+   "wiki_key": "item/01MAFR9M52R1G2F6D9VZ6J80YM"
+  },
+  {
+   "frozen": false,
+   "page_name": "Ticket-01MAFR9M7N9FKCHAG6ZGR6VE3F",
+   "render": "as-is",
+   "render_hash": "26b48776a84b",
+   "source": "docs/.index/rendered/tickets/01MAFR9M7N9FKCHAG6ZGR6VE3F.md",
+   "title": "Test the evidence audit on a fixed copy of real logs",
+   "truth_state": "open",
+   "wiki_key": "item/01MAFR9M7N9FKCHAG6ZGR6VE3F"
+  },
+  {
+   "frozen": false,
+   "page_name": "Ticket-01MAFR9MA1Y6ZT54TMH45JX549",
+   "render": "as-is",
+   "render_hash": "03c04f416ef7",
+   "source": "docs/.index/rendered/tickets/01MAFR9MA1Y6ZT54TMH45JX549.md",
+   "title": "Test close results through merge-rescue",
+   "truth_state": "open",
+   "wiki_key": "item/01MAFR9MA1Y6ZT54TMH45JX549"
   },
   {
    "banner": "> **Current** : this is the living version. Historical snapshots are linked from [[Index-Releases]].",
@@ -5380,9 +5420,9 @@
    "frozen": false,
    "page_name": "CLI-Reference",
    "render": "doc+banner",
-   "render_hash": "dc17611c6763",
+   "render_hash": "0f8b15c29431",
    "source": "docs/user_guide/cli-reference.md",
-   "source_hash": "1b672a329fc9",
+   "source_hash": "b4a7faec73b3",
    "title": "WikiTicket SDD \u2014 CLI Reference",
    "truth_state": "current",
    "wiki_key": "cli-reference"
@@ -6204,13 +6244,13 @@
    "wiki_key": "plugin-guide"
   },
   {
-   "banner": "> **Current** : this is the living version; regenerated at 2026-12-22T19:47:19Z. Historical snapshots are linked from [[Index-Releases]].",
+   "banner": "> **Current** : this is the living version; regenerated at 2026-12-22T20:50:11Z. Historical snapshots are linked from [[Index-Releases]].",
    "frozen": false,
    "page_name": "Roadmap",
    "render": "doc+banner",
-   "render_hash": "f1c2863f6f84",
+   "render_hash": "20d8e3977368",
    "source": "docs/roadmap.md",
-   "source_hash": "ca390f977100",
+   "source_hash": "f4fd6847a94f",
    "title": "Roadmap",
    "truth_state": "current",
    "wiki_key": "roadmap"

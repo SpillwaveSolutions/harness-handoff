@@ -102,6 +102,9 @@ def _snapshot(item, through=None):
             "set": {k: v for k, v in _public(item).items() if k != "id"}}
     if through:
         snap["through"] = through
+    # O-004: this compaction has marked every close that recorded no result
+    # (fold._track_close). One by an older worklog has not, and lacks this.
+    snap["judged"] = True
     sha = ulid.git_commit()
     if sha:
         snap["git"] = sha
@@ -291,12 +294,13 @@ def _prune_archive_text(text, drop_ids, path, arriving=""):
     that each compacted. Never drops state that the fold still needs: step 8
     verifies the result."""
     newest = {}
-    for line in arriving.splitlines():
-        e = json.loads(line)
+    coming = [json.loads(line) for line in arriving.splitlines()
+              if line.strip()]
+    for e in coming:
         if e.get("op") == "snapshot" and e.get("ev", "") > newest.get(
                 e["item"], {}).get("ev", ""):
             newest[e["item"]] = e
-    moved = {json.loads(line).get("item") for line in arriving.splitlines()}
+    moved = {e.get("item") for e in coming}
     parsed = []
     for line in text.splitlines():
         if not line.strip():
@@ -694,6 +698,8 @@ def _reissue(event, ms):
     for field in ("set", "add", "del"):
         if event.get(field):
             fresh[field] = event[field]
+    if event.get("again"):
+        fresh["again"] = True
     return fresh
 
 
