@@ -789,6 +789,9 @@ def _resolve_combine(a, item, conflict, r, replaced=None):
     if replaced:
         print(f"This overrides {replaced.get('value')!r}, chosen by "
               f"{replaced.get('by') or 'unknown'}: {replaced.get('reason')}")
+        if "current" in replaced:
+            print(f"It replaces {replaced['current']!r}, which a later update "
+                  "had set.")
 
 
 def _override_resolved(a, item, r):
@@ -805,16 +808,22 @@ def _override_resolved(a, item, r):
         return False
     import checkpoint
     old = made[-1]
+    # An ordinary update may have changed the field since the choice.
+    now = item.get(a.field)
+    since = "" if now == old.get("value") else (
+        f"\nThe field was updated after that choice and now holds {now!r}.")
     sponsors = checkpoint.load_sponsors(os.path.join(".work", "config.yml"))
     if not checkpoint.is_sponsor(a.actor, sponsors):
         sys.exit(f"worklog: the conflict on {a.field} is resolved: "
                  f"{old.get('value')!r}, chosen by {old.get('by') or 'unknown'}: "
-                 f"{old.get('reason')}\n"
+                 f"{old.get('reason')}{since}\n"
                  f"Only the sponsor may override that choice, and {a.actor} is "
                  "not in handoff.sponsors in .work/config.yml.")
     if a.field == "status" and item.get("status") in CLOSED_STATUSES:
         sys.exit(f"worklog: {item['id']} is closed; use `worklog reopen`")
     replaced = {k: v for k, v in old.items() if k not in ("field", "overrides")}
+    if since:
+        replaced["current"] = now
     _resolve_combine(a, item, old, r, replaced)
     return True
 

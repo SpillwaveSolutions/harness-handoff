@@ -442,7 +442,40 @@ class Resolve(Workspace):
         self.assertEqual(item["title"], "Gamma")
         self.assertEqual([c["value"] for c in item["conflict_resolutions"]],
                          ["Alpha", "Beta", "Gamma"])
+        self.assertEqual(item["conflict_resolutions"][1]["overrides"]["value"], "Alpha")
         self.assertEqual(item["conflict_resolutions"][2]["overrides"]["value"], "Beta")
+
+    def test_an_override_names_the_value_it_replaces(self):
+        self.sponsored()
+        self.ok(self.coord, "ada", "update", self.item, "--title", "Later")
+        self.assertIn("now holds 'Later'", self.override("ada").stderr)
+        p = self.override("boss")
+        self.assertIn("This overrides 'Alpha', chosen by rick: first", p.stdout)
+        self.assertIn("It replaces 'Later'", p.stdout)
+        res = self.state()[1]["conflict_resolutions"][-1]
+        self.assertEqual((res["overrides"]["value"], res["overrides"]["current"]),
+                         ("Alpha", "Later"))
+
+    def test_an_update_after_an_override_is_ordinary(self):
+        self.sponsored()
+        self.assertEqual(self.override("boss").returncode, 0)
+        self.ok(self.coord, "ada", "update", self.item, "--title", "Later")
+        r, item = self.state()
+        self.assertEqual(item["title"], "Later")
+        self.assertEqual(len(item["conflict_resolutions"]), 2)
+        self.assertEqual(r.conflicts(), [])
+
+    def test_a_field_the_tracker_does_not_sync_can_be_overridden(self):
+        """`owner` can fork between workers but is not a sync-conflict field."""
+        self.sponsored()
+        w1, w2 = self.worker("o1"), self.worker("o2")
+        self.ok(w1, "worker-1", "update", self.item, "--owner", "ada")
+        self.ok(w2, "worker-2", "update", self.item, "--owner", "bea")
+        self.combine(("worker-1", w1), ("worker-2", w2))
+        for who, value in (("rick", "ada"), ("boss", "bea")):
+            self.ok(self.coord, who, "resolve", self.item, "--field", "owner",
+                    "--value", value, "--reason", "free this week")
+        self.assertEqual(self.state()[1]["owner"], "bea")
 
     def test_only_the_sponsor_overrides_and_needs_a_reason(self):
         self.sponsored()
@@ -458,7 +491,11 @@ class Resolve(Workspace):
     def test_with_no_sponsor_configured_nobody_overrides(self):
         self.ok(self.coord, "rick", "resolve", self.item, "--field", "title",
                 "--value", "Alpha", "--reason", "first")
-        self.assertNotEqual(self.override("sponsor").returncode, 0)
+        before = self.text(self.coord)
+        p = self.override("sponsor")
+        self.assertNotEqual(p.returncode, 0)
+        self.assertIn("Only the sponsor may override", p.stderr)
+        self.assertEqual(self.text(self.coord), before)
 
     def test_a_closed_item_keeps_its_status_choice(self):
         self.sponsored()
@@ -469,9 +506,12 @@ class Resolve(Workspace):
         self.ok(self.coord, "rick", "resolve", self.item, "--field", "status",
                 "--value", "in_progress", "--reason", "work goes on")
         self.ok(self.coord, "rick", "close", self.item)
+        before = self.text(self.coord)
         p = run(self.coord, "boss", "resolve", self.item, "--field", "status",
                 "--value", "todo", "--reason", "not done")
+        self.assertNotEqual(p.returncode, 0)
         self.assertIn("use `worklog reopen`", p.stderr)
+        self.assertEqual(self.text(self.coord), before)
 
     def test_a_sync_conflict_still_needs_take(self):
         p = run(self.coord, "rick", "conflict", self.item, "--field", "priority",

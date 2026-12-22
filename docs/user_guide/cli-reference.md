@@ -306,7 +306,8 @@ A missing or blank reason is refused with `give a reason`, and a missing
 under `conflict_resolutions` on the item. The sponsor may override a choice
 already made with the same command: the actor must be one of
 `handoff.sponsors`, a reason is required, and the new entry records the
-choice it `overrides` (value, who, when, why). Anyone else is refused and
+choice it `overrides` (value, who, when, why), and the `current` value when
+an ordinary update had changed the field since. Anyone else is refused and
 shown the choice that stands. Only `resolve` closes a combine
 conflict: an ordinary update of the field joins it as one more value.
 
