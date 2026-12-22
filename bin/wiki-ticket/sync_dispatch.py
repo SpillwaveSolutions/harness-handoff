@@ -433,7 +433,7 @@ class Dispatcher:
         rev = ((before.get("external") or {}).get("rev") or "")
         if not remote_when:
             remote_when = rev
-        rec = checkpoint._latest(item) or {}
+        rec = checkpoint.latest(item) or {}
         local_who = (rec.get("recorded_by") or "").strip()
         local_when = (rec.get("recorded_at") or "").strip()
         if not self.dry_run:
@@ -815,7 +815,7 @@ class Dispatcher:
         text = checkpoint.only_next_action(local_block, remote_block)
         if not text:
             return False
-        rec = checkpoint._latest(item) or {}
+        rec = checkpoint.latest(item) or {}
         old = ((rec.get("next") or {}).get("text") or "").strip()
         sentence = ("read the tracker's next action on %s: %r -> %r. "
                     "The tracker text is unchanged." % (key, old, text))
@@ -885,7 +885,7 @@ class Dispatcher:
             remote_block = checkpoint.resume_block(before.get("body") or "")
         if remote_block:
             return False
-        rec = checkpoint._latest(item) or {}
+        rec = checkpoint.latest(item) or {}
         local_who = (rec.get("recorded_by") or "").strip()
         local_when = (rec.get("recorded_at") or "").strip()
         rev = ((before.get("external") or {}).get("rev") or "")

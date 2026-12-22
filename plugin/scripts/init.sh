@@ -116,8 +116,8 @@ mkdir -p bin/wiki-ticket hooks
 for f in worklog fold.py ulid.py render_roadmap.py viz_mermaid.py plan_capture.py compact.py adr.py \
          ia.py ia_render.py ia_graph.py canonical.py sync_dispatch.py session.py \
          item_fields.py wiki_flavor.py changelog.py \
-         doc_verify.py checkpoint.py smoke.py provenance.py published.py triggers.py \
-         compact_guard.py; do
+         doc_verify.py checkpoint.py checkpoint_model.py checkpoint_words.py checkpoint_tracker.py \
+         smoke.py provenance.py published.py triggers.py compact_guard.py; do
   cp -p "$PLUGIN_ROOT/scripts/$f" "bin/wiki-ticket/$f"
   chmod +x "bin/wiki-ticket/$f"
   wrote+=("bin/wiki-ticket/$f")

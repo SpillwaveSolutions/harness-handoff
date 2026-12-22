@@ -241,6 +241,7 @@ class TestCheckpointCommand(Sandbox):
         # #175: token-shaped matches name their kind and never echo the value.
         sys.path.insert(0, os.path.join(ROOT, "bin", "wiki-ticket"))
         import checkpoint
+        import checkpoint_model
         cases = {
             "ghp_abcdefghijk": "GitHub token",
             "-----BEGIN RSA PRIVATE KEY-----": "private key",
@@ -258,7 +259,7 @@ class TestCheckpointCommand(Sandbox):
             self.assertTrue(words.startswith("remove the secret"), words)
             self.assertIn(kind, words)
             self.assertNotIn(text, words)
-        self.assertEqual(checkpoint._secret_words("other"), "remove the secret")
+        self.assertEqual(checkpoint_model._secret_words("other"), "remove the secret")
 
     def test_claim_mismatch_records_the_blocker(self):
         """HH-S-012. A resuming worker who does not hold the claim records
@@ -488,6 +489,42 @@ class TestLiveBanner(unittest.TestCase):
         text = ia_render.banner(rec, {})
         self.assertNotIn("\u2014", text)
         self.assertIn("living version", text)
+
+
+
+class TestFacade(unittest.TestCase):
+    """#183, council F2: checkpoint.py is a facade over three modules.
+    Pin what it exports and that the model depends on neither sibling."""
+
+    EXPORTS = ['EMPTY', 'GATE_REFUSAL', 'KEEP_THE_NOTE', 'MARKER', 'PASSING', 'RESUME_END', 'RESUME_START', 'Refused', 'SECRET', 'SHORT_REV', 'SPONSOR_STANDS', 'TRACKER_FALLBACK', 'UNVERIFIED', 'adopt_next_action', 'adopt_resume_choice', 'bare_name', 'baseline_source_words', 'block_hash', 'block_who_when', 'blocker_words', 'build', 'choice_report', 'deps_ready', 'evidence_words', 'factory_words', 'gate_permits_write', 'handoff_list', 'import_drift', 'is_full_revision', 'is_passing', 'is_sponsor', 'known_workers', 'latest', 'load_sponsors', 'load_workers', 'missing_words', 'names_sponsor', 'next_is_permitted', 'next_line', 'not_sponsor_words', 'only_next_action', 'override_words', 'parse_imports', 'preaction_words', 'prerequisite_words', 'resume_block', 'resume_here', 'session_check', 'session_check_words', 'show_words', 'strip_resume', 'verdict_words', 'words']
+
+    def setUp(self):
+        sys.path.insert(0, os.path.join(ROOT, "bin", "wiki-ticket"))
+
+    def test_the_facade_exports_exactly_the_public_names(self):
+        import checkpoint
+        self.assertEqual(set(checkpoint.__all__), set(self.EXPORTS))
+        for name in self.EXPORTS:
+            self.assertTrue(hasattr(checkpoint, name), name)
+
+    def test_the_deprecated_latest_alias_still_resolves(self):
+        import checkpoint
+        self.assertIs(checkpoint._latest, checkpoint.latest)
+        self.assertNotIn("_latest", checkpoint.__all__)
+
+    def test_the_model_imports_neither_sibling(self):
+        import ast
+        path = os.path.join(ROOT, "bin", "wiki-ticket", "checkpoint_model.py")
+        with open(path, encoding="utf-8") as fh:
+            tree = ast.parse(fh.read())
+        imported = set()
+        for node in ast.walk(tree):
+            if isinstance(node, ast.Import):
+                imported.update(a.name for a in node.names)
+            elif isinstance(node, ast.ImportFrom) and node.module:
+                imported.add(node.module)
+        self.assertFalse(imported & {"checkpoint", "checkpoint_words",
+                                     "checkpoint_tracker"}, imported)
 
 
 if __name__ == "__main__":

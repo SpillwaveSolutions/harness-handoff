@@ -431,11 +431,24 @@ class TestInit(unittest.TestCase):
         citation guard is a file-existence test, so a missing module
         looked like a pass."""
         d = init_repo(self)
+        # #183: checkpoint.py re-exports from three modules; without them
+        # every checkpoint command fails on import.
         for rel in ("bin/wiki-ticket/doc_verify.py", "bin/wiki-ticket/provenance.py",
+                    "bin/wiki-ticket/checkpoint_model.py",
+                    "bin/wiki-ticket/checkpoint_words.py",
+                    "bin/wiki-ticket/checkpoint_tracker.py",
                     "hooks/session-end.sh"):
             path = os.path.join(d, rel)
             self.assertTrue(os.path.isfile(path), rel)
             self.assertTrue(os.access(path, os.X_OK), rel)
+        # Council F3 on #183: the installed facade must import and carry
+        # its public names, not just exist on disk.
+        probe = sh(d, sys.executable, "-c",
+                   "import sys; sys.path.insert(0, 'bin/wiki-ticket'); "
+                   "import checkpoint; "
+                   "print(callable(checkpoint.latest), "
+                   "hasattr(checkpoint.SECRET, 'search'))")
+        self.assertEqual(probe.stdout.strip(), "True True")
 
     def test_idempotent_and_lossless(self):
         d = init_repo(self)
