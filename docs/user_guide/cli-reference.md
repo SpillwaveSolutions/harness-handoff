@@ -145,6 +145,65 @@ title. Close or cancel them first, or pass `--force` to close the parent
 anyway — the children stay open and keep their parent link. `sync` uses
 `--force` when it mirrors a ticket the tracker already closed.
 
+### review
+
+What a reviewer reads before giving a verdict (HH-S-019): each check with its
+result and revision, and the verdict that covers the revision under review.
+A check is `current` when it passed on that revision, `failing` when it ran
+there and did not pass, and `stale` when it ran on another. It changes nothing.
+
+```bash
+bin/wiki-ticket/worklog review 01J8X0M2QQ --revision a41c0d2
+```
+
+```
+01J8X0M2QQ4T7N0B6V5C3D2E1F  Combine the workers' changes
+Revision under review: a41c0d2011111111111111111111111111111111
+Evidence: no evidence for a41c0d20
+  pytest: pass at 8996527e, stale
+Verdict: pass by bea at 8996527e; a41c0d20 not reviewed
+```
+
+`--revision` takes the full commit id or its first 7 or more characters, and
+defaults to the latest checkpoint's revision. A verdict counts only for the
+revision it names. When the person who held the work also recorded a verdict,
+the independent one is shown, with a note when the holder later recorded
+another result. A verdict given by the person who held the work at the time is
+marked as not a review (C-002). When the holder typed in somebody else's
+verdict, it counts and the line says so: `recorded by ada, who held the work`.
+`inferred from an older checkpoint` means the log did not record the holder
+then, and the last claim or the owner was used. `nobody is recorded as holding
+the work` means the log cannot show that the reviewer did not do it.
+
+### readiness
+
+Every subtask before a parent's close (HH-S-020): its state, its verdict with
+the revision that verdict covers, and whether its evidence is current. It
+changes nothing.
+
+```bash
+bin/wiki-ticket/worklog readiness 01J8X0M2QQ
+```
+
+```
+01J8X0M2QQ4T7N0B6V5C3D2E1F  Ship the resume check
+2 subtasks
+  01J8X0M2R1...  Write the check
+    State: done
+    Verdict: pass by bea at a41c0d20
+    Evidence: current at a41c0d20
+  01J8X0M2R2...  Document it
+    State: in progress
+    Verdict: no verdict
+    Evidence: none
+```
+
+A subtask that has its own subtasks and no checkpoint is judged by them.
+Verdicts are marked as in `review`, and the second line counts the ones the
+holder recorded for a reviewer. A check that ran only on an older revision is
+named, as in `partial at a41c0d20; lint at 8996527e, stale`. A canceled
+subtask needs no verdict.
+
 ### reopen
 
 Reopen a closed item: moves it back to `todo` and drops the stale

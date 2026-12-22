@@ -1278,6 +1278,24 @@ def cmd_show(a):
         sys.exit(2)
 
 
+def cmd_review(a):
+    """HH-S-019. The evidence and verdicts for the revision under review."""
+    import readiness
+    item = _resolve(a.item)
+    try:
+        print("\n".join(readiness.review_words(item, a.revision)))
+    except readiness.BadRevision as bad:
+        sys.exit("worklog: %s" % bad.args[0])
+
+
+def cmd_readiness(a):
+    """HH-S-020. Every subtask's facts before a parent's close."""
+    import readiness
+    r = fold(PATHS)
+    parent = _resolve(a.item, r)
+    print("\n".join(readiness.close_words(r.items, parent)))
+
+
 def cmd_smoke(a):
     """Re-run the recorded smoke check at the baseline revision.
 
@@ -2309,6 +2327,19 @@ c.add_argument("--resolution")
 c.add_argument("--force", action="store_true",
                help="close even though child items are still open; they "
                     "stay open and keep their parent link")
+
+rw = sub.add_parser("review", help="the evidence and verdicts for the "
+                                   "revision under review")
+rw.set_defaults(fn=cmd_review)
+rw.add_argument("item")
+rw.add_argument("--revision", help="the revision the review request names, "
+                "in full or its first 7 or more characters; default: the "
+                "latest checkpoint's")
+
+rd = sub.add_parser("readiness", help="each subtask's state, verdict, and "
+                                      "evidence, before a parent's close")
+rd.set_defaults(fn=cmd_readiness)
+rd.add_argument("item")
 
 ro = sub.add_parser("reopen"); ro.set_defaults(fn=cmd_reopen)
 ro.add_argument("item")

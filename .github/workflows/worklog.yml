@@ -103,6 +103,7 @@ jobs:
           python3 tests/test_preaction.py
           python3 tests/test_prerequisites.py
           python3 tests/test_verdicts.py
+          python3 tests/test_readiness.py
           # Builds throwaway repos and runs real union merges across a
           # compaction, so it belongs here rather than in the fast step (#261).
           python3 tests/test_bug_merge.py

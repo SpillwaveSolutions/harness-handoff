@@ -475,6 +475,10 @@ def build(actions, blockers, url, sha, baseline_revision, baseline_command,
     record = {
         "recorded_at": recorded_at,
         "recorded_by": actor,
+        # C-002: who held the item up to this checkpoint, empty for nobody.
+        # A claim on the same checkpoint may name the next holder. The item
+        # can be handed on later, so a reader cannot work this out afterwards.
+        "held_by": (holder or "").strip(),
         "baseline": {
             "revision": baseline_revision.strip(),
             "command": baseline_command.strip(),
