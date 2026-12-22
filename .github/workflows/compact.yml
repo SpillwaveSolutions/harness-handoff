@@ -10,7 +10,7 @@ name: worklog-compact
 # compaction"). The nightly run stays because eviction to archive.jsonl is
 # age-based: a quiet repo with no merges still needs a clock. Manual runs
 # stay for recovery. Roadmap-only regeneration is not here; it runs on
-# demand and at release (post-merge.yml).
+# demand and at release (derived-docs.yml).
 on:
   push:
     branches: [main]
@@ -30,17 +30,38 @@ permissions:
   contents: read
 
 jobs:
-  compact:
-    # Loop guard: merging this job's own PR (or another worklog-bot PR) is
-    # a push to main too. Skip it by the merged branch named in the merge
-    # commit. The deeper terminator is that compaction over an idle log
-    # (only compact/snapshot lines) writes nothing and opens no PR.
+  # Decides what this run does (bin/wiki-ticket/compact_guard.py, tested
+  # in tests/test_compact_guard.py). On a push the merged PR's branch comes
+  # from the GitHub API, not the merge message, and a bot PR's merge is
+  # skipped; an API failure (or an answer it can't read) still runs
+  # ticket sync but skips compaction, with a warning. `compact` needs
+  # `compact` in triggers.pr-merge, but the job still runs without it, so
+  # per-merge ticket sync is never held back. Schedule and manual runs do
+  # both. The idle-log no-op in compact.py is the second loop stop.
+  guard:
     if: >-
       github.ref == 'refs/heads/main' &&
-      (github.event_name != 'push' || (
-        !contains(github.event.head_commit.message, '/chore/compact-') &&
-        !contains(github.event.head_commit.message, '/chore/post-merge-') &&
-        github.event.head_commit.author.email != 'worklog-bot@users.noreply.github.com'))
+      (github.event_name != 'push' ||
+        github.event.head_commit.author.email != 'worklog-bot@users.noreply.github.com')
+    runs-on: ubuntu-latest
+    outputs:
+      run: ${{ steps.decide.outputs.run }}
+      compact: ${{ steps.decide.outputs.compact }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+      - name: decide
+        id: decide
+        env:
+          GH_TOKEN: ${{ secrets.WORKLOG_BOT_PAT }}
+          EVENT: ${{ github.event_name }}
+          SHA: ${{ github.sha }}
+        run: python3 bin/wiki-ticket/compact_guard.py
+
+  compact:
+    needs: guard
+    if: needs.guard.outputs.run == 'true'
     runs-on: ubuntu-latest
     env:
       GH_TOKEN: ${{ secrets.WORKLOG_BOT_PAT }}
@@ -60,15 +81,26 @@ jobs:
       # GitHub never updates a bot branch, and a bot PR armed for auto-merge
       # outlives this job. Whatever is still open is stale the moment
       # anything else merges; this run regenerates from main and replaces it.
+      # Only compaction PRs: since #201 compaction does not move the
+      # roadmap, so it must not close a derived-docs PR (release or on
+      # demand) that does.
       - name: close superseded bot PRs
+        # Only a run that compacts replaces the open compaction PR; a
+        # sync-only run leaves it for the next compacting run. Known gap
+        # (sync_owner: ci only): a sync-only run then opens its own
+        # "record ticket links" PR beside it, and both edit
+        # .work/todo.jsonl, so whichever merges second conflicts. The next
+        # compacting run closes both and redoes the sync, which is
+        # idempotent, so nothing is lost.
+        if: needs.guard.outputs.compact == 'true'
         run: |
           for n in $(gh pr list --state open --json number,headRefName \
-                     --jq '.[] | select(.headRefName | startswith("chore/compact-") or startswith("chore/post-merge-")) | .number'); do
+                     --jq '.[] | select(.headRefName | startswith("chore/compact-")) | .number'); do
             gh pr close "$n" --delete-branch --comment "superseded by worklog-compact run ${GITHUB_RUN_ID}" || true
           done
 
       # ticketing.sync_owner: ci (#413). Per-merge ticket sync used to ride
-      # post-merge.yml; that job now runs only on demand and at release, so
+      # derived-docs.yml; that job now runs only on demand and at release, so
       # the per-merge push (triggers.pr-merge ticket-sync:close) happens
       # here, before compaction folds the link events it writes. Same
       # adapter naming, --push-only and cached state as before.
@@ -90,17 +122,27 @@ jobs:
           bin/wiki-ticket/worklog sync --push-only --force --retry-base-delay 1 \
             || echo "::warning::ticket sync failed; compaction continues" | tee -a "$GITHUB_STEP_SUMMARY"
 
+      # The guard read triggers at the merged commit; this job checks out
+      # main. A config change merged between the two jobs takes effect one
+      # run late: at most one compaction under the old setting.
       - name: compact
+        if: needs.guard.outputs.compact == 'true'
         run: python3 bin/wiki-ticket/compact.py
 
-      # Compaction restamps the top of the log with the current HEAD sha, and
-      # the roadmap and IA manifest both record that sha as build provenance.
-      # Committing the log without them leaves main failing
-      # tests/test_provenance.py on a clean checkout -- a break no developer
-      # caused and none can fix locally, because the next scheduled run
-      # reintroduces it. Order matters: ia-manifest hashes what ia-inventory
-      # wrote, which reads the roadmap, so running them out of order leaves a
-      # stale body hash instead of fixing one.
+      # Ticket sync (sync_owner: ci only) writes link events, which are real
+      # changes: they move the roadmap, and this render lands them in the
+      # same PR. That is the one per-merge roadmap change, and this repo's
+      # sync_owner is human. Since #201 compaction itself leaves derived
+      # docs alone: every line it writes
+      # carries the folded log's provenance (prov_ev, prov_git) and the
+      # roadmap folds the archive, so these renders are no-ops on a log
+      # compacted by this version. They stay as a safety net for the first
+      # compaction of a log written before #201, whose old compact lines
+      # still count as themselves; committing the log without the docs then
+      # would leave main failing tests/test_provenance.py. Order matters:
+      # ia-manifest hashes what ia-inventory wrote, which reads the roadmap,
+      # so running them out of order leaves a stale body hash instead of
+      # fixing one.
       - name: regenerate derived docs
         run: |
           bin/wiki-ticket/worklog roadmap-render
@@ -116,6 +158,8 @@ jobs:
           for t in tests/test_*.py; do python3 "$t" >/dev/null || { echo "FAILED: $t"; python3 "$t"; exit 1; }; done
 
       - name: commit via PR
+        env:
+          COMPACTED: ${{ needs.guard.outputs.compact }}
         run: |
           if [ -z "$(git status --porcelain .work docs)" ]; then
             echo "nothing to compact"
@@ -124,7 +168,9 @@ jobs:
           # An eviction-only night leaves todo.jsonl untouched, so its
           # compact line (and the watermark) is unchanged: name the run
           # by what it did instead of repeating last night's watermark.
-          if git diff --quiet -- .work/todo.jsonl; then
+          if [ "$COMPACTED" != true ]; then
+            title="chore(worklog): record ticket links"
+          elif git diff --quiet -- .work/todo.jsonl; then
             title="chore(worklog): compact: evict to archive"
           else
             wm=$(python3 -c "import json; print([e.get('through') for e in map(json.loads, open('.work/todo.jsonl')) if e.get('op') == 'compact'][-1])")

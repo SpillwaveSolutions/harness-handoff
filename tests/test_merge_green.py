@@ -179,9 +179,9 @@ class TestPostMergeWorkflow(unittest.TestCase):
         self.assertIn("skipped: no token", text)
 
     def test_derived_docs_workflow_contract(self):
-        """#190: post-merge.yml regenerates derived docs on demand and at
+        """#190: derived-docs.yml regenerates derived docs on demand and at
         release, never on a merged PR."""
-        with open(os.path.join(ROOT, ".github", "workflows", "post-merge.yml"), encoding="utf-8") as fh:
+        with open(os.path.join(ROOT, ".github", "workflows", "derived-docs.yml"), encoding="utf-8") as fh:
             text = fh.read()
         self.assertIn("name: worklog-derived-docs", text)
         on = text.split("\non:\n", 1)[1].split("\n\n", 1)[0]
@@ -204,7 +204,9 @@ class TestPostMergeWorkflow(unittest.TestCase):
         self.assertIn("secrets.WORKLOG_BOT_PAT", text)
         self.assertIn("require WORKLOG_BOT_PAT", text)
         self.assertIn("close superseded bot PRs", text)
-        self.assertIn('branch="chore/post-merge-', text)
+        # Council F11/F12: one branch prefix and group name with the template.
+        self.assertIn('branch="chore/derived-docs-', text)
+        self.assertIn("concurrency:\n  group: worklog-derived-docs", text)
         self.assertIn("permissions:\n  contents: read", text)
         self.assertNotIn("gh workflow run", text)
         self.assertNotIn("actions: write", text)
@@ -237,20 +239,51 @@ class TestPostMergeWorkflow(unittest.TestCase):
         self.assertIn("workflow_dispatch:", on)
         self.assertNotIn("pull_request", on)
         self.assertIn("concurrency:\n  group: worklog-compact", text)
-        guard = text.split("    if: >-", 1)[1].split("    runs-on:", 1)[0]
-        self.assertIn("github.event_name != 'push'", guard)
-        self.assertIn("'/chore/compact-'", guard)
-        self.assertIn("'/chore/post-merge-'", guard)
-        self.assertIn("worklog-bot@users.noreply.github.com", guard)
+        self._assert_guard(text)
         # Per-merge CI-owned ticket sync moved here, before compaction.
         self.assertIn("WORKLOG_TICKET_ADAPTER: adapters/github/adapter", text)
         self.assertLess(text.index("name: ci-owned ticket sync"),
                         text.index("name: compact\n"))
 
+    def _assert_guard(self, text):
+        """Wiring only: the decision itself is compact_guard.py, tested with
+        a stubbed gh in tests/test_compact_guard.py (council F5)."""
+        guard = text.split("\n  guard:\n", 1)[1].split("\n  compact:\n", 1)[0]
+        self.assertNotIn("head_commit.message", text)
+        self.assertIn("run: python3 bin/wiki-ticket/compact_guard.py", guard)
+        self.assertIn("compact: ${{ steps.decide.outputs.compact }}", guard)
+        self.assertIn("worklog-bot@users.noreply.github.com", guard)
+        job = text.split("\n  compact:\n", 1)[1]
+        self.assertTrue(job.startswith("    needs: guard\n    if: needs.guard.outputs.run == 'true'\n"))
+        # Council B1: only the compaction step waits on the compact trigger;
+        # ticket sync runs on every non-bot merge.
+        sync = job.split("- name: ci-owned ticket sync", 1)[1].split("- name:", 1)[0]
+        self.assertNotIn("needs.guard.outputs.compact", sync)
+        step = job.split("- name: compact\n", 1)[1].split("- name:", 1)[0]
+        self.assertIn("if: needs.guard.outputs.compact == 'true'", step)
+        self.assertIn("COMPACTED: ${{ needs.guard.outputs.compact }}", job)
+        self.assertIn('title="chore(worklog): record ticket links"', job)
+        # Since #201 compaction never closes a derived-docs PR.
+        sup = job.split("name: close superseded bot PRs", 1)[1].split("done\n", 1)[0]
+        # Council round 3 F2: a sync-only run never closes the open
+        # compaction PR without opening a new one.
+        self.assertIn("if: needs.guard.outputs.compact == 'true'", sup)
+        # Council round 3 F9: the guard reads the commit it judges.
+        self.assertIn("ref: ${{ github.sha }}", guard)
+        self.assertNotIn("ref: main", guard)
+        self.assertIn('startswith("chore/compact-")', sup)
+        self.assertNotIn("derived-docs", sup)
+        self.assertNotIn("post-merge", sup)
+
+    def test_plugin_compact_template_has_the_same_guard(self):
+        with open(os.path.join(ROOT, "plugin", "templates", "github",
+                               "worklog-compact.yml"), encoding="utf-8") as fh:
+            self._assert_guard(fh.read())
+
     def _post_merge_steps(self):
         """Step name -> run body, parsed by indentation (no PyYAML in CI)."""
         import re
-        with open(os.path.join(ROOT, ".github", "workflows", "post-merge.yml"), encoding="utf-8") as fh:
+        with open(os.path.join(ROOT, ".github", "workflows", "derived-docs.yml"), encoding="utf-8") as fh:
             lines = fh.read().splitlines()
         steps, name, i = {}, None, 0
         while i < len(lines):
@@ -272,7 +305,7 @@ class TestPostMergeWorkflow(unittest.TestCase):
     def test_post_merge_renders_the_harness_roadmap(self):
         """#167: both roadmaps render in the post-merge job, so a feature PR
         needs no follow-up roadmap PR; the workflow states its token needs."""
-        with open(os.path.join(ROOT, ".github", "workflows", "post-merge.yml"), encoding="utf-8") as fh:
+        with open(os.path.join(ROOT, ".github", "workflows", "derived-docs.yml"), encoding="utf-8") as fh:
             text = fh.read()
         names = list(self._post_merge_steps())
         self.assertIn("regenerate harness roadmap", names)
@@ -334,7 +367,7 @@ class TestPostMergeWorkflow(unittest.TestCase):
         """GitHub Actions rejects a run: | body that returns to column 0.
         post-merge.yml L57 on 0295c50 (python heredoc) made the workflow
         invalid, so the PR-closed job never fired."""
-        for rel in (".github/workflows/post-merge.yml",
+        for rel in (".github/workflows/derived-docs.yml",
                     ".github/workflows/compact.yml"):
             path = os.path.join(ROOT, rel)
             with open(path, encoding="utf-8") as fh:

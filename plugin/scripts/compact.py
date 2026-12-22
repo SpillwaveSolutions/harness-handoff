@@ -34,7 +34,7 @@ import time
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import ulid  # noqa: E402
 from fold import fold, CLOSED_STATUSES, external_owners  # noqa: E402
-from render_roadmap import max_ev  # noqa: E402
+from render_roadmap import max_ev, provenance_event  # noqa: E402
 
 
 def _now():
@@ -114,6 +114,22 @@ def _compact_line(watermark):
     if sha:
         line["git"] = sha
     return line
+
+
+def _stamp_provenance(events, prov):
+    """Carry the folded log's provenance on every line this run writes (#201).
+
+    Derived docs read `generated_at` and `git_hash` off the newest event
+    (render_roadmap.provenance_event). A snapshot's own ULID and sha are
+    the compaction's, so without this the roadmap would move on every
+    compaction although no item changed. Returns the same list.
+    """
+    if prov:
+        for e in events:
+            e["prov_ev"] = prov["ev"]
+            if prov.get("git"):
+                e["prov_git"] = prov["git"]
+    return events
 
 
 def _dump(events):
@@ -392,6 +408,7 @@ def _compact_locked(todo_path, done_path, archive_path):
     watermark = max_ev([todo_path, done_path, archive_path])  # step 2
     if watermark is None:
         return None
+    prov = provenance_event([todo_path, done_path, archive_path])
 
     before = fold([todo_path, done_path, archive_path])      # step 1
     raw_todo = _raw_lines(todo_path)
@@ -426,7 +443,8 @@ def _compact_locked(todo_path, done_path, archive_path):
         todo_events = []
         for i in open_items:
             todo_events.extend(_item_events(i, per_item.get(i["id"])))
-        todo_text = _dump(todo_events + [_compact_line(watermark)])
+        todo_text = _dump(_stamp_provenance(
+            todo_events + [_compact_line(watermark)], prov))
 
     # steps 5+6: new done = old lines minus open items, plus snapshots for
     # newly-closed items not already there with identical state, plus watermark.
@@ -454,8 +472,8 @@ def _compact_locked(todo_path, done_path, archive_path):
             if done_state.get(i["id"]) != _public(i) or i.get("_conflicts"):
                 fresh.extend(_item_events(i, per_item.get(i["id"])))
     fresh_ids = {e.get("item") for e in fresh}
-    done_text = "".join(kept) + _dump(fresh + ([_compact_line(watermark)]
-                                               if not todo_idle else []))
+    done_text = "".join(kept) + _dump(_stamp_provenance(
+        fresh + ([_compact_line(watermark)] if not todo_idle else []), prov))
 
     # step 7: evict old closed snapshots into archive.jsonl
     ages, cap = _retention_config(_config_path(todo_path))

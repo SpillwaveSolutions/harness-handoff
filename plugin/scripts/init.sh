@@ -117,7 +117,7 @@ for f in worklog fold.py ulid.py render_roadmap.py viz_mermaid.py plan_capture.p
          ia.py ia_render.py ia_graph.py canonical.py sync_dispatch.py session.py \
          item_fields.py wiki_flavor.py changelog.py \
          doc_verify.py checkpoint.py checkpoint_model.py checkpoint_words.py checkpoint_tracker.py \
-         smoke.py provenance.py published.py triggers.py; do
+         smoke.py provenance.py published.py triggers.py compact_guard.py; do
   cp -p "$PLUGIN_ROOT/scripts/$f" "bin/wiki-ticket/$f"
   chmod +x "bin/wiki-ticket/$f"
   wrote+=("bin/wiki-ticket/$f")
@@ -425,4 +425,29 @@ if [ -n "${need_bot_pat:-}" ]; then
   echo "next: add a WORKLOG_BOT_PAT repo secret (a maintainer token that can push a"
   echo "branch and open a PR). worklog-compact runs on every merge to main and"
   echo "worklog-derived-docs runs on demand and at release; both fail until it is set."
+fi
+# Council F10 (#201): worklog-compact compacts on a push only when
+# triggers.pr-merge lists `compact`. An existing config is never rewritten,
+# so say what to add instead of leaving per-merge compaction silently off.
+# triggers.has also matches `compact:filter`; exit 1 means "absent". Any
+# error (import, unreadable config) exits 2 and prints nothing rather
+# than a wrong note.
+if [ -f .github/workflows/worklog-compact.yml ]; then
+  has_compact=0
+  python3 -c '
+import sys
+try:
+    sys.path.insert(0, "bin/wiki-ticket")
+    import triggers
+    found = triggers.has("pr-merge", "compact")
+except Exception:
+    sys.exit(2)
+sys.exit(0 if found else 1)' \
+    || has_compact=$?
+  if [ "$has_compact" -eq 1 ]; then
+    echo
+    echo "note: .work/config.yml triggers.pr-merge has no 'compact', so worklog-compact"
+    echo "compacts only nightly and by hand; ticket sync still runs on every merge."
+    echo "Add '- compact' under triggers.pr-merge to compact on every merge to main."
+  fi
 fi

@@ -3,9 +3,8 @@ name: worklog-derived-docs
 # ticket sync and the advisory sync --report. Since #190 this runs on demand
 # and when a release is published, not after every merged PR (Rick,
 # 2026-12-18: roadmap updates "on demand and when I cut a release").
-# Per-merge work is compaction (compact.yml), which also re-renders the
-# roadmap in its own commit because the roadmap records the log's newest
-# sha. The file keeps its old name so in-flight edits to it still apply.
+# Per-merge work is compaction (compact.yml), which leaves docs/ alone
+# since #201. This file was post-merge.yml until the council round on #194.
 #
 # On a release the action list is `.work/config.yml` → `worklog triggers
 # release`; a manual run always regenerates. sync --report is advisory
@@ -21,14 +20,14 @@ on:
     types: [published]
 
 concurrency:
-  group: worklog-post-merge
+  group: worklog-derived-docs
   cancel-in-progress: false
 
 permissions:
   contents: read
 
 jobs:
-  post-merge:
+  derived-docs:
     # No merge event fires this job any more, so a merged bot PR cannot
     # re-trigger it. Rendering from the log's `git` field is idempotent: a
     # second run over the same main is a no-op and opens no PR.
@@ -51,8 +50,8 @@ jobs:
       - name: close superseded bot PRs
         run: |
           for n in $(gh pr list --state open --json number,headRefName \
-                     --jq '.[] | select(.headRefName | startswith("chore/post-merge-")) | .number'); do
-            gh pr close "$n" --delete-branch --comment "superseded by worklog-post-merge run ${GITHUB_RUN_ID}" || true
+                     --jq '.[] | select(.headRefName | startswith("chore/derived-docs-") or startswith("chore/post-merge-")) | .number'); do
+            gh pr close "$n" --delete-branch --comment "superseded by worklog-derived-docs run ${GITHUB_RUN_ID}" || true
           done
 
       # A release honors triggers.release; a manual run is the "on demand"
@@ -106,7 +105,7 @@ jobs:
       # the current directory. So render in a scratch dir where the harness
       # log is symlinked as .work/todo.jsonl next to a copy of
       # .work/config.yml, then copy that docs/roadmap.md out. The output
-      # rides the same chore/post-merge-* PR as docs/roadmap.md.
+      # rides the same chore/derived-docs-* PR as docs/roadmap.md.
       #
       # Token needs: this step and the render above read and write local
       # files only and need no token. Publishing the result does: "commit
@@ -141,7 +140,7 @@ jobs:
             exit 0
           fi
           {
-            echo "## post-merge sync --report"
+            echo "## derived-docs sync --report"
             echo
             echo '```'
             cat /tmp/sync-report.txt
@@ -163,7 +162,7 @@ jobs:
           git config user.name "worklog-bot"
           git config user.email "worklog-bot@users.noreply.github.com"
           why="${RELEASE_TAG:-on demand}"
-          branch="chore/post-merge-${GITHUB_RUN_ID}"
+          branch="chore/derived-docs-${GITHUB_RUN_ID}"
           git checkout -b "$branch"
           git add docs .work/todo.jsonl
           WORKLOG_SKIP_BRANCH_GUARD=1 hooks/pre-commit

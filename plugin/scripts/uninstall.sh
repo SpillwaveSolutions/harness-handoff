@@ -60,7 +60,8 @@ for f in bin/wiki-ticket/worklog bin/wiki-ticket/fold.py bin/wiki-ticket/ulid.py
          bin/wiki-ticket/item_fields.py bin/wiki-ticket/wiki_flavor.py bin/wiki-ticket/changelog.py \
          bin/wiki-ticket/session.py bin/wiki-ticket/doc_verify.py bin/wiki-ticket/checkpoint.py \
          bin/wiki-ticket/checkpoint_model.py bin/wiki-ticket/checkpoint_words.py bin/wiki-ticket/checkpoint_tracker.py \
-         bin/wiki-ticket/smoke.py bin/wiki-ticket/provenance.py bin/wiki-ticket/published.py bin/wiki-ticket/triggers.py; do
+         bin/wiki-ticket/smoke.py bin/wiki-ticket/provenance.py bin/wiki-ticket/published.py bin/wiki-ticket/triggers.py \
+         bin/wiki-ticket/compact_guard.py; do
   if [ -f "$f" ]; then
     rm "$f"
     removed+=("$f")

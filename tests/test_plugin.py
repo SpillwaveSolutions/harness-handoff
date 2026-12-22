@@ -610,7 +610,7 @@ class TestCompactionWorkflowTemplates(unittest.TestCase):
         d_on = derived.split("\non:\n", 1)[1].split("\n\n", 1)[0]
         self.assertIn("push:\n    branches: [main]", c_on)
         self.assertIn("workflow_dispatch:", c_on)
-        self.assertIn("'/chore/compact-'", compact)  # loop guard
+        self.assertIn("python3 bin/wiki-ticket/compact_guard.py", compact)  # loop guard
         self.assertNotIn("push:", d_on)
         self.assertNotIn("pull_request", d_on)
         self.assertIn("release:\n    types: [published]", d_on)
@@ -648,7 +648,7 @@ class TestCompactionWorkflowTemplates(unittest.TestCase):
         paths = [os.path.join(PLUGIN, "templates", "github", n)
                  for n in ("worklog-compact.yml", "worklog-derived-docs.yml")]
         paths += [os.path.join(ROOT, ".github", "workflows", n)
-                  for n in ("compact.yml", "post-merge.yml")]
+                  for n in ("compact.yml", "derived-docs.yml")]
         for path in paths:
             with open(path, encoding="utf-8") as fh:
                 text = fh.read()
@@ -668,6 +668,43 @@ class TestCompactionWorkflowTemplates(unittest.TestCase):
         self.assertIn("ref: main", compact)
         self.assertIn('startswith("chore/derived-docs-")', derived)
         self.assertNotIn('"chore/compact-"', derived)
+
+    def test_an_old_config_without_compact_gets_a_note(self):
+        """Council F10: the guard gates push-time compaction on the
+        `compact` trigger; an upgrade keeps the old config, so init says so."""
+        d = make_repo(self)
+        os.makedirs(os.path.join(d, ".work"))
+        with open(os.path.join(d, ".work", "config.yml"), "w", encoding="utf-8") as fh:
+            fh.write("version: 1\ntriggers:\n  pr-merge:\n    - roadmap-render\n")
+        p = sh(d, "bash", os.path.join(PLUGIN, "scripts", "init.sh"))
+        self.assertIn("triggers.pr-merge has no 'compact'", p.stdout)
+        d2 = make_repo(self)
+        p = sh(d2, "bash", os.path.join(PLUGIN, "scripts", "init.sh"))
+        self.assertTrue(os.path.exists(
+            os.path.join(d2, ".github/workflows/worklog-compact.yml")))
+        self.assertNotIn("has no 'compact'", p.stdout)
+
+    def test_an_error_is_not_an_absent_trigger(self):
+        """Council round 3 F4: init's check exits 1 only when the trigger
+        is absent; any error (here, triggers.py itself fails) exits 2, so
+        init prints no wrong note."""
+        with open(os.path.join(PLUGIN, "scripts", "init.sh"), encoding="utf-8") as fh:
+            script = fh.read()
+        code = script.split("python3 -c '\nimport sys\ntry:", 1)[1]
+        code = "import sys\ntry:" + code.split("' \\\n    || has_compact", 1)[0]
+        self.assertIn("triggers.has", code)
+        d = tempfile.mkdtemp(prefix="worklog-init-note-")
+        self.addCleanup(shutil.rmtree, d, True)
+        os.makedirs(os.path.join(d, "bin", "wiki-ticket"))
+        for body, want in (("def has(*a):\n    raise ValueError('bad')\n", 2),
+                           ("raise ImportError('broken')\n", 2),
+                           ("def has(*a):\n    return False\n", 1),
+                           ("def has(*a):\n    return True\n", 0)):
+            with open(os.path.join(d, "bin", "wiki-ticket", "triggers.py"), "w") as fh:
+                fh.write(body)
+            p = subprocess.run([sys.executable, "-c", code], cwd=d,
+                               capture_output=True, text=True)
+            self.assertEqual(p.returncode, want, body)
 
     def test_ado_origin_gets_neither(self):
         d = make_repo(self)

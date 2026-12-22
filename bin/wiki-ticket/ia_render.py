@@ -741,7 +741,8 @@ def build_manifest(records, rendered, items=None):
     # regenerates and byte-compares this file, so a HEAD-derived value would
     # differ from the committed one on the very next run. Omitted when the
     # log carries no sha; never written empty.
-    top = render_roadmap.top_event(render_roadmap.PATHS)
+    top = render_roadmap.provenance_event(
+        list(render_roadmap.PATHS) + list(render_roadmap.ARCHIVE_PATHS))
     if top and top.get("git"):
         out["git_hash"] = top["git"]
     return out

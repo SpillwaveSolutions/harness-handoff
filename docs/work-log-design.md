@@ -155,10 +155,15 @@ Rule decided 2026-12-18:
 - **The roadmap is regenerated only on demand and at release.** It is no
   longer rewritten on every merge.
 
-**Built today:** compaction is a nightly cron (`.github/workflows/compact.yml`,
-plus manual dispatch), and `pr-merge` triggers include `roadmap-render` in
-`.work/config.yml`. The change to match this rule is in progress in a
-separate branch; until it lands, this section describes intended behavior.
+**Built:** compaction runs nightly, by hand, and on every merge to `main`
+when `triggers.pr-merge` in `.work/config.yml` lists `compact` (this repo's
+does; `.github/workflows/compact.yml`, #190). Per-merge ticket sync runs
+either way. The roadmap job (`.github/workflows/derived-docs.yml`) runs on
+demand and when a release is published. Every line compaction writes
+carries the provenance of the log it folded, and the roadmap folds the
+archive too, so a compaction commit touches only `.work/` (#201). The one
+exception is the first compaction of a log written before #201: its old
+compact lines count as themselves, so that run re-renders the roadmap once.
 
 ## Summary of gaps
 
@@ -166,4 +171,3 @@ separate branch; until it lands, this section describes intended behavior.
 |---|---|
 | `related` field on items | spec §5.4, `worklog add/update`, fold |
 | Archive cleanup command with markdown summary | `bin/wiki-ticket/compact.py` or a new `worklog archive-clean`, spec §7 |
-| Compaction on merge, roadmap on demand and at release | `compact.yml`, `post-merge.yml`, `.work/config.yml` triggers (in progress) |

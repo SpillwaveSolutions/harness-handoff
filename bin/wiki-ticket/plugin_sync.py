@@ -35,6 +35,7 @@ SCRIPTS = [
     "bin/wiki-ticket/checkpoint_model.py", "bin/wiki-ticket/checkpoint_words.py",
     "bin/wiki-ticket/checkpoint_tracker.py",
     "bin/wiki-ticket/provenance.py", "bin/wiki-ticket/published.py", "bin/wiki-ticket/triggers.py",
+    "bin/wiki-ticket/compact_guard.py",
     "hooks/pre-commit", "hooks/pre-merge-commit", "hooks/commit-msg",
 ]
 
