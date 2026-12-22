@@ -405,14 +405,22 @@ def _combine_update(result: "FoldResult", item: Dict[str, Any],
             h["head"], h["ok"] = base, [base]
         open_c = _open_combine(item, field)
         if field in resolves:
+            overrides = ev.get("overrides")
+            replaced = overrides.get(field) if isinstance(overrides, dict) else None
+            replaced = replaced if isinstance(replaced, dict) else {}
             if open_c is not None:
                 item["_conflicts"].remove(open_c)
                 if not item["_conflicts"]:
                     del item["_conflicts"]
+            if open_c is not None or replaced:
+                # An override (#69) names the choice it replaces, and keeps
+                # the values the workers wrote beside it.
                 item.setdefault("conflict_resolutions", []).append({
                     "field": field, "value": value, "by": mine["by"],
                     "at": mine["at"], "reason": str(resolves.get(field) or ""),
-                    "values": open_c.get("values") or []})
+                    "values": (open_c or replaced).get("values") or [],
+                    **({"overrides": {k: v for k, v in replaced.items()
+                                      if k != "values"}} if replaced else {})})
             h["head"], h["ok"] = ev["ev"], [ev["ev"]]
             continue
         if open_c is not None:

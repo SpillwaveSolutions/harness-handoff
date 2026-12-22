@@ -740,6 +740,8 @@ def cmd_resolve(a):
     if a.field.startswith("late:"):
         _resolve_late(a, item)
         return
+    if not a.take and _override_resolved(a, item, r):
+        return
     _check_conflictable_field(a.field)
     open_c = [c for c in item.get("_conflicts", []) if c.get("field") == a.field]
     if not open_c:
@@ -757,7 +759,7 @@ def cmd_resolve(a):
     print(f"{a.field}: {old} -> {new} (took {a.take})")
 
 
-def _resolve_combine(a, item, conflict, r):
+def _resolve_combine(a, item, conflict, r, replaced=None):
     """HH-S-016: the coordinator chooses the value and says why.
 
     The write `resolves` the field, which is the only thing that closes a
@@ -779,9 +781,42 @@ def _resolve_combine(a, item, conflict, r):
     ev = base(item["id"], "update", a.actor)
     ev["set"] = {a.field: a.value}
     ev["resolves"] = {a.field: reason}
+    if replaced:
+        ev["overrides"] = {a.field: replaced}
     _record_base(ev, r)
     append(ev)
     print(f"{a.field}: {a.value!r}, chosen by {a.actor}: {reason}")
+    if replaced:
+        print(f"This overrides {replaced.get('value')!r}, chosen by "
+              f"{replaced.get('by') or 'unknown'}: {replaced.get('reason')}")
+
+
+def _override_resolved(a, item, r):
+    """#69: the sponsor overrides a choice already made in a combine conflict.
+
+    True when it wrote the override. False when this field has no such
+    choice, or a sync conflict is open on it, so the caller goes on. The new
+    resolution names the choice it replaces: value, who, when, and why."""
+    if any(c.get("field") == a.field for c in item.get("_conflicts", [])):
+        return False
+    made = [c for c in item.get("conflict_resolutions") or []
+            if c.get("field") == a.field]
+    if not made:
+        return False
+    import checkpoint
+    old = made[-1]
+    sponsors = checkpoint.load_sponsors(os.path.join(".work", "config.yml"))
+    if not checkpoint.is_sponsor(a.actor, sponsors):
+        sys.exit(f"worklog: the conflict on {a.field} is resolved: "
+                 f"{old.get('value')!r}, chosen by {old.get('by') or 'unknown'}: "
+                 f"{old.get('reason')}\n"
+                 f"Only the sponsor may override that choice, and {a.actor} is "
+                 "not in handoff.sponsors in .work/config.yml.")
+    if a.field == "status" and item.get("status") in CLOSED_STATUSES:
+        sys.exit(f"worklog: {item['id']} is closed; use `worklog reopen`")
+    replaced = {k: v for k, v in old.items() if k not in ("field", "overrides")}
+    _resolve_combine(a, item, old, r, replaced)
+    return True
 
 
 def _resolve_late(a, item):

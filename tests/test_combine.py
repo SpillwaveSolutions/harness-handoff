@@ -404,15 +404,74 @@ class Resolve(Workspace):
         self.assertEqual(item["title"], "Later")
         self.assertEqual(r.conflicts(), [])
 
-    def test_the_sponsor_may_override_the_choice(self):
+    def sponsored(self):
+        """A choice made by the coordinator, and a configured sponsor."""
+        with open(os.path.join(self.coord, ".work", "config.yml"), "w",
+                  encoding="utf-8") as fh:
+            fh.write("handoff:\n  sponsors: [boss]\n")
         self.ok(self.coord, "rick", "resolve", self.item, "--field", "title",
                 "--value", "Alpha", "--reason", "first")
-        p = run(self.coord, "sponsor", "resolve", self.item, "--field", "title",
-                "--value", "Beta", "--reason", "override")
-        # No open conflict any more: resolve says so and changes nothing.
+
+    def override(self, who, value="Beta", reason="the PRD says so"):
+        return run(self.coord, who, "resolve", self.item, "--field", "title",
+                   "--value", value, "--reason", reason)
+
+    def test_the_sponsor_may_override_the_choice(self):
+        self.sponsored()
+        p = self.override("Boss")
+        self.assertEqual(p.returncode, 0, p.stderr)
+        self.assertIn("title: 'Beta', chosen by Boss: the PRD says so", p.stdout)
+        self.assertIn("This overrides 'Alpha', chosen by rick: first", p.stdout)
+        _r, item = self.state()
+        self.assertEqual(item["title"], "Beta")
+        first, second = item["conflict_resolutions"]
+        self.assertNotIn("overrides", first)
+        self.assertEqual((second["by"], second["reason"]),
+                         ("Boss", "the PRD says so"))
+        self.assertEqual({k: second["overrides"][k] for k in ("value", "by", "at", "reason")},
+                         {k: first[k] for k in ("value", "by", "at", "reason")})
+        self.assertEqual(second["values"], first["values"])
+
+    def test_an_override_can_be_overridden_and_survives_compaction(self):
+        self.sponsored()
+        self.assertEqual(self.override("boss").returncode, 0)
+        p = run(self.coord, "rick", "compact", "--yes")
+        self.assertEqual(p.returncode, 0, p.stdout + p.stderr)
+        self.assertEqual(self.override("boss", "Gamma", "renamed").returncode, 0)
+        _r, item = self.state()
+        self.assertEqual(item["title"], "Gamma")
+        self.assertEqual([c["value"] for c in item["conflict_resolutions"]],
+                         ["Alpha", "Beta", "Gamma"])
+        self.assertEqual(item["conflict_resolutions"][2]["overrides"]["value"], "Beta")
+
+    def test_only_the_sponsor_overrides_and_needs_a_reason(self):
+        self.sponsored()
+        before = self.text(self.coord)
+        p = self.override("rick")
         self.assertNotEqual(p.returncode, 0)
-        self.ok(self.coord, "sponsor", "update", self.item, "--title", "Beta")
-        self.assertEqual(self.state()[1]["title"], "Beta")
+        self.assertIn("'Alpha', chosen by rick: first", p.stderr)
+        self.assertIn("Only the sponsor may override", p.stderr)
+        p = self.override("boss", reason=" ")
+        self.assertIn("give a reason", p.stderr)
+        self.assertEqual(self.text(self.coord), before)
+
+    def test_with_no_sponsor_configured_nobody_overrides(self):
+        self.ok(self.coord, "rick", "resolve", self.item, "--field", "title",
+                "--value", "Alpha", "--reason", "first")
+        self.assertNotEqual(self.override("sponsor").returncode, 0)
+
+    def test_a_closed_item_keeps_its_status_choice(self):
+        self.sponsored()
+        w1, w2 = self.worker("s1"), self.worker("s2")
+        self.ok(w1, "worker-1", "update", self.item, "--status", "in_progress")
+        self.ok(w2, "worker-2", "update", self.item, "--status", "blocked")
+        self.combine(("worker-1", w1), ("worker-2", w2))
+        self.ok(self.coord, "rick", "resolve", self.item, "--field", "status",
+                "--value", "in_progress", "--reason", "work goes on")
+        self.ok(self.coord, "rick", "close", self.item)
+        p = run(self.coord, "boss", "resolve", self.item, "--field", "status",
+                "--value", "todo", "--reason", "not done")
+        self.assertIn("use `worklog reopen`", p.stderr)
 
     def test_a_sync_conflict_still_needs_take(self):
         p = run(self.coord, "rick", "conflict", self.item, "--field", "priority",
