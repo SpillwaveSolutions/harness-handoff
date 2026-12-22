@@ -31,6 +31,14 @@
     "resume_here_readback": {
       "type": "boolean",
       "description": "True when the tracker keeps a Resume here section a person can edit, so the dispatcher reads it back before each push. Absent or false skips read-back."
+    },
+    "fresh_listing": {
+      "type": "boolean",
+      "description": "True when `pull --since <rev> --fresh` lists tickets without the tracker's search index, so a ticket another run just made is visible. The dispatcher uses it for the duplicate check after a create (FR-018). Absent or false uses the ordinary listing."
+    },
+    "listing_cap": {
+      "type": "integer",
+      "description": "The most tickets one `pull --since` can return without `--fresh`. A listing that long, whatever it holds, makes the dispatcher say duplicates could not be checked. Absent means no cap."
     }
   }
 }

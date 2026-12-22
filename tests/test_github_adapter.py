@@ -399,5 +399,50 @@ class TestPullEmitsUnmarked(unittest.TestCase):
         self.assertIn("capped at 1000", p.stderr)
 
 
+class TestFreshListing(AdapterSandbox):
+    """FR-018: `pull --since X --fresh` reads the REST issues list, not the
+    search index, so an issue another run just made is in it."""
+
+    def pull(self, *args):
+        return subprocess.run([sys.executable, ADAPTER, "pull", *args],
+                              capture_output=True, text=True, env=self.env)
+
+    def url(self, page):
+        return ("api repos/o/r/issues?state=all&since=2026-07-28T11:00:00Z"
+                "&per_page=100&page=%d" % page)
+
+    def issue(self, n, **over):
+        marker = "<!-- worklog:%s -->" % ("01KY" + "0" * 22)
+        return dict({"number": n, "title": "T%d" % n, "body": marker,
+                     "state": "open", "labels": [{"name": "P1"}],
+                     "milestone": None, "updated_at": "2026-07-28T12:00:00Z",
+                     "html_url": "https://github.com/o/r/issues/%d" % n}, **over)
+
+    def test_every_page_is_read_and_pull_requests_are_skipped(self):
+        first = [self.issue(n) for n in range(1, 100)]
+        first.append(self.issue(100, pull_request={"url": "x"}))
+        self.set_responses({
+            self.url(1): {"out": json.dumps(first)},
+            self.url(2): {"out": json.dumps([self.issue(101, state="closed")])}})
+        p = self.pull("--since", "2026-07-28T11:00:00Z", "--fresh")
+        self.assertEqual(p.returncode, 0, p.stderr)
+        lines = [json.loads(l) for l in p.stdout.splitlines()]
+        self.assertEqual([l["external"]["key"] for l in lines],
+                         [str(n) for n in range(1, 100)] + ["101"])
+        self.assertEqual(lines[0]["id"], "01KY" + "0" * 22)
+        self.assertEqual(lines[0]["external"]["url"],
+                         "https://github.com/o/r/issues/1")
+        self.assertEqual(lines[0]["priority"], "P1")
+        self.assertNotIn("status", lines[0])
+        self.assertEqual(lines[-1]["status"], "done")
+        self.assertEqual(len(self.gh_calls()), 2, "no search, no editor lookup")
+
+    def test_a_failed_page_fails_the_pull(self):
+        self.set_responses({self.url(1): {"rc": 1, "err": "API rate limit exceeded"}})
+        p = self.pull("--since", "2026-07-28T11:00:00Z", "--fresh")
+        self.assertEqual(p.returncode, 4)
+        self.assertEqual(p.stdout, "")
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)

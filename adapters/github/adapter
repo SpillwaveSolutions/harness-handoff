@@ -30,6 +30,11 @@ CAPABILITIES = {
     # The tracker keeps an editable Resume here section; the dispatcher
     # reads it back before each push (#177).
     "resume_here_readback": True,
+    # `pull --since X --fresh` reads the issues list, not GitHub's text index,
+    # so an issue another run just made is there (FR-018).
+    "fresh_listing": True,
+    # `gh issue list --limit` below.
+    "listing_cap": 1000,
 }
 
 # Deprecated `type` alias -> (level, kind); the fold normalizes, we tolerate.
@@ -352,9 +357,33 @@ def cmd_push():
                       "rev": rev or issue_rev(repo, key), "hash": None}))
 
 
+def fresh_issues(repo, since):
+    """Issues updated since `since`, from the REST list.
+
+    `gh issue list -S` reads GitHub's text index, which lags a create by
+    seconds. The REST list does not use that index. It also returns pull
+    requests, which are skipped.
+    """
+    page = 1
+    while True:
+        batch = json.loads(gh(["api", f"repos/{repo}/issues?state=all"
+                               f"&since={since}&per_page=100&page={page}"]) or "[]")
+        for i in batch:
+            if not i.get("pull_request"):
+                yield {"number": i["number"], "title": i.get("title"),
+                       "body": i.get("body"), "labels": i.get("labels"),
+                       "state": i.get("state"), "milestone": i.get("milestone"),
+                       "updatedAt": i.get("updated_at"),
+                       "url": i.get("html_url")}
+        if len(batch) < 100:
+            return
+        page += 1
+
+
 def cmd_pull(argv):
     repo = target_repo()
     since = keys = None
+    fresh = "--fresh" in argv
     it = iter(argv)
     for a in it:
         if a == "--since":
@@ -370,6 +399,10 @@ def cmd_pull(argv):
         return
     if not since:
         die(1, "pull requires --since <iso> or --keys")
+    if fresh:
+        for issue in fresh_issues(repo, since):
+            print(json.dumps(to_line(issue)))
+        return
     seen = set()
     out = gh(["issue", "list", "-R", repo, "--state", "all",
               "--limit", "1000",

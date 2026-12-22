@@ -94,6 +94,7 @@ jobs:
           python3 tests/test_plugin.py
           python3 tests/test_adapter_contract.py
           python3 tests/test_dispatch.py
+          python3 tests/test_duplicates.py
           python3 tests/test_cold_start.py
           python3 tests/test_rel001_exit.py
           python3 tests/test_smoke.py

@@ -69,6 +69,14 @@ CAPABILITIES_SCHEMA = {
         "resume_here_readback": {
             "type": "boolean",
             "description": "True when the tracker keeps a Resume here section a person can edit, so the dispatcher reads it back before each push. Absent or false skips read-back."
+        },
+        "fresh_listing": {
+            "type": "boolean",
+            "description": "True when `pull --since <rev> --fresh` lists tickets without the tracker's search index, so a ticket another run just made is visible. The dispatcher uses it for the duplicate check after a create (FR-018). Absent or false uses the ordinary listing."
+        },
+        "listing_cap": {
+            "type": "integer",
+            "description": "The most tickets one `pull --since` can return without `--fresh`. A listing that long, whatever it holds, makes the dispatcher say duplicates could not be checked. Absent means no cap."
         }
     }
 }
@@ -278,6 +286,14 @@ class Dispatcher:
         self.probe_hits = set()     # iids whose key came only from the probe
         self.unlinked_ids = set()   # deliberate unlink: the probe must not undo it
         self.probe_guard_said = False
+        # FR-018: the duplicate check at the end of the run.
+        self.listed = None          # the opening listing, or None if it failed
+        self.listed_at = time.monotonic()  # when that listing was asked for
+        self.unread_lines = 0       # listing lines that did not parse
+        self.created_here = {}      # iid -> the create response of this run
+        self.closed_here = set()    # keys this run closed
+        self.duplicates = []        # (iid, title, survivor, why, rows)
+        self.unchecked = []         # why duplicates could not be checked
 
     # --- state (.work/sync-state.json, per-clone) ---
 
@@ -1020,6 +1036,7 @@ class Dispatcher:
                                   % iid[:8])
                         continue
                     self.record_link(iid, caps["system"], key, resp)
+                    self.created_here[iid] = resp
                     self.counts["created"] += 1
                 else:
                     if self.dry_run:
@@ -1068,6 +1085,7 @@ class Dispatcher:
                             resp = {}
                         self.record_link(iid, caps["system"], key, resp)
                     self.record_push(iid, h, key)
+                    self.closed_here.add(str(key))
                     self.counts["closed"] += 1
                 continue
 
@@ -1110,6 +1128,7 @@ class Dispatcher:
                     continue
                 pushed_key = resp["key"]
                 self.record_link(iid, caps["system"], pushed_key, resp)
+                self.created_here[iid] = resp
                 self.counts["created"] += 1
             else:
                 self.counts["updated"] += 1
@@ -1311,18 +1330,40 @@ class Dispatcher:
                           % p.returncode)
                 return None
             sys.exit("worklog dedupe: pull failed (exit %d)" % p.returncode)
-        tickets = []
-        for raw in p.stdout.splitlines():
-            if not raw.strip():
-                continue
-            try:
-                tickets.append(json.loads(raw))
-            except json.JSONDecodeError:
-                self.note("dedupe: unparseable NDJSON line skipped")
+        tickets, self.unread_lines = self._parse_tickets(p.stdout)
+        for _ in range(self.unread_lines):
+            self.note("dedupe: unparseable NDJSON line skipped")
         # A clean board listing proves the project is reachable (ADR-0004),
         # including on --push-only where pull() never runs.
         self.adapter_ok = True
         return tickets
+
+    @staticmethod
+    def _parse_tickets(text):
+        """(tickets, how many lines were not a JSON object)."""
+        tickets, unread = [], 0
+        for raw in text.splitlines():
+            if not raw.strip():
+                continue
+            try:
+                line = json.loads(raw)
+            except json.JSONDecodeError:
+                line = None
+            if isinstance(line, dict):
+                tickets.append(line)
+            else:
+                unread += 1
+        return tickets, unread
+
+    @staticmethod
+    def _capped(caps, tickets):
+        """Why a listing may be cut short, or None. Every line counts: a
+        listing full of tickets with no marker leaves out marked ones too."""
+        cap = caps.get("listing_cap")
+        if cap and len(tickets) >= cap:
+            return ("the tracker lists at most %d tickets, so some may not "
+                    "have been compared" % cap)
+        return None
 
     def historical_keys_by_item(self):
         """item ULID -> keys that a `link` event ever recorded.
@@ -1466,6 +1507,129 @@ class Dispatcher:
         h = self.last_pushed(iid)
         self.record_push(iid, h, survivor)
 
+    # --- duplicates a race created, in the run that created them (FR-018) ---
+
+    # The other run's ticket is newer than this run's opening listing, or was
+    # missing from it because the tracker's index lagged. This is the lag
+    # allowed for: the second listing reaches back to the opening one, and
+    # this much further.
+    RACE_WINDOW_MS = 60 * 60 * 1000
+    LIST_TRIES = 4
+
+    def list_after_create(self, caps):
+        """(tickets, None) once every ticket this run created is listed, or
+        (whatever was listed, why it cannot be trusted).
+
+        Of two racing runs, the one that lists last sees both tickets, as
+        long as its listing is current. Seeing our own new ticket is the
+        test for that. An adapter with `fresh_listing` answers from the
+        tracker's records, not its search index, so it normally passes at
+        once. Any other adapter is asked again with the push backoff.
+        """
+        fresh = caps.get("fresh_listing") is True
+        since = EPOCH
+        if fresh:
+            # The tracker's own clock, so a wrong local one cannot hide it.
+            # Only the time that passed comes from here.
+            revs = [r.get("rev") for r in self.created_here.values()]
+            if all(revs):       # no rev, no clock to go by: list everything
+                passed = (time.monotonic() - self.listed_at) * 1000
+                first = min(rev_to_ms(r) for r in revs)
+                since = time.strftime(
+                    "%Y-%m-%dT%H:%M:%SZ", time.gmtime(
+                        (first - passed - self.RACE_WINDOW_MS) / 1000))
+        want = {str(r["key"]) for r in self.created_here.values()}
+        delay, tickets, why = self.base_delay, [], None
+        for attempt in range(self.LIST_TRIES):
+            if attempt:
+                time.sleep(delay)
+                delay *= 2
+            p = self.run_adapter("pull", "--since", since,
+                                 *(["--fresh"] if fresh else []))
+            if p.returncode != 0:
+                why = ("the tracker did not list its tickets after this run "
+                       "created one (exit %d)" % p.returncode)
+                if p.returncode == 4:
+                    continue
+                break
+            tickets, unread = self._parse_tickets(p.stdout)
+            if not fresh and self._capped(caps, tickets):
+                why = self._capped(caps, tickets)
+                break
+            if unread:
+                why = "%d listed ticket(s) could not be read" % unread
+                break
+            missing = want - {self._ticket_key(t) for t in tickets}
+            if not missing:
+                return tickets, None
+            why = ("the tracker's listing does not show %s yet, which this "
+                   "run created" % ", ".join(sorted(missing, key=self._key_sort)))
+        return tickets, why
+
+    def check_duplicates(self, caps):
+        """Find items with more than one ticket and say which to keep.
+
+        The opening listing finds a duplicate left by an earlier run, so it
+        stays in every report until somebody repairs it (TR-011). A run that
+        created a ticket lists again, because that is when a race shows. The
+        survivor is the one `dedupe --collapse-agreed` would keep. Nothing
+        is closed here: the coordinator confirms first.
+        """
+        if self.listed is None:
+            self.unchecked.append(
+                "the tracker did not list its tickets" if self.probe_failed
+                else "this adapter cannot list tickets")
+        else:
+            capped = self._capped(caps, self.listed)
+            if capped:
+                self.unchecked.append(capped)
+            if self.unread_lines:
+                self.unchecked.append("%d listed ticket(s) could not be read"
+                                      % self.unread_lines)
+        by_key = {self._ticket_key(t): t for t in self.listed or []}
+        if self.created_here and "pull" in caps["supports"]:
+            again, why = self.list_after_create(caps)
+            by_key.update({self._ticket_key(t): t for t in again})
+            if why and why not in self.unchecked:
+                self.unchecked.append(why)
+        by_key.pop(None, None)
+        # The tracker's listing may lag; what this run did is certain.
+        for iid, resp in self.created_here.items():
+            by_key.setdefault(str(resp["key"]), {
+                "id": iid, "external": {"key": str(resp["key"]),
+                                        "url": resp.get("url")}})
+        if len(by_key) < 2:
+            return
+        items = {i["id"]: i for i in self.fold_items()}
+        groups, _titles = self.group_duplicates(list(by_key.values()), items)
+        for iid, group in sorted(groups.items()):
+            survivor, losers = self.pick_survivor(iid, group, items)
+            mine = str((self.created_here.get(iid) or {}).get("key") or "")
+            rows = []
+            for t in sorted(group, key=lambda t: self._key_sort(self._ticket_key(t))):
+                key = self._ticket_key(t)
+                link = ((t.get("external") or {}).get("url")
+                        or (key == mine and self.created_here[iid].get("url"))
+                        or "no link reported")
+                rows.append((key, link,
+                             self._ticket_closed(t) or key in self.closed_here,
+                             key == mine))
+            # A collapsed extra is closed and keeps its marker. It is settled
+            # unless this run just made one of the group.
+            if not mine and all(closed for key, _l, closed, _m in rows
+                                if key in losers):
+                continue
+            item = items.get(iid) or {}
+            linked = str((item.get("external") or {}).get("key") or "")
+            pushed = str(self.state.get("items", {}).get(iid, {}).get(
+                "last_pushed_key") or "")
+            why = ("the log links the item to it" if survivor == linked
+                   else "this clone last pushed the item to it"
+                   if survivor == pushed else "it is the earliest")
+            self.duplicates.append(
+                (iid, item.get("title") or group[0].get("title") or "",
+                 survivor, why, rows))
+
     def dedupe(self, collapse_agreed=False, show_conflicts=False, dry_run=True,
                check=False):
         """`check=True` (CI gate, #413): exit 1 when any agreed duplicate
@@ -1534,10 +1698,12 @@ class Dispatcher:
         carries a marker, and a GitHub close never writes a log event.
         This is not full pull-sync — title/body are not ingested.
         """
+        self.listed_at = time.monotonic()
         tickets = self.fetch_remote_tickets(caps, fatal=False)
         if tickets is None:
             self.probe_failed = "pull" in caps.get("supports", [])
             return
+        self.listed = tickets
         if not tickets:
             return
         # A deliberate `worklog unlink` leaves `external: {}` (present, empty)
@@ -1741,6 +1907,7 @@ class Dispatcher:
             self.push_items(items, caps, keys or [])
         if pull:
             self.pull(caps, self.fold_items(), keys or [])
+        self.check_duplicates(caps)
         self._save_state()
         self.report()
         # Non-zero so a contested ticket cannot pass unnoticed in CI. The run
@@ -1781,6 +1948,7 @@ class Dispatcher:
         if self.counts["created"]:
             print("hint: %d ticket(s) created; if any might already exist, "
                   "run `worklog dedupe --dry-run`" % self.counts["created"])
+        self._report_duplicates()
         # Before drift: "updated 2" is not the line that catches damage --
         # naming the field that changed on a live ticket is (#238).
         if self.overwrites:
@@ -1820,6 +1988,30 @@ class Dispatcher:
         self._report_resume_resolution()
         if not wrote:
             print("no fields replaced")
+
+    def _report_duplicates(self):
+        """FR-018 in plain text, read top to bottom (NFR-008)."""
+        if self.duplicates:
+            print("duplicate tickets (one item, more than one ticket):")
+        for iid, title, survivor, why, rows in self.duplicates:
+            print("  - %s  %s" % (iid, title))
+            for key, link, closed, mine in rows:
+                print("    %s (%s), %s%s" % (
+                    key, link, "closed" if closed else "open",
+                    ", created by this run" if mine else ""))
+            print("    proposed to keep: %s, because %s" % (survivor, why))
+            if len({closed for _k, _l, closed, _m in rows}) > 1:
+                print("    nothing was closed. Some are open and some are "
+                      "closed, so `worklog dedupe` leaves them: close the "
+                      "extra in the tracker")
+            else:
+                print("    nothing was closed. When the coordinator agrees: "
+                      "worklog dedupe --collapse-agreed")
+            if any(mine for _k, _l, _c, mine in rows):
+                print("    another sync run may have linked the other ticket: "
+                      "merge its log before collapsing")
+        for why in self.unchecked:
+            print("duplicates could not be checked: %s" % why)
 
     def _report_resume_resolution(self):
         """Print each Resume here resolution once: on the first sync after
