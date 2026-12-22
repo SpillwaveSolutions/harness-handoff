@@ -148,8 +148,8 @@ anyway — the children stay open and keep their parent link.
 *(0.25.2, HH-S-028)* A parent also closes only on current evidence. The close
 is refused, and each subtask in the way is named, when a finished subtask has:
 
-- a verdict or evidence for another revision than its latest checkpoint's
-  (`stale`), or
+- a verdict for another revision than its latest checkpoint's, or checks that
+  all ran on another revision (`stale`), or
 - a failing check, or a verdict that does not accept the work. `accept`,
   `accepted`, `approve`, `approved`, and the words that pass a check (`pass`,
   `passed`, `green`, `ok`, `success`) accept it, in any letter case. Any other
@@ -181,8 +181,10 @@ too large.
 
 *(0.25.2, Q-005)* An item that is not a parent needs evidence too when it has
 acceptance criteria. The close is refused while a check failed on the revision
-of its latest checkpoint, or ran only on an older one. Where sponsors are named,
-no evidence at all is refused as well. `--force` is then the sponsor's and is
+of its latest checkpoint, or while every check ran on another revision. A check
+that ran only on an older revision does not refuse the close when others passed
+on the current one. Where sponsors are named, no evidence at all is refused as
+well. `--force` is then the sponsor's and is
 recorded under `close_forced`. Canceling the item needs no evidence. Record the
 evidence first:
 

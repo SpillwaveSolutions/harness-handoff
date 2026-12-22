@@ -29,12 +29,14 @@ Line citations were resolved on 2026-12-22 against tag v0.25.2. The commit is `5
 
 Three sentences: **Worklog tracks work as an append-only JSONL event log inside
 the git repo; item state is a fold over the events, and git's union merge makes
-concurrent writes compose instead of conflict.** This edition is generated against tag v0.25.2. Section 2.30 is the delta from the v0.25.1 freeze. Earlier sections still describe the core through v0.24.12. Everything human-readable is
+concurrent writes compose instead of conflict.** This edition is generated
+against tag v0.25.2. Section 2.30 is the delta from the v0.25.1 freeze. Earlier
+sections still describe the core through v0.24.12. Everything human-readable is
 generated from the log and committed docs: the roadmap, status reports, Mermaid
 diagrams, and (since v0.13.0) the IA reader plane under `docs/.index/`.
 Everything remote (tickets, wiki pages) is a mirror driven through a typed
-dispatcher or a skill. The rules that matter are enforced by hooks and CI, not by
-memory.
+dispatcher or a skill. The rules that matter are enforced by hooks and CI, not
+by memory.
 
 Directory map:
 
@@ -270,8 +272,10 @@ prompt an agent reads, invisible is the only honest meaning of "disabled".
 
 Every read command (`list`, `show`, `fold`, roadmap, status, sync scope, IA plan
 lifecycle) calls `fold(...)`. Since v0.24.10 the CLI folds `PATHS`, all three
-files including `archive.jsonl` (`bin/wiki-ticket/worklog:37`). The roadmap renderer folded `todo + done` only until v0.25.2. It now folds the archive too, because an eviction otherwise changed its counts with no change to any item (#201). Four stages, each
-load-bearing:
+files including `archive.jsonl` (`bin/wiki-ticket/worklog:37`). The roadmap
+renderer folded `todo + done` only until v0.25.2. It now folds the archive too,
+because an eviction otherwise changed its counts with no change to any item
+(#201). Four stages, each load-bearing:
 
 **Parse tolerantly**: `read_lines()` (`bin/wiki-ticket/fold.py`): a bad line is reported
 into `result.errors` and skipped. The docstring explains why this is not
@@ -400,10 +404,14 @@ requires `worklog ia-index` after capture so the reader plane stays current.
 ### 2.4 The roadmap: a pure function, gated by diff
 
 `render_roadmap.render()` folds the log and emits markdown. Two non-obvious
-choices: `generated_at` comes from an event's ULID timestamp, not the wall clock, because `hooks/pre-commit` regenerates and diffs. The event is the newest one, except that a line the compactor wrote counts as the event it folded (`bin/wiki-ticket/render_roadmap.py - provenance_event(), lines 67–103`, v0.25.2). The default `--viz deps,hierarchy` in
-`cmd_roadmap_render` **must** match `render()`'s default because the hook runs
-the bare script and diffs against the file the CLI wrote. `viz_mermaid.py` caps
-nodes at `MAX_NODES = 40` and strips Mermaid-breaking characters.
+choices: `generated_at` comes from an event's ULID timestamp, not the wall
+clock, because `hooks/pre-commit` regenerates and diffs. The event is the newest
+one, except that a line the compactor wrote counts as the event it folded
+(`bin/wiki-ticket/render_roadmap.py - provenance_event(), lines 67–103`,
+v0.25.2). The default `--viz deps,hierarchy` in `cmd_roadmap_render` **must**
+match `render()`'s default because the hook runs the bare script and diffs
+against the file the CLI wrote. `viz_mermaid.py` caps nodes at `MAX_NODES = 40`
+and strips Mermaid-breaking characters.
 
 `hooks/pre-merge-commit` is a one-line `exec` of the same script, because "git
 runs THIS hook (not pre-commit) when a merge auto-commits."
@@ -411,7 +419,9 @@ runs THIS hook (not pre-commit) when a merge auto-commits."
 ### 2.5 Ticket sync: the dispatcher owns everything
 
 `worklog sync` runs `sync_dispatch.main()` in-process (`cmd_sync()`). Order
-inside `Dispatcher.sync()`: capabilities gate, observe the tracker, apply the closes it shows, push, pull, check for duplicate tickets (v0.25.2, §2.30), save state, report.
+inside `Dispatcher.sync()`: capabilities gate, observe the tracker, apply the
+closes it shows, push, pull, check for duplicate tickets (v0.25.2, §2.30), save
+state, report.
 
 **The gate runs first, every run**: adapter `capabilities` output is parsed,
 validated against the embedded schema mirror (`CAPABILITIES_SCHEMA`) by a 28-line
@@ -461,12 +471,14 @@ summary, epic/plan/milestone context, and graph edges
 
 ### 2.6 Compaction: the one rewrite, quadruple-checked
 
-`compact.compact()` (`bin/wiki-ticket/compact.py - compact(), lines 389–404`), on every push to main and nightly via `.github/workflows/compact.yml`. Since v0.24.10 `compact()` is a thin
-shell: refuse on uncommitted changes to any of the three logs, an untracked
-`archive.jsonl` included (`_git_refuses(), lines 333–350`); take `.work/.lock`;
-hand off to `_compact_locked(), lines 407–526`. Sequence there: watermark = max
-raw `ev` over all three files; short-circuit the todo rewrite if todo is already
-only snapshots, conflicts and the compact line; partition open vs closed where
+`compact.compact()` (`bin/wiki-ticket/compact.py - compact(), lines 389–404`),
+on every push to main and nightly via `.github/workflows/compact.yml`. Since
+v0.24.10 `compact()` is a thin shell: refuse on uncommitted changes to any of
+the three logs, an untracked `archive.jsonl` included
+(`_git_refuses(), lines 333–350`); take `.work/.lock`; hand off to
+`_compact_locked(), lines 407–526`. Sequence there: watermark = max raw `ev`
+over all three files; short-circuit the todo rewrite if todo is already only
+snapshots, conflicts and the compact line; partition open vs closed where
 *orphans count as open*: "never drop data"; build the new done text; **evict**
 (§2.23); write up to three temp files; then gate on `fold(todo+done+archive)`
 before == after, including the private `_conflicts` map, plus trailing newline
@@ -486,17 +498,24 @@ TestConflictPreservation, lines 221–266`.
 
 v0.24.3: the *job* around the function, not the function. Read
 `.github/workflows/compact.yml` top to bottom and note that two steps sit
-between `python3 bin/wiki-ticket/compact.py` and the commit, and that since v0.24.10 the
-commit does not go to `main` at all: the job commits on `chore/compact-<run id>`,
-opens a PR, and arms auto-merge. §2.25 is how that PR turns green. The first regenerates the
-derived docs in the order that matters: `roadmap-render`, `ia-inventory`,
-`ia-manifest`, because `ia-manifest` hashes what `ia-inventory` wrote, which
-reads the roadmap, so running them out of order fixes nothing and leaves a stale body hash. Since v0.25.2 those renders change nothing after an ordinary compaction (#201, §2.30). They stay for the first compaction of an older log and for link events. The second step runs the `--merge-check` and the full suite, and the commit step runs `WORKLOG_SKIP_BRANCH_GUARD=1 hooks/pre-commit`. The reason is a property of the credential:
-a push made with the default `GITHUB_TOKEN` triggers no other workflow, so
-`worklog-invariants` never ran on the commit this job creates. `main` was red for
-two days that way: a break no developer caused and none could fix locally,
-because the next scheduled run put it straight back. Failing inside the job
-leaves `main` untouched. Under `GITHUB_TOKEN` it still produced no run in `main`'s check history; v0.24.12 gave the job its own credential, and that gap closed (§2.25).
+between `python3 bin/wiki-ticket/compact.py` and the commit, and that since
+v0.24.10 the commit does not go to `main` at all: the job commits on
+`chore/compact-<run id>`, opens a PR, and arms auto-merge. §2.25 is how that PR
+turns green. The first regenerates the derived docs in the order that matters:
+`roadmap-render`, `ia-inventory`, `ia-manifest`, because `ia-manifest` hashes
+what `ia-inventory` wrote, which reads the roadmap, so running them out of order
+fixes nothing and leaves a stale body hash. Since v0.25.2 those renders change
+nothing after an ordinary compaction (#201, §2.30). They stay for the first
+compaction of an older log and for link events. The second step runs the
+`--merge-check` and the full suite, and the commit step runs
+`WORKLOG_SKIP_BRANCH_GUARD=1 hooks/pre-commit`. The reason is a property of the
+credential: a push made with the default `GITHUB_TOKEN` triggers no other
+workflow, so `worklog-invariants` never ran on the commit this job creates.
+`main` was red for two days that way: a break no developer caused and none could
+fix locally, because the next scheduled run put it straight back. Failing inside
+the job leaves `main` untouched. Under `GITHUB_TOKEN` it still produced no run
+in `main`'s check history; v0.24.12 gave the job its own credential, and that
+gap closed (§2.25).
 
 v0.19.0: between the fold and the partition, `compact()` walks the **raw** input
 lines of the logs a second time (all three since the archive arrived in v0.24.10) to build `per_item = {id: highest ev}`, and
@@ -1755,12 +1774,15 @@ event would put a subprocess in the hot path of the only writer.
 Two details in that docstring are load-bearing and easy to skip. The first is
 *why full length*: the front-matter parser's `_scalar(), lines 107–124` turns an
 all-digit string into an `int`, so a short sha would corrupt roughly one time in
-27, and until v0.25.2 one with a leading zero lost the zero and came back *still sha-shaped*, which is worse than a crash. Since #209 `_scalar()` keeps such a string as text; the docstring above still tells the older story. Writers quote the value as well (`plan_capture.front_matter(),
-lines 69–89`, `adr.scaffold(), lines 171–196`), so this is belt and braces on the
-one value the whole feature hangs from. The second is *which commit it names*: at
-stamping time HEAD is the commit **before** the one the document lands in,
-because a commit cannot know its own sha. This is the honest value and the one a
-reader diffing stale prose wants: the tree the author actually read.
+27, and until v0.25.2 one with a leading zero lost the zero and came back *still
+sha-shaped*, which is worse than a crash. Since #209 `_scalar()` keeps such a
+string as text; the docstring above still tells the older story. Writers quote
+the value as well (`plan_capture.front_matter(), lines 69–89`,
+`adr.scaffold(), lines 171–196`), so this is belt and braces on the one value
+the whole feature hangs from. The second is *which commit it names*: at stamping
+time HEAD is the commit **before** the one the document lands in, because a
+commit cannot know its own sha. This is the honest value and the one a reader
+diffing stale prose wants: the tree the author actually read.
 
 **The exception, and why it is forced.** `docs/roadmap.md` and the publish
 manifest do **not** call that function:
@@ -2212,12 +2234,15 @@ skips creates for that run and the report says why
 lines 159–176`). Adapters without `pull` keep the old behaviour.
 
 **What it does not fix, on purpose.** The probe sees what the adapter's pull
-returns: the GitHub adapter lists `--state all` with `--limit 1000` and warns
-at the cap (`adapters/github/adapter - cmd_pull(), lines 383–430`), through a
+returns: the GitHub adapter lists `--state all` with `--limit 1000` and warns at
+the cap (`adapters/github/adapter - cmd_pull(), lines 383–430`), through a
 search index that lags a create by seconds. A capped or lagging listing, or two
-syncers that both observe absence, can still mint a duplicate. Since v0.25.2 the run that created the ticket looks again and names the duplicate, or says it could not check (§2.30). Existing duplicates stay until `worklog dedupe --collapse-agreed`. The docstring says
-so, and the issue close comment says so, because the alternative is a reader
-who believes the class is closed.
+syncers that both observe absence, can still mint a duplicate. Since v0.25.2 the
+run that created the ticket looks again and names the duplicate, or says it
+could not check (§2.30). Existing duplicates stay until
+`worklog dedupe --collapse-agreed`. The docstring says so, and the issue close
+comment says so, because the alternative is a reader who believes the class is
+closed.
 
 **Read it back.** `worklog sync --explain <ULID>` (`explain(), lines
 1965–1988`) prints the three sources with their values and which one answered,
@@ -2285,10 +2310,13 @@ cannot push to an organization repository (`403 ... denied to <user>`, even for
 an org admin). The owner must be the organization, or the token must be a
 classic one with the `repo` scope.
 
-**Supersede, never rebase.** Under the strict up-to-date policy a second bot
-PR goes stale the moment the first merges, and nothing updates a bot branch.
-ADR-0011 item 4 has each bot job close the open bot PRs before it regenerates from `main`. Since v0.25.2 a job closes only its own kind: a compacting run closes `chore/compact-*`, and the derived-docs run closes `chore/derived-docs-*` and any old `chore/post-merge-*`. A rebase-and-force-
-push loop was rejected because it can destroy a valid bot PR.
+**Supersede, never rebase.** Under the strict up-to-date policy a second bot PR
+goes stale the moment the first merges, and nothing updates a bot branch.
+ADR-0011 item 4 has each bot job close the open bot PRs before it regenerates
+from `main`. Since v0.25.2 a job closes only its own kind: a compacting run
+closes `chore/compact-*`, and the derived-docs run closes `chore/derived-docs-*`
+and any old `chore/post-merge-*`. A rebase-and-force- push loop was rejected
+because it can destroy a valid bot PR.
 
 **`merge-when-green.sh` on the human path.** Since v0.24.10 it arms
 `gh pr merge --auto --merge` up front and polls at 60 s as the fallback
@@ -2379,9 +2407,10 @@ def resolve(event: str, path: str = CONFIG) -> List[str]:
 An event key that is present, even as `[]`, is the authority; a missing key
 falls back to `DEFAULTS` and then to the three legacy knobs
 (`release.sync_docs`, `sync.push_on_capture`, `status.publish`). No YAML
-library, same as `item_fields` and `wiki_flavor`. `derived-docs.yml` resolves `worklog triggers release`, tees the answer into its log, and gates each later step on the
-answer, which is why that workflow's comment says the action list is the
-config and not the file. This repository's own config carries the block, and
+library, same as `item_fields` and `wiki_flavor`. `derived-docs.yml` resolves
+`worklog triggers release`, tees the answer into its log, and gates each later
+step on the answer, which is why that workflow's comment says the action list is
+the config and not the file. This repository's own config carries the block, and
 `tests/test_triggers.py - ThisRepo, lines 172–183` fails if it disappears.
 
 ### 2.28 Safe handoff read-back (v0.25.0)
@@ -2543,7 +2572,7 @@ Source: `bin/wiki-ticket/readiness.py - _subtask_problems(), lines 346–368`. `
 
 **What a close records.** A sponsor's `--approve` writes `close_approval`. A force past a problem writes `close_forced`. Both are fitted into one log event by `fitting()`, which counts the rows it had to leave out. See `bin/wiki-ticket/readiness.py - fitting(), lines 439–446`. Both carry a digest over the subtasks. When a subtask changes later, `passed_over()` sees another digest and says so. See `bin/wiki-ticket/readiness.py - subtask_digest(), lines 415–431` and `bin/wiki-ticket/readiness.py - passed_over(), lines 459–480`. The fold drops the record when the item opens again. See `bin/wiki-ticket/fold.py - _drop_close_records(), lines 287–290`.
 
-**The side doors.** `ingest`, `resolve`, and `combine` can also carry a status. The first two ask `_needs_close()` and do not set a guarded item done. See `bin/wiki-ticket/worklog - _needs_close(), lines 472–484`. `combine` applies a close another worker made and reports what it was closed over. See `bin/wiki-ticket/worklog - _report_closes(), lines 1166–1186`. A tracker close comes through `apply_remote_closes()` with `--from-tracker`, and `_tracker_closed()` believes that flag only from a process the running sync started:
+**The side doors.** `ingest`, `resolve`, and `combine` can also carry a status. The first two ask `_needs_close()` and do not set a guarded item done. See `bin/wiki-ticket/worklog - _needs_close(), lines 472–484`. `combine` applies a close another worker made and reports what it was closed over. See `bin/wiki-ticket/worklog - _report_closes(), lines 1166–1186`. A tracker close comes through `apply_remote_closes()` with `--from-tracker`, and `_tracker_closed()` believes that flag only when the parent process is the sync named in `.work/sync-state.json`. That is a local file, and a person who can write it can forge the flag:
 
 ```python
     return isinstance(seen, dict) and seen.get("pid") == os.getppid() \
@@ -2567,7 +2596,7 @@ Source: `bin/wiki-ticket/worklog - _tracker_closed(), lines 456–469`. The call
                 return tickets, None
 ```
 
-Source: `bin/wiki-ticket/sync_dispatch.py - list_after_create(), lines 1521–1569`. Of two racing runs, the one that lists last sees both tickets. The report names them, proposes a survivor, and closes nothing. When the listing cannot be trusted it says `duplicates could not be checked` and why. The GitHub adapter answers `--fresh` from the REST issues list. See `adapters/github/adapter - fresh_issues(), lines 360–380`.
+Source: `bin/wiki-ticket/sync_dispatch.py - list_after_create(), lines 1521–1569`. Of two racing runs, the one that lists last sees both tickets when the listing is current. The report names them, proposes a survivor, and closes nothing. When the listing cannot be trusted it says `duplicates could not be checked` and why. The GitHub adapter answers `--fresh` from the REST issues list. See `adapters/github/adapter - fresh_issues(), lines 360–380`.
 
 **Sponsors.** `load_sponsors()` reads `handoff.sponsors` and returns an empty list when the config cannot be read. See `bin/wiki-ticket/checkpoint_model.py - load_sponsors(), lines 548–559`. `verdict_words()` calls an approval the sponsor's only when a sponsor is named in `by` and a sponsor recorded the row. See `bin/wiki-ticket/checkpoint_words.py - verdict_words(), lines 150–218`. In a Resume here conflict the editor comes from the tracker. A name read from the block itself is marked `(unverified)`. See `bin/wiki-ticket/sync_dispatch.py - tracker_editor(), lines 185–193`. A sponsor may also override a combine conflict that is already resolved. See `bin/wiki-ticket/worklog - _override_resolved(), lines 1015–1046`.
 
@@ -2983,8 +3012,10 @@ does not close. Rule proved: a verdict covers the revision it names and no other
 (§2.30).
 
 **`tests/test_readiness.py - Close.test_the_tracker_flag_is_not_a_way_around_the_sponsor()`
-(v0.25.2).** Passes `--from-tracker` by hand and is refused. Rule proved: only a
-running sync that saw the ticket closed may use the flag.
+(v0.25.2).** Passes `--from-tracker` by hand and is refused. Rule proved: the
+flag typed by hand is refused, because it needs a running sync that named the
+item. It is not a lock. A person who can write `.work/sync-state.json` and start
+the process can forge it.
 
 ## 5. Junior engineer orientation
 
@@ -3066,25 +3097,29 @@ running sync that saw the ticket closed may use the flag.
    name the revision in the question. And know what a record can prove: the close
    gate shows who was named, not who was at the keyboard (§2.30).
 
-**Where to start debugging:** `python3 bin/wiki-ticket/fold.py` prints derived state with
-warnings for corrupt lines and orphans. `worklog sync --dry-run` prints
-decisions without side effects (and, since v0.19.0, the fields a push would
-overwrite). `worklog adapter check` validates a contract. `bash hooks/pre-commit`
-runs every local gate manually. `worklog ia-index` and `worklog trace-check`
-diagnose reader-plane / evidence gaps; `worklog doc-verify` (v0.21.0) tells you
-which claims in the generated documentation are wrong, and (the column that
-matters) whether they were wrong when written or merely aged. New in v0.19.0: `worklog fields` shows the
-item model this repo actually has, `worklog find <text>` / `--links <key>` /
+**Where to start debugging:** `python3 bin/wiki-ticket/fold.py` prints derived
+state with warnings for corrupt lines and orphans. `worklog sync --dry-run`
+prints decisions without side effects (and, since v0.19.0, the fields a push
+would overwrite). `worklog adapter check` validates a contract.
+`bash hooks/pre-commit` runs every local gate manually. `worklog ia-index` and
+`worklog trace-check` diagnose reader-plane / evidence gaps;
+`worklog doc-verify` (v0.21.0) tells you which claims in the generated
+documentation are wrong, and (the column that matters) whether they were wrong
+when written or merely aged. New in v0.19.0: `worklog fields` shows the item
+model this repo actually has, `worklog find <text>` / `--links <key>` /
 `--edge <type>` searches the generated inventory and graph without leaving the
-terminal, and `worklog changelog-draft` summarizes what has landed since the last
-tag. If a merge is blocked, run `worklog merge-rescue`, and run it *before*
+terminal, and `worklog changelog-draft` summarizes what has landed since the
+last tag. If a merge is blocked, run `worklog merge-rescue`, and run it *before*
 `git merge --abort`, which destroys what it reads. New in the v0.24.x line:
 `worklog sync --explain <ULID>` tells you which of the three key sources
 answered for one item without touching anything; `worklog dedupe --dry-run`
 lists remote tickets sharing a marker; `worklog wiki-plan` says what a publish
-would do and why each page is skipped; `worklog triggers` prints what each
-event runs; `worklog adapter check` says whether this clone has push memory;
-and a `chore/compact-*` PR sitting blocked is read from its job log, not from the PR page (§2.25). New in v0.25.2: `worklog readiness <parent>` says why a parent will not close, `worklog review <item>` says what covers a revision, and the `guard` job's log says why a compaction run was skipped (§2.30).
+would do and why each page is skipped; `worklog triggers` prints what each event
+runs; `worklog adapter check` says whether this clone has push memory; and a
+`chore/compact-*` PR sitting blocked is read from its job log, not from the PR
+page (§2.25). New in v0.25.2: `worklog readiness <parent>` says why a parent
+will not close, `worklog review <item>` says what covers a revision, and the
+`guard` job's log says why a compaction run was skipped (§2.30).
 
 **Where common changes go:** new CLI behavior → `bin/wiki-ticket/worklog` (subcommand + a
 test suite); roadmap presentation → `render_roadmap.py`/`viz_mermaid.py` (keep
@@ -3105,20 +3140,21 @@ platform** (v0.19.0 pattern) → one class in `wiki_flavor.FLAVORS` implementing
 `link()` and `sanitize()`, and if you find yourself wanting a third method, stop
 and re-read that module's closing paragraph.
 
-**Risky files:** `bin/wiki-ticket/canonical.py` (any change churns every clone's hashes:
-the file says "Don't.", and note that `external` is deliberately *not* in
-`HASH_FIELDS`, which is why `sync_dispatch.is_dirty()` has to track
-`last_pushed_key` separately); `bin/wiki-ticket/fold.py` (every command's notion of truth:
-and since v0.19.0 `position()` and `apply_watermark()` are the two functions
-where a plausible-looking simplification loses data; read ADR-0007 first);
-`bin/wiki-ticket/compact.py` (the only code that can lose state, now with a second writer in
-`merge_rescue()`); `bin/wiki-ticket/ulid.py` (`new()`'s entropy is not available for reuse:
-the docstring is the ADR); `append()` in `bin/wiki-ticket/worklog` (the atomicity/newline
-dance, plus the session advisory that must never raise);
-`sync_dispatch.CAPABILITIES_SCHEMA` and `ia.REQUIRED_*` / `DOC_TYPES` (must stay
-identical to `schema/*`: tests diff them); and, new in v0.21.0,
-`bin/wiki-ticket/ia_render.py` / `bin/wiki-ticket/render_roadmap.py` (adding a `subprocess` call to
-either breaks invariant 32 and every subsequent commit) and `bin/wiki-ticket/doc_verify.py`
+**Risky files:** `bin/wiki-ticket/canonical.py` (any change churns every clone's
+hashes: the file says "Don't.", and note that `external` is deliberately *not*
+in `HASH_FIELDS`, which is why `sync_dispatch.is_dirty()` has to track
+`last_pushed_key` separately); `bin/wiki-ticket/fold.py` (every command's notion
+of truth: and since v0.19.0 `position()` and `apply_watermark()` are the two
+functions where a plausible-looking simplification loses data; read ADR-0007
+first); `bin/wiki-ticket/compact.py` (the only code that can lose state, now
+with a second writer in `merge_rescue()`); `bin/wiki-ticket/ulid.py` (`new()`'s
+entropy is not available for reuse: the docstring is the ADR); `append()` in
+`bin/wiki-ticket/worklog` (the atomicity/newline dance, plus the session
+advisory that must never raise); `sync_dispatch.CAPABILITIES_SCHEMA` and
+`ia.REQUIRED_*` / `DOC_TYPES` (must stay identical to `schema/*`: tests diff
+them); and, new in v0.21.0, `bin/wiki-ticket/ia_render.py` /
+`bin/wiki-ticket/render_roadmap.py` (adding a `subprocess` call to either breaks
+invariant 32 and every subsequent commit) and `bin/wiki-ticket/doc_verify.py`
 (the HEAD fallback it refuses to make is the thing it exists to prevent: read
 ADR-0008 before "fixing" an `unresolvable`). New in v0.22.1:
 `plugin/hooks/hooks.json`, `plugin/hooks/codex-hooks.json` and
@@ -3126,16 +3162,23 @@ ADR-0008 before "fixing" an `unresolvable`). New in v0.22.1:
 runtime, so the only thing standing between a plausible edit and another seven
 silent releases is `tests/test_plugin.py - TestCodexHookParity, lines 161–259`
 plus `plugin/tests/test_three_host_hooks.py` (§2.22). New in v0.24.10:
-`bin/wiki-ticket/compact.py - _evict_done()` and `_prune_archive_text()` (the only code
-that moves closed history, and the set it consults is the bug surface, §2.23);
-`bin/wiki-ticket/sync_dispatch.py - remembered_key()` and the pass order in
-`observe_remote()` (§2.24); `bin/wiki-ticket/published.py` (the ledger's sole writer; the
-skill must never hash or hand-edit around it); the two bot workflows (whose trust anchor is now
-GitHub's own check rollup, not a script the job can write to); and `bin/wiki-ticket/triggers.py` (a parser other skills read; an event key
-that is present is the authority even when empty). New in v0.24.11:
-`bin/wiki-ticket/doc_verify.py - freshness()` (the gate that decides whether this file may
-ship; scoping it into the `--staged` hook would fail every commit between a
-tag and its doc PR) and the two CI heredocs in `plugin/scripts/init.sh` (the commands are a shared contract; `TestAzurePipelinesTemplate` diffs them). New in v0.25.2: `bin/wiki-ticket/readiness.py` and `_close_checks()` in `bin/wiki-ticket/worklog` (a loosened reason lets a parent close on old evidence), and `bin/wiki-ticket/compact_guard.py` (a loosened guard lets a bot PR start the next compaction).
+`bin/wiki-ticket/compact.py - _evict_done()` and `_prune_archive_text()` (the
+only code that moves closed history, and the set it consults is the bug surface,
+§2.23); `bin/wiki-ticket/sync_dispatch.py - remembered_key()` and the pass order
+in `observe_remote()` (§2.24); `bin/wiki-ticket/published.py` (the ledger's sole
+writer; the skill must never hash or hand-edit around it); the two bot workflows
+(whose trust anchor is now GitHub's own check rollup, not a script the job can
+write to); and `bin/wiki-ticket/triggers.py` (a parser other skills read; an
+event key that is present is the authority even when empty). New in v0.24.11:
+`bin/wiki-ticket/doc_verify.py - freshness()` (the gate that decides whether
+this file may ship; scoping it into the `--staged` hook would fail every commit
+between a tag and its doc PR) and the two CI heredocs in
+`plugin/scripts/init.sh` (the commands are a shared contract;
+`TestAzurePipelinesTemplate` diffs them). New in v0.25.2:
+`bin/wiki-ticket/readiness.py` and `_close_checks()` in
+`bin/wiki-ticket/worklog` (a loosened reason lets a parent close on old
+evidence), and `bin/wiki-ticket/compact_guard.py` (a loosened guard lets a bot
+PR start the next compaction).
 
 **Never break:** invariants table in §3: especially trailing newline,
 `ev`-ordering, deterministic ingest, marker idempotency, fold-equality in
@@ -3210,10 +3253,14 @@ unless noted):**
    exists.**~~ Closed in v0.24.12 (§2.25): the secret exists, the bridge and
    both write permissions are deleted, and a bot PR's required checks are its
    own `pull_request` run. Verified live, twice.
-2. **Duplicate tickets have residual causes** (§2.24): a capped or lagging listing, or two syncers that both observe absence. Since v0.25.2 a sync names such a duplicate or says it could not check (§2.30). `dedupe --collapse-agreed` is the repair, and `ticketing.ci_dedupe_check: true`
-   makes `dedupe --dry-run --check` a PR gate. The two-syncer case now has a
-   structural answer that shipped in v0.24.12: `ticketing.sync_owner: ci`
-   (§2.24). It is opt-in, and this repository stays `human`.
+2. **Duplicate tickets have residual causes** (§2.24): a capped or lagging
+   listing, or two syncers that both observe absence. Since v0.25.2 a sync names
+   such a duplicate or says it could not check (§2.30).
+   `dedupe --collapse-agreed` is the repair, and
+   `ticketing.ci_dedupe_check: true` makes `dedupe --dry-run --check` a PR gate.
+   The two-syncer case now has a structural answer that shipped in v0.24.12:
+   `ticketing.sync_owner: ci` (§2.24). It is opt-in, and this repository stays
+   `human`.
 3. ~~**`doc-verify --strict` does not yet check the live pair's freshness.**~~
    Shipped in v0.24.11 (§2.21); the v0.24.11 edition was the first generated with the gate in force.
 4. **`--strict` for `trace-check` is still not a CI job**, and the count is

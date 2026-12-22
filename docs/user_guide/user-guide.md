@@ -335,6 +335,11 @@ bin/wiki-ticket/worklog checkpoint <ulid> \
     --verdict-kind verdict --verdict-by bea --verdict-result pass --verdict-revision <sha>
 ```
 
+If the last checkpoint said the next action was not permitted, for example
+because a check had failed, this write is refused with `the gate says not
+permitted`. Add `--override-gate "recording passing evidence for <sha>"`. The
+reason is logged with the checkpoint.
+
 The sponsor then closes the parent:
 
 ```bash
@@ -868,7 +873,9 @@ Run `/worklog:init` and commit what it changes. Then check these points:
 - **Replace the compaction workflow.** `/worklog:init` does not overwrite
   `.github/workflows/worklog-compact.yml`. To get the 0.25.2 version, delete
   that file, run `/worklog:init` again, and commit. Redo any edits you made to
-  it.
+  it. Until you do, ignore a note from init that says compaction is only nightly
+  and by hand. The old workflow does not read `triggers.pr-merge`, and it
+  compacts on every merge.
 - **Check `triggers.pr-merge`.** With the new workflow, a merge compacts only
   when that list in `.work/config.yml` has `compact`. Init prints a note when it
   is missing. A config with no `pr-merge` key needs no change.
