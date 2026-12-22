@@ -1,5 +1,5 @@
 {
- "git_hash": "6d5292b",
+ "git_hash": "ab583cf",
  "pages": [
   {
    "frozen": false,
@@ -25,7 +25,7 @@
    "frozen": false,
    "page_name": "Index-Releases",
    "render": "as-is",
-   "render_hash": "1fba3818e69a",
+   "render_hash": "8dba8e017f07",
    "source": "docs/.index/rendered/releases.md",
    "title": "Releases Index",
    "truth_state": "current",
@@ -45,7 +45,7 @@
    "frozen": false,
    "page_name": "Index-Traceability",
    "render": "as-is",
-   "render_hash": "55619c5d29ee",
+   "render_hash": "4a608138b9cb",
    "source": "docs/.index/rendered/traceability.md",
    "title": "Traceability Index",
    "truth_state": "current",
@@ -180,6 +180,16 @@
    "title": "PR #198 \u2014 fix(plan-capture): enforce invariant 15.8 by slug, not by filename",
    "truth_state": "merged",
    "wiki_key": "pr/198"
+  },
+  {
+   "frozen": false,
+   "page_name": "PR-235",
+   "render": "as-is",
+   "render_hash": "00ac38bd36da",
+   "source": "docs/.index/rendered/prs/235.md",
+   "title": "PR #235",
+   "truth_state": "not tracked",
+   "wiki_key": "pr/235"
   },
   {
    "frozen": false,
@@ -890,6 +900,16 @@
    "title": "Release v0.25.1",
    "truth_state": "shipped",
    "wiki_key": "release/v0.25.1"
+  },
+  {
+   "frozen": false,
+   "page_name": "Release-v0.25.2",
+   "render": "as-is",
+   "render_hash": "4fbddd187a02",
+   "source": "docs/.index/rendered/releases/v0.25.2.md",
+   "title": "Release v0.25.2",
+   "truth_state": "shipped",
+   "wiki_key": "release/v0.25.2"
   },
   {
    "frozen": false,
@@ -5155,7 +5175,7 @@
    "frozen": false,
    "page_name": "Ticket-01MAFGZTB5XZJ9YR45126AH2TF",
    "render": "as-is",
-   "render_hash": "16436c016d09",
+   "render_hash": "32a1b9a80c22",
    "source": "docs/.index/rendered/tickets/01MAFGZTB5XZJ9YR45126AH2TF.md",
    "title": "Evidence audit for Release 2",
    "truth_state": "open",
@@ -5165,10 +5185,10 @@
    "frozen": false,
    "page_name": "Ticket-01MAFGZTBG6YN9D345MMKZQXVM",
    "render": "as-is",
-   "render_hash": "73f922a89a44",
+   "render_hash": "0bcebf2ba175",
    "source": "docs/.index/rendered/tickets/01MAFGZTBG6YN9D345MMKZQXVM.md",
    "title": "Refuse closing a task with acceptance criteria and no current evidence",
-   "truth_state": "in-progress",
+   "truth_state": "done",
    "wiki_key": "item/01MAFGZTBG6YN9D345MMKZQXVM"
   },
   {
@@ -5200,6 +5220,16 @@
    "title": "Run the audit after the 20th close and publish every result",
    "truth_state": "open",
    "wiki_key": "item/01MAFGZTBG6YN9D345MMKZQXVT"
+  },
+  {
+   "frozen": false,
+   "page_name": "Ticket-01MAFHQS8KTZ0BT2T7KXBR2VG0",
+   "render": "as-is",
+   "render_hash": "9eeeea88ff6e",
+   "source": "docs/.index/rendered/tickets/01MAFHQS8KTZ0BT2T7KXBR2VG0.md",
+   "title": "Cut the v0.25.2 release",
+   "truth_state": "in-progress",
+   "wiki_key": "item/01MAFHQS8KTZ0BT2T7KXBR2VG0"
   },
   {
    "banner": "> **Current** : this is the living version. Historical snapshots are linked from [[Index-Releases]].",
@@ -6174,13 +6204,13 @@
    "wiki_key": "plugin-guide"
   },
   {
-   "banner": "> **Current** : this is the living version; regenerated at 2026-12-22T18:47:28Z. Historical snapshots are linked from [[Index-Releases]].",
+   "banner": "> **Current** : this is the living version; regenerated at 2026-12-22T19:31:35Z. Historical snapshots are linked from [[Index-Releases]].",
    "frozen": false,
    "page_name": "Roadmap",
    "render": "doc+banner",
-   "render_hash": "f746b9f80e1c",
+   "render_hash": "f54ae2f6041e",
    "source": "docs/roadmap.md",
-   "source_hash": "4a57937eef1b",
+   "source_hash": "33f9d43682c0",
    "title": "Roadmap",
    "truth_state": "current",
    "wiki_key": "roadmap"
@@ -6582,6 +6612,18 @@
    "wiki_key": "roadmap-snapshot/2026-12-21_v0.25.1-release"
   },
   {
+   "banner": "> **Snapshot** of release v0.25.2 (2026-12-22) : frozen record. The current version is [[Roadmap]].",
+   "frozen": true,
+   "page_name": "Roadmap-2026-12-22_v0.25.2-release",
+   "render": "doc+banner",
+   "render_hash": "c299b06432bb",
+   "source": "docs/roadmap/2026-12-22_v0.25.2-release.md",
+   "source_hash": "33f9d43682c0",
+   "title": "Roadmap",
+   "truth_state": "snapshot",
+   "wiki_key": "roadmap-snapshot/2026-12-22_v0.25.2-release"
+  },
+  {
    "banner": "> **Snapshot** (2026-07-18) : frozen record. The current version is [[Roadmap]].",
    "frozen": true,
    "page_name": "Roadmap-2026-07-18_v0.2-roadmap",
@@ -6739,7 +6781,7 @@
   }
  ],
  "sidebar": {
-  "render_hash": "93c9328c0f2f",
+  "render_hash": "064593b5557b",
   "source": "docs/.index/rendered/_Sidebar.md"
  },
  "version": 1

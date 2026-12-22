@@ -1,6 +1,8 @@
 # Changelog
 
-## 0.25.2 — unreleased
+## 0.25.2 — 2026-12-22
+
+The parallel safety features (Release 2): a sync names the duplicate tickets a race created, reviewers and the sponsor see which evidence is current, and a parent, or a task with acceptance criteria, closes only on evidence for its current revision. Also the compaction and sponsor fixes from the reviews of 0.25.1.
 
 - **A sync run reports the duplicate tickets a race created (HH-S-018, #21, #73, #74).** A run that created a ticket lists the tracker again before it ends and names every ticket of an item that has more than one, with links and the one it proposes to keep (the `dedupe --collapse-agreed` rule). It closes nothing, and later reports repeat the duplicate until somebody repairs it. When the listing fails, is capped, cannot be read, or does not show the ticket just created, the report says `duplicates could not be checked` and why. Adapters gain two optional capabilities, `fresh_listing` (the GitHub adapter reads the REST issues list, which does not wait for search) and `listing_cap`. Release 2 race fixture: 50 races of two syncers with lagging search, zero unreported.
 - **A parent closes only on current evidence and the sponsor's approval (HH-S-028, #31, #93, #94).** `worklog close` on a parent is refused, and names the subtask, when a finished subtask's verdict or evidence is for an older revision or does not pass. In a repository that names `handoff.sponsors`, a missing verdict or missing evidence is refused too, and the sponsor closes the parent with `--approve`, which records the name, the time, and each approved revision. `--force` past a problem is then the sponsor's and is recorded. **For a repository with sponsors, a parent whose subtasks never had checkpoints now needs the sponsor's `--force`.** A sync that mirrors a parent closed in the tracker names what was not ready (part of #119).
