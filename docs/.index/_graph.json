@@ -8271,7 +8271,7 @@
   },
   "item/01MAFT5A5HE5S04ZM47J0GPA5D": {
    "doc_type": "item",
-   "status": "todo",
+   "status": "in_progress",
    "title": "Refuse a done status set by hand with ingest"
   },
   "item/01MAFT5A84BQF1FC65B2KD7P4Y": {
@@ -8291,7 +8291,7 @@
   },
   "item/01MAFWZMN6Z0HHF95QS081TQ9V": {
    "doc_type": "item",
-   "status": "todo",
+   "status": "in_progress",
    "title": "Make a late cancel read the same before and after a compaction"
   },
   "item/01MAFWZMQXG63DPBEJV746NZJT": {

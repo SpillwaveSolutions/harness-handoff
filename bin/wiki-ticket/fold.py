@@ -38,8 +38,9 @@ Close results (O-004). `close_results` holds what each close rested on, and
      written by hand that sets the field replaces it; rule 5 then applies.
   2. While the item is not done, its entries are marked `undone`, and they
      stay so. An entry that one side of a merge has undone is undone. A
-     canceled snapshot that merges in late undoes only what an older
-     snapshot still in the log brings before it (see the end).
+     snapshot's entry is also undone when it is older than an event that left
+     the item not done, whether or not an earlier line in the log brought
+     that entry too. The order in which branches merge then does not matter.
   3. An event that closes the item as done and carries no result came from a
      writer that records none. It adds an `unrecorded` entry with its time.
      `again` on the event says that the item was done already: no entry.
@@ -51,12 +52,10 @@ Close results (O-004). `close_results` holds what each close rested on, and
   5. A done item has an entry that is not `undone`. An event that leaves none
      adds an `unrecorded` one.
 With 1 and 5 a stamped snapshot adds nothing, so compaction does not change
-what the audit reads in the log it compacts. A branch that merges later can
-bring an older snapshot, and what that one would have undone may be folded
-away by then. Such a close is still judged by its own result.
+what the audit reads.
 
-Every branch of the fold that can change a status calls `_track_close`. A new
-op that can change one must call it too.
+Every branch of the fold that can change a status calls `_track_close` and
+`_note_not_done`. A new op that can change one must call them too.
 """
 
 import json
@@ -117,6 +116,8 @@ class FoldResult:
         self.heads: Dict[Tuple[str, str], Dict[str, Any]] = {}
         # item -> its create or latest snapshot: the base of a field's first write.
         self.origin: Dict[str, str] = {}
+        # item -> where the last event stood that left it not done.
+        self.not_done_at: Dict[str, str] = {}
 
     def head(self, iid: str, field: str) -> Optional[str]:
         """The `ev` a write of this field should name as its base.
@@ -388,12 +389,26 @@ def _track_close(item: Dict[str, Any], ev: Dict[str, Any]) -> None:
         item["close_results"] = results
 
 
-def _from_snapshot(ev: Dict[str, Any], before: Dict[str, Any]) -> Dict[str, Any]:
-    """The item a snapshot leaves, when the item was `before`."""
+def _note_not_done(result: FoldResult, item: Dict[str, Any],
+                   ev: Dict[str, Any]) -> None:
+    """Remember where an event that sets the status left the item not done."""
+    if item.get("status") != "done" and (
+            ev["op"] in ("create", "snapshot", "close", "reopen")
+            or "status" in (ev.get("set") or {})):
+        result.not_done_at[item["id"]] = position(ev)[0]
+
+
+def _from_snapshot(ev: Dict[str, Any], before: Dict[str, Any],
+                   not_done_at: str) -> Dict[str, Any]:
+    """The item a snapshot leaves, when the item was `before` and an event at
+    `not_done_at` left it not done (rule 2)."""
     item = {"id": ev["item"]}
     _apply_mutations(item, ev)
     _normalize_taxonomy(item, defaults=False)
-    results = _join_results(_close_results(item), _close_results(before))
+    results = [
+        dict(r, undone=True) if isinstance(r, dict)
+        and isinstance(r.get("ev"), str) and r["ev"] < not_done_at else r
+        for r in _join_results(_close_results(item), _close_results(before))]
     if results:
         item["close_results"] = results
     _track_close(item, ev)
@@ -606,8 +621,10 @@ def fold_events(events: Iterable[Dict[str, Any]],
             # Replaces state entirely -- it IS the fold of everything below the
             # watermark. Never merge into what's already there, except the
             # results of closes, which are a record and not state.
-            item = _from_snapshot(ev, result.items.get(iid) or {})
+            item = _from_snapshot(ev, result.items.get(iid) or {},
+                                  result.not_done_at.get(iid, ""))
             result.items[iid] = item
+            _note_not_done(result, item, ev)
             result.origin[iid] = ev["ev"]
             _note_writes(result, iid, ev)
             continue
@@ -617,11 +634,13 @@ def fold_events(events: Iterable[Dict[str, Any]],
                 # Duplicate create for one item: keep the earlier, treat as update.
                 _apply_mutations(result.items[iid], ev)
                 _track_close(result.items[iid], ev)
+                _note_not_done(result, result.items[iid], ev)
                 continue
             item = {"id": iid}
             _apply_mutations(item, ev)
             _normalize_taxonomy(item)
             _track_close(item, ev)
+            _note_not_done(result, item, ev)
             result.items[iid] = item
             result.origin[iid] = ev["ev"]
             _note_writes(result, iid, ev)
@@ -649,6 +668,7 @@ def fold_events(events: Iterable[Dict[str, Any]],
             if item.get("status") not in CLOSED_STATUSES:
                 item["status"] = "done"
             _track_close(item, ev)
+            _note_not_done(result, item, ev)
             continue
 
         if op == "reopen":
@@ -659,6 +679,7 @@ def fold_events(events: Iterable[Dict[str, Any]],
             item.pop("resolution", None)
             _drop_close_records(item)
             _track_close(item, ev)
+            _note_not_done(result, item, ev)
             continue
 
         if op == "checkpoint":
@@ -675,6 +696,7 @@ def fold_events(events: Iterable[Dict[str, Any]],
                     item["status"] = "blocked"
                     _drop_close_records(item)
                     _track_close(item, ev)
+            _note_not_done(result, item, ev)
             continue
 
         # update, link
@@ -688,6 +710,7 @@ def fold_events(events: Iterable[Dict[str, Any]],
         if item.get("status") not in CLOSED_STATUSES:
             _drop_close_records(item)
         _track_close(item, ev)
+        _note_not_done(result, item, ev)
 
     return result
 

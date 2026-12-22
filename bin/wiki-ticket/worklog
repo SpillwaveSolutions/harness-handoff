@@ -744,6 +744,10 @@ def cmd_ingest(a):
         items = fold(PATHS).items
         mine = items.get(a.item) or {}
         why = _needs_close(items, mine, sets["status"]) if mine else ""
+        if not why and mine.get("status") != "done" and not a.allow_done:
+            why = ("is not done, and `worklog ingest` records no close "
+                   "result. Use `worklog close`, or --allow-done to write it "
+                   "anyway")
         if why:
             del sets["status"]
             print(f"worklog: {a.item} {why}; it stays {mine.get('status')}",
@@ -2664,6 +2668,9 @@ ig.add_argument("--rev-ts-ms", dest="rev_ts_ms", type=int, required=True)
 ig.add_argument("--set", action="append", metavar="FIELD=VALUE")
 ig.add_argument("--add-label", dest="add_label")
 ig.add_argument("--del-label", dest="del_label")
+ig.add_argument("--allow-done", action="store_true", dest="allow_done",
+                help="write status=done although it records no close result, "
+                     "which stops `worklog audit`")
 ig.add_argument("--edited-by", help="tracker account that made the edit "
                                     "(recorded as the event's actor)")
 

@@ -255,12 +255,29 @@ class Audit(tr.Workspace):
         self.child("Later", parent=item)
         self.assertIn("pass: " + item, self.audit("--first", "1"))
 
+    def test_ingest_leaves_out_a_done_status_unless_told(self):
+        item = self.wl("add", "Pulled", "--owner", "ada")
+        args = ("ingest", item, "--system", "github", "--key", "7", "--rev",
+                "2", "--rev-ts-ms", "1900000000000", "--set", "status=done")
+        before = self.log()
+        p = self.run_wl(*args)
+        self.assertEqual(p.returncode, 0, p.stderr)
+        self.assertIn("Use `worklog close`", p.stderr)
+        self.assertIn("it stays todo", p.stderr)
+        self.assertEqual(self.log(), before)
+        self.wl(*args, "--set", "title=Renamed")
+        got = json.loads(self.wl("show", item))
+        self.assertEqual((got["status"], got["title"]), ("todo", "Renamed"))
+        p = self.run_wl(*args, "--allow-done")
+        self.assertIn("done with no close result", p.stderr)
+
     def test_a_close_that_ingest_writes_is_the_same_line_everywhere(self):
         """Two machines that pull one change must write one line, so neither
         judges it, and the audit cannot pass."""
         item = self.wl("add", "Pulled", "--owner", "ada")
         args = ("ingest", item, "--system", "github", "--key", "7", "--rev",
-                "2", "--rev-ts-ms", "1790000000000", "--set", "status=done")
+                "2", "--rev-ts-ms", "1790000000000", "--set", "status=done",
+                "--allow-done")
         before = self.log()
         self.wl(*args)
         first = self.log()[len(before):]
@@ -534,8 +551,9 @@ class Audit(tr.Workspace):
                 "judged": True, "set": {
                     "title": "Three", "status": status, "level": "task",
                     "close_results": results}}) + "\n"
-        a, b = ({"ev": "01J8X0M2QQ4T7N0B6V5C3D2%sF" % n, "kind": "task",
-                 "rev": NEW, "why": "ok", "against": []} for n in ("0A", "0B"))
+        a, b = ({"ev": "01J8X0M2QQ4T7N0B6V5C3D2" + n, "kind": "task",
+                 "rev": NEW, "why": "ok", "against": []}
+                for n in ("0AF", "E2G"))
         rows = [snapshot(1, "done", [a]), snapshot(2, "cancelled", []),
                 snapshot(3, "done", [b, a])]
         paths = [os.path.join(self.dir, ".work", n + ".jsonl")
@@ -580,38 +598,49 @@ class Audit(tr.Workspace):
             got.append(self.audit("--first", "1", code=3))
         self.assertEqual(*got)
 
-    def test_a_cancel_that_merges_after_a_compaction_leaves_the_result(self):
-        """A known limit. With all three snapshots the cancel undoes the
-        close, and the later `done` has no result. When the first one was
-        dropped before the cancel arrived, the close stands. It is judged by
-        its own result, so a failed one still fails."""
+    def test_snapshots_read_the_same_whichever_merges_after_a_compaction(self):
+        """Every choice of three snapshots that a compaction saw, with the
+        others merged after it, for a middle one that was not done."""
+        def close(n, against=()):
+            return {"ev": "01J8X0M2QQ4T7N0B6V5C3D2%dAF" % n, "kind": "task",
+                    "rev": NEW, "why": "ok", "against": list(against)}
+
         def snapshot(n, status, results):
-            ev = "01J8X0M2QQ4T7N0B6V5C3D2E%dF" % n
-            return json.dumps({
-                "ev": ev, "item": "I", "op": "snapshot", "actor": "a",
-                "ts": "2025-01-0%dT00:00:00Z" % n, "through": ev,
-                "judged": True, "set": {
-                    "title": "Late", "status": status, "level": "task",
-                    "close_results": results}}) + "\n"
-        for against, codes in (([], (3, 0)), (["no verdict"], (1, 1))):
-            c = {"ev": "01J8X0M2QQ4T7N0B6V5C3D20AF", "kind": "task",
-                 "rev": NEW, "why": "ok", "against": against}
-            first, cancel, last = (snapshot(1, "done", [c]),
-                                   snapshot(2, "cancelled", []),
-                                   snapshot(3, "done", [c]))
-            for early, code in zip((True, False), codes):
-                with self.subTest(against=against, early=early):
-                    self.write_log("", "done")
-                    self.write_log(first + (cancel if early else "") + last,
-                                   "archive")
-                    self.wl("add", "Something to compact")
-                    self.wl("compact", "--yes")
-                    if not early:
-                        with open(os.path.join(self.dir, ".work",
-                                               "archive.jsonl"),
-                                  "a", encoding="utf-8") as fh:
-                            fh.write(cancel)
-                    self.audit("--first", "1", code=code)
+            ev = "01J8X0M2QQ4T7N0B6V5C3D2%dXF" % n
+            return {"ev": ev, "item": "I", "op": "snapshot", "actor": "a",
+                    "ts": "2025-01-0%dT00:00:00Z" % n, "through": ev,
+                    "judged": True, "set": {
+                        "title": "Late", "status": status, "level": "task",
+                        "close_results": results}}
+        paths = [os.path.join(self.dir, ".work", name + ".jsonl")
+                 for name in ("todo", "done", "archive")]
+
+        def report(early, late, where):
+            for path in paths:
+                open(path, "w", encoding="utf-8").close()
+            for path, rows in ((paths[where], early), (paths[2], late)):
+                if rows is late:
+                    compact.compact(*paths)
+                with open(path, "a", encoding="utf-8") as fh:
+                    fh.writelines(json.dumps(row) + "\n" for row in rows)
+            return close_audit.run(paths, target=1)
+        for against in ((), ("no verdict",)):
+            c, d = close(1, against), close(3)
+            for middle in ("cancelled", "todo"):
+                for last in ([c], [d], [c, d]):
+                    rows = [snapshot(1, "done", [c]), snapshot(2, middle, []),
+                            snapshot(3, "done", last)]
+                    want = report(rows, [], 2)
+                    self.assertNotEqual(want[1], close_audit.PASSED
+                                        if last == [c] or against else None)
+                    for n in range(1, 7):
+                        early = [r for i, r in enumerate(rows) if n >> i & 1]
+                        late = [r for r in rows if r not in early]
+                        for where in (1, 2):
+                            with self.subTest(against=against, middle=middle,
+                                              last=last, early=n, where=where):
+                                self.assertEqual(report(early, late, where),
+                                                 want)
 
     def test_a_null_is_no_result_and_a_done_item_still_needs_one(self):
         item = self.task()
@@ -1151,15 +1180,20 @@ class EveryOrder(unittest.TestCase):
         compact.compact(*paths)
         self.assertEqual(self.report(paths)[0], got)
 
-    def test_every_order_of_two_branches(self):
+    def test_every_order_of_two_branches_on_a_task(self):
+        self.every_order(False)
+
+    def test_every_order_of_two_branches_on_a_parent(self):
+        self.every_order(True)
+
+    def every_order(self, parent):
         orders = sorted(set(itertools.permutations("xxyy")))
         batch = []
-        for parent in (False, True):
-            for ops in itertools.product(self.OPS, repeat=4):
-                for order in orders:
-                    batch.append(self.scenario(
-                        len(batch), ops, order, parent) + (parent,))
-        self.assertEqual(len(batch), 2 * 5 ** 4 * 6)
+        for ops in itertools.product(self.OPS, repeat=4):
+            for order in orders:
+                batch.append(self.scenario(
+                    len(batch), ops, order, parent) + (parent,))
+        self.assertEqual(len(batch), 5 ** 4 * 6)
         for start in range(0, len(batch), 250):
             part = batch[start:start + 250]
             merged = [(target, events, parent)

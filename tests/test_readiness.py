@@ -948,7 +948,7 @@ class TaskClose(Workspace):
         self.assertEqual(json.loads(self.wl("show", item))["status"], "todo")
         ready = self.task()
         self.checkpoint(ready, evidence=(NEW, "pass"))
-        self.wl("ingest", ready, *done)
+        self.wl("ingest", ready, *done, "--allow-done")
         self.assertEqual(json.loads(self.wl("show", ready))["status"], "done")
         # Neither command can drop the criteria or set done another way.
         for args in (("ingest", item, *done, "--set", "acceptance_criteria="),
