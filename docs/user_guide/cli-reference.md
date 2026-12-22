@@ -356,8 +356,8 @@ bin/wiki-ticket/worklog wiki-plan
 
 Per-event artifact routing from `.work/config.yml`. Prints JSON
 `{event, actions}` for one event, or every event as a dict. Skills and
-post-merge CI read this instead of hardcoding when to ticket-sync /
-wiki-publish / regenerate docs.
+the compaction and derived-docs CI jobs read this instead of hardcoding
+when to ticket-sync / wiki-publish / regenerate docs.
 
 Events: `plan-capture`, `pr-open`, `pr-merge`, `release`, `status-report`.
 An event key that is present (even as `[]`) is the authority. Missing keys
@@ -771,11 +771,13 @@ ticketing:
   ci_dedupe_check: true    # default false
 ```
 
-With `sync_owner: ci`, the `worklog-post-merge` job runs
+With `sync_owner: ci`, the `worklog-compact` job runs
 `worklog sync --push-only --force` after every merge to `main` with the
-bot token, before it renders the roadmap, and the link events ride the
-same derived-docs PR. A manual `worklog sync` that would push is refused
-with exit 1 unless you pass `--force`; `--report`, `--explain`, and
+bot token, before it compacts, and the link events ride the compaction
+PR. The `worklog-derived-docs` job runs the same sync on demand and when a
+release is published, before it renders the roadmap, and its link events
+ride the derived-docs PR (#190). A manual `worklog sync` that would push is
+refused with exit 1 unless you pass `--force`; `--report`, `--explain`, and
 `--pull-only` stay open, and `session-doctor` says the repo is CI-owned at
 session start. With `ci_dedupe_check: true`, `worklog-invariants` runs
 `worklog dedupe --dry-run --check` on every PR and fails on any agreed
@@ -1007,9 +1009,9 @@ Resolve a merge the **resurrection guard** blocked, without losing events.
 bin/wiki-ticket/worklog merge-rescue
 ```
 
-Reach for this in exactly one situation: the nightly compaction landed on
-`main` while you were working, you merged `main` into your branch, and the
-merge was refused with *"N event(s) at/below their item's compact watermark
+Reach for this in exactly one situation: a compaction (after every
+merge, and nightly) landed on `main` while you were working, you merged
+`main` into your branch, and the merge was refused with *"N event(s) at/below their item's compact watermark
 are back … Run: worklog merge-rescue"*. Union merge takes both sides, so the
 merge brought back lines compaction had already folded into a snapshot — and,
 worse, any event **your branch** authored below that watermark now sorts under

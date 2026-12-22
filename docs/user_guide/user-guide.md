@@ -332,7 +332,7 @@ exec's into `pre-commit`. A separate `commit-msg` hook requires every commit
 message to reference a worklog item (26-char Crockford ULID) or a ticket
 (`#123`). Merge commits are exempt. So is a compaction commit authored by
 `worklog-bot` that only touches the work logs and generated docs: the
-nightly job has no work item to cite, and the subject line is not what
+compaction job has no work item to cite, and the subject line is not what
 decides it. CI runs a PR-scoped step validating every commit message in
 the PR range, so a `--no-verify` local commit still gets caught before
 merge.
@@ -364,8 +364,9 @@ its rendering.
 
 ### Merging across a compaction: `worklog merge-rescue`
 
-Compaction runs nightly in CI on `main`. If it lands while you're working,
-your next `git merge main` can be refused with:
+Compaction runs in CI on `main` after every merge, and nightly. If it
+lands while you're working, your next `git merge main` can be refused
+with:
 
 ```
 .work/todo.jsonl: 12 event(s) at/below their item's compact watermark are
@@ -694,8 +695,8 @@ translation.
 
 The Azure template is verified live in a consuming Azure DevOps project,
 not in this repository's CI (this repository ships no ADO adapter). The
-post-merge bot job (`worklog-post-merge`) is GitHub-only today; an ADO
-deployment that wants merge-time roadmap regeneration runs
+bot jobs (`worklog-compact`, `worklog-derived-docs`) are GitHub-only
+today; an ADO deployment that wants roadmap regeneration runs
 `worklog roadmap-render`, `ia-inventory`, and `ia-manifest` from a pipeline
 on the default branch and lands the result through a PR.
 
@@ -751,10 +752,12 @@ the remote description.
 Two checkouts that both sync by hand can both observe a ticket's absence
 and both create it (#412). The marker probe closes the common case; the
 structural answer is one syncer. Set `ticketing.sync_owner: ci` in
-`.work/config.yml` and the `worklog-post-merge` job becomes that syncer:
+`.work/config.yml` and the `worklog-compact` job becomes that syncer:
 after every merge to `main` it runs `worklog sync --push-only --force` with
 the `WORKLOG_BOT_PAT` secret, records the link events, and lands them
-through the same bot PR as the regenerated roadmap. A manual
+through the compaction PR (#190). The `worklog-derived-docs` job runs
+the same sync on demand and when a release is published, and lands its
+link events through the derived-docs PR. A manual
 `worklog sync` that would push is refused unless you pass `--force`
 (`--report`, `--explain`, and `--pull-only` still work), and
 `session-doctor` reminds you at session start. Add
