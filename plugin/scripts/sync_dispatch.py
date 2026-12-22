@@ -1195,7 +1195,7 @@ class Dispatcher:
         self.adapter_ok = True   # a clean pull proves the project is reachable
         max_rev = cursor
         ingest_failed = False
-        pulled_closed = []
+        pulled_closed = self._unclosed_before(by_id)
         for raw in p.stdout.splitlines():
             if not raw.strip():
                 continue
@@ -1248,6 +1248,9 @@ class Dispatcher:
                 if local.get("status") not in CLOSED_STATUSES:
                     pulled_closed.append(
                         (iid, str(ext.get("key")), local.get("title") or ""))
+                elif local["status"] != "done":
+                    self.note("%s: remote %s is done, and the item stays %s"
+                              % (iid[:8], ext.get("key"), local["status"]))
             if not changed:
                 continue
             both = last is not None and canonical_hash(mapped_local) != last
@@ -1287,8 +1290,7 @@ class Dispatcher:
                     ingest_failed = True
                     self.note("pull: ingest failed on %s; cursor held"
                               % iid[:8])
-        if not self._close_pulled(caps, items, pulled_closed):
-            ingest_failed = True    # the next pull returns the ticket again
+        self._close_pulled(caps, items, pulled_closed)
         # A --keys pull is a point query: do not move the since cursor.
         # A failed ingest must not advance it either, or that remote edit
         # is skipped until the ticket changes again.
@@ -1300,19 +1302,63 @@ class Dispatcher:
         if max_rev:
             self.state.setdefault("cursors", {})[system] = max_rev
 
+    def _unclosed_before(self, by_id):
+        """The closes that failed in earlier pulls, as [(id, key, title)].
+
+        Their tickets are read by key, because the cursor is past them. One
+        that was reopened, or whose item is closed or gone, is forgotten. One
+        that cannot be read now is kept."""
+        waiting = self.state.get("unclosed") or {}
+        for iid in [i for i in waiting if (by_id.get(i) or {}).get(
+                "status", "done") in CLOSED_STATUSES]:
+            del waiting[iid]
+        if not waiting or self.dry_run:
+            return []
+        out = []
+        for iid, key in list(waiting.items()):
+            # One call for each: a deleted ticket fails the whole call.
+            p = self.run_adapter("pull", "--keys", key)
+            try:
+                status = json.loads(p.stdout.splitlines()[0])["status"] \
+                    if p.returncode == 0 else None
+            except (ValueError, KeyError, TypeError, IndexError):
+                status = None
+            if status is None:
+                self.note("%s: could not read remote %s, whose close is still "
+                          "to be applied" % (iid[:8], key))
+            elif status == "done":
+                out.append((iid, key, by_id[iid].get("title") or ""))
+            else:
+                del waiting[iid]
+        return out
+
     def _close_pulled(self, caps, items, pulled):
         """Close the items whose ticket the pull found closed, as
-        apply_remote_closes does for the first listing, and add them to the
-        report. False when one could not be closed."""
+        apply_remote_closes does for the first listing.
+
+        One that cannot be closed is named, and kept in the same state file
+        as the cursor. Every later pull tries it again, so the cursor can
+        move on: a cursor held for one ticket would in time hide the changes
+        past the adapter's listing limit."""
+        pulled = list(dict.fromkeys(pulled))
         if not pulled:
-            return True
+            return
+        # apply_remote_closes reads this list and leaves what it closed in
+        # it. The report needs those of the first listing too.
         before, self.remote_closed = self.remote_closed, pulled
         self.note_parent_closes(items, checkpoint.load_sponsors(
             os.path.join(".work", "config.yml")))
         self.apply_remote_closes(caps)
         done = self.remote_closed
         self.remote_closed = before + [c for c in done if c not in before]
-        return len(done) == len(pulled)
+        if self.dry_run:
+            return
+        waiting = self.state.setdefault("unclosed", {})
+        for close in pulled:
+            if close in done:
+                waiting.pop(close[0], None)
+            else:
+                waiting[close[0]] = close[1]
 
     def commit_gone(self):
         """Flush the run's buffered gone marks into state.

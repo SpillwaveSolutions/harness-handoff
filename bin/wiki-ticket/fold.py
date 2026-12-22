@@ -296,9 +296,14 @@ UNRECORDED = "unrecorded"
 def _track_close(item: Dict[str, Any], ev: Dict[str, Any]) -> None:
     """Keep `close_results`, which `worklog audit` reads (O-004), in step with
     the status `ev` left. The results of an item that is not done are marked
-    `undone`, and never removed. A done item with no result that stands was
-    closed by a writer that records none, such as an older worklog: say so,
-    with the time, so that a later snapshot cannot lose it."""
+    `undone`, and never removed.
+
+    An event that closed the item and carries no result came from a writer
+    that records none, such as an older worklog. It is marked `unrecorded`
+    with its time, whatever other closes stand beside it, so the order in
+    which two branches fold does not matter. `again` is how a worklog that
+    records results says that the item was done already. A snapshot or a
+    create that is done is marked only when no result came with it."""
     results = item.get("close_results") or []
     if item.get("status") != "done":
         if results:
@@ -306,7 +311,14 @@ def _track_close(item: Dict[str, Any], ev: Dict[str, Any]) -> None:
                 dict(r, undone=True) if isinstance(r, dict) else r
                 for r in results]
         return
-    if not any(isinstance(r, dict) and not r.get("undone") for r in results):
+    sets_done = (ev.get("set") or {}).get("status") == "done"
+    if ev["op"] in ("snapshot", "create"):
+        missing = not any(isinstance(r, dict) and not r.get("undone")
+                          for r in results)
+    else:
+        missing = (sets_done or ev["op"] == "close") and not (
+            ev.get("again") or (ev.get("add") or {}).get("close_results"))
+    if missing:
         item["close_results"] = results + [
             {"ev": position(ev)[0], "kind": UNRECORDED}]
 

@@ -288,7 +288,7 @@ pass: 01J8X0M2R1...  Write the check
   closed 2026-12-23, revision a41c0d20...
   pass by bea at a41c0d20
 fail: 01J8X0M2R2...  Document it
-  closed 2026-12-24, revision a41c0d20..., reopened later
+  closed 2026-12-24, revision a41c0d20..., no longer done
   no verdict
 pass: 01J8X0M2QQ...  Ship the resume check
   closed 2026-12-26

@@ -21,7 +21,7 @@ A result is a small object, because it shares one 4096-byte event:
   digest   the subtasks a parent's approval covered (readiness.subtask_digest)
   why      what the close rests on, when nothing is against it
   against  why it fails, or an empty list
-  undone   the item was reopened later. The fold sets it.
+  undone   the item was reopened or canceled later. The fold sets it.
 """
 import calendar
 import json
@@ -116,7 +116,10 @@ def _readable(result):
     if not isinstance(result, dict) or not ULID_RE.match(
             str(result.get("ev"))):
         return False
-    kind = result["kind"]
+    if not all(isinstance(result.get(name, ""), str)
+               for name in ("kind", "rev", "digest", "why")):
+        return False
+    kind = result.get("kind")
     if kind == UNRECORDED:
         return True
     if kind not in ("task", "parent", "none") or not _texts(
@@ -143,13 +146,15 @@ def _changed(items, item, result):
 
 
 def note(items, item, event):
-    """Add the result of a close as done to `event`, before it is appended.
+    """Add to `event`, before it is appended, the result of a close as done.
     An item that is already done keeps its result: closing it twice is one
-    close. Returns the event."""
-    if (event.get("set") or {}).get("status") == "done" \
-            and item.get("status") != "done":
-        event.setdefault("add", {})["close_results"] = [
-            judge(items, item, event)]
+    close, and `again` says so to the fold. Returns the event."""
+    if (event.get("set") or {}).get("status") == "done":
+        if item.get("status") == "done":
+            event["again"] = True
+        else:
+            event.setdefault("add", {})["close_results"] = [
+                judge(items, item, event)]
     return event
 
 
@@ -180,7 +185,7 @@ def audit(found, since=0, first=None):
         if first and len(tickets) == first and item["id"] not in tickets:
             continue
         if result["kind"] == UNRECORDED:
-            unrecorded.append(item)
+            unrecorded.append((item, result))
             continue
         if result["kind"] == "none" and not why:
             left_out.append((item, "no acceptance criteria"))
@@ -188,6 +193,10 @@ def audit(found, since=0, first=None):
         counted.append(close)
         tickets.add(item["id"])
     return counted, left_out, unrecorded
+
+
+def _day(result):
+    return time.strftime("%Y-%m-%d", time.gmtime(_at(result["ev"]) / 1000))
 
 
 def _name(item):
@@ -204,11 +213,10 @@ def words(counted, left_out, unrecorded, target, errors=()):
         len(counted), tickets, "" if tickets == 1 else "s", target)]
     for item, result, why in counted:
         lines.append("%s: %s" % ("fail" if why else "pass", _name(item)))
-        closed = "  closed " + time.strftime(
-            "%Y-%m-%d", time.gmtime(_at(result["ev"]) / 1000))
+        closed = "  closed " + _day(result)
         if result["kind"] == "task":
             closed += ", revision " + (result.get("rev") or "none recorded")
-        lines.append(closed + (", reopened later" if result.get("undone")
+        lines.append(closed + (", no longer done" if result.get("undone")
                                else ""))
         lines += ["  " + w for w in why or [result.get("why") or ""]]
     if left_out:
@@ -216,7 +224,8 @@ def words(counted, left_out, unrecorded, target, errors=()):
         lines += ["  %s: %s" % (_name(item), why) for item, why in left_out]
     if unrecorded:
         lines.append("Closed with no result to judge:")
-        lines += ["  " + _name(item) for item in unrecorded]
+        lines += ["  %s: closed %s" % (_name(item), _day(result))
+                  for item, result in unrecorded]
     if errors:
         lines.append("Could not read:")
         lines += ["  " + e for e in errors]
