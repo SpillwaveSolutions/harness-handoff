@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 """checkpoint_model.py -- the checkpoint record: validate, build, decide (#183).
 
 The refusal strings are the requirement's and stay as written. A refusal
@@ -301,7 +300,7 @@ def _prereq_rows(prerequisites):
     return rows
 
 
-def _dict_rows(value):
+def dict_rows(value):
     if not isinstance(value, list):
         return []
     return [row for row in value if isinstance(row, dict)]
@@ -360,7 +359,7 @@ def import_drift(rec, imports_now):
         return []
     ref = rec.get("factory_ref") if isinstance(rec.get("factory_ref"), dict) else {}
     recorded = {(r.get("name") or "").strip(): (r.get("resolved") or "").strip()
-                for r in _dict_rows(ref.get("imports"))}
+                for r in dict_rows(ref.get("imports"))}
     drift = []
     for name in sorted(imports_now):
         now = imports_now[name]
@@ -394,7 +393,7 @@ def next_is_permitted(rec, deps_ready=None, imports_now=None):
         return False
     rev = rec.get("revision") if isinstance(rec.get("revision"), dict) else {}
     current = (rev.get("sha") or "").strip()
-    rows = _dict_rows(rec.get("evidence"))
+    rows = dict_rows(rec.get("evidence"))
     if not rows:
         return False
     for row in rows:
@@ -402,10 +401,10 @@ def next_is_permitted(rec, deps_ready=None, imports_now=None):
             return False
         if not is_passing(row.get("result")):
             return False
-    for pre in _dict_rows(rec.get("prerequisites")):
+    for pre in dict_rows(rec.get("prerequisites")):
         if (pre.get("state") or "").strip() != "done":
             return False
-    for gate in _dict_rows(rec.get("gates")):
+    for gate in dict_rows(rec.get("gates")):
         if not _gate_passed(gate, current):
             return False
     claim = rec.get("claim") if isinstance(rec.get("claim"), dict) else {}
@@ -712,3 +711,9 @@ def latest(item):
     if not history or not isinstance(history[-1], dict):
         return None
     return history[-1]
+
+
+# Deprecated alias for one release (#183, council F5): `checkpoint._latest`
+# was private and is now `latest`. Kept so an old caller still works through
+# 0.25.2. Remove in 0.25.3.
+_latest = latest

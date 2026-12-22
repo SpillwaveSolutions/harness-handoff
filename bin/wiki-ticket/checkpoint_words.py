@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 """checkpoint_words.py -- a checkpoint in plain English (#183).
 
 Everything `worklog show` and the ticket say about a checkpoint: evidence,
@@ -8,8 +7,8 @@ changes them.
 """
 from checkpoint_model import (
     MARKER,
-    _dict_rows,
-    _full_rev,
+    dict_rows,
+    is_full_revision,
     deps_ready,
     import_drift,
     is_sponsor,
@@ -25,7 +24,7 @@ def _shown_rev(sha):
     """The short revision name the pre-action view uses: its first 8
     characters. The Revision line still carries the full SHA."""
     text = (sha or "").strip()
-    return text[:SHORT_REV] if _full_rev(text) else text
+    return text[:SHORT_REV] if is_full_revision(text) else text
 
 
 def factory_words(rec, imports_now=None):
@@ -47,7 +46,7 @@ def factory_words(rec, imports_now=None):
             head += " at %s" % _shown_rev(rev)
         head += ", stage %s." % (ref.get("stage") or "").strip()
         parts.append(head)
-        for row in _dict_rows(ref.get("imports")):
+        for row in dict_rows(ref.get("imports")):
             parts.append("Import %s resolved to %s when recorded."
                          % (row.get("name"), row.get("resolved")))
         gates = ref.get("gates_applied") or []
@@ -76,8 +75,8 @@ def preaction_words(rec, deps_ready=None, imports_now=None):
     if not isinstance(rec, dict):
         return ""
     claim = rec.get("claim") if isinstance(rec.get("claim"), dict) else {}
-    gates = _dict_rows(rec.get("gates"))
-    prereqs = _dict_rows(rec.get("prerequisites"))
+    gates = dict_rows(rec.get("gates"))
+    prereqs = dict_rows(rec.get("prerequisites"))
     if not claim and not gates and not prereqs and not imports_now:
         return ""
     parts = []

@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 """checkpoint_tracker.py -- the tracker's Resume here block (#183).
 
 Render the delimited block, find and hash it in a ticket body, read its

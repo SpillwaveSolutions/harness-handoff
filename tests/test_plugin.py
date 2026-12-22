@@ -441,6 +441,14 @@ class TestInit(unittest.TestCase):
             path = os.path.join(d, rel)
             self.assertTrue(os.path.isfile(path), rel)
             self.assertTrue(os.access(path, os.X_OK), rel)
+        # Council F3 on #183: the installed facade must import and carry
+        # its public names, not just exist on disk.
+        probe = sh(d, sys.executable, "-c",
+                   "import sys; sys.path.insert(0, 'bin/wiki-ticket'); "
+                   "import checkpoint; "
+                   "print(callable(checkpoint.latest), "
+                   "hasattr(checkpoint.SECRET, 'search'))")
+        self.assertEqual(probe.stdout.strip(), "True True")
 
     def test_idempotent_and_lossless(self):
         d = init_repo(self)
