@@ -117,7 +117,9 @@ def _scalar(v):
             if sep:
                 out[pk.strip()] = _scalar(pv.strip())
         return out
-    if re.fullmatch(r"-?\d+", v):
+    # A leading zero means a string such as a hex hash prefix (#209), not a
+    # number: 03087172 must not read back as 3087172.
+    if re.fullmatch(r"-?(0|[1-9]\d*)", v):
         return int(v)
     if len(v) >= 2 and v[0] == v[-1] and v[0] in "\"'":
         return v[1:-1]

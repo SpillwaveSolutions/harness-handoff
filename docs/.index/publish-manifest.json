@@ -1,5 +1,5 @@
 {
- "git_hash": "d699580",
+ "git_hash": "2631f81",
  "pages": [
   {
    "frozen": false,
@@ -25,7 +25,7 @@
    "frozen": false,
    "page_name": "Index-Releases",
    "render": "as-is",
-   "render_hash": "7805306b2802",
+   "render_hash": "e02f8751c946",
    "source": "docs/.index/rendered/releases.md",
    "title": "Releases Index",
    "truth_state": "current",
@@ -45,7 +45,7 @@
    "frozen": false,
    "page_name": "Index-Traceability",
    "render": "as-is",
-   "render_hash": "b9f9a129e6f9",
+   "render_hash": "efcf7a968ae9",
    "source": "docs/.index/rendered/traceability.md",
    "title": "Traceability Index",
    "truth_state": "current",
@@ -875,7 +875,7 @@
    "frozen": false,
    "page_name": "Release-v0.25.0",
    "render": "as-is",
-   "render_hash": "ba7b50aaa1d3",
+   "render_hash": "50d9264dee78",
    "source": "docs/.index/rendered/releases/v0.25.0.md",
    "title": "Release v0.25.0",
    "truth_state": "shipped",
@@ -5095,10 +5095,10 @@
    "frozen": false,
    "page_name": "Ticket-01M9Q5TJQ1450XFGQWDTR1KCGF",
    "render": "as-is",
-   "render_hash": "13481623fc96",
+   "render_hash": "18f698ea8547",
    "source": "docs/.index/rendered/tickets/01M9Q5TJQ1450XFGQWDTR1KCGF.md",
    "title": "Cut the v0.25.0 release",
-   "truth_state": "in-progress",
+   "truth_state": "done",
    "wiki_key": "item/01M9Q5TJQ1450XFGQWDTR1KCGF"
   },
   {
@@ -6102,13 +6102,13 @@
    "wiki_key": "plugin-guide"
   },
   {
-   "banner": "> **Current** : this is the living version; regenerated at 2026-12-21T17:24:11Z. Historical snapshots are linked from [[Index-Releases]].",
+   "banner": "> **Current** : this is the living version; regenerated at 2026-12-22T00:34:01Z. Historical snapshots are linked from [[Index-Releases]].",
    "frozen": false,
    "page_name": "Roadmap",
    "render": "doc+banner",
-   "render_hash": "4c9875777d2b",
+   "render_hash": "8a83cad1b7f5",
    "source": "docs/roadmap.md",
-   "source_hash": "f2d9b45ef0c8",
+   "source_hash": "2c536135818b",
    "title": "Roadmap",
    "truth_state": "current",
    "wiki_key": "roadmap"

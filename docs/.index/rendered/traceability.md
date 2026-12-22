@@ -17,7 +17,7 @@ _The evidence chain: plan → item → ticket → code → release, forward and 
 - targets: release/v0.25.0
 
 ### Cut the v0.25.0 release
-`01M9Q5TJQ1450XFGQWDTR1KCGF` · status: in_progress
+`01M9Q5TJQ1450XFGQWDTR1KCGF` · status: done
 - targets: release/v0.25.0
 
 ### Roadmap resolves archived prerequisites instead of reporting them as unknown open blockers
