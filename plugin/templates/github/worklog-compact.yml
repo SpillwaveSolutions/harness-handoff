@@ -76,7 +76,12 @@ jobs:
       # roadmap, so it never supersedes one.
       - name: close superseded bot PRs
         # Only a run that compacts replaces the open compaction PR; a
-        # sync-only run leaves it for the next compacting run.
+        # sync-only run leaves it for the next compacting run. Known gap
+        # (sync_owner: ci only): a sync-only run then opens its own
+        # "record ticket links" PR beside it, and both edit
+        # .work/todo.jsonl, so whichever merges second conflicts. The next
+        # compacting run closes both and redoes the sync, which is
+        # idempotent, so nothing is lost.
         if: needs.guard.outputs.compact == 'true'
         run: |
           for n in $(gh pr list --state open --json number,headRefName \
@@ -106,6 +111,9 @@ jobs:
           bin/wiki-ticket/worklog sync --push-only --force --retry-base-delay 1 \
             || echo "::warning::ticket sync failed; compaction continues" | tee -a "$GITHUB_STEP_SUMMARY"
 
+      # The guard read triggers at the merged commit; this job checks out
+      # main. A config change merged between the two jobs takes effect one
+      # run late: at most one compaction under the old setting.
       - name: compact
         if: needs.guard.outputs.compact == 'true'
         run: python3 bin/wiki-ticket/compact.py

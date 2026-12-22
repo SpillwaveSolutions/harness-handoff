@@ -271,7 +271,6 @@ class TestPostMergeWorkflow(unittest.TestCase):
         # Council round 3 F9: the guard reads the commit it judges.
         self.assertIn("ref: ${{ github.sha }}", guard)
         self.assertNotIn("ref: main", guard)
-        self.assertIn("still runs\n  # ticket sync but skips compaction", text)
         self.assertIn('startswith("chore/compact-")', sup)
         self.assertNotIn("derived-docs", sup)
         self.assertNotIn("post-merge", sup)

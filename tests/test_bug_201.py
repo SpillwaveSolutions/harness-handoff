@@ -67,6 +67,14 @@ class TestProvenanceEvent(unittest.TestCase):
         ])
         self.assertEqual(got, {"ev": ev(5)["ev"], "git": "ccccccc"})
 
+    def test_a_malformed_prov_ev_counts_as_itself(self):
+        """Round 4 C4: only a real ULID stands in for the compactor line."""
+        for bad in ("x", 7, None, "Z" * 26, "8" + "0" * 25):
+            got = self.prov([ev(1, git="aaaaaaa"),
+                             ev(9, actor="compactor", op="snapshot",
+                                git="bbbbbbb", prov_ev=bad, prov_git="ccccccc")])
+            self.assertEqual(got, {"ev": ev(9)["ev"], "git": "bbbbbbb"}, bad)
+
     def test_prov_without_a_sha_records_none(self):
         got = self.prov([ev(9, actor="compactor", op="snapshot",
                             git="bbbbbbb", prov_ev=ev(1)["ev"])])

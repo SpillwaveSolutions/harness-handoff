@@ -115,7 +115,10 @@ class TestDecide(GuardCase):
                    {"head": None, "merged_at": merged},
                    {"head": {}, "merged_at": merged},
                    {"head": {"ref": ""}, "merged_at": merged},
-                   {"merged_at": merged}):
+                   {"merged_at": merged},
+                   {},  # round 4 C1: no merged_at at all
+                   {"head": {"ref": "feature/x"}, "merged_at": True},
+                   {"head": {"ref": "feature/x"}, "merged_at": 1}):
             self.gh([pr])
             got, out = self.run_guard()
             self.assertEqual(got, {"run": "true", "compact": "false"}, pr)
@@ -154,7 +157,7 @@ class TestDecide(GuardCase):
     def test_an_unmerged_associated_pr_is_not_the_merge(self):
         self.gh([self.pr("chore/compact-9", merged=False)])
         got, _ = self.run_guard()
-        self.assertEqual(got["run"], "true")
+        self.assertEqual(got, {"run": "true", "compact": "true"})
 
     def test_schedule_and_manual_runs_always_compact(self):
         self.config(WITHOUT_COMPACT)

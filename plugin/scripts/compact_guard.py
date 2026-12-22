@@ -58,7 +58,14 @@ def merged_head(repo: str, sha: str):
     if not isinstance(pulls, list) or not all(isinstance(pr, dict) for pr in pulls):
         return None
     for pr in pulls:
-        if pr.get("merged_at"):
+        # The API always sends merged_at: null or a timestamp.
+        # A missing key or any other type is an answer we can't read.
+        if "merged_at" not in pr:
+            return None
+        merged = pr["merged_at"]
+        if merged is not None and not isinstance(merged, str):
+            return None
+        if merged:
             head = pr.get("head")
             ref = head.get("ref") if isinstance(head, dict) else None
             # A merged PR with no usable branch name is an API failure too.
@@ -100,7 +107,7 @@ def decide(event: str, repo: str, sha: str, config: str = triggers.CONFIG):
     return True, True, f"push of {head or sha}"
 
 
-def main(argv=None) -> int:
+def main() -> int:
     env = os.environ
     run, compact, reason = decide(env.get("EVENT", ""),
                                   env.get("GITHUB_REPOSITORY", ""),

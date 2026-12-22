@@ -57,7 +57,7 @@ def top_event(paths):
     return top
 
 
-_ULID = re.compile(r"[0-9A-HJKMNP-TV-Z]{26}")
+_ULID = re.compile(r"[0-7][0-9A-HJKMNP-TV-Z]{25}")
 
 
 def _is_ulid(value):
