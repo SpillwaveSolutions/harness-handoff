@@ -1541,16 +1541,20 @@ def cmd_readiness(a):
 def cmd_audit(a):
     """O-004. Whether each close cites evidence for the revision it covers."""
     import close_audit
+
+    def bad(why):
+        print(f"worklog: {why}", file=sys.stderr)
+        sys.exit(close_audit.BAD_INPUT)
     if a.first < 1:
-        sys.exit("worklog: --first must be 1 or more")
+        bad("--first must be 1 or more")
     for path in a.log or []:
-        if not os.path.exists(path):
-            sys.exit(f"worklog: no log at {path}")
+        if not os.path.isfile(path):
+            bad(f"no log at {path}")
     try:
         lines, code = close_audit.run(a.log or PATHS, _sponsors(), a.since,
                                       a.first)
     except close_audit.BadDate as e:
-        sys.exit(f"worklog: {e.args[0]}")
+        bad(e.args[0])
     print("\n".join(lines))
     sys.exit(code)
 

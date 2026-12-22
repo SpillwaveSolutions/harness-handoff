@@ -481,8 +481,19 @@ def _combine_update(result: "FoldResult", item: Dict[str, Any],
 
 def fold(paths: Iterable[str] = ("todo.jsonl", "done.jsonl")) -> FoldResult:
     result = FoldResult()
-    events = apply_watermark(dedupe_and_sort(read_lines(paths, result), result), result)
+    return fold_events(ordered_events(paths, result), result)
 
+
+def ordered_events(paths: Iterable[str], result: FoldResult) -> List[Dict[str, Any]]:
+    """The events the fold applies, in the order it applies them."""
+    return apply_watermark(dedupe_and_sort(read_lines(paths, result), result), result)
+
+
+def fold_events(events: Iterable[Dict[str, Any]],
+                result: Optional[FoldResult] = None) -> FoldResult:
+    """Fold events that ordered_events returned, or the first part of them:
+    an item's events up to a close give the item as that close saw it."""
+    result = result or FoldResult()
     for ev in events:
         iid, op = ev["item"], ev["op"]
         known = iid in result.items

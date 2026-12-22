@@ -275,7 +275,7 @@ subtask needs no verdict.
 
 ### audit
 
-*(0.25.2)* Whether each close cites evidence for the revision it covers. It
+*(0.25.3)* Whether each close cites evidence for the revision it covers. It
 changes nothing.
 
 ```bash
@@ -283,29 +283,43 @@ bin/wiki-ticket/worklog audit --since 2026-12-23 --first 20
 ```
 
 ```
-Audit of closes: 2 counted, target 20
+Audit of closes: 3 counted, target 20
 pass: 01J8X0M2R1...  Write the check
   closed 2026-12-23, revision a41c0d20...
   pass by bea at a41c0d20
 fail: 01J8X0M2R2...  Document it
-  closed 2026-12-24, revision a41c0d20...
+  closed 2026-12-24, revision a41c0d20..., reopened later
   no verdict
+pass: 01J8X0M2QQ...  Ship the resume check
+  closed 2026-12-26
+  approved by the sponsor rick at 2026-12-26T15:02:11Z
 Not counted:
   01J8X0M2R3...  Tidy the changelog: no acceptance criteria
-Result: failed, 1 of 2 closes lack current evidence
+Result: failed, 1 of 3 closes lack current evidence
 ```
 
-It counts the first `N` items closed as done since the start that have
-acceptance criteria or subtasks. A task passes when every check passed on its
-latest checkpoint's revision and somebody who did not do the work accepted that
-revision. A parent passes when a sponsor approved the close and no subtask
-changed since. A forced close fails. `--log PATH` reads another log, and can be
-repeated. It exits 0 when the audit passed, 1 when a close failed, and 2 when
-there are fewer closes than the target.
+It counts the first `N` closes as done since the start whose item has acceptance
+criteria or subtasks, and names the closes it left out up to that point. A
+task passes when every check passed on its latest checkpoint's revision and
+somebody who did not do the work accepted that revision. A parent passes when a
+sponsor approved the close and no subtask changed since. A forced close fails.
 
-The log records what people entered, so evidence added after the close counts
-too. Compaction keeps only an item's last event time, so a close it has folded
-is dated by that event.
+Each close is judged on the item as that close saw it. Evidence added later does
+not repair it, and a close that was reopened still counts, so one ticket can
+appear more than once.
+
+`--log PATH` reads another log, and can be repeated.
+
+| Exit code | Meaning |
+|---|---|
+| 0 | Passed: the target was reached and every close passed |
+| 1 | A close failed |
+| 2 | Bad input |
+| 3 | Not finished: fewer closes than the target, and none failed |
+
+Compaction folds an item's events into one. A close it has folded is dated by
+the item's last event before that compaction and is judged on the item as it was
+then, and a close that was already reopened is no longer in the log.
 
 ### reopen
 
