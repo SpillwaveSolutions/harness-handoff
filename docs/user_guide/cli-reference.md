@@ -826,7 +826,27 @@ creates are skipped for that run and the report says so. A deliberate
 `worklog unlink` is never undone by the probe. The probe sees what the
 adapter's pull returns (GitHub: `--state all`, capped at 1000, through
 search that can lag a create by seconds), so a capped or lagging listing can
-still let a duplicate through; `dedupe --dry-run` finds those.
+still let a duplicate through. The run that creates one reports it (below).
+
+*(0.25.2, FR-018)* **A duplicate is reported by the run that made it.** Two
+sync runs can both see no ticket and both create one. A run that created a
+ticket lists the tracker again before it ends. If an item has more than one
+ticket, the report names each one with its link and says which it proposes to
+keep, by the rule `dedupe` uses. Nothing is closed: the coordinator confirms
+with `worklog dedupe --collapse-agreed`, and until then every report lists the
+duplicate again. When the listing fails, is capped, or does not show the
+ticket this run just made, the report says `duplicates could not be checked`
+and why.
+
+```
+duplicate tickets (one item, more than one ticket):
+  - 01KYA99TVCGX79HFNHN1DVT7Y6  Ship the resume check
+    461 (https://github.com/owner/repo/issues/461), open
+    462 (https://github.com/owner/repo/issues/462), open, created by this run
+    proposed to keep: 462, because the log links the item to it
+    nothing was closed. When the coordinator agrees: worklog dedupe --collapse-agreed
+    another sync run may have linked the other ticket: merge its log before collapsing
+```
 
 *(0.24.3)* `--keys` is additive, not a filter: the scope is *open* ∪
 *hash-dirty* ∪ `--keys`, so naming one key does not stop the rest of a dirty

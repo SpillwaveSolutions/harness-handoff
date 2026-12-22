@@ -45,6 +45,17 @@ is gone. An adapter that leaves it out, or sets it to `false`, skips read-back.
 The GitHub and fake adapters declare it. The dispatcher never checks the
 `system` name for this.
 
+Optional capability: `"fresh_listing": true` says `pull --since <rev> --fresh`
+lists tickets without going through a search index, so a ticket another sync
+run just made is in it. After a create the dispatcher lists again with
+`--fresh` and reports any item that has two tickets. An adapter that leaves it
+out gets the ordinary `pull --since`, repeated until the ticket this run made
+shows up; if it never does, the report says duplicates could not be checked.
+
+Optional capability: `"listing_cap": <n>` is the most tickets one
+`pull --since` can return. A listing that reaches it is reported as not fully
+checked for duplicates. Leave it out when there is no cap.
+
 ## Taxonomy mapping (worklog-spec §5.4 v1.7; plan 2026-07-18-work-taxonomy §3.4)
 
 Items carry `level` (epic|story|task|subtask), `kind` (feature|bug|ops|triage),

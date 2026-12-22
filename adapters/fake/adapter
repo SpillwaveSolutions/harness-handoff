@@ -11,6 +11,11 @@ Test-only subcommands (underscore-prefixed, not part of the contract):
   _counters          print the counters object
   _fail_next <code>  make the next push exit with <code>
   _fail_next_pull <code>  make the next pull exit with <code>
+  _lag <n>           hide each ticket created from now on from its first <n>
+                     listings, the way a tracker's index lags (D-005). A pull
+                     with --fresh or --keys still sees it.
+
+$WORKLOG_FAKE_NO_FRESH=1 drops the `fresh_listing` capability.
 """
 import datetime
 import json
@@ -36,6 +41,7 @@ CAPABILITIES = {
     # The tracker keeps an editable Resume here section; the dispatcher
     # reads it back before each push (#177).
     "resume_here_readback": True,
+    "fresh_listing": not os.environ.get("WORKLOG_FAKE_NO_FRESH"),
 }
 
 
@@ -95,6 +101,8 @@ def cmd_push():
         state["tickets"][key] = {"item": req.get("item") or {},
                                  "marker": req.get("marker"),
                                  "closed": False, "rev": now()}
+        if state.get("lag"):
+            state["tickets"][key]["hidden"] = state["lag"]
         state["counters"]["creates"] = n
     elif op == "update":
         key = req.get("key")
@@ -119,6 +127,7 @@ def cmd_push():
 
 def cmd_pull(argv):
     since, keys = None, None
+    fresh = "--fresh" in argv
     args = iter(argv)
     for a in args:
         if a == "--since":
@@ -133,12 +142,18 @@ def cmd_pull(argv):
         print("fake: injected pull failure %d" % code, file=sys.stderr)
         return code
     state["counters"]["pulls"] += 1
+    hidden = set()
+    if not fresh and keys is None:
+        for key, t in state["tickets"].items():
+            if t.get("hidden"):
+                hidden.add(key)
+                t["hidden"] -= 1
     save_state(state)
     for key in sorted(state["tickets"]):
         t = state["tickets"][key]
         if keys is not None and key not in keys:
             continue
-        if since and t["rev"] <= since:
+        if key in hidden or (since and t["rev"] <= since):
             continue
         print(json.dumps(ticket_line(key, t)))
     return 0
@@ -198,6 +213,11 @@ def main(argv):
     if verb == "_fail_next_pull" and rest:
         state = load_state()
         state["fail_next_pull"] = int(rest[0])
+        save_state(state)
+        return 0
+    if verb == "_lag" and rest:
+        state = load_state()
+        state["lag"] = int(rest[0])
         save_state(state)
         return 0
     print("fake: unknown or incomplete verb: %r" % (argv,), file=sys.stderr)
