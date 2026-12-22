@@ -1643,6 +1643,32 @@ class TestResolveResumeConflict(Sandbox):
         rec = self.show(item)["checkpoint_history"][-1]
         self.assertEqual(rec["next"]["text"], "route review to the worker")
 
+    def test_only_a_tracker_reported_editor_is_marked_verified(self):
+        # Council F3: the conflict records whether the tracker reported it.
+        item, _key, _remote = self._both_sides(editor="Rick")
+        self.assertIs(self.show(item)["_conflicts"][-1].get(
+            "remote_verified"), True)
+
+    def test_an_unflagged_conflict_is_not_the_sponsors_text(self):
+        # Council F3: a conflict recorded before remote_verified existed
+        # carries a plain who-line name. It must not count as the sponsor's.
+        item, _key, _remote = self._both_sides(editor="Rick")
+        log = os.path.join(self.dir, ".work", "todo.jsonl")
+        with open(log, encoding="utf-8") as fh:
+            lines = fh.read().splitlines()
+        out_lines = []
+        for line in lines:
+            ev = json.loads(line)
+            if ev.get("op") == "conflict":
+                ev["set"].pop("remote_verified", None)
+            out_lines.append(json.dumps(ev, sort_keys=True))
+        with open(log, "w", encoding="utf-8") as fh:
+            fh.write("\n".join(out_lines) + "\n")
+        out = self._resolve(item, "local", reason="old conflict")
+        self.assertNotIn("refused", out)
+        rec = self.show(item)["checkpoint_history"][-1]
+        self.assertEqual(rec["next"]["text"], "route review to the worker")
+
     def test_a_forged_who_line_does_not_make_the_sponsor(self):
         # bea edited the tracker and typed Rick into the who line.
         item, _key, _remote = self._both_sides(editor="bea", who="Rick")

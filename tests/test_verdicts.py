@@ -33,7 +33,7 @@ class VerdictRead(unittest.TestCase):
         env = dict(os.environ)
         env["WORKLOG_NO_SESSION_WARN"] = "1"
         return subprocess.run(
-            [sys.executable, self.wl_path, "--actor", "ada", *args],
+            [sys.executable, self.wl_path, "--actor", getattr(self, "actor", "ada"), *args],
             cwd=self.dir, capture_output=True, text=True, env=env)
 
     def wl(self, *args):
@@ -87,6 +87,7 @@ class VerdictRead(unittest.TestCase):
 
     def test_the_sponsors_approval_names_the_current_revision(self):
         self.sponsors("[RichardHightower, Sponsor]")
+        self.actor = "sponsor"
         self.checkpoint(
             "--verdict-kind", "approval",
             "--verdict-by", "sponsor",
@@ -109,8 +110,20 @@ class VerdictRead(unittest.TestCase):
 
     def test_a_sponsor_alias_matches_in_any_case(self):
         self.sponsors("\n    - RichardHightower\n    - rick")
+        self.actor = "RichardHightower"
         self.approve("RICK")
         self.assertIn("approved by the sponsor at a41c0d20", self.words())
+
+    def test_a_worker_typing_the_sponsors_name_is_not_the_sponsors_approval(self):
+        # Council F1: --verdict-by is typed by whoever writes the checkpoint.
+        self.sponsors("[RichardHightower, rick]")
+        self.approve("rick")  # written by ada, a worker
+        text = self.words()
+        self.assertNotIn("approved by the sponsor", text)
+        self.assertIn("approval naming rick at a41c0d20, recorded by ada; "
+                      "not verified as the sponsor's.", text)
+        self.assertIn('"recorded_by":"ada","result":"approved"',
+                      self.log_text())
 
     def test_an_unverified_sponsor_name_is_not_the_sponsor(self):
         self.sponsors("[rick]")

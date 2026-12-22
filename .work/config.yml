@@ -88,5 +88,8 @@ retention:
 # tracker login, a worklog actor). Only a tracker-verified editor or an
 # approval `by` that matches one of these, any case, is the sponsor. A name
 # marked "(unverified)" never is. Empty or absent: nobody is the sponsor.
+# An approval also needs a sponsor to have recorded the checkpoint row.
+# Security: list only accounts a person uses. If a worker or bot syncs with
+# a sponsor's token, its edits would count as the sponsor's.
 handoff:
   sponsors: [RichardHightower, rick]

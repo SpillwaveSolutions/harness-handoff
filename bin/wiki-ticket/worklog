@@ -565,6 +565,8 @@ def cmd_conflict(a):
         ev["set"]["remote_author"] = a.remote_by
     if a.remote_at:
         ev["set"]["remote_time"] = a.remote_at
+    if getattr(a, "remote_verified", False):
+        ev["set"]["remote_verified"] = True
     append(ev)
 
 
@@ -658,8 +660,12 @@ def _resolve_resume_here(a, item, conflict):
     refused = ""
     remote_by = (conflict.get("remote_author") or "").strip()
     sponsors = checkpoint.load_sponsors(os.path.join(".work", "config.yml"))
-    sponsor_text = bool(remote.strip()) and checkpoint.is_sponsor(
-        remote_by, sponsors)
+    # Council F3: the editor counts only when the tracker reported it
+    # (remote_verified). A conflict recorded before that flag existed, or
+    # one whose author came from the block's own who line, is unverified.
+    sponsor_text = (bool(remote.strip())
+                    and conflict.get("remote_verified") is True
+                    and checkpoint.is_sponsor(remote_by, sponsors))
     if take == "local" and sponsor_text:
         take = "remote"
         refused = "%s (%s is a configured sponsor)" % (
@@ -2300,6 +2306,10 @@ cf.add_argument("--local-by", dest="local_by", default="")
 cf.add_argument("--local-at", dest="local_at", default="")
 cf.add_argument("--remote-by", dest="remote_by", default="")
 cf.add_argument("--remote-at", dest="remote_at", default="")
+cf.add_argument("--remote-verified", dest="remote_verified",
+                action="store_true",
+                help="the tracker reported --remote-by as the editor; only "
+                     "then can it be a sponsor's text in resolve")
 
 rv = sub.add_parser("resolve"); rv.set_defaults(fn=cmd_resolve)
 rv.add_argument("item")

@@ -552,6 +552,10 @@ def build(actions, blockers, url, sha, baseline_revision, baseline_command,
     gate_rows = _gate_rows(gates)
     prereq_rows = _prereq_rows(prerequisites)
     verdict_rows = _verdict_rows(verdicts)
+    for row in verdict_rows:
+        # Council F1: who typed the row. `by` is whatever the writer typed;
+        # an approval is the sponsor's only when a sponsor recorded it.
+        row["recorded_by"] = (actor or "").strip()
     factory_ref = _factory_ref(factory)
     record = {
         "recorded_at": recorded_at,
@@ -633,7 +637,9 @@ def verdict_words(rec, sponsors=None):
     A verdict covers its own revision only. A different current revision
     is not reviewed. An empty revision covers nothing. An approval of the
     current revision is the sponsor's only when its `by` is a configured
-    sponsor (#182); anyone else's is an approval by that person. With no
+    sponsor (#182) and a configured sponsor recorded the row (council F1:
+    `by` is typed by the writer); anyone else's is an approval by that
+    person, and a sponsor's name typed by someone else is unverified. With no
     sponsors configured, nobody is the sponsor. A verdict is never that
     approval. No rows adds nothing.
     """
@@ -665,6 +671,16 @@ def verdict_words(rec, sponsors=None):
             sentences.append(
                 "By: %s. Result: %s. approval by %s at %s; not the sponsor."
                 % (by, result, by, current_shown or shown))
+            continue
+        writer = (row.get("recorded_by") or "").strip()
+        if kind == "approval" and covers and not is_sponsor(writer, sponsors):
+            # Council F1: the row names a sponsor, but a sponsor did not
+            # record it (or it predates recorded_by), so it is a claim.
+            sentences.append(
+                "By: %s. Result: %s. approval naming %s at %s, recorded by "
+                "%s; not verified as the sponsor's."
+                % (by, result, by, current_shown or shown,
+                   writer or "an unnamed writer"))
             continue
         if kind == "approval" and covers:
             sentences.append(
@@ -774,8 +790,15 @@ UNVERIFIED = "(unverified)"
 def load_sponsors(path):
     """#181. Names under `handoff.sponsors`: every name a sponsor goes by
     (a tracker login, a worklog actor). An empty list when none is
-    configured, and then nobody is the sponsor."""
-    return handoff_list(path, "sponsors") or []
+    configured, and then nobody is the sponsor.
+
+    An unreadable config also reads as no sponsors, so a read error makes
+    nobody the sponsor instead of stopping `worklog show`.
+    """
+    try:
+        return handoff_list(path, "sponsors") or []
+    except SystemExit:
+        return []
 
 
 def bare_name(name):
@@ -786,6 +809,9 @@ def bare_name(name):
     return name
 
 
+TRACKER_FALLBACK = "tracker"
+
+
 def is_sponsor(name, sponsors):
     """True when a verified name matches a configured sponsor, any case.
 
@@ -793,6 +819,10 @@ def is_sponsor(name, sponsors):
     """
     name = (name or "").strip()
     if not name or name.lower().endswith(UNVERIFIED):
+        return False
+    if name.casefold() == TRACKER_FALLBACK:
+        # The name used when the tracker reported no editor at all. It
+        # names nobody, so it is never the sponsor, whatever the config.
         return False
     return name.casefold() in {
         str(s).strip().casefold() for s in sponsors or [] if str(s).strip()}
@@ -819,9 +849,9 @@ def handoff_list(path, key):
     except OSError as exc:
         # An unreadable config must not widen the roster to the log.
         raise SystemExit("worklog: cannot read %s: %s" % (path, exc))
-    in_handoff = in_workers = False
+    in_handoff = in_key = False
     label = key + ":"
-    workers_indent = child_indent = None
+    key_indent = child_indent = None
     found = None
     for raw in lines:
         if not raw.strip() or raw.lstrip().startswith("#"):
@@ -830,12 +860,12 @@ def handoff_list(path, key):
         body = raw.split(" #", 1)[0].strip()
         if indent == 0:
             in_handoff = body.startswith("handoff:")
-            in_workers = False
+            in_key = False
             child_indent = None
             continue
         if not in_handoff:
             continue
-        if in_workers and indent == workers_indent and body.startswith("-"):
+        if in_key and indent == key_indent and body.startswith("-"):
             # An indentless block list: `<key>:` then `- ada` at its indent.
             name = body[1:].strip().strip("'\"")
             if name:
@@ -849,14 +879,14 @@ def handoff_list(path, key):
             if rest.startswith("[") and rest.endswith("]"):
                 found = [w.strip().strip("'\"") for w in rest[1:-1].split(",")
                          if w.strip()]
-                in_workers = False
+                in_key = False
             else:
-                in_workers = True
-                workers_indent = indent
+                in_key = True
+                key_indent = indent
             continue
-        if in_workers:
-            if indent <= workers_indent or not body.startswith("-"):
-                in_workers = False
+        if in_key:
+            if indent <= key_indent or not body.startswith("-"):
+                in_key = False
                 continue
             name = body[1:].strip().strip("'\"")
             if name:

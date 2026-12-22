@@ -427,6 +427,9 @@ class Dispatcher:
         # only names an author marked unverified.
         _named, remote_when = checkpoint.block_who_when(remote_block)
         remote_who = tracker_editor(before, remote_block)
+        # Council F3: record whether the tracker itself reported the editor.
+        # Only then may resolve treat that editor as a sponsor.
+        verified = bool(str((before or {}).get("edited_by") or "").strip())
         rev = ((before.get("external") or {}).get("rev") or "")
         if not remote_when:
             remote_when = rev
@@ -440,6 +443,7 @@ class Dispatcher:
                 "--remote-rev", remote_when or rev or "unknown",
                 "--local-by", local_who, "--local-at", local_when,
                 "--remote-by", remote_who, "--remote-at", remote_when,
+                *(["--remote-verified"] if verified else []),
                 fatal=False)
             self.counts["conflicts"] += 1
         print("conflict: Resume here on %s" % key)
