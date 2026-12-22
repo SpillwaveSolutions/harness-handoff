@@ -407,7 +407,7 @@ def cmd_close(a):
         import readiness
         over = readiness.open_problems(r.items, item["id"])
         if over:
-            ev["set"]["close_forced"] = _forced(a, ev["ts"], over, "")
+            ev["set"]["close_forced"] = _forced(a, ev["ts"], over, None)
     if a.resolution:
         ev["set"]["resolution"] = a.resolution
     append(ev)
@@ -418,14 +418,14 @@ def _sponsors():
     return checkpoint.load_sponsors(os.path.join(".work", "config.yml"))
 
 
-def _forced(a, at, over, marks):
+def _forced(a, at, over, covered):
     """The record of a forced close: who, when, and what it passed over."""
     import readiness
-    rows, more = readiness.fitting(over, marks)
+    rows, more = readiness.fitting(over, covered, a.resolution)
     rec = {"by": a.actor, "at": at,
            "over": rows + ([f"and {more} more"] if more else [])}
-    if marks:
-        rec["marks"] = marks
+    if covered:
+        rec["covered"] = covered
     if a.from_tracker:
         rec.update({"by": "the tracker", "via": a.actor})
     return rec
@@ -484,7 +484,7 @@ def _parent_close(a, items, parent, at):
                  f"{a.actor} is not in handoff.sponsors in .work/config.yml "
                  f"(sponsors: {named or 'none'})")
     problems = readiness.close_problems(items, parent["id"], bool(sponsors))
-    marks = readiness.close_marks(items, parent["id"], bool(sponsors))
+    covered = readiness.close_snapshot(items, parent["id"], bool(sponsors))
     lines = "\n".join("  " + p for p in problems)
     approves_ready = a.approve and not problems  # --force adds nothing then
     may_force = is_sponsor or a.from_tracker or not sponsors
@@ -500,7 +500,7 @@ def _parent_close(a, items, parent, at):
                 else []) + problems
         if not over:
             return {}
-        return {"close_forced": _forced(a, at, over, marks)}
+        return {"close_forced": _forced(a, at, over, covered)}
     if problems:
         sys.exit(f"worklog: {parent['id']} cannot close yet:\n{lines}\n"
                  f"See `worklog readiness {parent['id']}`. Record a verdict "
@@ -513,8 +513,9 @@ def _parent_close(a, items, parent, at):
                  f"sponsor's approval ({named}). The sponsor runs: "
                  f"worklog --actor {sponsors[0]} close {parent['id']} --approve")
     rows, more = readiness.fitting(
-        readiness.approved_subtasks(items, parent["id"]), marks)
-    approval = {"by": a.actor, "at": at, "subtasks": rows, "marks": marks}
+        readiness.approved_subtasks(items, parent["id"]), covered,
+        a.resolution)
+    approval = {"by": a.actor, "at": at, "subtasks": rows, "covered": covered}
     if more:
         approval["more"] = more
     return {"close_approval": approval}
@@ -2485,7 +2486,8 @@ c.add_argument("--force", action="store_true",
                     ".work/config.yml names handoff.sponsors")
 c.add_argument("--approve", action="store_true",
                help="the sponsor's approval of a parent's close; required "
-                    "when .work/config.yml names handoff.sponsors")
+                    "when .work/config.yml names handoff.sponsors, and "
+                    "refused when it names none")
 c.add_argument("--from-tracker", dest="from_tracker", action="store_true",
                help=argparse.SUPPRESS)  # sync: the ticket is already closed
 

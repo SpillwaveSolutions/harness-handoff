@@ -608,58 +608,67 @@ class Close(Workspace):
         items["NEW"] = dict(items[good], id="NEW", title="Late")
         self.assertEqual(over(items), ["NEW  Late: added after the close"])
 
-    def test_a_large_parent_still_fits_in_one_event(self):
-        items = {"P": {"id": "P"}}
-        for n in range(400):
+    def many(self, count, status="done"):
+        """A parent with `count` subtasks, each in order when done."""
+        items = {"P": {"id": "P", "status": "done"}}
+        for n in range(count):
             iid = "01J8X0M2QQ4T7N0B6V5C3D%04d" % n
             items[iid] = {"id": iid, "parent": "P", "title": "T" * 80,
-                          "status": "todo"}
-
-        def fits(count):
-            some = dict(list(items.items())[:count + 1])
-            marks = readiness.close_marks(some, "P", True)
-            rows, more = readiness.fitting(
-                readiness.close_problems(some, "P", True), marks)
-            self.assertEqual(len(rows) + more, count)
-            self.assertLessEqual(len(json.dumps([rows, marks])), 3100)
-            return marks, more
-        self.assertEqual(fits(3)[1], 0)
-        marks, more = fits(100)
-        self.assertTrue(marks and more)
-        self.assertEqual(fits(400)[0], "")
-        # Without marks nothing is taken as settled.
-        parent = {"id": "P", "status": "done",
-                  "close_forced": {"by": "rick", "over": []}}
-        over = readiness.passed_over(items, parent, ["rick"])
-        self.assertIn("a later change to one cannot be shown", over[0])
-        self.assertEqual(len(over), 401)
-
-    def test_a_subtask_left_out_of_the_readable_rows_is_still_watched(self):
-        items = {"P": {"id": "P", "status": "done"}}
-        for n in range(100):
-            iid = "01J8X0M2QQ4T7N0B6V5C3D%04d" % n
-            items[iid] = {"id": iid, "parent": "P", "status": "done",
-                          "checkpoint_history": [{
+                          "status": status, "checkpoint_history": [{
                               "revision": {"sha": NEW}, "held_by": "ada",
                               "evidence": [{"check": "t", "result": "pass",
                                             "revision": NEW}],
                               "verdicts": [{"kind": "verdict", "by": "bea",
-                                            "result": "pass", "revision": NEW}],
-                          }]}
-        marks = readiness.close_marks(items, "P", True)
-        rows, more = readiness.fitting(
-            readiness.approved_subtasks(items, "P"), marks)
-        self.assertGreater(more, 0)
-        items["P"]["close_approval"] = {"by": "rick", "subtasks": rows,
-                                        "marks": marks}
-        self.assertEqual(readiness.passed_over(items, items["P"], ["rick"]), [])
-        last = items[iid]["checkpoint_history"][0]
-        last["revision"]["sha"] = OLD
-        for row in last["evidence"] + last["verdicts"]:
-            row["revision"] = OLD
-        self.assertEqual(
-            readiness.passed_over(items, items["P"], ["rick"]),
-            [iid + "  : changed after the approval, now at 8996527e"])
+                                            "result": "pass",
+                                            "revision": NEW}]}]}
+        return items
+
+    def move(self, item, sha=OLD):
+        rec = item["checkpoint_history"][0]
+        rec["revision"]["sha"] = sha
+        for row in rec["evidence"] + rec["verdicts"]:
+            row["revision"] = sha
+
+    def test_the_record_of_a_large_parent_fits_in_one_event(self):
+        for count in (3, 80, 150, 400):
+            with self.subTest(count=count):
+                items = self.many(count, "todo")
+                covered = readiness.close_snapshot(items, "P", True)
+                note = "r" * 500
+                rows, more = readiness.fitting(
+                    readiness.close_problems(items, "P", True), covered, note)
+                self.assertEqual(len(rows) + more, count)
+                self.assertEqual(more > 0, count > 3)
+                self.assertEqual("states" in covered, count <= 80)
+                self.assertLessEqual(
+                    len(json.dumps([rows, covered, note])), 3100)
+
+    def test_a_change_after_an_approval_shows_at_any_size(self):
+        for count in (80, 150):
+            for change in ("moved", "added"):
+                with self.subTest(count=count, change=change):
+                    items = self.many(count)
+                    covered = readiness.close_snapshot(items, "P", True)
+                    rows, more = readiness.fitting(
+                        readiness.approved_subtasks(items, "P"), covered)
+                    self.assertGreater(more, 0, "some rows are left out")
+                    items["P"]["close_approval"] = {
+                        "by": "rick", "subtasks": rows, "covered": covered}
+
+                    def over():
+                        return readiness.passed_over(items, items["P"], ["rick"])
+                    self.assertEqual(over(), [])
+                    last = max(i for i in items if i != "P")
+                    if change == "moved":
+                        self.move(items[last])
+                        named = [last + "  " + "T" * 80 + ": changed after the "
+                                 "approval, now at 8996527e"]
+                    else:
+                        items["Z"] = dict(items[last], id="Z", title="Late")
+                        named = ["Z  Late: added after the close"]
+                    self.assertEqual(over(), named if count == 80 else [
+                        "subtasks changed after the close, which had too many "
+                        "to record which ones"])
 
     def test_a_large_parent_is_closed_and_the_rest_is_counted(self):
         self.sponsors()
@@ -800,6 +809,15 @@ class TrackerClose(_td.Sandbox):
         with open(os.path.join(self.dir, ".work", "sync-state.json"),
                   encoding="utf-8") as fh:
             self.assertNotIn("closed_in_tracker", json.load(fh))
+
+    def test_a_long_list_points_to_readiness(self):
+        for n in range(45):
+            self.wl("add", "A subtask with a fairly long title, number %d" % n,
+                    "--parent", self.parent)
+        self.close_remote(self.parent)
+        out = self.sync("--push-only")
+        self.assertRegex(out, r"and \d+ more\n    to see all: worklog readiness "
+                         + self.parent)
 
     def test_a_subtask_the_tracker_closed_too_is_not_open(self):
         self.close_remote(self.parent, self.kid)

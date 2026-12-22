@@ -390,35 +390,46 @@ def open_problems(items, root):
 
 
 # One log event holds at most 4096 bytes, so what a close records about its
-# subtasks has a budget. The marks come first, because they decide later
-# whether something changed; the readable rows get what is left.
+# subtasks has a budget. The digest always fits and tells whether anything
+# changed. The marks tell which subtask, while there is room for them. The
+# readable rows get what is left.
 RECORD_BYTES = 3000
 MARKS_BYTES = 2000
 
 
-def _mark(*parts):
-    return hashlib.sha256("\n".join(parts).encode("utf-8")).hexdigest()[:6]
+def _hash(*parts):
+    return hashlib.sha256("\n".join(parts).encode("utf-8")).hexdigest()
 
 
-def _state_mark(it, has_kids, strict):
+def _id_mark(it):
+    return _hash("id", it["id"])[:10]
+
+
+def _state(it, has_kids, strict):
+    """What a close settles about a subtask: its revision and what stands
+    against it. On purpose, not its title, which open status it has, or who
+    gave a passing verdict: none of those changes whether it is in order."""
     reasons = [r for r, _text in _subtask_problems(it, has_kids, strict)]
-    return _mark(it["id"], current_revision(it), *reasons)
+    return _hash("state", it["id"], current_revision(it), *reasons)
 
 
-def close_marks(items, root, strict):
-    """The subtasks a close covered, as short marks in one string: one for
-    each id, and one for its revision and what stood against it. Empty when
-    there are too many to record; every problem then counts as new."""
-    marks = []
-    for _depth, it, has_kids in subtasks(items, root):
-        marks += [_mark(it["id"]), _state_mark(it, has_kids, strict)]
-    text = " ".join(marks)
-    return text if len(text) <= MARKS_BYTES else ""
+def close_snapshot(items, root, strict):
+    """The subtasks a close covered: {"digest"} over all of them and, when
+    they fit, {"ids", "states"} with a short mark for each."""
+    rows = [(it, _state(it, has_kids, strict))
+            for _depth, it, has_kids in subtasks(items, root)
+            if it.get("status") != "cancelled"]
+    snap = {"digest": _hash(*sorted(state for _it, state in rows))}
+    ids = " ".join(_id_mark(it) for it, _state_ in rows)
+    states = " ".join(state[:10] for _it, state in rows)
+    if len(ids) + len(states) <= MARKS_BYTES:
+        snap.update(ids=ids, states=states)
+    return snap
 
 
-def fitting(rows, marks):
-    """(the first rows that fit beside the marks, how many do not)."""
-    left = RECORD_BYTES - len(marks)
+def fitting(rows, *beside):
+    """(the first rows that fit beside the other values, how many do not)."""
+    left = RECORD_BYTES - sum(len(json.dumps(b)) for b in beside)
     for n, row in enumerate(rows):
         left -= len(json.dumps(row)) + 1
         if left < 0:
@@ -440,21 +451,26 @@ def passed_over(items, parent, sponsors):
     if not isinstance(record, dict) or not is_sponsor(record.get("by"), sponsors):
         return close_problems(items, parent["id"], strict) + (
             [NO_APPROVAL] if sponsors else [])
-    marks = set(str(record.get("marks") or "").split())
-    # Say so when the close recorded no marks: without them a subtask that
-    # changed and is still in order cannot be told from one that did not.
-    out = [] if marks else ["the close did not record its subtasks, so a "
-                            "later change to one cannot be shown"]
+    then = record.get("covered")
+    then = then if isinstance(then, dict) else {}
+    if then.get("digest") == close_snapshot(items, parent["id"], strict)["digest"]:
+        return []
+    if "states" not in then:
+        return ["subtasks changed after the close, which had too many to "
+                "record which ones"] + close_problems(items, parent["id"], strict)
+    ids, states = then["ids"].split(), then["states"].split()
+    out = []
     for _depth, it, has_kids in subtasks(items, parent["id"]):
         if it.get("status") == "cancelled" \
-                or _state_mark(it, has_kids, strict) in marks:
+                or _state(it, has_kids, strict)[:10] in states:
             continue
         said = [text for _r, text in _subtask_problems(it, has_kids, strict)]
-        if marks and _mark(it["id"]) not in marks:
+        if _id_mark(it) not in ids:
             said = said or ["added after the close"]
-        elif marks and ok:
+        elif ok:
             said = said or ["changed after the approval, now at %s" % (
                 shown_rev(current_revision(it)) or "no revision")]
+        # After a force, a subtask that is now in order is progress.
         out += [_named(it, text) for text in said]
     return out
 

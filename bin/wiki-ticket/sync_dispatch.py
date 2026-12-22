@@ -2021,6 +2021,8 @@ class Dispatcher:
                     print("    this is a parent, closed in the tracker over:")
                     for why in self.closed_over[iid]:
                         print("      " + why)
+                    if self.closed_over[iid][-1].endswith(" more"):
+                        print("    to see all: worklog readiness %s" % iid)
                     if not self.dry_run:
                         print("    to undo: worklog reopen %s" % iid)
         if self.drift:
