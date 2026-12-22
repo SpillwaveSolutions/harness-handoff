@@ -298,8 +298,8 @@ Not counted:
 Result: failed, 1 of 3 closes lack current evidence
 ```
 
-It counts the closes as done since the start, up to `N` different tickets, whose
-item has acceptance criteria or subtasks. A task passes when every check passed
+It judges the closes as done since the start of the first `N` tickets that have
+acceptance criteria or subtasks. A task passes when every check passed
 on its latest checkpoint's revision and somebody who did not do the work
 accepted that revision, so the log must also show who held the work (an owner or
 a claim). A parent passes when a sponsor approved the close and no subtask
@@ -308,7 +308,9 @@ changed while it was closed. A forced close fails.
 `worklog` judges each close when it happens and records the result on the item.
 Evidence added later does not repair a close, a reopened close still counts, and
 compaction keeps the result. Closing an item that is already done is not a new
-close. A ticket closed twice is judged twice and counts once toward the target.
+close. A ticket closed twice is judged twice and counts once toward the target, even
+when its second close comes after the last ticket counted. A change to the list of
+sponsors does not change an earlier result.
 
 `Not counted` names the closes with no acceptance criteria, up to the last
 ticket counted. It also names every done item whose close recorded no result
@@ -320,8 +322,8 @@ because it was closed before 0.25.3. The log may not say when, so for those
 | Exit code | Meaning |
 |---|---|
 | 0 | Passed: the target was reached and every close passed |
-| 1 | A close failed |
-| 2 | Bad input, or part of a log cannot be read |
+| 1 | A close failed, even when part of a log cannot be read |
+| 2 | Bad input, or no close failed and part of a log cannot be read |
 | 3 | Not finished: fewer tickets than the target, and none failed |
 
 ### reopen

@@ -1483,6 +1483,8 @@ def cmd_checkpoint(a):
     if (record.get("next") or {}).get("type") == "blocker":
         # A blocker reopens a done item, and a checkpoint event carries only
         # its record, so what the audit must know goes in an event before it.
+        # If the second write fails, the item is blocked with no blocker text
+        # yet, and the command can run again.
         undone = _audited(folded.items, item, dict(
             base(item["id"], "update", a.actor), set={"status": "blocked"}))
         if undone.get("add"):
@@ -2638,7 +2640,7 @@ au.set_defaults(fn=cmd_audit)
 au.add_argument("--since", help="count closes from this time on: YYYY-MM-DD "
                                 "or YYYY-MM-DDTHH:MM:SSZ (UTC)")
 au.add_argument("--first", type=int, default=20, metavar="N",
-                help="stop after this many counted closes (default 20)")
+                help="stop after this many different tickets (default 20)")
 au.add_argument("--log", action="append", metavar="PATH",
                 help="read this log instead of .work; repeat for several")
 

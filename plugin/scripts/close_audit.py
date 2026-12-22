@@ -16,7 +16,6 @@ A result is a small object, because it shares one 4096-byte event:
   ev       the close event. Its time is the time of the close.
   kind     "task", "parent", or "none" for a task with no acceptance criteria
   rev      the revision a task's close covered
-  by       the sponsor who approved a parent's close
   why      what the close rests on, when nothing is against it
   against  why it fails, or an empty list
   undone   the item was reopened later. The fold sets it.
@@ -87,7 +86,6 @@ def judge(items, item, event):
         approval = sets.get("close_approval")
         out["kind"] = "parent"
         if approval:
-            out["by"] = approval["by"]
             out["why"] = _clip("approved by the sponsor %s at %s" % (
                 approval["by"], approval["at"]))
         else:
@@ -145,18 +143,6 @@ def note(items, item, event, sponsors):
     return event
 
 
-def start_ms(text):
-    if not DATE_RE.match(text or ""):
-        raise BadDate("give the start as YYYY-MM-DD or YYYY-MM-DDTHH:MM:SSZ, "
-                      "not %r" % (text or ""))
-    whole = text if "T" in text else text + "T00:00:00Z"
-    try:
-        return calendar.timegm(
-            time.strptime(whole, "%Y-%m-%dT%H:%M:%SZ")) * 1000
-    except ValueError:
-        raise BadDate("%s is not a real date" % text) from None
-
-
 def _at(ev):
     return ulid.timestamp_ms(ev)
 
@@ -177,26 +163,24 @@ def closes(items, sponsors):
                     why += later.get("against") or []
             if result in standing and not why:
                 why += _changed(items, item, sponsors)
-            by = result.get("by")
-            if by and not readiness.is_sponsor(by, sponsors):
-                why.append("approved by %s, who is not a sponsor" % by)
             out.append((item, result, why))
     return sorted(out, key=lambda c: c[1]["ev"])
 
 
 def audit(found, since=0, first=None):
-    """(counted, left_out): the closes since the start, up to the one that
-    makes `first` different tickets. Closing one ticket twice is two closes
-    to judge, and one toward the target."""
+    """(counted, left_out): the closes since the start of the first `first`
+    tickets to close. Closing one ticket twice is two closes to judge, and
+    one toward the target: a later close of a counted ticket still counts."""
     counted, left_out, tickets = [], [], set()
     for close in found:
         item, result, _why = close
         if _at(result["ev"]) < since:
             continue
-        if first and len(tickets) == first:
-            break
+        if first and len(tickets) == first and item["id"] not in tickets:
+            continue
         if result.get("kind") == "none":
-            left_out.append((item, "no acceptance criteria"))
+            left_out.append((item, "; ".join(
+                ["no acceptance criteria"] + (result.get("against") or []))))
             continue
         counted.append(close)
         tickets.add(item["id"])
@@ -215,7 +199,7 @@ def unrecorded(items, events, since=0):
     return [(item, "its close recorded no result")
             for iid, item in sorted(items.items())
             if item.get("status") == "done" and not _standing(item)
-            and _at(last[iid]) >= since]
+            and iid in last and _at(last[iid]) >= since]
 
 
 def _name(item):
@@ -247,7 +231,7 @@ def words(counted, left_out, target, errors=()):
         lines += ["  " + e for e in errors]
     failed = sum(1 for _i, _r, why in counted if why)
     more = target - tickets
-    if failed:
+    if failed:  # before `errors`: what cannot be read does not undo a failure
         return lines + ["Result: failed, %d of %d closes lack current evidence"
                         % (failed, len(counted))], FAILED
     if errors:

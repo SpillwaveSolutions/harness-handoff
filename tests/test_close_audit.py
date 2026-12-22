@@ -93,13 +93,33 @@ class Audit(tr.Workspace):
         self.assertIn("forced by rick", out)
         self.assertIn("no sponsor's approval", out)
 
-    def test_an_approval_by_somebody_else_fails(self):
+    def test_a_later_change_of_sponsors_changes_no_result(self):
         self.sponsors()
         self.finished("Kid")
         self.wl("close", self.parent, "--approve", actor="rick")
         self.sponsors("[somebody]")
-        self.assertIn("approved by rick, who is not a sponsor",
-                      self.audit(code=1))
+        self.assertIn("approved by the sponsor rick",
+                      self.audit("--first", "1"))
+
+    def test_a_forced_close_that_is_not_counted_names_who_forced_it(self):
+        items = {"A": {"id": "A", "title": "Plain", "status": "todo"}}
+        result = close_audit.judge(items, items["A"], {"ev": "0" * 26, "set": {
+            "close_forced": {"by": "rick"}}})
+        _counted, left_out = close_audit.audit([(items["A"], result, [])])
+        self.assertEqual(left_out[0][1],
+                         "no acceptance criteria; forced by rick")
+
+    def test_a_counted_ticket_is_judged_past_the_target(self):
+        item = self.task()
+        self.wl("close", item)
+        self.wl("close", self.task("Other"))
+        self.wl("reopen", item)
+        self.checkpoint(item, sha=OLD)
+        self.wl("close", item, "--force")
+        out = self.audit("--first", "1", code=1)
+        self.assertIn("2 counted on 1 ticket,", out)
+        self.assertIn("fail: " + item, out)
+        self.assertNotIn("Other", out)
 
     def test_too_few_closes_is_not_a_pass(self):
         self.wl("close", self.task())
@@ -253,7 +273,9 @@ class Audit(tr.Workspace):
         out = self.audit(code=1)
         self.assertIn("forced by rick", out)
         self.assertIn("no sponsor's approval", out)
-        self.assertLessEqual(len(close_audit._clip("\u00e9" * 500)), 150)
+        self.assertLessEqual(max(map(len, self.log().splitlines())), 4095)
+        self.assertLessEqual(len(json.dumps(close_audit._clip("\u00e9" * 500))),
+                             close_audit.TEXT_BYTES)
 
     def test_this_repository_s_own_logs_can_be_audited(self):
         root = os.path.join(HERE, "..")
@@ -279,6 +301,10 @@ class Audit(tr.Workspace):
         self.assertEqual(p.returncode, 2)
         self.assertRegex(p.stdout, r"Could not read:\n  .*other.jsonl:\d+: ")
         self.assertIn("Result: no result", p.stdout)
+        self.wl("close", self.task("Third", verdict=None))
+        p = self.run_wl("audit", *args[:-1], "3")
+        self.assertEqual(p.returncode, 1)
+        self.assertIn("Could not read:", p.stdout)
 
     def test_bad_input_is_refused(self):
         for args, words in ((("--since", "yesterday"), "YYYY-MM-DD"),
@@ -287,6 +313,43 @@ class Audit(tr.Workspace):
                             (("--log", "nowhere"), "no log at nowhere")):
             with self.subTest(args=args):
                 self.assertIn(words, self.audit(*args, code=2))
+
+
+class TrackerClosed(tr._td.Sandbox):
+    """A close made in the tracker reaches the log through a real sync."""
+
+    def setUp(self):
+        super().setUp()
+        self.parent = self.wl("add", "Parent", "--level", "story").strip()
+        self.kid = self.wl("add", "Kid", "--parent", self.parent).strip()
+
+    def test_a_close_that_sync_finds_is_judged(self):
+        self.wl("update", self.kid, "--acceptance-criteria", "It runs",
+                "--owner", "ada")
+        self.wl("--actor", "ada", "checkpoint", self.kid, "--url", tr.URL + NEW, "--sha", NEW,
+                "--baseline-revision", NEW, "--baseline-command", "pytest",
+                "--baseline-result", "green", "--next-action", "close it",
+                "--override-gate", "test fixture",
+                "--evidence-check", "pytest", "--evidence-revision", NEW,
+                "--evidence-result", "pass", "--verdict-kind", "verdict",
+                "--verdict-revision", NEW, "--verdict-result", "pass",
+                "--verdict-by", "bea")
+        bare = self.wl("add", "Bare", "--acceptance-criteria", "It runs",
+                       "--owner", "ada").strip()
+        self.sync("--push-only")
+        for item in (self.kid, bare, self.parent):
+            self.fake("close", self.show(item)["external"]["key"], "done")
+        self.sync("--push-only")
+        paths = [os.path.join(self.dir, ".work", name + ".jsonl")
+                 for name in ("todo", "done", "archive")]
+        lines, code = close_audit.run(paths, [], target=3)
+        out = "\n".join(lines)
+        self.assertEqual(code, close_audit.FAILED)
+        self.assertIn("pass: " + self.kid, out)
+        self.assertRegex(out, "fail: %s.*\\n.*\\n  evidence none\\n  no verdict"
+                         % bare)
+        self.assertRegex(out, "fail: %s.*\\n.*\\n  no sponsor's approval"
+                         % self.parent)
 
 
 if __name__ == "__main__":
