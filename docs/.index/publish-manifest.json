@@ -1,5 +1,5 @@
 {
- "git_hash": "0317688",
+ "git_hash": "44f0a1d",
  "pages": [
   {
    "frozen": false,
@@ -5350,9 +5350,9 @@
    "frozen": false,
    "page_name": "CLI-Reference",
    "render": "doc+banner",
-   "render_hash": "9327ec8c12db",
+   "render_hash": "9d50263056d0",
    "source": "docs/user_guide/cli-reference.md",
-   "source_hash": "2ec6dd42c855",
+   "source_hash": "ad53d4cf94bd",
    "title": "WikiTicket SDD \u2014 CLI Reference",
    "truth_state": "current",
    "wiki_key": "cli-reference"
@@ -6174,11 +6174,11 @@
    "wiki_key": "plugin-guide"
   },
   {
-   "banner": "> **Current** : this is the living version; regenerated at 2026-12-22T18:50:06Z. Historical snapshots are linked from [[Index-Releases]].",
+   "banner": "> **Current** : this is the living version; regenerated at 2026-12-22T19:35:19Z. Historical snapshots are linked from [[Index-Releases]].",
    "frozen": false,
    "page_name": "Roadmap",
    "render": "doc+banner",
-   "render_hash": "80ffafc0ecae",
+   "render_hash": "436a9e44c8cf",
    "source": "docs/roadmap.md",
    "source_hash": "d20b6d109c0b",
    "title": "Roadmap",

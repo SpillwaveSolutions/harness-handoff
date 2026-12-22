@@ -290,13 +290,26 @@ def _drop_close_records(item: Dict[str, Any]) -> None:
         item.pop(gone, None)
 
 
-def _undo_close(item: Dict[str, Any]) -> None:
-    """The item is not done now. The result of its close stays for the audit
-    (O-004), marked: a reopen never hides it."""
-    if item.get("close_results"):
-        item["close_results"] = [
-            r if not isinstance(r, dict) or "of" in r else dict(r, undone=True)
-            for r in item["close_results"]]
+UNRECORDED = "unrecorded"
+
+
+def _track_close(item: Dict[str, Any], ev: Dict[str, Any]) -> None:
+    """Keep `close_results`, which `worklog audit` reads (O-004), in step with
+    the status `ev` left. The results of an item that is not done are marked
+    `undone`, and never removed. A done item with no result that stands was
+    closed by a writer that records none, such as an older worklog: say so,
+    with the time, so that a later snapshot cannot lose it."""
+    results = item.get("close_results") or []
+    if item.get("status") != "done":
+        if results:
+            item["close_results"] = [
+                r if not isinstance(r, dict) or "of" in r
+                else dict(r, undone=True) for r in results]
+        return
+    if not any(isinstance(r, dict) and "of" not in r and not r.get("undone")
+               for r in results):
+        item["close_results"] = results + [
+            {"ev": position(ev)[0], "kind": UNRECORDED}]
 
 
 def _apply_mutations(item: Dict[str, Any], ev: Dict[str, Any]) -> None:
@@ -502,6 +515,7 @@ def fold(paths: Iterable[str] = ("todo.jsonl", "done.jsonl")) -> FoldResult:
             item = {"id": iid}
             _apply_mutations(item, ev)
             _normalize_taxonomy(item, defaults=False)
+            _track_close(item, ev)
             result.items[iid] = item
             result.origin[iid] = ev["ev"]
             _note_writes(result, iid, ev)
@@ -511,10 +525,12 @@ def fold(paths: Iterable[str] = ("todo.jsonl", "done.jsonl")) -> FoldResult:
             if known:
                 # Duplicate create for one item: keep the earlier, treat as update.
                 _apply_mutations(result.items[iid], ev)
+                _track_close(result.items[iid], ev)
                 continue
             item = {"id": iid}
             _apply_mutations(item, ev)
             _normalize_taxonomy(item)
+            _track_close(item, ev)
             result.items[iid] = item
             result.origin[iid] = ev["ev"]
             _note_writes(result, iid, ev)
@@ -541,8 +557,7 @@ def fold(paths: Iterable[str] = ("todo.jsonl", "done.jsonl")) -> FoldResult:
             _note_writes(result, iid, ev)
             if item.get("status") not in CLOSED_STATUSES:
                 item["status"] = "done"
-            if item["status"] != "done":
-                _undo_close(item)
+            _track_close(item, ev)
             continue
 
         if op == "reopen":
@@ -552,7 +567,7 @@ def fold(paths: Iterable[str] = ("todo.jsonl", "done.jsonl")) -> FoldResult:
                 item["status"] = "todo"
             item.pop("resolution", None)
             _drop_close_records(item)
-            _undo_close(item)
+            _track_close(item, ev)
             continue
 
         if op == "checkpoint":
@@ -568,7 +583,7 @@ def fold(paths: Iterable[str] = ("todo.jsonl", "done.jsonl")) -> FoldResult:
                 if nxt.get("type") == "blocker":
                     item["status"] = "blocked"
                     _drop_close_records(item)
-                    _undo_close(item)
+                    _track_close(item, ev)
             continue
 
         # update, link
@@ -581,8 +596,7 @@ def fold(paths: Iterable[str] = ("todo.jsonl", "done.jsonl")) -> FoldResult:
         # An ingest or a resolved conflict can reopen an item by its status.
         if item.get("status") not in CLOSED_STATUSES:
             _drop_close_records(item)
-        if item.get("status") != "done":
-            _undo_close(item)
+        _track_close(item, ev)
 
     return result
 

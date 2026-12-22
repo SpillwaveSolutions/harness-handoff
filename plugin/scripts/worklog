@@ -425,9 +425,24 @@ def cmd_close(a):
 
 def _audited(items, item, ev):
     """O-004: the event with what `worklog audit` must know about a close it
-    makes or undoes. Every write that can set `status` passes through here."""
+    makes or undoes. Two writers do not judge a close here. `combine` copies
+    events that a worker's worklog already judged. `ingest` must write the
+    same line on every machine, so the fold marks its close unrecorded."""
     import close_audit
-    return close_audit.note(items, item, ev, _sponsors())
+    return close_audit.note(items, item, ev)
+
+
+def _note_undone(items, item, status, actor):
+    """Append what the audit must know before an event that cannot carry it
+    moves the item to `status`: a checkpoint holds only its record, and an
+    ingest is the same on every machine. Written first, because after that
+    event the approval is gone. If the second write fails, this one has
+    changed no status, and the command can run again."""
+    noted = _audited(items, item, dict(base(item["id"], "update", actor),
+                                       set={"status": status}))
+    if item.get("status") == "done" and noted.get("add"):
+        del noted["set"]
+        append(noted)
 
 
 def _sponsors():
@@ -759,7 +774,7 @@ def cmd_ingest(a):
     if "status" in sets:
         items = fold(PATHS).items
         if a.item in items:
-            _audited(items, items[a.item], ev)
+            _note_undone(items, items[a.item], sets["status"], "sync")
     append(ev)
     print(ev["ev"])
 
@@ -1481,14 +1496,7 @@ def cmd_checkpoint(a):
                                    "reason": reason}
         print("gate overridden: %s" % reason, file=sys.stderr)
     if (record.get("next") or {}).get("type") == "blocker":
-        # A blocker reopens a done item, and a checkpoint event carries only
-        # its record, so what the audit must know goes in an event before it.
-        # If the second write fails, the item is blocked with no blocker text
-        # yet, and the command can run again.
-        undone = _audited(folded.items, item, dict(
-            base(item["id"], "update", a.actor), set={"status": "blocked"}))
-        if undone.get("add"):
-            append(undone)
+        _note_undone(folded.items, item, "blocked", a.actor)
     ev = base(item["id"], "checkpoint", a.actor)
     ev["set"] = record
     append(ev)
@@ -1572,8 +1580,7 @@ def cmd_audit(a):
         if not os.path.isfile(path):
             bad(f"no log at {path}")
     try:
-        lines, code = close_audit.run(a.log or PATHS, _sponsors(), a.since,
-                                      a.first)
+        lines, code = close_audit.run(a.log or PATHS, a.since, a.first)
     except close_audit.BadDate as e:
         bad(e.args[0])
     print("\n".join(lines))

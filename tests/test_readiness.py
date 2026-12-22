@@ -763,6 +763,9 @@ class Close(Workspace):
         self.wl("close", self.parent, "--force", actor="rick")
         forced = self.shown()["close_forced"]
         self.assertGreater(forced["more"], 0)
+        # The rest of the event is room for the audit's result (O-004).
+        self.assertLessEqual(len(json.dumps(
+            forced["over"][1:], separators=(",", ":"))), 2500)
         # 45 open subtasks and the missing approval.
         self.assertEqual(len(forced["over"]) + forced["more"], 46)
         self.assertNotIn("passed over", self.wl("readiness", self.parent))

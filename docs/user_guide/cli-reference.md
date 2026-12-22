@@ -295,7 +295,7 @@ pass: 01J8X0M2QQ...  Ship the resume check
   approved by the sponsor rick at 2026-12-26T15:02:11Z
 Not counted:
   01J8X0M2R3...  Tidy the changelog: no acceptance criteria
-Result: failed, 1 of 3 closes lack current evidence
+Result: failed, 1 of 3 closes failed
 ```
 
 It judges the closes as done since the start of the first `N` tickets that have
@@ -313,9 +313,12 @@ when its second close comes after the last ticket counted. A change to the list 
 sponsors does not change an earlier result.
 
 `Not counted` names the closes with no acceptance criteria, up to the last
-ticket counted. It also names every done item whose close recorded no result
-because it was closed before 0.25.3. The log may not say when, so for those
-`--since` looks at the item's last event, and `--first` does not apply.
+ticket counted.
+
+A close with no result cannot pass or fail, so the audit names it and does not
+finish. An older `worklog` records none, and neither does a status that `ingest`
+sets. Start the audit after such a close with `--since`. A done item from before
+0.25.3 has the date of the last event that was compacted with its close.
 
 `--log PATH` reads another log, and can be repeated.
 
@@ -324,7 +327,7 @@ because it was closed before 0.25.3. The log may not say when, so for those
 | 0 | Passed: the target was reached and every close passed |
 | 1 | A close failed, even when part of a log cannot be read |
 | 2 | Bad input, or no close failed and part of a log cannot be read |
-| 3 | Not finished: fewer tickets than the target, and none failed |
+| 3 | Not finished: none failed, but a close has no result or there are fewer tickets than the target |
 
 ### reopen
 

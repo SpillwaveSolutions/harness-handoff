@@ -67,7 +67,7 @@ class Audit(tr.Workspace):
             with self.subTest(why=why):
                 part = out.split("fail: " + item)[1].split("\nfail:")[0]
                 self.assertIn(why, part)
-        self.assertIn("Result: failed, 6 of 6 closes", out)
+        self.assertIn("Result: failed, 6 of 6 closes failed", out)
 
     def test_an_override_is_a_failure(self):
         item = self.task(evidence=(NEW, "fail"))
@@ -105,7 +105,7 @@ class Audit(tr.Workspace):
         items = {"A": {"id": "A", "title": "Plain", "status": "todo"}}
         result = close_audit.judge(items, items["A"], {"ev": "0" * 26, "set": {
             "close_forced": {"by": "rick"}}})
-        _counted, left_out = close_audit.audit([(items["A"], result, [])])
+        _counted, left_out, _none = close_audit.audit([(items["A"], result, [])])
         self.assertEqual(left_out[0][1],
                          "no acceptance criteria; forced by rick")
 
@@ -207,9 +207,7 @@ class Audit(tr.Workspace):
         kid = self.finished("Kid")
         self.wl("close", self.parent, "--approve", actor="rick")
         self.wl("reopen", kid)
-        with open(os.path.join(self.dir, ".work", "todo.jsonl"),
-                  encoding="utf-8") as fh:
-            changed = fh.read()
+        changed = self.log()
         ways = {
             "close": lambda: self.wl("close", self.parent, "--force",
                                      "--approve", actor="rick"),
@@ -224,9 +222,7 @@ class Audit(tr.Workspace):
                 "--set", "status=todo")}
         for name, way in ways.items():
             with self.subTest(way=name):
-                with open(os.path.join(self.dir, ".work", "todo.jsonl"), "w",
-                          encoding="utf-8") as fh:
-                    fh.write(changed)
+                self.write_log(changed)
                 way()
                 out = self.audit(code=1)
                 self.assertEqual(out.count("fail: " + self.parent), 1)
@@ -239,30 +235,103 @@ class Audit(tr.Workspace):
         self.child("Later", parent=item)
         self.assertIn("pass: " + item, self.audit("--first", "1"))
 
-    def test_a_close_pulled_from_the_tracker_is_judged(self):
-        item = self.task(verdict=None)
-        self.wl("ingest", item, "--system", "github", "--key", "7", "--rev",
-                "2", "--rev-ts-ms", str(1 << 41), "--set", "status=done")
-        self.assertRegex(self.audit(code=1), "fail: %s.*\\n.*\\n  no verdict"
-                         % item)
+    def test_a_close_that_ingest_writes_is_the_same_line_everywhere(self):
+        """Two machines that pull one change must write one line, so neither
+        judges it, and the audit cannot pass."""
+        item = self.wl("add", "Pulled", "--owner", "ada")
+        args = ("ingest", item, "--system", "github", "--key", "7", "--rev",
+                "2", "--rev-ts-ms", "1790000000000", "--set", "status=done")
+        before = self.log()
+        self.wl(*args)
+        first = self.log()[len(before):]
+        self.write_log(before)
+        self.wl("update", item, "--acceptance-criteria", "It runs")
+        self.checkpoint(item, evidence=(NEW, "pass"),
+                        verdict=(NEW, "pass", "bea"))
+        before = self.log()
+        self.wl(*args)
+        self.assertEqual(json.loads(self.log()[len(before):])["set"],
+                         json.loads(first)["set"])
+        self.assertNotIn("add", json.loads(first))
+        self.assertNotIn("add", json.loads(self.log()[len(before):]))
+        self.assertIn("Closed with no result to judge:\n  " + item,
+                      self.audit(code=3))
 
-    def test_a_close_with_no_result_is_named(self):
-        """This repository's log has done snapshots from before 0.25.3, and
-        some from before `through` (#284)."""
-        item = "01J8X0M2QQ4T7N0B6V5C3D2E1F"
-        with open(os.path.join(self.dir, ".work", "done.jsonl"), "w",
+    def write_log(self, text, name="todo"):
+        with open(os.path.join(self.dir, ".work", name + ".jsonl"), "w",
                   encoding="utf-8") as fh:
-            fh.write(json.dumps({"ev": item, "item": item, "op": "snapshot",
-                                 "ts": "t", "actor": "a", "set": {
-                                     "title": "Old", "status": "done",
-                                     "acceptance_criteria": "It runs",
-                                     "level": "task"}}) + "\n")
-        line = "Old: its close recorded no result"
-        self.assertIn(line, self.audit(code=3))
-        self.assertIn(line, self.audit("--since", "2020-01-01", code=3))
-        self.assertNotIn(line, self.audit("--since", "2099-01-01", code=3))
+            fh.write(text)
+
+    def conflict(self, item, remote):
+        self.wl("conflict", item, "--field", "status", "--local", "x",
+                "--remote", remote, "--remote-rev", "2")
+        self.wl("resolve", item, "--field", "status", "--take", "remote")
+
+    def test_resolve_records_a_close_and_a_change_it_undoes(self):
+        self.sponsors()
+        item = self.task()
+        self.conflict(item, "done")
+        self.assertIn("pass: " + item, self.audit("--first", "1"))
+        kid = self.finished("Kid")
+        self.wl("close", self.parent, "--approve", actor="rick")
+        self.wl("reopen", kid)
+        self.conflict(self.parent, "todo")
+        out = self.audit(code=1)
+        self.assertRegex(out, "fail: %s.*\\n.*, reopened later\\n"
+                              "  the subtasks changed after the close"
+                         % self.parent)
+
+    def test_one_branch_s_approval_does_not_settle_another_s(self):
+        """Each approval is compared with the subtasks it covered."""
+        self.sponsors()
+        kid = self.finished("Kid")
+        shared = self.log()
+        self.wl("close", self.parent, "--approve", actor="rick")
+        early = self.log()[len(shared):]
+        self.write_log(shared)
+        self.checkpoint(kid, sha=OLD, evidence=(OLD, "pass"),
+                        verdict=(OLD, "pass", "bea"))
+        self.wl("close", self.parent, "--approve", actor="rick")
+        self.assertIn("pass: " + self.parent, self.audit("--first", "1"))
+        self.write_log(self.log() + early)
+        out = self.audit(code=1)
+        self.assertEqual((out.count("fail: "), out.count("pass: ")), (1, 1))
+        self.assertIn("the subtasks changed after the close", out)
+        self.wl("reopen", self.parent)
+        out = self.audit(code=1)
+        self.assertEqual((out.count("fail: "), out.count("pass: ")), (1, 1))
+
+    def test_a_close_with_no_result_stops_a_pass(self):
+        """An older worklog, or a snapshot from before 0.25.3, records none."""
+        self.wl("close", self.task())
+        self.assertIn("Result: passed", self.audit("--first", "1"))
+        old = "01J8X0M2QQ4T7N0B6V5C3D2E1F"
+        self.write_log(json.dumps({
+            "ev": old, "item": old, "op": "snapshot", "ts": "t", "actor": "a",
+            "set": {"title": "Old", "status": "done", "level": "task",
+                    "acceptance_criteria": "It runs"}}) + "\n", "done")
+        for _ in range(2):
+            out = self.audit("--first", "1", code=3)
+            self.assertIn("Closed with no result to judge:\n  %s  Old\n" % old
+                          + "Result: not finished, 1 close recorded no result",
+                          out)
+            # A later event or a compaction does not move its date.
+            self.assertIn("Result: passed",
+                          self.audit("--first", "1", "--since", "2025-01-01"))
+            self.wl("link", old, "--system", "github", "--key", "7")
+            self.wl("compact", "--yes")
+        self.wl("close", old)
+        self.assertIn("no result to judge", self.audit("--first", "1", code=3))
+
+    def test_a_result_that_cannot_be_read_stops_a_pass(self):
+        item = self.task()
         self.wl("close", item)
-        self.assertIn(line, self.audit(code=3))
+        rows = [json.loads(line) for line in self.log().splitlines()]
+        rows[-1]["add"]["close_results"] += [{"kind": "task"}, "x"]
+        self.write_log("".join(json.dumps(row) + "\n" for row in rows))
+        p = self.run_wl("audit", "--first", "1")
+        self.assertEqual(p.returncode, 2, p.stdout + p.stderr)
+        self.assertIn("Good: close result 'x'", p.stdout)
 
     def test_a_result_fits_beside_the_longest_record_of_a_force(self):
         self.sponsors()
@@ -284,7 +353,7 @@ class Audit(tr.Workspace):
         harness = os.path.join(root, "docs", "harness-handoff",
                                "roadmap-work", "todo.jsonl")
         for paths in (work, [harness], work + [harness]):
-            lines, code = close_audit.run(paths, ["rick"], target=5000)
+            lines, code = close_audit.run(paths, target=5000)
             self.assertIn(code, (close_audit.FAILED, close_audit.NOT_FINISHED))
             self.assertIn("Result: ", lines[-1])
 
@@ -342,7 +411,7 @@ class TrackerClosed(tr._td.Sandbox):
         self.sync("--push-only")
         paths = [os.path.join(self.dir, ".work", name + ".jsonl")
                  for name in ("todo", "done", "archive")]
-        lines, code = close_audit.run(paths, [], target=3)
+        lines, code = close_audit.run(paths, target=3)
         out = "\n".join(lines)
         self.assertEqual(code, close_audit.FAILED)
         self.assertIn("pass: " + self.kid, out)
