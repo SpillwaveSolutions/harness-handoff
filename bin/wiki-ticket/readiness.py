@@ -397,17 +397,20 @@ def open_problems(items, root):
 
 def subtask_digest(items, root, strict):
     """One hash over every subtask a close covered: its id, its revision, and
-    what stands against it. Any later change to one of those shows.
+    what stands against it. Any later change to one of those shows. A
+    canceled subtask counts by its id alone.
 
     On purpose, it leaves out a title, which open status a subtask has, and
     who gave a passing verdict: none of those changes whether it is in order.
     """
     rows = []
     for _depth, it, has_kids in subtasks(items, root):
-        if it.get("status") != "cancelled":
-            against = [reason if reason == "open" else text for reason, text
-                       in _subtask_problems(it, has_kids, strict)]
-            rows.append(json.dumps([it["id"], current_revision(it), against]))
+        if it.get("status") == "cancelled":
+            rows.append(json.dumps([it["id"], "cancelled"]))
+            continue
+        against = [reason if reason == "open" else text for reason, text
+                   in _subtask_problems(it, has_kids, strict)]
+        rows.append(json.dumps([it["id"], current_revision(it), against]))
     return hashlib.sha256("\n".join(sorted(rows)).encode("utf-8")).hexdigest()
 
 
@@ -426,6 +429,11 @@ def fitting(rows, resolution=None):
     return rows, 0
 
 
+def _close_record(parent):
+    """What the log holds on a parent's close, or None."""
+    return parent.get("close_approval") or parent.get("close_forced")
+
+
 def passed_over(items, parent, sponsors):
     """Why this closed parent should not have closed, or an empty list.
 
@@ -433,10 +441,12 @@ def passed_over(items, parent, sponsors):
     made, or one that was right until a subtask changed. A sponsor's force
     or approval settles only the subtasks as they were at that close, so any
     later change is reported with every problem there is now."""
-    if parent.get("status") != "done" or not subtasks(items, parent["id"]):
+    record = _close_record(parent)
+    # A recorded close is still compared when its last subtask is gone.
+    if parent.get("status") != "done" or not (
+            record or subtasks(items, parent["id"])):
         return []
     strict = bool(sponsors)
-    record = parent.get("close_approval") or parent.get("close_forced")
     if not isinstance(record, dict) or not is_sponsor(record.get("by"), sponsors):
         return close_problems(items, parent["id"], strict) + (
             [NO_APPROVAL] if sponsors else [])
@@ -483,10 +493,11 @@ def close_words(items, parent, sponsors):
         facts = known[it["id"]]
         lines.append("%s  Verdict: %s" % (pad, verdict_phrase(facts)))
         lines.append("%s  Evidence: %s" % (pad, evidence_phrase(facts)))
-    if not rows:
+    closed = (parent.get("status") or "") in CLOSED_STATUSES
+    if not rows and not (closed and _close_record(parent)):
         return lines
     problems = close_problems(items, parent["id"], bool(sponsors))
-    if (parent.get("status") or "") in CLOSED_STATUSES:
+    if closed:
         lines.append("Close: already closed (%s)%s" % (
             parent["status"], approval_phrase(parent)))
         lines += ["  passed over: " + p

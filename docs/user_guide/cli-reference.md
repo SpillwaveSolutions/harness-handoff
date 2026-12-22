@@ -151,7 +151,8 @@ is refused, and each subtask in the way is named, when a finished subtask has:
   (`stale`), or
 - a failing check, or a verdict that does not accept the work. `accept`,
   `accepted`, `approve`, `approved`, and the words that pass a check (`pass`,
-  `passed`, `green`, `ok`, `success`) accept it.
+  `passed`, `green`, `ok`, `success`) accept it, in any letter case. Any other
+  word, such as `LGTM`, does not.
 
 When `.work/config.yml` names `handoff.sponsors`, two more rules apply. A
 finished subtask with no verdict, no evidence, or only its holder's own
@@ -178,14 +179,17 @@ rest.
 The log trusts the actor name it is given, and the files under `.work/` can be
 written by anyone who can write the repository. The approval is therefore a
 rule that people and agents follow, not a lock: agents must not pass a
-sponsor's name or `--approve`.
+sponsor's name or `--approve`. The same holds for `--from-tracker`, which only
+`sync` passes: `close` checks it against `.work/sync-state.json`, and anyone who
+can write that file can get past the check.
 
 `sync` still mirrors a parent that was closed in the tracker. Its report names
 each subtask that was not ready, and how to undo the close. `combine` reports a
 parent that a worker's log closed in the same way. A status conflict on a
-parent cannot be resolved to `done`, and `ingest` cannot set it: resolve it to
-an open status, then close the parent. A parent canceled here stays canceled
-when its ticket is closed as done. `readiness` lists what a closed parent
+parent cannot be resolved to `done`: resolve it to an open status, then close
+the parent. `ingest` leaves a parent's status as it is instead of setting it to
+`done`, says so, and still applies the other fields. A parent canceled here
+stays canceled when its ticket is closed as done. `readiness` lists what a closed parent
 passed over when no sponsor approved or forced its close. When a subtask is
 added, dropped, or changed after a sponsor's close, it says `the subtasks
 changed after the close` and lists every problem there is now.

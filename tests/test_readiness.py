@@ -538,12 +538,16 @@ class Close(Workspace):
     def test_ingest_cannot_close_a_parent(self):
         item = self.finished("Good")
         args = ("--system", "github", "--key", "7", "--rev", "r1",
-                "--rev-ts-ms", "1790000000000", "--set", "status=done")
+                "--rev-ts-ms", "1900000000000", "--set", "status=done")
         before = self.log()
         p = self.run_wl("ingest", self.parent, *args)
-        self.assertNotEqual(p.returncode, 0)
-        self.assertIn("only `worklog close` sets a parent done", p.stderr)
+        self.assertEqual(p.returncode, 0, p.stderr)
+        self.assertIn("only `worklog close` sets a parent done; it stays todo",
+                      p.stderr)
         self.assertEqual(self.log(), before)
+        self.wl("ingest", self.parent, *args, "--set", "title=Renamed")
+        got = self.shown()
+        self.assertEqual((got["status"], got["title"]), ("todo", "Renamed"))
         self.wl("ingest", item, *args)
 
     def test_a_later_close_replaces_the_record_of_an_earlier_one(self):
@@ -633,8 +637,9 @@ class Close(Workspace):
             row["revision"] = sha
 
     def test_any_change_after_an_approval_shows_at_any_size(self):
-        for count in (3, 150):
-            for change in ("moved", "added", "canceled", "gone"):
+        for count in (1, 3, 150):
+            for change in ("moved", "added", "added canceled", "canceled",
+                           "gone"):
                 with self.subTest(count=count, change=change):
                     items = self.many(count)
                     items["P"]["close_approval"] = {
@@ -649,11 +654,37 @@ class Close(Workspace):
                         self.move(items[last])
                     elif change == "added":
                         items["Z"] = dict(items[last], id="Z")
+                    elif change == "added canceled":
+                        items["Z"] = dict(items[last], id="Z",
+                                          status="cancelled")
                     elif change == "canceled":
                         items[last]["status"] = "cancelled"
                     else:
                         items[last]["parent"] = "elsewhere"
                     self.assertEqual(over(), [readiness.CHANGED])
+                    self.assertIn("  passed over: " + readiness.CHANGED,
+                                  readiness.close_words(items, items["P"],
+                                                        ["rick"]))
+
+    def test_a_long_resolution_keeps_the_missing_approval(self):
+        self.sponsors()
+        bare = self.child("Bare")
+        self.wl("close", self.parent, "--force", "--resolution", "r" * 2990,
+                actor="rick")
+        self.assertEqual(self.shown()["close_forced"]["over"],
+                         [readiness.NO_APPROVAL, "and 1 more"])
+        self.assertEqual(self.folded()[bare]["status"], "todo")
+
+    def test_partial_evidence_closes_and_the_stale_check_is_named(self):
+        self.sponsors()
+        item = self.finished("Mixed", sha=OLD, evidence=(OLD, "pass"))
+        self.checkpoint(item, evidence=(NEW, "pass"), check="lint",
+                        verdict=(NEW, "pass", "bea"))
+        self.wl("close", self.parent, "--approve", actor="rick")
+        out = self.wl("readiness", self.parent)
+        self.assertIn("Evidence: partial at a41c0d20; pytest at 8996527e, stale",
+                      out)
+        self.assertNotIn("passed over", out)
 
     def test_a_long_resolution_fits_on_a_large_parent(self):
         for n in range(80):
@@ -687,7 +718,7 @@ class Close(Workspace):
                 "--rev", "r1", "--rev-ts-ms", "1900000000000",
                 "--set", "status=done")
         before = self.log()
-        self.assertIn("stays cancelled", self.wl(*args))
+        self.assertIn("stays cancelled", self.run_wl(*args).stderr)
         self.assertEqual(self.log(), before)
         self.wl(*args, "--set", "title=Renamed")
         got = self.shown()
