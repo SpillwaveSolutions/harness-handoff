@@ -22,6 +22,7 @@ import time
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from canonical import HASH_FIELDS, canonical_hash
 import checkpoint
+import readiness
 from fold import external_owners
 
 BIN = os.path.dirname(os.path.abspath(__file__))
@@ -276,6 +277,7 @@ class Dispatcher:
         # #385: first-class drift, reported even on --push-only.
         self.unmarked = []          # (key, title, system)
         self.remote_closed = []     # (iid, key, title)
+        self.closed_over = {}       # US-042: parent iid -> what was not ready
         self.foreign = []           # US-041: marker on a ticket not linked
         self.skip_push_ids = set()  # do not push; would rewrite a closed remote
         # #412: marker probe. What the remote already holds for each ULID,
@@ -1746,6 +1748,29 @@ class Dispatcher:
                     (owner["id"], key, owner.get("title") or ""))
                 self.skip_push_ids.add(owner["id"])
 
+    def note_parent_closes(self, items, sponsors):
+        """US-042: what a parent closed in the tracker was closed over.
+
+        The tracker close skips the parent-close guard, so the report names
+        each subtask the guard would have refused for. A subtask the tracker
+        closed too is not open."""
+        by_id = {i["id"]: dict(i) for i in items}
+        for iid, _key, _title in self.remote_closed:
+            if iid in by_id:
+                by_id[iid]["status"] = "done"
+        for iid, _key, _title in self.remote_closed:
+            if not readiness.subtasks(by_id, iid):
+                continue
+            over = readiness.close_problems(by_id, iid, bool(sponsors)) + (
+                [readiness.NO_APPROVAL] if sponsors else [])
+            if over:
+                self.closed_over[iid] = (over, 0)
+        # Children before parents, so what a parent's close records as open
+        # is what stays open, whatever order the tracker listed them in.
+        # A parent has more descendants than any of its children.
+        self.remote_closed.sort(
+            key=lambda c: len(readiness.subtasks(by_id, c[0])))
+
     def apply_remote_closes(self, caps):
         """Close local items whose linked ticket is already closed remotely.
 
@@ -1759,24 +1784,41 @@ class Dispatcher:
         if self.dry_run:
             return
         closed = []
+        # `close --from-tracker` believes only these items, and only from a
+        # process this sync started, so a record left by a killed sync opens
+        # nothing.
+        self.state["closed_in_tracker"] = {
+            "pid": os.getpid(), "items": [c[0] for c in self.remote_closed]}
+        self._save_state()
         # --force: the ticket is already closed on the tracker, so refusing
         # over open children would only leave permanent drift. The children
         # stay open locally and keep syncing on their own.
-        for iid, key, title in self.remote_closed:
-            if self.worklog("close", iid, "--resolution",
-                            "closed remotely (%s)" % key, "--force",
-                            fatal=False) is None:
-                self.note("%s: remote %s is closed but could not close "
-                          "locally — run `worklog close %s`"
-                          % (iid[:8], key, iid))
-                continue
-            closed.append((iid, key, title))
+        try:
+            for iid, key, title in self.remote_closed:
+                if self.worklog("close", iid, "--resolution",
+                                "closed remotely (%s)" % key, "--force",
+                                "--from-tracker",
+                                fatal=False) is None:
+                    self.note("%s: remote %s is closed but could not close "
+                              "locally — run `worklog close %s`"
+                              % (iid[:8], key, iid))
+                    continue
+                closed.append((iid, key, title))
+        finally:
+            del self.state["closed_in_tracker"]
+            self._save_state()
         self.remote_closed = closed
         by_id = {i["id"]: i for i in self.fold_items()}
         for iid, key, title in closed:
             item = by_id.get(iid)
             if not item:
                 continue
+            # The report says what the close recorded, not a second reading.
+            forced = item.get("close_forced")
+            self.closed_over.pop(iid, None)
+            if isinstance(forced, dict) and forced.get("over"):
+                self.closed_over[iid] = (forced["over"],
+                                         forced.get("more", 0))
             h = canonical_hash(self.outbound(item, caps))
             self.record_push(iid, h, key)
 
@@ -1900,6 +1942,8 @@ class Dispatcher:
         # Observe even on --push-only: unmarked remotes and closed-on-remote
         # linked items are the gaps push-only cannot see (#385).
         self.observe_remote(caps, items)
+        self.note_parent_closes(items, checkpoint.load_sponsors(
+            os.path.join(".work", "config.yml")))
         self.apply_remote_closes(caps)
         if self.remote_closed and not self.dry_run:
             items = self.fold_items()
@@ -1974,6 +2018,16 @@ class Dispatcher:
                 else:
                     print("  - %s (%s)  %s — closed locally"
                           % (iid[:8], key, title))
+                if iid in self.closed_over:
+                    print("    this is a parent, closed in the tracker over:")
+                    over, more = self.closed_over[iid]
+                    for why in over:
+                        print("      " + why)
+                    if more:
+                        print("      and %d more" % more)
+                        print("    to see all: worklog readiness %s" % iid)
+                    if not self.dry_run:
+                        print("    to undo: worklog reopen %s" % iid)
         if self.drift:
             print("drift:")
             for line in self.drift:

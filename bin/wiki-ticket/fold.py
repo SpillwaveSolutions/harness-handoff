@@ -284,6 +284,12 @@ def apply_watermark(events: List[Dict[str, Any]], result: FoldResult) -> List[Di
     return kept
 
 
+def _drop_close_records(item: Dict[str, Any]) -> None:
+    """FR-028: an approval or a force belongs to one close of a parent."""
+    for gone in ("close_approval", "close_forced"):
+        item.pop(gone, None)
+
+
 def _apply_mutations(item: Dict[str, Any], ev: Dict[str, Any]) -> None:
     """Per-field last-writer-wins. Order is `del` then `add` then `set`.
 
@@ -520,6 +526,8 @@ def fold(paths: Iterable[str] = ("todo.jsonl", "done.jsonl")) -> FoldResult:
         if op == "close":
             # Status comes from `set`. A cancelled item is cancelled, not done --
             # assuming "done" here silently reports abandoned work as shipped.
+            # The record of an earlier close never stands beside a later one's.
+            _drop_close_records(item)
             _apply_mutations(item, ev)
             _note_writes(result, iid, ev)
             if item.get("status") not in CLOSED_STATUSES:
@@ -532,6 +540,7 @@ def fold(paths: Iterable[str] = ("todo.jsonl", "done.jsonl")) -> FoldResult:
             if item.get("status") in CLOSED_STATUSES or "status" not in item:
                 item["status"] = "todo"
             item.pop("resolution", None)
+            _drop_close_records(item)
             continue
 
         if op == "checkpoint":
@@ -546,6 +555,7 @@ def fold(paths: Iterable[str] = ("todo.jsonl", "done.jsonl")) -> FoldResult:
                 nxt = record.get("next") if isinstance(record.get("next"), dict) else {}
                 if nxt.get("type") == "blocker":
                     item["status"] = "blocked"
+                    _drop_close_records(item)
             continue
 
         # update, link
@@ -555,6 +565,9 @@ def fold(paths: Iterable[str] = ("todo.jsonl", "done.jsonl")) -> FoldResult:
         else:
             _note_writes(result, iid, ev)
         _apply_mutations(item, ev)
+        # An ingest or a resolved conflict can reopen an item by its status.
+        if item.get("status") not in CLOSED_STATUSES:
+            _drop_close_records(item)
 
     return result
 

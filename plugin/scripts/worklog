@@ -82,7 +82,8 @@ def append(event):
     raw = line.encode("utf-8")
     if len(raw) > MAX_LINE:
         sys.exit(f"worklog: event exceeds {MAX_LINE}B atomicity envelope "
-                 "(PIPE_BUF); shorten title or move prose to the plan doc")
+                 "(PIPE_BUF); shorten the title or the resolution, or move "
+                 "prose to the plan doc")
     os.makedirs(os.path.dirname(LOG) or ".", exist_ok=True)
     lock_fd = os.open(LOCK, os.O_RDWR | os.O_CREAT, 0o644)
     try:
@@ -383,12 +384,24 @@ def cmd_close(a):
     # while work is still outstanding -- the next session or a handoff never
     # sees it. Cancelled is guarded too: a dropped epic usually means its
     # children should be closed or re-parented first, deliberately.
+    if a.from_tracker and not (a.force and _tracker_closed(item)):
+        sys.exit("worklog: --from-tracker is for `worklog sync`, and sync has "
+                 f"not seen the ticket of {item['id']} closed in the tracker")
     if not a.force:
         kids = open_descendants(r.items, item["id"])
         if kids:
             lines = "\n".join(
                 f"  {k['id']}  [{k.get('status')}]  {k.get('title', '')}"
                 for k in kids)
+            if a.status == "done":
+                # A finished subtask that is not ready is in the way too.
+                import readiness
+                still = readiness.open_problems(r.items, item["id"])
+                late = [p for p in readiness.close_problems(
+                    r.items, item["id"], bool(_sponsors())) if p not in still]
+                if late:
+                    lines += "\nFinished, but not ready:\n" + "\n".join(
+                        "  " + p for p in late)
             sys.exit(
                 f"worklog: {item['id']} has {len(kids)} open "
                 f"child item{'s' if len(kids) != 1 else ''}:\n{lines}\n"
@@ -396,9 +409,163 @@ def cmd_close(a):
                 "parent anyway.")
     ev = base(item["id"], "close", a.actor)
     ev["set"] = {"status": a.status}
+    if a.status == "done":
+        ev["set"].update(_parent_close(a, r.items, item, ev["ts"]))
+    elif a.approve:
+        sys.exit("worklog: --approve is for closing a parent as done")
+    elif a.force:
+        import readiness
+        over = readiness.open_problems(r.items, item["id"])
+        if over:
+            ev["set"]["close_forced"] = _forced(a, ev["ts"], over)
     if a.resolution:
         ev["set"]["resolution"] = a.resolution
     append(ev)
+
+
+def _sponsors():
+    import checkpoint
+    return checkpoint.load_sponsors(os.path.join(".work", "config.yml"))
+
+
+def _forced(a, at, over, **seen):
+    """The record of a forced close: who, when, and what it passed over.
+    `seen` is the digest of the subtasks and the rules it was made under."""
+    import readiness
+    # Outside the budget: neither a long list nor a long resolution may drop
+    # the fact that no sponsor approved.
+    first = [p for p in over if p == readiness.NO_APPROVAL]
+    rows, more = readiness.fitting(over[len(first):], a.resolution)
+    rec = dict(seen, by=a.actor, at=at, over=first + rows)
+    if more:
+        rec["more"] = more
+    return rec
+
+
+def _tracker_close(a, at, problems, seen):
+    """What to record when the tracker already closed this parent: it is
+    applied whatever stands against it, and says so."""
+    import readiness
+    over = ([readiness.NO_APPROVAL] if seen["strict"] else []) + problems
+    if not over:
+        return {}
+    return {"close_forced": dict(_forced(a, at, over, **seen),
+                                 by="the tracker", via=a.actor)}
+
+
+def _tracker_closed(item):
+    """True when the sync that runs this command saw the ticket closed.
+
+    Sync writes its process id and the items to its state file, and only a
+    process that this sync started is believed. The flag alone proves
+    nothing, and neither does a record that a killed sync left behind."""
+    try:
+        with open(os.path.join(".work", "sync-state.json"),
+                  encoding="utf-8") as fh:
+            seen = json.load(fh).get("closed_in_tracker") or {}
+    except (OSError, ValueError, AttributeError):
+        return False
+    return isinstance(seen, dict) and seen.get("pid") == os.getppid() \
+        and item["id"] in (seen.get("items") or [])
+
+
+def _closes_a_parent(items, item, value):
+    """True when setting this status would mark a parent done."""
+    import readiness
+    return value == "done" and item.get("status") != "done" \
+        and bool(readiness.subtasks(items, item["id"]))
+
+
+def _refuse_side_close(items, item, field, value):
+    """A resolved `status` conflict must not close a parent around the
+    checks and the approval `worklog close` asks for."""
+    if field != "status" or not _closes_a_parent(items, item, value):
+        return
+    sys.exit(f"worklog: {item['id']} is a parent, and only `worklog close` "
+             "sets a parent done. To settle a status conflict, choose an "
+             "open status first")
+
+
+def _parent_close(a, items, parent, at):
+    """HH-S-028 (FR-028, C-001). The approval or the force to record on a
+    parent's close, or exit with why it is refused.
+
+    With `handoff.sponsors` configured, every finished subtask needs a
+    current verdict and current evidence, and the sponsor closes the parent
+    with --approve. --approve is explicit because the actor defaults to
+    $USER: an agent on the sponsor's machine must not approve by default.
+    --force past a problem is the sponsor's too, and is recorded. A close
+    that the tracker already made (--from-tracker) is recorded as that.
+
+    For a parent with subtasks, "in the way" being any close problem:
+
+    | flags             | who       | in the way    | nothing in the way  |
+    |-------------------|-----------|---------------|---------------------|
+    | none              | anyone    | refused       | refused; asks for   |
+    |                   |           |               | --approve           |
+    | --approve         | sponsor   | refused       | close_approval      |
+    | --force           | sponsor   | close_forced, | refused; asks for   |
+    |                   |           | no approval   | --approve           |
+    | --force --approve | sponsor   | close_forced  | close_approval      |
+    | --force           | others    | refused       | refused             |
+    | --approve         | others    | refused       | refused             |
+    | --from-tracker    | the sync  | close_forced, | close_forced,       |
+    |                   |           | no approval   | no approval         |
+
+    With no sponsors configured, --approve is always refused, anyone may
+    --force, a forced close records only the problems, and a parent with
+    nothing in the way closes with no record."""
+    import checkpoint
+    import readiness
+    if not readiness.subtasks(items, parent["id"]):
+        if a.approve:
+            sys.exit(f"worklog: {parent['id']} has no subtasks; --approve is "
+                     "for closing a parent")
+        return {}
+    sponsors = _sponsors()
+    named = ", ".join(sponsors)
+    is_sponsor = checkpoint.is_sponsor(a.actor, sponsors)
+    if a.approve and not is_sponsor:
+        sys.exit("worklog: only the sponsor approves closing a parent, and "
+                 f"{a.actor} is not in handoff.sponsors in .work/config.yml "
+                 f"(sponsors: {named or 'none'})")
+    problems = readiness.close_problems(items, parent["id"], bool(sponsors))
+    seen = {"strict": bool(sponsors), "digest": readiness.subtask_digest(
+        items, parent["id"], bool(sponsors))}
+    lines = "\n".join("  " + p for p in problems)
+    if a.from_tracker:
+        return _tracker_close(a, at, problems, seen)
+    approves_ready = a.approve and not problems  # --force adds nothing then
+    may_force = is_sponsor or not sponsors
+    if a.force and not approves_ready:
+        if not may_force:
+            sys.exit("worklog: only the sponsor may force a parent closed "
+                     f"(sponsors: {named})" + ("\n" + lines if lines else ""))
+        if not problems and sponsors:
+            sys.exit(f"worklog: {parent['id']} is ready, so there is nothing to "
+                     "force; approve it with --approve")
+        over = ([readiness.NO_APPROVAL] if sponsors and not a.approve
+                else []) + problems
+        if not over:
+            return {}
+        return {"close_forced": _forced(a, at, over, **seen)}
+    if problems:
+        sys.exit(f"worklog: {parent['id']} cannot close yet:\n{lines}\n"
+                 f"See `worklog readiness {parent['id']}`. Record a verdict "
+                 "and evidence for the current revision, or pass --force"
+                 + (" as the sponsor." if sponsors else "."))
+    if not sponsors:
+        return {}
+    if not a.approve:
+        sys.exit(f"worklog: {parent['id']} is ready and waits for the "
+                 f"sponsor's approval ({named}). The sponsor runs: "
+                 f"worklog --actor {sponsors[0]} close {parent['id']} --approve")
+    rows, more = readiness.fitting(
+        readiness.approved_subtasks(items, parent["id"]), a.resolution)
+    approval = dict(seen, by=a.actor, at=at, subtasks=rows)
+    if more:
+        approval["more"] = more
+    return {"close_approval": approval}
 
 
 def cmd_reopen(a):
@@ -525,6 +692,20 @@ def cmd_ingest(a):
         if field == "kind" and value not in KINDS:
             sys.exit(f"worklog: bad kind {value!r}")
         sets[field] = value
+    if sets.get("status") == "done":
+        # Sync closes a ticket the tracker closed before it ingests anything.
+        # A parent still open here means that close failed and was reported,
+        # and a canceled one is closed already. Neither becomes done here,
+        # and neither stops the rest of the pull.
+        items = fold(PATHS).items
+        mine = items.get(a.item) or {}
+        if mine and _closes_a_parent(items, mine, sets["status"]):
+            del sets["status"]
+            print(f"worklog: {a.item} is a parent, and only `worklog close` "
+                  f"sets a parent done; it stays {mine.get('status')}",
+                  file=sys.stderr)
+            if not (sets or a.add_label or a.del_label):
+                return
     if sets:
         ev["set"] = sets
     if a.add_label:
@@ -734,6 +915,8 @@ def cmd_resolve(a):
     item = _resolve(a.item, r)
     combine = [c for c in item.get("_conflicts", [])
                if c.get("field") == a.field and c.get("kind") == "combine"]
+    # A chosen value and a sponsor's override of one, both by --value.
+    _refuse_side_close(r.items, item, a.field, a.value)
     if combine:
         _resolve_combine(a, item, combine[-1], r)
         return
@@ -753,6 +936,7 @@ def cmd_resolve(a):
         return
     old = item.get(a.field)
     new = old if a.take == "local" else open_c[-1].get("remote")
+    _refuse_side_close(r.items, item, a.field, new)
     ev = base(item["id"], "update", a.actor)
     ev["set"] = {a.field: new}
     append(ev)
@@ -945,6 +1129,21 @@ def _evs_in_history():
     return set(re.findall(r'"ev":\s*"([0-9A-HJKMNP-TV-Z]{26})"', p.stdout))
 
 
+def _report_parent_closes(items, added):
+    """HH-S-028: a worker's close was checked against the worker's own log.
+    Name each parent it closed that is not ready in this one."""
+    import readiness
+    sponsors = _sponsors()
+    for iid in sorted({ev["item"] for _n, ev in added
+                       if (ev.get("set") or {}).get("status") == "done"}):
+        item = items.get(iid) or {}
+        over = readiness.passed_over(items, item, sponsors) if item else []
+        if over:
+            print(f"{iid} is a parent, closed over:")
+            print("\n".join("  " + why for why in over))
+            print(f"  to undo: worklog reopen {iid}")
+
+
 def cmd_combine(a):
     """HH-S-014, HH-S-015: bring workers' changes into this log.
 
@@ -1065,6 +1264,7 @@ def cmd_combine(a):
                     else " (a late change, applied)" if ev["ev"] in late else "")
             print(f"{ev['item']} {field}: {value!r}, by {ev.get('actor') or name} "
                   f"at {ev.get('ts') or 'an unknown time'}{note}")
+    _report_parent_closes(after.items, added)
     if opened:
         print("")
         for iid, c in opened:
@@ -1293,7 +1493,7 @@ def cmd_readiness(a):
     import readiness
     r = fold(PATHS)
     parent = _resolve(a.item, r)
-    print("\n".join(readiness.close_words(r.items, parent)))
+    print("\n".join(readiness.close_words(r.items, parent, _sponsors())))
 
 
 def cmd_smoke(a):
@@ -2325,8 +2525,17 @@ c.add_argument("item")
 c.add_argument("--status", default="done", choices=["done", "cancelled"])
 c.add_argument("--resolution")
 c.add_argument("--force", action="store_true",
-               help="close even though child items are still open; they "
-                    "stay open and keep their parent link")
+               help="close a parent past open children, stale or failing "
+                    "evidence, or a missing or rejecting verdict; what it "
+                    "passed over is recorded, and open children stay open. "
+                    "Closing as done this way is the sponsor's when "
+                    ".work/config.yml names handoff.sponsors")
+c.add_argument("--approve", action="store_true",
+               help="the sponsor's approval of a parent's close; required "
+                    "when .work/config.yml names handoff.sponsors, and "
+                    "refused when it names none")
+c.add_argument("--from-tracker", dest="from_tracker", action="store_true",
+               help=argparse.SUPPRESS)  # sync: the ticket is already closed
 
 rw = sub.add_parser("review", help="the evidence and verdicts for the "
                                    "revision under review")

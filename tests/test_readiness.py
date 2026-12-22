@@ -1,20 +1,25 @@
 #!/usr/bin/env python3
-"""HH-S-019 and HH-S-020 (FR-019, FR-020; #22, #23, #75 to #78).
+"""HH-S-019, HH-S-020 and HH-S-028 (#22, #23, #31, #75 to #78, #93, #94).
 
 `worklog review` shows a reviewer the evidence for the revision under
 review. `worklog readiness` shows the sponsor every subtask before a
-parent's close.
+parent's close, and `worklog close` refuses a parent that is not ready.
 """
+import json
 import os
 import shutil
 import subprocess
 import sys
 import tempfile
+import types
 import unittest
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, "bin", "wiki-ticket"))
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import readiness  # noqa: E402
+import sync_dispatch  # noqa: E402
+import test_dispatch as _td  # noqa: E402
 
 NEW = "a41c0d20" + "1" * 32
 OLD = "8996527e" + "0" * 32
@@ -371,8 +376,8 @@ class Readiness(Workspace):
         self.assertIn("3 subtasks", out)
         self.assertIn("Judged by its own subtasks", out)
         self.assertIn("    " + leaf, out)
-        self.assertTrue(out.rstrip().endswith(
-            "State: cancelled\n    Verdict: not needed (cancelled)"), out)
+        self.assertRegex(out, r"Dropped\n    State: cancelled\n"
+                              r"    Verdict: not needed \(cancelled\)\nClose:")
 
     def test_the_holder_cannot_review_their_own_work(self):
         item = self.wl("add", "Own work", "--parent", self.parent, "--owner", "Ada")
@@ -387,6 +392,604 @@ class Readiness(Workspace):
         items = {"R": {"id": "R", "parent": "C"}, "C": {"id": "C", "parent": "R"}}
         self.assertEqual([(i["id"], k) for _d, i, k
                           in readiness.subtasks(items, "R")], [("C", False)])
+
+
+class Close(Workspace):
+    """HH-S-028 (FR-028): #31, #93, #94."""
+
+    def sponsors(self, line="[RichardHightower, rick]"):
+        with open(os.path.join(self.dir, ".work", "config.yml"), "w",
+                  encoding="utf-8") as fh:
+            fh.write("handoff:\n  sponsors: %s\n" % line)
+
+    def refused(self, *args, actor="ada"):
+        before = self.log()
+        p = self.run_wl("close", self.parent, *args, actor=actor)
+        self.assertNotEqual(p.returncode, 0, p.stdout)
+        self.assertEqual(self.log(), before, "a refused close writes nothing")
+        return p.stderr
+
+    def shown(self):
+        return json.loads(self.wl("show", self.parent))
+
+    def test_an_open_subtask_is_named(self):
+        self.sponsors()
+        self.finished("Good")
+        open_ = self.child("Still going")
+        self.wl("update", open_, "--status", "in_progress")
+        err = self.refused("--approve", actor="rick")
+        self.assertIn(open_, err)
+        self.assertIn("in_progress", err)
+        # `close` stops at the older open-children guard; this is the text
+        # of the check under test.
+        self.assertIn("  %s  Still going: open (in progress)" % open_,
+                      self.wl("readiness", self.parent))
+
+    def test_a_stale_subtask_is_named_beside_an_open_one(self):
+        self.child("Still going")
+        stale = self.finished("Stale", verdict=(OLD, "pass", "bea"))
+        err = self.refused()
+        self.assertIn("1 open child item:", err)
+        self.assertIn("Finished, but not ready:\n  %s  Stale: stale, pass by "
+                      "bea" % stale, err)
+        self.assertEqual(err.count("Still going"), 1)
+
+    def test_another_word_does_not_accept(self):
+        self.finished("Good", verdict=(NEW, "LGTM", "bea"))
+        self.assertIn("not accepted, LGTM by bea", self.refused())
+
+    def test_a_status_write_that_reopens_drops_the_record(self):
+        self.sponsors()
+        self.finished("Good")
+        for how in ("resolve", "ingest"):
+            with self.subTest(how=how):
+                self.wl("close", self.parent, "--approve", actor="rick")
+                self.assertIn("close_approval", self.shown())
+                if how == "resolve":
+                    self.wl("conflict", self.parent, "--field", "status",
+                            "--local", "done", "--remote", "todo",
+                            "--remote-rev", "r1")
+                    self.wl("resolve", self.parent, "--field", "status",
+                            "--take", "remote")
+                else:
+                    self.wl("ingest", self.parent, "--system", "github",
+                            "--key", "7", "--rev", "r2", "--rev-ts-ms",
+                            "1900000000000", "--set", "status=todo")
+                got = self.shown()
+                self.assertEqual(got["status"], "todo")
+                self.assertNotIn("close_approval", got)
+
+    def test_compaction_keeps_the_record(self):
+        self.sponsors()
+        self.finished("Good")
+        for args, field in ((("--approve",), "close_approval"),
+                            (("--force",), "close_forced")):
+            if field == "close_forced":
+                self.wl("reopen", self.parent)
+                self.child("Bare")
+            self.wl("close", self.parent, *args, actor="rick")
+            record = self.shown()[field]
+            self.wl("compact", "--yes")
+            self.assertEqual(self.shown()[field], record)
+            self.assertNotIn("passed over", self.wl("readiness", self.parent))
+
+    def test_naming_a_sponsor_later_changes_no_subtask(self):
+        self.child("Bare")
+        self.wl("close", self.parent, "--force", actor="rick")
+        self.sponsors()
+        self.assertNotIn("passed over", self.wl("readiness", self.parent))
+
+    def test_a_verdict_on_an_older_revision_is_stale(self):
+        for configured in (False, True):
+            with self.subTest(sponsors=configured):
+                item = self.finished("Stale", verdict=(OLD, "pass", "bea"))
+                if configured:
+                    self.sponsors()
+                err = self.refused(actor="rick")
+                self.assertIn(item + "  Stale: stale, pass by bea at 8996527e; "
+                              "a41c0d20 not reviewed", err)
+                self.assertIn("Close: refused", self.wl("readiness", self.parent))
+
+    def test_stale_or_failing_evidence_and_a_rejection_refuse(self):
+        self.finished("Old run", evidence=(OLD, "pass"))
+        self.finished("Red", evidence=(NEW, "fail"))
+        self.finished("Rejected", verdict=(NEW, "revise", "bea"))
+        err = self.refused()
+        self.assertIn("Old run: evidence stale", err)
+        self.assertIn("Red: evidence failing at a41c0d20", err)
+        self.assertIn("Rejected: not accepted, revise by bea", err)
+
+    def test_the_sponsor_approves_and_the_name_and_date_are_recorded(self):
+        self.sponsors()
+        item = self.finished("Good")
+        self.assertIn("Close: ready, waits for the sponsor's approval",
+                      self.wl("readiness", self.parent))
+        self.assertIn("waits for the sponsor's approval", self.refused())
+        # The sponsor's name alone is not the approval: the actor may be $USER.
+        self.assertIn("--approve", self.refused(actor="rick"))
+        self.assertIn("only the sponsor approves", self.refused("--approve"))
+        self.wl("close", self.parent, "--approve", actor="rick")
+        got = self.shown()
+        self.assertEqual(got["status"], "done")
+        ok = got["close_approval"]
+        self.assertEqual(ok["by"], "rick")
+        self.assertRegex(ok["at"], r"^\d{4}-\d\d-\d\dT")
+        self.assertEqual(ok["subtasks"], [
+            {"id": item, "revision": NEW, "verdict_by": "bea"}])
+        self.assertIn("approved by the sponsor rick at " + ok["at"],
+                      self.wl("readiness", self.parent))
+        self.wl("reopen", self.parent)
+        self.assertNotIn("close_approval", self.shown())
+
+    def test_missing_facts_refuse_only_where_a_sponsor_is_named(self):
+        bare = self.child("Bare")
+        self.wl("close", bare)
+        self.assertIn("Close: ready", self.wl("readiness", self.parent))
+        self.sponsors()
+        err = self.refused("--approve", actor="rick")
+        self.assertIn("Bare: no verdict", err)
+        self.assertIn("Bare: evidence none", err)
+        self.sponsors("[]")
+        self.wl("close", self.parent)
+        self.assertNotIn("close_approval", self.shown())
+
+    def test_the_holders_own_verdict_does_not_count(self):
+        self.sponsors()
+        item = self.child("Mine")
+        self.wl("update", item, "--owner", "ada")
+        self.checkpoint(item, evidence=(NEW, "pass"), verdict=(NEW, "pass", "Ada"))
+        self.wl("close", item)
+        self.assertIn("the reviewer held the work",
+                      self.refused("--approve", actor="rick"))
+
+    def test_force_is_the_sponsors_and_is_recorded(self):
+        self.sponsors()
+        bare = self.child("Bare")
+        self.assertIn("only the sponsor may force", self.refused("--force"))
+        self.wl("close", self.parent, "--force", actor="rick")
+        forced = self.shown()["close_forced"]
+        self.assertEqual(forced["by"], "rick")
+        self.assertEqual(forced["over"], ["no sponsor's approval",
+                                          bare + "  Bare: open (todo)"])
+        self.wl("reopen", self.parent)
+        self.wl("close", self.parent, "--force", "--approve", actor="rick")
+        self.assertEqual(self.shown()["close_forced"]["over"],
+                         [bare + "  Bare: open (todo)"])
+
+    def test_force_on_a_ready_parent(self):
+        self.sponsors()
+        self.finished("Good")
+        self.assertIn("nothing to force; approve it with --approve",
+                      self.refused("--force", actor="rick"))
+        self.wl("close", self.parent, "--force", "--approve", actor="rick")
+        self.assertEqual(self.shown()["close_approval"]["by"], "rick")
+        self.assertNotIn("close_forced", self.shown())
+
+    def test_force_without_sponsors_records_only_what_it_passed_over(self):
+        bare = self.child("Bare")
+        self.wl("close", self.parent, "--force")
+        self.assertEqual(self.shown()["close_forced"]["over"],
+                         [bare + "  Bare: open (todo)"])
+        self.wl("reopen", self.parent)
+        self.wl("close", bare)
+        self.wl("close", self.parent, "--force")
+        self.assertNotIn("close_forced", self.shown())
+
+    def test_the_tracker_flag_is_not_a_way_around_the_sponsor(self):
+        self.sponsors()
+        self.finished("Good")
+        self.wl("link", self.parent, "--system", "github", "--key", "7")
+        state = os.path.join(self.dir, ".work", "sync-state.json")
+        # Nothing recorded, then what a sync that was killed leaves behind.
+        for left in (None, {"pid": 1, "items": [self.parent]}):
+            if left:
+                with open(state, "w", encoding="utf-8") as fh:
+                    json.dump({"closed_in_tracker": left}, fh)
+            for extra in ((), ("--force",)):
+                err = self.refused("--from-tracker", *extra)
+                self.assertIn("--from-tracker is for `worklog sync`", err)
+
+    def test_ingest_cannot_close_a_parent(self):
+        item = self.finished("Good")
+        args = ("--system", "github", "--key", "7", "--rev", "r1",
+                "--rev-ts-ms", "1900000000000", "--set", "status=done")
+        before = self.log()
+        p = self.run_wl("ingest", self.parent, *args)
+        self.assertEqual(p.returncode, 0, p.stderr)
+        self.assertIn("only `worklog close` sets a parent done; it stays todo",
+                      p.stderr)
+        self.assertEqual(self.log(), before)
+        self.wl("ingest", self.parent, *args, "--set", "title=Renamed")
+        got = self.shown()
+        self.assertEqual((got["status"], got["title"]), ("todo", "Renamed"))
+        self.wl("ingest", item, *args)
+
+    def test_a_later_close_replaces_the_record_of_an_earlier_one(self):
+        self.sponsors()
+        item = self.finished("Good")
+        self.wl("close", self.parent, "--approve", actor="rick")
+        self.checkpoint(item, evidence=(NEW, "fail"))
+        self.wl("close", self.parent, "--force", actor="rick")
+        got = self.shown()
+        self.assertNotIn("close_approval", got)
+        self.assertEqual(got["close_forced"]["by"], "rick")
+        self.assertIn("forced by rick", self.wl("readiness", self.parent))
+
+    def test_an_approval_covers_only_the_revisions_it_names(self):
+        self.sponsors()
+        item = self.finished("Good")
+        self.wl("close", self.parent, "--approve", actor="rick")
+        self.assertNotIn("passed over", self.wl("readiness", self.parent))
+        self.checkpoint(item, sha=OLD, evidence=(OLD, "pass"),
+                        verdict=(OLD, "pass", "bea"))
+        self.assertIn("passed over: the subtasks changed after the close", self.wl("readiness", self.parent))
+
+    def folded(self):
+        return {i["id"]: i for i in json.loads(self.wl("fold"))}
+
+    def test_a_subtask_reopened_or_added_after_the_approval_is_named(self):
+        self.sponsors()
+        item = self.finished("Good")
+        self.wl("close", self.parent, "--approve", actor="rick")
+        self.wl("reopen", item)
+        out = self.wl("readiness", self.parent)
+        self.assertEqual(out.count("passed over: "), 2)
+        self.assertIn("passed over: %s  Good: open (todo)" % item, out)
+        self.wl("close", item)
+        self.assertNotIn("passed over", self.wl("readiness", self.parent))
+        items = self.folded()
+        items["NEW"] = {"id": "NEW", "title": "Late", "status": "todo",
+                        "parent": self.parent}
+        self.assertEqual(readiness.passed_over(
+            items, items[self.parent], ["rick"]),
+            [readiness.CHANGED, "NEW  Late: open (todo)"])
+
+    def test_what_changed_after_a_forced_close(self):
+        self.sponsors()
+        bare, good = self.child("Bare"), self.finished("Good")
+        self.wl("close", self.parent, "--force", actor="rick")
+
+        def over(items):
+            return readiness.passed_over(items, items[self.parent], ["rick"])
+        self.assertEqual(over(self.folded()), [])
+        # A new title or another open status changes nothing that matters.
+        self.wl("update", bare, "--title", "Renamed", "--status", "in_progress")
+        self.assertEqual(over(self.folded()), [])
+        self.wl("reopen", good)
+        self.assertEqual(over(self.folded()), [
+            readiness.CHANGED, bare + "  Renamed: open (in progress)",
+            good + "  Good: open (todo)"])
+
+    def test_a_second_failing_check_after_a_force_is_a_change(self):
+        self.sponsors()
+        red = self.finished("Red", evidence=(NEW, "fail"))
+        self.wl("close", self.parent, "--force", actor="rick")
+        self.assertNotIn("passed over", self.wl("readiness", self.parent))
+        self.checkpoint(red, evidence=(NEW, "fail"), check="lint")
+        self.assertIn("passed over: %s  Red: evidence failing at a41c0d20: "
+                      "lint, pytest" % red, self.wl("readiness", self.parent))
+
+    def many(self, count, status="done"):
+        """A parent with `count` subtasks, each in order when done."""
+        items = {"P": {"id": "P", "status": "done"}}
+        for n in range(count):
+            iid = "01J8X0M2QQ4T7N0B6V5C3D%04d" % n
+            items[iid] = {"id": iid, "parent": "P", "title": "T" * 80,
+                          "status": status, "checkpoint_history": [{
+                              "revision": {"sha": NEW}, "held_by": "ada",
+                              "evidence": [{"check": "t", "result": "pass",
+                                            "revision": NEW}],
+                              "verdicts": [{"kind": "verdict", "by": "bea",
+                                            "result": "pass",
+                                            "revision": NEW}]}]}
+        return items
+
+    def move(self, item, sha=OLD):
+        rec = item["checkpoint_history"][0]
+        rec["revision"]["sha"] = sha
+        for row in rec["evidence"] + rec["verdicts"]:
+            row["revision"] = sha
+
+    def test_any_change_after_an_approval_shows_at_any_size(self):
+        for count in (1, 3, 150):
+            for change in ("moved", "added", "added canceled", "canceled",
+                           "gone"):
+                with self.subTest(count=count, change=change):
+                    items = self.many(count)
+                    items["P"]["close_approval"] = {
+                        "by": "rick",
+                        "digest": readiness.subtask_digest(items, "P", True)}
+
+                    def over():
+                        return readiness.passed_over(items, items["P"], ["rick"])
+                    self.assertEqual(over(), [])
+                    last = max(i for i in items if i != "P")
+                    if change == "moved":
+                        self.move(items[last])
+                    elif change == "added":
+                        items["Z"] = dict(items[last], id="Z")
+                    elif change == "added canceled":
+                        items["Z"] = dict(items[last], id="Z",
+                                          status="cancelled")
+                    elif change == "canceled":
+                        items[last]["status"] = "cancelled"
+                    else:
+                        items[last]["parent"] = "elsewhere"
+                    self.assertEqual(over(), [readiness.CHANGED])
+                    self.assertIn("  passed over: " + readiness.CHANGED,
+                                  readiness.close_words(items, items["P"],
+                                                        ["rick"]))
+
+    def test_a_long_resolution_keeps_the_missing_approval(self):
+        self.sponsors()
+        bare = self.child("Bare")
+        self.wl("close", self.parent, "--force", "--resolution", "r" * 2990,
+                actor="rick")
+        self.assertEqual(self.shown()["close_forced"]["over"],
+                         [readiness.NO_APPROVAL])
+        self.assertEqual(self.shown()["close_forced"]["more"], 1)
+        self.assertEqual(self.folded()[bare]["status"], "todo")
+
+    def test_partial_evidence_closes_and_the_stale_check_is_named(self):
+        self.sponsors()
+        item = self.finished("Mixed", sha=OLD, evidence=(OLD, "pass"))
+        self.checkpoint(item, evidence=(NEW, "pass"), check="lint",
+                        verdict=(NEW, "pass", "bea"))
+        self.wl("close", self.parent, "--approve", actor="rick")
+        out = self.wl("readiness", self.parent)
+        self.assertIn("Evidence: partial at a41c0d20; pytest at 8996527e, stale",
+                      out)
+        self.assertNotIn("passed over", out)
+
+    def test_a_long_resolution_fits_on_a_large_parent(self):
+        for n in range(80):
+            self.child("A subtask with a fairly long title, number %d" % n)
+        self.wl("close", self.parent, "--force", "--resolution", "r" * 2500)
+        got = self.shown()
+        self.assertEqual(len(got["resolution"]), 2500)
+        forced = got["close_forced"]
+        self.assertEqual(len(forced["over"]) + forced["more"], 80)
+
+    def test_a_large_parent_is_closed_and_the_rest_is_counted(self):
+        self.sponsors()
+        for n in range(45):
+            self.child("A subtask with a fairly long title, number %d" % n)
+        self.wl("close", self.parent, "--force", actor="rick")
+        forced = self.shown()["close_forced"]
+        self.assertGreater(forced["more"], 0)
+        # 45 open subtasks and the missing approval.
+        self.assertEqual(len(forced["over"]) + forced["more"], 46)
+        self.assertNotIn("passed over", self.wl("readiness", self.parent))
+
+    def test_a_forced_cancellation_is_recorded(self):
+        self.sponsors()
+        bare = self.child("Bare")
+        self.wl("close", self.parent, "--status", "cancelled", "--force")
+        forced = self.shown()["close_forced"]
+        self.assertEqual((forced["by"], forced["over"]),
+                         ("ada", [bare + "  Bare: open (todo)"]))
+
+    def test_a_canceled_parent_stays_canceled_when_the_tracker_says_done(self):
+        self.finished("Good")
+        self.wl("close", self.parent, "--status", "cancelled")
+        args = ("ingest", self.parent, "--system", "github", "--key", "7",
+                "--rev", "r1", "--rev-ts-ms", "1900000000000",
+                "--set", "status=done")
+        before = self.log()
+        self.assertIn("stays cancelled", self.run_wl(*args).stderr)
+        self.assertEqual(self.log(), before)
+        self.wl(*args, "--set", "title=Renamed")
+        got = self.shown()
+        self.assertEqual((got["status"], got["title"]), ("cancelled", "Renamed"))
+
+    def test_the_case_of_a_revision_does_not_matter(self):
+        self.sponsors()
+        self.finished("Good", sha=NEW.upper())
+        self.wl("close", self.parent, "--approve", actor="rick")
+        self.assertNotIn("passed over", self.wl("readiness", self.parent))
+        items = {i["id"]: i for i in json.loads(self.wl("fold"))}
+        for rec in items.values():
+            for row in rec.get("checkpoint_history") or []:
+                row["revision"]["sha"] = NEW
+        self.assertEqual(readiness.passed_over(
+            items, items[self.parent], ["rick"]), [])
+
+    def test_the_words_that_accept_the_work(self):
+        self.sponsors()
+        for word in readiness.ACCEPTS:
+            self.finished(word, verdict=(NEW, word.capitalize() + ".", "bea"))
+        self.wl("close", self.parent, "--approve", actor="rick")
+
+    def test_a_status_conflict_cannot_close_a_parent(self):
+        self.sponsors()
+        self.finished("Good")
+        self.wl("conflict", self.parent, "--field", "status", "--local", "todo",
+                "--remote", "done", "--remote-rev", "r1")
+        before = self.log()
+        p = self.run_wl("resolve", self.parent, "--field", "status",
+                        "--take", "remote", actor="ada")
+        self.assertNotEqual(p.returncode, 0)
+        self.assertIn("only `worklog close` sets a parent done", p.stderr)
+        self.assertEqual(self.log(), before)
+        # The same for a value chosen after a combine, or a sponsor's override.
+        p = self.run_wl("resolve", self.parent, "--field", "status", "--value",
+                        "done", "--reason", "it is finished", actor="rick")
+        self.assertNotEqual(p.returncode, 0)
+        self.assertIn("only `worklog close` sets a parent done", p.stderr)
+        self.assertEqual(self.log(), before)
+        self.wl("resolve", self.parent, "--field", "status", "--take", "local")
+
+    def test_combine_reports_a_parent_a_worker_closed(self):
+        """The worker's copy named no sponsor, so its own check passed."""
+        self.finished("Good")
+        with tempfile.TemporaryDirectory() as worker:
+            os.makedirs(os.path.join(worker, ".work"))
+            log = os.path.join(worker, ".work", "todo.jsonl")
+            shutil.copy(os.path.join(self.dir, ".work", "todo.jsonl"), log)
+            p = subprocess.run([sys.executable, self.wl_path, "--actor", "bea",
+                                "close", self.parent], cwd=worker,
+                               capture_output=True, text=True)
+            self.assertEqual(p.returncode, 0, p.stderr)
+            self.sponsors()
+            out = self.wl("combine", "bea=" + log)
+        self.assertIn(self.parent + " is a parent, closed over:\n"
+                      "  no sponsor's approval\n"
+                      "  to undo: worklog reopen " + self.parent, out)
+        self.assertIn("passed over: no sponsor's approval",
+                      self.wl("readiness", self.parent))
+
+    def test_a_nested_subtask_is_judged_and_a_cancelled_one_is_not(self):
+        self.sponsors()
+        middle = self.child("Middle")
+        leaf = self.child("Leaf", middle)
+        dropped = self.child("Dropped")
+        self.wl("close", dropped, "--status", "cancelled")
+        self.wl("close", leaf)
+        self.wl("close", middle, "--force", actor="rick")
+        err = self.refused("--approve", actor="rick")
+        self.assertIn(leaf, err)
+        self.assertNotIn(middle, err)
+        self.assertNotIn(dropped, err)
+        self.wl("close", self.parent, "--status", "cancelled")
+
+    def test_approve_needs_a_parent_closed_as_done(self):
+        self.sponsors()
+        leaf = self.child("Leaf")
+        p = self.run_wl("close", leaf, "--approve", actor="rick")
+        self.assertIn("has no subtasks", p.stderr)
+        self.wl("close", leaf)
+        self.assertIn("as done", self.refused("--status", "cancelled", "--approve",
+                                              actor="rick"))
+
+
+class TrackerClose(_td.Sandbox):
+    """US-042 (#119): a parent closed in the tracker is reported."""
+
+    def setUp(self):
+        super().setUp()
+        self.parent = self.wl("add", "Parent", "--level", "story").strip()
+        self.kid = self.wl("add", "Kid", "--parent", self.parent).strip()
+        self.sync("--push-only")
+
+    def close_remote(self, *items):
+        for item in items:
+            self.fake("close", self.show(item)["external"]["key"], "done")
+
+    def test_the_report_names_the_parent_the_subtask_and_what_happened(self):
+        self.close_remote(self.parent)
+        dry = self.sync("--dry-run")
+        self.assertIn("closed in the tracker over:", dry)
+        out = self.sync("--push-only")
+        self.assertRegex(out, r"Parent — closed locally\n"
+                              r"    this is a parent, closed in the tracker over:\n"
+                              r"      %s  Kid: open \(todo\)\n"
+                              r"    to undo: worklog reopen %s" % (self.kid, self.parent))
+        forced = self.show(self.parent)["close_forced"]
+        self.assertEqual(forced["by"], "the tracker")
+        self.assertTrue(forced["via"])
+        self.assertEqual(forced["over"], [self.kid + "  Kid: open (todo)"])
+        with open(os.path.join(self.dir, ".work", "sync-state.json"),
+                  encoding="utf-8") as fh:
+            self.assertNotIn("closed_in_tracker", json.load(fh))
+
+    def test_a_long_list_points_to_readiness(self):
+        for n in range(45):
+            self.wl("add", "A subtask with a fairly long title, number %d" % n,
+                    "--parent", self.parent)
+        self.close_remote(self.parent)
+        out = self.sync("--push-only")
+        self.assertRegex(out, r"and \d+ more\n    to see all: worklog readiness "
+                         + self.parent)
+
+    def test_a_subtask_the_tracker_closed_too_is_not_open(self):
+        self.close_remote(self.parent, self.kid)
+        self.assertNotIn("closed in the tracker over", self.sync("--push-only"))
+        self.assertNotIn("close_forced", self.show(self.parent))
+
+    def test_an_interrupted_sync_leaves_no_way_in(self):
+        seen = []
+
+        def stop(*_args, **_kw):
+            seen.append(dict(run.state["closed_in_tracker"]))
+            raise KeyboardInterrupt
+        run = types.SimpleNamespace(
+            dry_run=False, state={}, remote_closed=[("P", "k", "")],
+            _save_state=lambda: seen.append(dict(run.state)), worklog=stop)
+        with self.assertRaises(KeyboardInterrupt):
+            sync_dispatch.Dispatcher.apply_remote_closes(run, {})
+        self.assertEqual(seen[1], {"pid": os.getpid(), "items": ["P"]})
+        self.assertEqual(seen[-1], {})
+
+    def test_a_pull_of_a_closed_parent_does_not_fail(self):
+        """Sync mirrors the close before it pulls, so ingest never has to."""
+        with open(os.path.join(self.dir, ".work", "config.yml"), "w",
+                  encoding="utf-8") as fh:
+            fh.write("handoff:\n  sponsors: [rick]\n")
+        self.sync()
+        self.close_remote(self.parent)
+        key = self.show(self.parent)["external"]["key"]
+        with open(self.fake_state, encoding="utf-8") as fh:
+            state = json.load(fh)
+        ticket = state["tickets"][key]
+        self.assertTrue(ticket["closed"], "the fake reports it as done")
+        ticket["item"]["title"], ticket["rev"] = "Renamed there", _td.FUTURE_REV
+        with open(self.fake_state, "w", encoding="utf-8") as fh:
+            json.dump(state, fh)
+        out = self.sync()
+        self.assertIn("closed locally", out)
+        self.assertNotIn("ingest failed", out)
+        self.assertNotIn("cursor not advanced", out)
+        got = self.show(self.parent)
+        self.assertEqual(got["status"], "done")
+        self.assertEqual(got["title"], "Renamed there")
+        self.assertEqual(got["close_forced"]["by"], "the tracker")
+
+    def test_a_canceled_parent_does_not_stop_the_pull(self):
+        self.sync()
+        self.wl("close", self.kid)
+        self.wl("close", self.parent, "--status", "cancelled")
+        self.sync()
+        key = self.show(self.parent)["external"]["key"]
+        with open(self.fake_state, encoding="utf-8") as fh:
+            state = json.load(fh)
+        ticket = state["tickets"][key]
+        ticket["closed"], ticket["rev"] = True, _td.FUTURE_REV
+        ticket["item"]["title"] = "Renamed there"
+        with open(self.fake_state, "w", encoding="utf-8") as fh:
+            json.dump(state, fh)
+        out = self.sync()
+        self.assertNotIn("ingest failed", out)
+        self.assertNotIn("cursor not advanced", out)
+        got = self.show(self.parent)
+        self.assertEqual((got["status"], got["title"]),
+                         ("cancelled", "Renamed there"))
+
+    def test_an_item_this_log_does_not_hold_is_skipped(self):
+        run = types.SimpleNamespace(remote_closed=[("gone", "k", "")],
+                                    closed_over={})
+        sync_dispatch.Dispatcher.note_parent_closes(run, [], [])
+        self.assertEqual(run.closed_over, {})
+
+    def test_children_close_before_parents_in_either_listed_order(self):
+        items = [{"id": "P", "status": "todo"},
+                 {"id": "C", "status": "todo", "parent": "P"},
+                 {"id": "G", "status": "todo", "parent": "C"}]
+        rows = [(i["id"], "k", "") for i in items]
+        for listed in (rows, rows[::-1]):
+            run = types.SimpleNamespace(remote_closed=list(listed), closed_over={})
+            sync_dispatch.Dispatcher.note_parent_closes(run, items, [])
+            self.assertEqual([r[0] for r in run.remote_closed], ["G", "C", "P"])
+            self.assertEqual(run.closed_over, {})
+
+    def test_with_a_sponsor_the_missing_approval_is_said(self):
+        with open(os.path.join(self.dir, ".work", "config.yml"), "w",
+                  encoding="utf-8") as fh:
+            fh.write("handoff:\n  sponsors: [rick]\n")
+        self.wl("close", self.kid, "--status", "cancelled")
+        self.close_remote(self.parent)
+        self.assertIn("no sponsor's approval",
+                      self.sync("--push-only"))
+        self.assertEqual(self.show(self.parent)["status"], "done")
 
 
 if __name__ == "__main__":

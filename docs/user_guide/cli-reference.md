@@ -142,8 +142,63 @@ free text. Closing is just an event — nothing moves files at runtime.
 A parent whose children (or deeper descendants) are still open is refused:
 the command writes nothing and lists each open descendant's id, status, and
 title. Close or cancel them first, or pass `--force` to close the parent
-anyway — the children stay open and keep their parent link. `sync` uses
-`--force` when it mirrors a ticket the tracker already closed.
+anyway — the children stay open and keep their parent link.
+
+*(0.25.2, HH-S-028)* A parent also closes only on current evidence. The close
+is refused, and each subtask in the way is named, when a finished subtask has:
+
+- a verdict or evidence for another revision than its latest checkpoint's
+  (`stale`), or
+- a failing check, or a verdict that does not accept the work. `accept`,
+  `accepted`, `approve`, `approved`, and the words that pass a check (`pass`,
+  `passed`, `green`, `ok`, `success`) accept it, in any letter case. Any other
+  word, such as `LGTM`, does not.
+
+When `.work/config.yml` names `handoff.sponsors`, two more rules apply. A
+finished subtask with no verdict, no evidence, or only its holder's own
+verdict is refused too. And the sponsor makes the close:
+
+```bash
+bin/wiki-ticket/worklog --actor rick close 01J8X0M2QQ --approve
+```
+
+The close records the sponsor's name, the time, and the revision approved for
+each subtask under `close_approval`. `--force` past a problem is also the
+sponsor's, and is recorded under `close_forced` with what it passed over.
+Canceled subtasks need no evidence, canceling a parent needs no approval,
+and a repository with no sponsors and no checkpoints closes parents as before.
+The one difference there is that `--force` past an open child or a stale
+subtask now also records `close_forced`, and so does canceling a parent past
+open children. Where sponsors are named, a forced close without `--approve`
+also lists `no sponsor's approval`, and a parent that is ready is approved, not
+forced. A check that ran only on an older revision does not refuse the close
+while others passed on the current one; `readiness` names it. One log event has
+a fixed size, so for a large parent the record lists what fits and counts the
+rest under `more`. The record leaves less room for the rest of the event: keep
+a parent's `--resolution` under about 3,000 bytes, or the close is refused as
+too large.
+
+The log trusts the actor name it is given, and the files under `.work/` can be
+written by anyone who can write the repository. The approval is therefore a
+rule that people and agents follow, not a lock: agents must not pass a
+sponsor's name or `--approve`. The same holds for `--from-tracker`, which only
+`sync` passes: `close` checks it against `.work/sync-state.json`, and anyone who
+can write that file can get past the check.
+
+`sync` still mirrors a parent that was closed in the tracker. Its report names
+each subtask that was not ready, and how to undo the close. `combine` reports a
+parent that a worker's log closed in the same way. A status conflict on a
+parent cannot be resolved to `done`: resolve it to an open status, then close
+the parent. `ingest` leaves a parent's status as it is instead of setting it to
+`done`, says so, and still applies the other fields. A parent canceled here
+stays canceled when its ticket is closed as done. `readiness` lists what a
+closed parent passed over when no sponsor approved or forced its close. A parent
+closed before 0.25.2 has no record, so where sponsors are named it shows
+`no sponsor's approval`; nothing needs to be done about it. The check reads the
+sponsors named now, so removing a sponsor also shows it for the parents that
+person closed. When a subtask is
+added, dropped, or changed after a sponsor's close, it says `the subtasks
+changed after the close` and lists every problem there is now.
 
 ### review
 
@@ -196,6 +251,8 @@ bin/wiki-ticket/worklog readiness 01J8X0M2QQ
     State: in progress
     Verdict: no verdict
     Evidence: none
+Close: refused
+  01J8X0M2R2...  Document it: open (in progress)
 ```
 
 A subtask that has its own subtasks and no checkpoint is judged by them.
