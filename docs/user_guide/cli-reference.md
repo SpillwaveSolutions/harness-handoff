@@ -283,7 +283,7 @@ bin/wiki-ticket/worklog audit --since 2026-12-23 --first 20
 ```
 
 ```
-Audit of closes: 3 counted, target 20
+Audit of closes: 3 counted on 3 tickets, target 20 tickets
 pass: 01J8X0M2R1...  Write the check
   closed 2026-12-23, revision a41c0d20...
   pass by bea at a41c0d20
@@ -298,15 +298,22 @@ Not counted:
 Result: failed, 1 of 3 closes lack current evidence
 ```
 
-It counts the first `N` closes as done since the start whose item has acceptance
-criteria or subtasks, and names the closes it left out up to that point. A
-task passes when every check passed on its latest checkpoint's revision and
-somebody who did not do the work accepted that revision. A parent passes when a
-sponsor approved the close and no subtask changed since. A forced close fails.
+It counts the closes as done since the start, up to `N` different tickets, whose
+item has acceptance criteria or subtasks. A task passes when every check passed
+on its latest checkpoint's revision and somebody who did not do the work
+accepted that revision, so the log must also show who held the work (an owner or
+a claim). A parent passes when a sponsor approved the close and no subtask
+changed while it was closed. A forced close fails.
 
-Each close is judged on the item as that close saw it. Evidence added later does
-not repair it, and a close that was reopened still counts, so one ticket can
-appear more than once.
+`worklog` judges each close when it happens and records the result on the item.
+Evidence added later does not repair a close, a reopened close still counts, and
+compaction keeps the result. Closing an item that is already done is not a new
+close. A ticket closed twice is judged twice and counts once toward the target.
+
+`Not counted` names the closes with no acceptance criteria, up to the last
+ticket counted. It also names every done item whose close recorded no result
+because it was closed before 0.25.3. The log may not say when, so for those
+`--since` looks at the item's last event, and `--first` does not apply.
 
 `--log PATH` reads another log, and can be repeated.
 
@@ -314,12 +321,8 @@ appear more than once.
 |---|---|
 | 0 | Passed: the target was reached and every close passed |
 | 1 | A close failed |
-| 2 | Bad input |
-| 3 | Not finished: fewer closes than the target, and none failed |
-
-Compaction folds an item's events into one. A close it has folded is dated by
-the item's last event before that compaction and is judged on the item as it was
-then, and a close that was already reopened is no longer in the log.
+| 2 | Bad input, or part of a log cannot be read |
+| 3 | Not finished: fewer tickets than the target, and none failed |
 
 ### reopen
 

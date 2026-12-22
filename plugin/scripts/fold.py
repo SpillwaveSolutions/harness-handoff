@@ -290,6 +290,15 @@ def _drop_close_records(item: Dict[str, Any]) -> None:
         item.pop(gone, None)
 
 
+def _undo_close(item: Dict[str, Any]) -> None:
+    """The item is not done now. The result of its close stays for the audit
+    (O-004), marked: a reopen never hides it."""
+    if item.get("close_results"):
+        item["close_results"] = [
+            r if not isinstance(r, dict) or "of" in r else dict(r, undone=True)
+            for r in item["close_results"]]
+
+
 def _apply_mutations(item: Dict[str, Any], ev: Dict[str, Any]) -> None:
     """Per-field last-writer-wins. Order is `del` then `add` then `set`.
 
@@ -481,19 +490,8 @@ def _combine_update(result: "FoldResult", item: Dict[str, Any],
 
 def fold(paths: Iterable[str] = ("todo.jsonl", "done.jsonl")) -> FoldResult:
     result = FoldResult()
-    return fold_events(ordered_events(paths, result), result)
+    events = apply_watermark(dedupe_and_sort(read_lines(paths, result), result), result)
 
-
-def ordered_events(paths: Iterable[str], result: FoldResult) -> List[Dict[str, Any]]:
-    """The events the fold applies, in the order it applies them."""
-    return apply_watermark(dedupe_and_sort(read_lines(paths, result), result), result)
-
-
-def fold_events(events: Iterable[Dict[str, Any]],
-                result: Optional[FoldResult] = None) -> FoldResult:
-    """Fold events that ordered_events returned, or the first part of them:
-    an item's events up to a close give the item as that close saw it."""
-    result = result or FoldResult()
     for ev in events:
         iid, op = ev["item"], ev["op"]
         known = iid in result.items
@@ -543,6 +541,8 @@ def fold_events(events: Iterable[Dict[str, Any]],
             _note_writes(result, iid, ev)
             if item.get("status") not in CLOSED_STATUSES:
                 item["status"] = "done"
+            if item["status"] != "done":
+                _undo_close(item)
             continue
 
         if op == "reopen":
@@ -552,6 +552,7 @@ def fold_events(events: Iterable[Dict[str, Any]],
                 item["status"] = "todo"
             item.pop("resolution", None)
             _drop_close_records(item)
+            _undo_close(item)
             continue
 
         if op == "checkpoint":
@@ -567,6 +568,7 @@ def fold_events(events: Iterable[Dict[str, Any]],
                 if nxt.get("type") == "blocker":
                     item["status"] = "blocked"
                     _drop_close_records(item)
+                    _undo_close(item)
             continue
 
         # update, link
@@ -579,6 +581,8 @@ def fold_events(events: Iterable[Dict[str, Any]],
         # An ingest or a resolved conflict can reopen an item by its status.
         if item.get("status") not in CLOSED_STATUSES:
             _drop_close_records(item)
+        if item.get("status") != "done":
+            _undo_close(item)
 
     return result
 

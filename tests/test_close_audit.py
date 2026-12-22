@@ -27,7 +27,8 @@ class Audit(tr.Workspace):
 
     def task(self, title="Good", evidence=(NEW, "pass"),
              verdict=(NEW, "pass", "bea"), **kw):
-        item = self.wl("add", title, "--acceptance-criteria", "It runs")
+        item = self.wl("add", title, "--acceptance-criteria", "It runs",
+                       "--owner", "ada")
         self.checkpoint(item, evidence=evidence, verdict=verdict, **kw)
         return item
 
@@ -52,10 +53,13 @@ class Audit(tr.Workspace):
                  (self.task("Rejected", verdict=(NEW, "revise", "bea")),
                   "revise by bea")]
         mine = self.task("Mine", verdict=None)
-        self.wl("update", mine, "--owner", "ada")
         self.checkpoint(mine, evidence=(NEW, "pass"),
                         verdict=(NEW, "pass", "ada"))
         cases.append((mine, "the reviewer held the work"))
+        nobody = self.wl("add", "Nobody", "--acceptance-criteria", "It runs")
+        self.checkpoint(nobody, evidence=(NEW, "pass"),
+                        verdict=(NEW, "pass", "bea"))
+        cases.append((nobody, "nobody is recorded as holding the work"))
         for item, _why in cases:
             self.wl("close", item)
         out = self.audit(code=1)
@@ -63,7 +67,7 @@ class Audit(tr.Workspace):
             with self.subTest(why=why):
                 part = out.split("fail: " + item)[1].split("\nfail:")[0]
                 self.assertIn(why, part)
-        self.assertIn("Result: failed, 5 of 5 closes", out)
+        self.assertIn("Result: failed, 6 of 6 closes", out)
 
     def test_an_override_is_a_failure(self):
         item = self.task(evidence=(NEW, "fail"))
@@ -83,8 +87,9 @@ class Audit(tr.Workspace):
         self.wl("reopen", self.parent)
         self.wl("close", self.parent, "--force", actor="rick")
         out = self.audit(code=1)
-        self.assertEqual(out.count("fail: " + self.parent), 1)
-        self.assertEqual(out.count("pass: " + self.parent), 1)
+        self.assertEqual(out.count("fail: " + self.parent), 2)
+        self.assertIn("reopened later\n  the subtasks changed after the close",
+                      out)
         self.assertIn("forced by rick", out)
         self.assertIn("no sponsor's approval", out)
 
@@ -98,8 +103,8 @@ class Audit(tr.Workspace):
 
     def test_too_few_closes_is_not_a_pass(self):
         self.wl("close", self.task())
-        self.assertIn("not finished, 19 more closes needed", self.audit(code=3))
-        self.assertIn("1 more close needed", self.audit("--first", "2", code=3))
+        self.assertIn("not finished, 19 more tickets needed", self.audit(code=3))
+        self.assertIn("1 more ticket needed", self.audit("--first", "2", code=3))
 
     def test_the_first_closes_since_the_start_are_counted(self):
         early, late = self.task("Early"), self.task("Late", verdict=None)
@@ -118,35 +123,32 @@ class Audit(tr.Workspace):
         self.assertNotIn("Going", out)
 
     def test_compaction_changes_no_result(self):
+        """It runs on every merge to main, so it must keep a reopened close,
+        its date, and what the close saw."""
         self.wl("close", self.task())
-        before = self.audit("--first", "1")
-        self.wl("compact", "--yes")
-        self.assertEqual(self.audit("--first", "1", "--since", "2020-01-01"),
-                         before)
-
-    def test_an_event_after_the_close_only_moves_a_folded_date(self):
-        item = self.task()
+        item = self.task("Late", verdict=None)
         self.wl("close", item)
+        self.review(item)
+        again = self.task("Again", verdict=None)
+        self.wl("close", again)
+        self.wl("reopen", again)
+        self.sponsors()
+        kid = self.finished("Kid")
+        self.wl("close", self.parent, "--approve", actor="rick")
+        self.wl("reopen", kid)
+        self.wl("reopen", self.parent)
+        before = self.audit(code=1)
+        self.assertEqual(before.count("\nfail: "), 3)
+        self.wl("compact", "--yes")
+        self.assertNotIn('"op":"close"', self.log())
+        self.assertEqual(self.audit(code=1), before)
         self.wl("link", item, "--system", "github", "--key", "7")
         self.wl("compact", "--yes")
-        self.assertIn("pass: " + item, self.audit("--first", "1"))
+        self.assertEqual(self.audit("--since", "2020-01-01", code=1), before)
 
-    def test_a_snapshot_with_no_through_is_dated_by_itself(self):
-        """This repository's own log has done snapshots from before #284."""
-        self.wl("close", self.task("Old"))
-        self.wl("compact", "--yes")
-        done = os.path.join(self.dir, ".work", "done.jsonl")
-        with open(done, encoding="utf-8") as fh:
-            rows = [json.loads(line) for line in fh]
-        for row in rows:
-            row.pop("through", None)
-        with open(done, "w", encoding="utf-8") as fh:
-            fh.writelines(json.dumps(row) + "\n" for row in rows
-                          if row["op"] == "snapshot")
-        for args in ((), ("--since", "2020-01-01")):
-            self.assertRegex(self.audit("--first", "1", *args),
-                             r"pass: \w+  Old\n  closed 20\d\d-")
-        self.assertIn("0 counted", self.audit("--since", "2099-01-01", code=3))
+    def review(self, item):
+        self.checkpoint(item, evidence=(NEW, "pass"),
+                        verdict=(NEW, "pass", "bea"))
 
     def test_a_reopened_close_still_counts(self):
         item = self.task(verdict=None)
@@ -155,29 +157,103 @@ class Audit(tr.Workspace):
         out = self.audit(code=1)
         self.assertRegex(out, "fail: %s  Good\\n.*, reopened later\\n"
                               "  no verdict" % item)
-        self.checkpoint(item, evidence=(NEW, "pass"),
-                        verdict=(NEW, "pass", "bea"))
+        self.review(item)
         self.wl("close", item)
         out = self.audit(code=1)
-        self.assertIn("2 counted", out)
+        self.assertIn("2 counted on 1 ticket,", out)
         self.assertIn("pass: " + item, out)
 
     def test_evidence_added_after_the_close_does_not_repair_it(self):
         item = self.task(verdict=None)
         self.wl("close", item)
-        self.checkpoint(item, evidence=(NEW, "pass"),
-                        verdict=(NEW, "pass", "bea"))
+        self.review(item)
         self.assertIn("no verdict", self.audit(code=1))
+        self.wl("close", item)
+        out = self.audit(code=1)
+        self.assertIn("1 counted", out)
+        self.assertIn("no verdict", out)
 
-    def test_a_close_that_is_not_in_the_log_is_named(self):
-        item = "01J8X0M2QQ4T7N0B6V5C3D2E1F"
-        with open(os.path.join(self.dir, ".work", "todo.jsonl"), "a",
+    def test_closing_one_ticket_again_is_not_a_second_ticket(self):
+        item = self.task()
+        for _ in range(2):
+            self.wl("close", item)
+            self.wl("reopen", item)
+        out = self.audit("--first", "2", code=3)
+        self.assertIn("2 counted on 1 ticket, target 2 tickets", out)
+        self.assertIn("1 more ticket needed", out)
+
+    def test_a_change_under_a_parent_outlasts_every_way_to_undo_it(self):
+        self.sponsors()
+        kid = self.finished("Kid")
+        self.wl("close", self.parent, "--approve", actor="rick")
+        self.wl("reopen", kid)
+        with open(os.path.join(self.dir, ".work", "todo.jsonl"),
                   encoding="utf-8") as fh:
-            fh.write(json.dumps({"ev": item, "item": item, "op": "create",
+            changed = fh.read()
+        ways = {
+            "close": lambda: self.wl("close", self.parent, "--force",
+                                     "--approve", actor="rick"),
+            "blocker": lambda: self.wl(
+                "checkpoint", self.parent, "--url", tr.URL + NEW, "--sha", NEW,
+                "--blocker", "waits", "--blocker-link", "https://example.com/1",
+                "--baseline-revision", NEW, "--baseline-command", "pytest",
+                "--baseline-result", "green", "--cleared-by", "rick"),
+            "ingest": lambda: self.wl(
+                "ingest", self.parent, "--system", "github", "--key", "7",
+                "--rev", "2", "--rev-ts-ms", str(1 << 41),
+                "--set", "status=todo")}
+        for name, way in ways.items():
+            with self.subTest(way=name):
+                with open(os.path.join(self.dir, ".work", "todo.jsonl"), "w",
+                          encoding="utf-8") as fh:
+                    fh.write(changed)
+                way()
+                out = self.audit(code=1)
+                self.assertEqual(out.count("fail: " + self.parent), 1)
+                self.assertEqual(
+                    out.count("the subtasks changed after the close"), 1)
+
+    def test_a_task_that_gets_a_subtask_later_is_still_a_task(self):
+        item = self.task()
+        self.wl("close", item)
+        self.child("Later", parent=item)
+        self.assertIn("pass: " + item, self.audit("--first", "1"))
+
+    def test_a_close_pulled_from_the_tracker_is_judged(self):
+        item = self.task(verdict=None)
+        self.wl("ingest", item, "--system", "github", "--key", "7", "--rev",
+                "2", "--rev-ts-ms", str(1 << 41), "--set", "status=done")
+        self.assertRegex(self.audit(code=1), "fail: %s.*\\n.*\\n  no verdict"
+                         % item)
+
+    def test_a_close_with_no_result_is_named(self):
+        """This repository's log has done snapshots from before 0.25.3, and
+        some from before `through` (#284)."""
+        item = "01J8X0M2QQ4T7N0B6V5C3D2E1F"
+        with open(os.path.join(self.dir, ".work", "done.jsonl"), "w",
+                  encoding="utf-8") as fh:
+            fh.write(json.dumps({"ev": item, "item": item, "op": "snapshot",
                                  "ts": "t", "actor": "a", "set": {
-                                     "title": "Born done", "status": "done",
+                                     "title": "Old", "status": "done",
+                                     "acceptance_criteria": "It runs",
                                      "level": "task"}}) + "\n")
-        self.assertIn("Born done: no acceptance criteria", self.audit(code=3))
+        line = "Old: its close recorded no result"
+        self.assertIn(line, self.audit(code=3))
+        self.assertIn(line, self.audit("--since", "2020-01-01", code=3))
+        self.assertNotIn(line, self.audit("--since", "2099-01-01", code=3))
+        self.wl("close", item)
+        self.assertIn(line, self.audit(code=3))
+
+    def test_a_result_fits_beside_the_longest_record_of_a_force(self):
+        self.sponsors()
+        for n in range(30):
+            self.child("\u00e9" * 60 + str(n))
+        self.wl("close", self.parent, "--force", "--resolution", "x" * 2000,
+                actor="rick")
+        out = self.audit(code=1)
+        self.assertIn("forced by rick", out)
+        self.assertIn("no sponsor's approval", out)
+        self.assertLessEqual(len(close_audit._clip("\u00e9" * 500)), 150)
 
     def test_this_repository_s_own_logs_can_be_audited(self):
         root = os.path.join(HERE, "..")
@@ -195,11 +271,14 @@ class Audit(tr.Workspace):
         other = os.path.join(self.dir, "other.jsonl")
         os.rename(os.path.join(self.dir, ".work", "todo.jsonl"), other)
         self.wl("close", self.task("Second"))
+        args = ("--log", other, "--log", ".work/todo.jsonl", "--first", "2")
+        self.assertIn("2 counted", self.audit(*args))
         with open(other, "a", encoding="utf-8") as fh:
-            fh.write("not json\n[]\n" + json.dumps({"op": "close"}) + "\n")
-        out = self.audit("--log", other, "--log", ".work/todo.jsonl",
-                         "--first", "2")
-        self.assertIn("2 counted", out)
+            fh.write("not json\n")
+        p = self.run_wl("audit", *args)
+        self.assertEqual(p.returncode, 2)
+        self.assertRegex(p.stdout, r"Could not read:\n  .*other.jsonl:\d+: ")
+        self.assertIn("Result: no result", p.stdout)
 
     def test_bad_input_is_refused(self):
         for args, words in ((("--since", "yesterday"), "YYYY-MM-DD"),

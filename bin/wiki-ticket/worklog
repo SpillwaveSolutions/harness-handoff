@@ -420,7 +420,14 @@ def cmd_close(a):
             ev["set"]["close_forced"] = _forced(a, ev["ts"], over)
     if a.resolution:
         ev["set"]["resolution"] = a.resolution
-    append(ev)
+    append(_audited(r.items, item, ev))
+
+
+def _audited(items, item, ev):
+    """O-004: the event with what `worklog audit` must know about a close it
+    makes or undoes. Every write that can set `status` passes through here."""
+    import close_audit
+    return close_audit.note(items, item, ev, _sponsors())
 
 
 def _sponsors():
@@ -605,11 +612,12 @@ def _close_checks(a, items, parent, at):
 def cmd_reopen(a):
     """Emit the reopen op (spec §7): fold moves the item back to todo and
     drops the stale resolution — the pair `update --status todo` leaks."""
-    item = _resolve(a.item)
+    r = fold(PATHS)
+    item = _resolve(a.item, r)
     if item.get("status") not in CLOSED_STATUSES:
         sys.exit(f"worklog: {item['id']} is not closed "
                  f"(status {item.get('status')!r}); nothing to reopen")
-    append(base(item["id"], "reopen", a.actor))
+    append(_audited(r.items, item, base(item["id"], "reopen", a.actor)))
     print(item["id"])
 
 
@@ -748,6 +756,10 @@ def cmd_ingest(a):
         ev["del"] = {"labels": sorted(a.del_label.split(","))}
     if not (sets or a.add_label or a.del_label):
         sys.exit("worklog: nothing to ingest")
+    if "status" in sets:
+        items = fold(PATHS).items
+        if a.item in items:
+            _audited(items, items[a.item], ev)
     append(ev)
     print(ev["ev"])
 
@@ -973,7 +985,7 @@ def cmd_resolve(a):
     _refuse_side_close(r.items, item, a.field, new)
     ev = base(item["id"], "update", a.actor)
     ev["set"] = {a.field: new}
-    append(ev)
+    append(_audited(r.items, item, ev))
     print(f"{a.field}: {old} -> {new} (took {a.take})")
 
 
@@ -1002,7 +1014,7 @@ def _resolve_combine(a, item, conflict, r, replaced=None):
     if replaced:
         ev["overrides"] = {a.field: replaced}
     _record_base(ev, r)
-    append(ev)
+    append(_audited(r.items, item, ev))
     print(f"{a.field}: {a.value!r}, chosen by {a.actor}: {reason}")
     if replaced:
         print(f"This overrides {replaced.get('value')!r}, chosen by "
@@ -1468,6 +1480,13 @@ def cmd_checkpoint(a):
         record["gate_override"] = {"by": a.actor, "at": recorded_at,
                                    "reason": reason}
         print("gate overridden: %s" % reason, file=sys.stderr)
+    if (record.get("next") or {}).get("type") == "blocker":
+        # A blocker reopens a done item, and a checkpoint event carries only
+        # its record, so what the audit must know goes in an event before it.
+        undone = _audited(folded.items, item, dict(
+            base(item["id"], "update", a.actor), set={"status": "blocked"}))
+        if undone.get("add"):
+            append(undone)
     ev = base(item["id"], "checkpoint", a.actor)
     ev["set"] = record
     append(ev)
