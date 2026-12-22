@@ -234,11 +234,30 @@ class Review(Workspace):
         self.assertIn("Revision under review: " + long,
                       self.review("--revision", NEW))
 
-    def test_a_verdict_the_reviewer_recorded_is_not_marked(self):
+    def test_a_verdict_on_an_item_nobody_held_says_so(self):
         self.checkpoint(self.item, verdict=(NEW, "pass", "ada"))
         self.wl("update", self.item, "--owner", "cam")
         out = self.review()
-        self.assertTrue(out.endswith("Verdict: pass by ada at a41c0d20"), out)
+        self.assertTrue(out.endswith("Verdict: pass by ada at a41c0d20; nobody is "
+                                     "recorded as holding the work"), out)
+
+    def test_a_guessed_holder_is_named_for_an_independent_verdict_too(self):
+        item = {"id": "X", "owner": "cam", "checkpoint_history": [
+            {"revision": {"sha": NEW}, "recorded_by": "ada", "verdicts": [
+                {"kind": "verdict", "by": "ada", "result": "pass",
+                 "revision": NEW, "recorded_by": "ada"}]}]}
+        self.assertEqual(readiness.verdict_phrase(readiness.assess(item)),
+                         "pass by ada at a41c0d20; the holder is inferred "
+                         "from an older checkpoint")
+
+    def test_the_most_recently_judged_revision_comes_first(self):
+        """Neither covers the current one: bea's is older than ada's."""
+        self.checkpoint(self.item, sha=OLD, claim="ada",
+                        verdict=(OLD, "pass", "bea"))
+        self.checkpoint(self.item, sha="c" * 40, claim="ada",
+                        verdict=("c" * 40, "fail", "ada"))
+        self.checkpoint(self.item, claim="ada")
+        self.assertIn("Verdict: fail by ada at cccccccc", self.review())
 
     def test_an_approval_is_not_a_verdict(self):
         self.checkpoint(self.item, verdict=(NEW, "approved", "rick"),
@@ -342,7 +361,7 @@ class Readiness(Workspace):
         self.assertIn("8996527e; a41c0d20 not reviewed", parts[stale])
         self.assertIn("Evidence: stale: pytest at 8996527e, not a41c0d20", parts[stale])
         self.assertIn("Evidence: failing at a41c0d20", parts[red])
-        self.assertIn("Evidence: current at a41c0d20; lint at 8996527e, stale",
+        self.assertIn("Evidence: partial at a41c0d20; lint at 8996527e, stale",
                       parts[mixed])
         self.assertIn("State: in progress", parts[open_])
         self.assertIn("Verdict: no verdict", parts[open_])

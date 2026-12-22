@@ -569,8 +569,11 @@ class TestAzurePipelinesTemplate(unittest.TestCase):
         # Idempotent: a second run skips it.
         p = sh(d, "bash", os.path.join(PLUGIN, "scripts", "init.sh"))
         self.assertIn("azure-pipelines.yml", p.stdout)
-        # Uninstall removes it like the GitHub file.
+        # Uninstall removes it like the GitHub file, and the modules too.
+        module = os.path.join(d, "bin", "wiki-ticket", "readiness.py")
+        self.assertTrue(os.path.exists(module))
         sh(d, "bash", os.path.join(PLUGIN, "scripts", "uninstall.sh"))
+        self.assertFalse(os.path.exists(module))
         self.assertFalse(os.path.exists(os.path.join(d, "azure-pipelines.yml")))
 
     def test_visualstudio_origin_is_azure_too(self):
