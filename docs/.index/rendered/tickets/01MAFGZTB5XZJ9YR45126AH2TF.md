@@ -17,5 +17,6 @@ Evidence audit for Release 2
 - [[Ticket-01MAFT5A5HE5S04ZM47J0GPA5D]] Refuse a done status set by hand with ingest — worklog ingest is for changes from a tracker. (open)
 - [[Ticket-01MAFT5A84BQF1FC65B2KD7P4Y]] Give the evidence audit's functions clearer names — Names such as words, note, bare and stands in the audit and in the fold are short and do not say what they do. (open)
 - [[Ticket-01MAFV1Z8YGX5A3VA9221NM3PM]] Split the archive pruning in compaction into smaller steps — The function that drops spare archive lines reads the archive, finds the newest snapshots, picks candidates, gathers the other events and tests each candidate, all in one body. (open)
+- [[Ticket-01MAFVP1WJEYK2MQR0NGS8PJ6S]] Bound the time that archive pruning takes with a test — Pruning folds an item again for each archive line it might drop, with every compaction mark. (open)
 
-Progress: 1/11 done
+Progress: 1/12 done

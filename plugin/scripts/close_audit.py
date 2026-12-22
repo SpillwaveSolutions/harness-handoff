@@ -206,6 +206,12 @@ def _day(result):
     return time.strftime("%Y-%m-%d", time.gmtime(_at(result["ev"]) / 1000))
 
 
+def _after(result):
+    """The first whole second after a result, as `--since` takes it."""
+    return time.strftime("%Y-%m-%dT%H:%M:%SZ",
+                         time.gmtime(_at(result["ev"]) // 1000 + 1))
+
+
 def _name(item):
     return "%s  %s" % (item["id"], item.get("title") or "")
 
@@ -251,7 +257,8 @@ def words(counted, left_out, unrecorded, later, target, errors=()):
             BAD_INPUT
     if unrecorded:
         return lines + ["Result: not finished, %d without a result. Start the "
-                        "audit after the last of them" % len(unrecorded)], NOT_FINISHED
+                        "audit after the last of them: --since %s" % (
+                            len(unrecorded), _after(unrecorded[-1][1]))], NOT_FINISHED
     if more > 0:
         return lines + ["Result: not finished, %d more ticket%s needed" % (
             more, "" if more == 1 else "s")], NOT_FINISHED

@@ -1325,14 +1325,19 @@ class Dispatcher:
             self.skip_push_ids.add(iid)
             if iid in listed or self.dry_run:
                 continue
-            p = self.run_adapter(*(
-                ["get", key] if "get" in caps["supports"]
-                else ["pull", "--keys", key]))
-            try:
-                status = json.loads(p.stdout.splitlines()[0])["status"] \
-                    if p.returncode == 0 else None
-            except (ValueError, KeyError, TypeError, IndexError):
-                status = None
+            one = "get" in caps["supports"]
+            p = self.run_adapter(*(["get", key] if one
+                                   else ["pull", "--keys", key]))
+            status = None
+            if p.returncode == 0:
+                try:
+                    rows = [json.loads(row) for row in (
+                        [p.stdout] if one else p.stdout.splitlines())
+                        if row.strip()]
+                    status = {str(row["external"]["key"]): row["status"]
+                              for row in rows}.get(key)
+                except (ValueError, KeyError, TypeError):
+                    pass
             if status == "done":
                 self.remote_closed.append((iid, key, item.get("title") or ""))
             elif status in OPEN_STATUSES:
@@ -1340,8 +1345,10 @@ class Dispatcher:
                 self.skip_push_ids.discard(iid)
             elif p.returncode == 3:
                 self.note("%s: remote %s is reported gone, so its close still "
-                          "waits; not pushed — run `worklog close %s` or "
-                          "`worklog unlink %s`" % (iid[:8], key, iid, iid))
+                          "waits; not pushed — run `worklog unlink %s`, or "
+                          "`worklog close %s` (a sponsor's `--force` if it "
+                          "has no current evidence)" % (
+                              iid[:8], key, iid, iid))
             elif status is not None:
                 self.note("%s: remote %s is now %s, which is not an open "
                           "status, so its close still waits; not pushed"

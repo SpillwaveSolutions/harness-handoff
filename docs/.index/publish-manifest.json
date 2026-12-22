@@ -1,5 +1,5 @@
 {
- "git_hash": "92f4ab3",
+ "git_hash": "d2fb548",
  "pages": [
   {
    "frozen": false,
@@ -45,7 +45,7 @@
    "frozen": false,
    "page_name": "Index-Traceability",
    "render": "as-is",
-   "render_hash": "5f95f6a57c19",
+   "render_hash": "8c3ee3a24cfc",
    "source": "docs/.index/rendered/traceability.md",
    "title": "Traceability Index",
    "truth_state": "current",
@@ -5175,7 +5175,7 @@
    "frozen": false,
    "page_name": "Ticket-01MAFGZTB5XZJ9YR45126AH2TF",
    "render": "as-is",
-   "render_hash": "85b58c213c7d",
+   "render_hash": "563cbcce20ab",
    "source": "docs/.index/rendered/tickets/01MAFGZTB5XZJ9YR45126AH2TF.md",
    "title": "Evidence audit for Release 2",
    "truth_state": "open",
@@ -5300,6 +5300,16 @@
    "title": "Split the archive pruning in compaction into smaller steps",
    "truth_state": "open",
    "wiki_key": "item/01MAFV1Z8YGX5A3VA9221NM3PM"
+  },
+  {
+   "frozen": false,
+   "page_name": "Ticket-01MAFVP1WJEYK2MQR0NGS8PJ6S",
+   "render": "as-is",
+   "render_hash": "27f2544f9bab",
+   "source": "docs/.index/rendered/tickets/01MAFVP1WJEYK2MQR0NGS8PJ6S.md",
+   "title": "Bound the time that archive pruning takes with a test",
+   "truth_state": "open",
+   "wiki_key": "item/01MAFVP1WJEYK2MQR0NGS8PJ6S"
   },
   {
    "banner": "> **Current** : this is the living version. Historical snapshots are linked from [[Index-Releases]].",
@@ -5450,9 +5460,9 @@
    "frozen": false,
    "page_name": "CLI-Reference",
    "render": "doc+banner",
-   "render_hash": "88eb2aaedfeb",
+   "render_hash": "3c6b5d66a16b",
    "source": "docs/user_guide/cli-reference.md",
-   "source_hash": "4b51b35fb760",
+   "source_hash": "7bc8633a4e41",
    "title": "WikiTicket SDD \u2014 CLI Reference",
    "truth_state": "current",
    "wiki_key": "cli-reference"
@@ -6274,13 +6284,13 @@
    "wiki_key": "plugin-guide"
   },
   {
-   "banner": "> **Current** : this is the living version; regenerated at 2026-12-22T21:38:26Z. Historical snapshots are linked from [[Index-Releases]].",
+   "banner": "> **Current** : this is the living version; regenerated at 2026-12-22T21:49:24Z. Historical snapshots are linked from [[Index-Releases]].",
    "frozen": false,
    "page_name": "Roadmap",
    "render": "doc+banner",
-   "render_hash": "a087f45f355e",
+   "render_hash": "ecf615a409e1",
    "source": "docs/roadmap.md",
-   "source_hash": "91b6a94657fe",
+   "source_hash": "05824edadebb",
    "title": "Roadmap",
    "truth_state": "current",
    "wiki_key": "roadmap"

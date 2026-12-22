@@ -308,7 +308,9 @@ def _prune_archive_text(text, drop_ids, path, arriving="", others=()):
     Each line goes only when the item folds to the same state without it, with
     everything still kept in place. After a merge of two branches that each
     compacted, an older snapshot can hold a close result that the newest lacks,
-    or an undone mark that only shows through a third."""
+    or an undone mark that only shows through a third. An older snapshot of an
+    item that was not done always stays: it undoes the closes of a snapshot
+    that a branch may still bring."""
     # ponytail: each spare line folds its item again, with every `compact`
     # mark. 700 snapshots with 2000 marks took 0.4 s; join the marks into one
     # if an archive ever makes this slow.
@@ -333,7 +335,8 @@ def _prune_archive_text(text, drop_ids, path, arriving="", others=()):
     spare = {}
     for n, (_line, e) in enumerate(parsed):
         older = e.get("op") == "snapshot" \
-            and e["ev"] < newest.get(e["item"], "")
+            and e["ev"] < newest.get(e["item"], "") \
+            and (e.get("set") or {}).get("status") == "done"
         if older or (e.get("op") not in (None, "snapshot", "compact")
                      and e.get("item") in moved):
             spare.setdefault(e["item"], []).append(n)

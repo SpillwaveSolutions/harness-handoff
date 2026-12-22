@@ -344,7 +344,9 @@ def _join_results(mine: List[Any], more: List[Any]) -> List[Any]:
         if not same:
             mine.append(entry)
         elif not any(flags <= _split_flags(mine[n])[1] for n in same):
-            mine[same[0]] = dict(mine[same[0]], **dict.fromkeys(flags, True))
+            # The one with the fewest flags, so list order does not matter.
+            n = min(same, key=lambda n: sorted(_split_flags(mine[n])[1]))
+            mine[n] = dict(mine[n], **dict.fromkeys(flags, True))
     return mine
 
 

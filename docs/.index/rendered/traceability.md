@@ -2,6 +2,10 @@
 
 _The evidence chain: plan → item → ticket → code → release, forward and backward. Generated from `docs/.index/_graph.json`; do not edit._
 
+### Bound the time that archive pruning takes with a test
+`01MAFVP1WJEYK2MQR0NGS8PJ6S` · status: todo
+- belongs-to: Evidence audit for Release 2
+
 ### Split the archive pruning in compaction into smaller steps
 `01MAFV1Z8YGX5A3VA9221NM3PM` · status: todo
 - belongs-to: Evidence audit for Release 2
@@ -69,6 +73,7 @@ _The evidence chain: plan → item → ticket → code → release, forward and 
 - contains: Refuse a done status set by hand with ingest
 - contains: Give the evidence audit's functions clearer names
 - contains: Split the archive pruning in compaction into smaller steps
+- contains: Bound the time that archive pruning takes with a test
 - produced-by: [[Plan-release-2-evidence-audit]]
 
 ### Make decision cards the default for every ask in CLAUDE.md and AGENTS.md

@@ -338,6 +338,8 @@ class Audit(tr.Workspace):
                           % old
                           + "Result: not finished, 1 without a result",
                           out)
+            self.assertIn("Result: passed", self.audit(
+                "--first", "1", "--since", out.split("--since ")[1].strip()))
             # A later event or a compaction does not move its date.
             self.assertIn("Result: passed",
                           self.audit("--first", "1", "--since", "2025-01-01"))
@@ -482,6 +484,11 @@ class Audit(tr.Workspace):
                 self.assertEqual(got, [dict(entry, **flags, **{
                     k: v for k, v in others.items() if k not in flags})])
                 self.assertEqual(fold._join_results(got, got), got)
+        pair = [dict(entry, undone=True), entry]
+        want = [dict(entry, undone=True), dict(entry, snapshot=True)]
+        for step in (1, -1):
+            self.assertEqual(fold._join_results(
+                pair[::step], [dict(entry, snapshot=True)]), want[::step])
         self.assertEqual(fold._join_results([entry], [failed, 7, [entry]]),
                          [entry, failed, 7, [entry]])
 
@@ -544,6 +551,34 @@ class Audit(tr.Workspace):
                     self.wl("compact", "--yes")
                     self.assertEqual(
                         fold.fold(paths).items["I"]["close_results"], want)
+
+    def test_a_snapshot_that_merges_after_a_compaction_reads_the_same(self):
+        """The middle one was canceled, and undoes the close in the first."""
+        def snapshot(n, status, results):
+            ev = "01J8X0M2QQ4T7N0B6V5C3D2E%dF" % n
+            return json.dumps({
+                "ev": ev, "item": "I", "op": "snapshot", "actor": "a",
+                "ts": "2025-01-0%dT00:00:00Z" % n, "through": ev,
+                "judged": True, "set": {
+                    "title": "Late", "status": status, "level": "task",
+                    "close_results": results}}) + "\n"
+        c = {"ev": "01J8X0M2QQ4T7N0B6V5C3D20AF", "kind": "task", "rev": NEW,
+             "why": "ok", "against": []}
+        first, middle, last = (snapshot(1, "done", [c]),
+                               snapshot(2, "cancelled", []),
+                               snapshot(3, "done", [c]))
+        got = []
+        for early in (first, ""):
+            self.write_log("", "done")
+            self.write_log(early + middle + last, "archive")
+            self.wl("add", "Something to compact")
+            self.wl("compact", "--yes")
+            if not early:
+                with open(os.path.join(self.dir, ".work", "archive.jsonl"),
+                          "a", encoding="utf-8") as fh:
+                    fh.write(first)
+            got.append(self.audit("--first", "1", code=3))
+        self.assertEqual(*got)
 
     def test_a_result_that_cannot_be_read_stops_a_pass(self):
         item = self.task()
@@ -783,6 +818,24 @@ class TrackerClosed(tr._td.Sandbox):
         self.wl("unlink", self.kid)
         self.assertNotIn("reported gone", self.sync("--push-only"))
         self.assertEqual(self.sync_state().get("unclosed"), None)
+
+    def test_a_waiting_close_ignores_an_answer_about_another_ticket(self):
+        self.sync()
+        key = self.show(self.kid)["external"]["key"]
+        self.close_ticket()
+        self.missed_close()
+        self.wl("update", self.kid, "--title", "Edited")
+        other = self.show(self.parent)["external"]["key"]
+        real = os.path.join(self.dir, "bin", "wiki-ticket", "sync_dispatch.py")
+        with open(real, encoding="utf-8") as fh:
+            text = fh.read()
+        ask = '["get", key]'
+        self.assertIn(ask, text)
+        with open(real, "w", encoding="utf-8") as fh:
+            fh.write(text.replace(ask, '["get", "%s"]' % other))
+        self.assertIn("could not read remote %s" % key,
+                      self.missed_close(False, args=("--push-only",)))
+        self.assertEqual(self.sync_state()["unclosed"], {self.kid: key})
 
     def test_a_waiting_close_is_dropped_when_the_link_changes(self):
         self.sync()

@@ -3911,6 +3911,11 @@
    "type": "belongs-to"
   },
   {
+   "from": "item/01MAFVP1WJEYK2MQR0NGS8PJ6S",
+   "to": "item/01MAFGZTB5XZJ9YR45126AH2TF",
+   "type": "belongs-to"
+  },
+  {
    "from": "plan/2026-07-18-claude-plugin",
    "to": "item/01KXSFEWNCJMXPZDNT7RNYTG8X",
    "type": "produces"
@@ -8268,6 +8273,11 @@
    "doc_type": "item",
    "status": "todo",
    "title": "Split the archive pruning in compaction into smaller steps"
+  },
+  "item/01MAFVP1WJEYK2MQR0NGS8PJ6S": {
+   "doc_type": "item",
+   "status": "todo",
+   "title": "Bound the time that archive pruning takes with a test"
   },
   "plan/2026-07-17_worklog-core_plan": {
    "doc_type": "plan",

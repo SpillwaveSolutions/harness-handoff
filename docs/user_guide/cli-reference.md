@@ -306,7 +306,8 @@ a claim). A parent passes when a sponsor approved the close and its subtasks are
 still as the sponsor approved them. A forced close fails.
 
 Any later difference in the subtasks fails the parent's earlier close, even when
-the parent was reopened first. After branches merge or the log is compacted, the
+the parent was reopened first. A subtask that you add to a closed parent is such
+a difference. After branches merge or the log is compacted, the
 log cannot always show which came first. Start a new audit after you reopen a
 parent and change its subtasks.
 
