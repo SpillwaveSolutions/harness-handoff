@@ -164,7 +164,7 @@ bin/wiki-ticket/worklog --actor rick close 01J8X0M2QQ --approve
 The close records the sponsor's name, the time, and the revision approved for
 each subtask under `close_approval`. `--force` past a problem is also the
 sponsor's, and is recorded under `close_forced` with what it passed over.
-Cancelled subtasks need no evidence, cancelling a parent needs no approval,
+Canceled subtasks need no evidence, canceling a parent needs no approval,
 and a repository with no sponsors and no checkpoints closes parents as before.
 The one difference there is that `--force` past an open child or a stale
 subtask now also records `close_forced`. Where sponsors are named, a forced
@@ -175,8 +175,8 @@ sponsor's name or `--approve`.
 `sync` still mirrors a parent that was closed in the tracker. Its report names
 each subtask that was not ready, and how to undo the close. `combine` reports a
 parent that a worker's log closed in the same way. A status conflict on a
-parent cannot be resolved to `done`: resolve it to an open status, then close
-the parent. `readiness` lists what a closed parent passed over when no sponsor
+parent cannot be resolved to `done`, and `ingest` cannot set it: resolve it to
+an open status, then close the parent. `readiness` lists what a closed parent passed over when no sponsor
 approved or forced its close.
 
 ### review

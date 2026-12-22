@@ -377,7 +377,7 @@ def render(paths=PATHS, viz="deps,hierarchy", archive_paths=None):
          and not any(m.get("status") in OPEN_STATUSES for m in epic_members(i["id"], items))),
         key=lambda i: i["id"])
     for e in stale_epics:
-        attention.append(f"- **{ref(e)}** {e.get('title', '')} — no open children left; ready to close (with the sponsor's approval, where `handoff.sponsors` names one).")
+        attention.append(f"- **{ref(e)}** {e.get('title', '')} — no open children left; see `worklog readiness {e['id']}`.")
     if attention:
         lines += ["", "## Needs attention", ""] + attention
 

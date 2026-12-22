@@ -414,29 +414,32 @@ def _sponsors():
 
 
 def _tracker_closed(item):
-    """True when the sync now running saw this item's ticket closed.
+    """True when the sync that runs this command saw the ticket closed.
 
-    Sync names the item in its state file before it calls `close`, and takes
-    it out after. The flag alone proves nothing."""
+    Sync writes its process id and the items to its state file, and only a
+    process that this sync started is believed. The flag alone proves
+    nothing, and neither does a record that a killed sync left behind."""
     try:
         with open(os.path.join(".work", "sync-state.json"),
                   encoding="utf-8") as fh:
             seen = json.load(fh).get("closed_in_tracker") or {}
     except (OSError, ValueError, AttributeError):
         return False
-    return isinstance(seen, dict) and item["id"] in seen
+    return isinstance(seen, dict) and seen.get("pid") == os.getppid() \
+        and item["id"] in (seen.get("items") or [])
 
 
 def _refuse_side_close(items, item, field, value):
-    """A resolved `status` conflict must not close a parent around the
-    checks and the approval that `worklog close` asks for."""
+    """A resolved `status` conflict or an ingested status must not close a
+    parent around the checks and the approval `worklog close` asks for."""
     import readiness
     if field != "status" or value != "done" or item.get("status") == "done" \
             or not readiness.subtasks(items, item["id"]):
         return
     if _sponsors() or readiness.close_problems(items, item["id"], False):
-        sys.exit(f"worklog: {item['id']} is a parent; resolve its status to an "
-                 "open one, then close it with `worklog close`")
+        sys.exit(f"worklog: {item['id']} is a parent, and only `worklog close` "
+                 "sets a parent done. To settle a status conflict, choose an "
+                 "open status first")
 
 
 def _parent_close(a, items, parent, at):
@@ -617,6 +620,11 @@ def cmd_ingest(a):
         if field == "kind" and value not in KINDS:
             sys.exit(f"worklog: bad kind {value!r}")
         sets[field] = value
+    if "status" in sets:
+        # Sync closes a ticket the tracker closed before it ingests anything.
+        items = fold(PATHS).items
+        if a.item in items:
+            _refuse_side_close(items, items[a.item], "status", sets["status"])
     if sets:
         ev["set"] = sets
     if a.add_label:

@@ -520,6 +520,10 @@ def fold(paths: Iterable[str] = ("todo.jsonl", "done.jsonl")) -> FoldResult:
         if op == "close":
             # Status comes from `set`. A cancelled item is cancelled, not done --
             # assuming "done" here silently reports abandoned work as shipped.
+            # FR-028: the approval or force belongs to one close, so the
+            # record of an earlier close never stands beside a later one's.
+            for gone in ("close_approval", "close_forced"):
+                item.pop(gone, None)
             _apply_mutations(item, ev)
             _note_writes(result, iid, ev)
             if item.get("status") not in CLOSED_STATUSES:

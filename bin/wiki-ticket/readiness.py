@@ -306,12 +306,23 @@ def passed_over(items, parent, sponsors):
     """Why this closed parent should not have closed, or an empty list.
 
     For a close no guard on this log saw: one the tracker or a worker's log
-    made. A sponsor's own approval or force on the close settles it."""
-    said = [parent.get(k) for k in ("close_approval", "close_forced")]
-    if parent.get("status") != "done" or not subtasks(items, parent["id"]) \
-            or any(isinstance(s, dict) and is_sponsor(s.get("by"), sponsors)
-                   for s in said):
+    made. A sponsor's force settles it. So does a sponsor's approval, but
+    only of the subtask revisions it names."""
+    if parent.get("status") != "done" or not subtasks(items, parent["id"]):
         return []
+    forced, ok = parent.get("close_forced"), parent.get("close_approval")
+    if isinstance(forced, dict) and is_sponsor(forced.get("by"), sponsors):
+        return []
+    if isinstance(ok, dict) and is_sponsor(ok.get("by"), sponsors):
+        seen = {s.get("id"): _norm(s.get("revision"))
+                for s in dict_rows(ok.get("subtasks"))}
+        return ["%s  %s: %s, now at %s" % (
+                    s["id"], items[s["id"]].get("title") or "",
+                    "approved at %s" % shown_rev(seen[s["id"]])
+                    if s["id"] in seen else "not in the approval",
+                    shown_rev(s["revision"]))
+                for s in approved_subtasks(items, parent["id"])
+                if seen.get(s["id"]) != s["revision"]]
     return close_problems(items, parent["id"], bool(sponsors)) + (
         [NO_APPROVAL] if sponsors else [])
 

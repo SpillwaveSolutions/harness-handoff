@@ -337,6 +337,10 @@ class Close(Workspace):
         err = self.refused("--approve", actor="rick")
         self.assertIn(open_, err)
         self.assertIn("in_progress", err)
+        # `close` stops at the older open-children guard; this is the text
+        # of the check under test.
+        self.assertIn("  %s  Still going: open (in progress)" % open_,
+                      self.wl("readiness", self.parent))
 
     def test_a_verdict_on_an_older_revision_is_stale(self):
         for configured in (False, True):
@@ -440,9 +444,47 @@ class Close(Workspace):
         self.sponsors()
         self.finished("Good")
         self.wl("link", self.parent, "--system", "github", "--key", "7")
-        for extra in ((), ("--force",)):
-            err = self.refused("--from-tracker", *extra)
-            self.assertIn("--from-tracker is for `worklog sync`", err)
+        state = os.path.join(self.dir, ".work", "sync-state.json")
+        # Nothing recorded, then what a sync that was killed leaves behind.
+        for left in (None, {"pid": 1, "items": [self.parent]}):
+            if left:
+                with open(state, "w", encoding="utf-8") as fh:
+                    json.dump({"closed_in_tracker": left}, fh)
+            for extra in ((), ("--force",)):
+                err = self.refused("--from-tracker", *extra)
+                self.assertIn("--from-tracker is for `worklog sync`", err)
+
+    def test_ingest_cannot_close_a_parent(self):
+        self.sponsors()
+        item = self.finished("Good")
+        args = ("--system", "github", "--key", "7", "--rev", "r1",
+                "--rev-ts-ms", "1790000000000", "--set", "status=done")
+        before = self.log()
+        p = self.run_wl("ingest", self.parent, *args)
+        self.assertNotEqual(p.returncode, 0)
+        self.assertIn("only `worklog close` sets a parent done", p.stderr)
+        self.assertEqual(self.log(), before)
+        self.wl("ingest", item, *args)
+
+    def test_a_later_close_replaces_the_record_of_an_earlier_one(self):
+        self.sponsors()
+        self.finished("Good")
+        self.wl("close", self.parent, "--approve", actor="rick")
+        self.wl("close", self.parent, "--force", actor="rick")
+        got = self.shown()
+        self.assertNotIn("close_approval", got)
+        self.assertEqual(got["close_forced"]["by"], "rick")
+        self.assertIn("forced by rick", self.wl("readiness", self.parent))
+
+    def test_an_approval_covers_only_the_revisions_it_names(self):
+        self.sponsors()
+        item = self.finished("Good")
+        self.wl("close", self.parent, "--approve", actor="rick")
+        self.assertNotIn("passed over", self.wl("readiness", self.parent))
+        self.checkpoint(item, sha=OLD, evidence=(OLD, "pass"),
+                        verdict=(OLD, "pass", "bea"))
+        self.assertIn("passed over: %s  Good: approved at a41c0d20, now at "
+                      "8996527e" % item, self.wl("readiness", self.parent))
 
     def test_a_status_conflict_cannot_close_a_parent(self):
         self.sponsors()
@@ -453,13 +495,13 @@ class Close(Workspace):
         p = self.run_wl("resolve", self.parent, "--field", "status",
                         "--take", "remote", actor="ada")
         self.assertNotEqual(p.returncode, 0)
-        self.assertIn("then close it with `worklog close`", p.stderr)
+        self.assertIn("only `worklog close` sets a parent done", p.stderr)
         self.assertEqual(self.log(), before)
         # The same for a value chosen after a combine, or a sponsor's override.
         p = self.run_wl("resolve", self.parent, "--field", "status", "--value",
                         "done", "--reason", "it is finished", actor="rick")
         self.assertNotEqual(p.returncode, 0)
-        self.assertIn("then close it with `worklog close`", p.stderr)
+        self.assertIn("only `worklog close` sets a parent done", p.stderr)
         self.assertEqual(self.log(), before)
         self.wl("resolve", self.parent, "--field", "status", "--take", "local")
 
@@ -541,6 +583,20 @@ class TrackerClose(_td.Sandbox):
         self.assertNotIn("closed in the tracker over", self.sync("--push-only"))
         self.assertNotIn("close_forced", self.show(self.parent))
 
+    def test_an_interrupted_sync_leaves_no_way_in(self):
+        seen = []
+
+        def stop(*_args, **_kw):
+            seen.append(dict(run.state["closed_in_tracker"]))
+            raise KeyboardInterrupt
+        run = types.SimpleNamespace(
+            dry_run=False, state={}, remote_closed=[("P", "k", "")],
+            _save_state=lambda: seen.append(dict(run.state)), worklog=stop)
+        with self.assertRaises(KeyboardInterrupt):
+            sync_dispatch.Dispatcher.apply_remote_closes(run, {})
+        self.assertEqual(seen[1], {"pid": os.getpid(), "items": ["P"]})
+        self.assertEqual(seen[-1], {}, "the record is gone from the file too")
+
     def test_children_close_before_parents_in_either_listed_order(self):
         items = [{"id": "P", "status": "todo"},
                  {"id": "C", "status": "todo", "parent": "P"},
@@ -548,9 +604,9 @@ class TrackerClose(_td.Sandbox):
         rows = [(i["id"], "k", "") for i in items]
         for listed in (rows, rows[::-1]):
             run = types.SimpleNamespace(remote_closed=list(listed), closed_over={})
-            sync_dispatch.Dispatcher.note_parent_closes(run, items)
+            sync_dispatch.Dispatcher.note_parent_closes(run, items, [])
             self.assertEqual([r[0] for r in run.remote_closed], ["G", "C", "P"])
-            self.assertNotIn("open (", str(run.closed_over))
+            self.assertEqual(run.closed_over, {})
 
     def test_with_a_sponsor_the_missing_approval_is_said(self):
         with open(os.path.join(self.dir, ".work", "config.yml"), "w",

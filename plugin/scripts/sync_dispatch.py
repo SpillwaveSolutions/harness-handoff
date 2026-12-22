@@ -1748,7 +1748,7 @@ class Dispatcher:
                     (owner["id"], key, owner.get("title") or ""))
                 self.skip_push_ids.add(owner["id"])
 
-    def note_parent_closes(self, items):
+    def note_parent_closes(self, items, sponsors):
         """US-042: what a parent closed in the tracker was closed over.
 
         The tracker close skips the parent-close guard, so the report names
@@ -1757,7 +1757,6 @@ class Dispatcher:
         by_id = {i["id"]: dict(i) for i in items}
         for iid, _key, _title in self.remote_closed:
             by_id[iid]["status"] = "done"
-        sponsors = checkpoint.load_sponsors(os.path.join(".work", "config.yml"))
         for iid, _key, _title in self.remote_closed:
             if not readiness.subtasks(by_id, iid):
                 continue
@@ -1784,25 +1783,29 @@ class Dispatcher:
         if self.dry_run:
             return
         closed = []
+        # `close --from-tracker` believes only these items, and only from a
+        # process this sync started, so a record left by a killed sync opens
+        # nothing.
+        self.state["closed_in_tracker"] = {
+            "pid": os.getpid(), "items": [c[0] for c in self.remote_closed]}
+        self._save_state()
         # --force: the ticket is already closed on the tracker, so refusing
         # over open children would only leave permanent drift. The children
         # stay open locally and keep syncing on their own.
-        # `close --from-tracker` works only for the tickets named here.
-        self.state["closed_in_tracker"] = {
-            iid: str(key) for iid, key, _title in self.remote_closed}
-        self._save_state()
-        for iid, key, title in self.remote_closed:
-            if self.worklog("close", iid, "--resolution",
-                            "closed remotely (%s)" % key, "--force",
-                            "--from-tracker",
-                            fatal=False) is None:
-                self.note("%s: remote %s is closed but could not close "
-                          "locally — run `worklog close %s`"
-                          % (iid[:8], key, iid))
-                continue
-            closed.append((iid, key, title))
-        del self.state["closed_in_tracker"]
-        self._save_state()
+        try:
+            for iid, key, title in self.remote_closed:
+                if self.worklog("close", iid, "--resolution",
+                                "closed remotely (%s)" % key, "--force",
+                                "--from-tracker",
+                                fatal=False) is None:
+                    self.note("%s: remote %s is closed but could not close "
+                              "locally — run `worklog close %s`"
+                              % (iid[:8], key, iid))
+                    continue
+                closed.append((iid, key, title))
+        finally:
+            del self.state["closed_in_tracker"]
+            self._save_state()
         self.remote_closed = closed
         by_id = {i["id"]: i for i in self.fold_items()}
         for iid, key, title in closed:
@@ -1937,7 +1940,8 @@ class Dispatcher:
         # Observe even on --push-only: unmarked remotes and closed-on-remote
         # linked items are the gaps push-only cannot see (#385).
         self.observe_remote(caps, items)
-        self.note_parent_closes(items)
+        self.note_parent_closes(items, checkpoint.load_sponsors(
+            os.path.join(".work", "config.yml")))
         self.apply_remote_closes(caps)
         if self.remote_closed and not self.dry_run:
             items = self.fold_items()
