@@ -23,6 +23,7 @@ from fold import CLOSED_STATUSES
 # that count as a pass for a check.
 ACCEPTS = ("accept", "accepted", "approve", "approved")
 NO_APPROVAL = "no sponsor's approval"
+CHANGED = "the subtasks changed after the close"
 
 
 class BadRevision(Exception):
@@ -276,7 +277,12 @@ def evidence_phrase(facts):
     if facts["evidence"] == "stale":
         return "stale: %s, not %s" % (
             ", ".join(old), rev or "a known revision")
-    return "%s at %s" % (facts["evidence"], rev) + "".join(
+    failing = sorted((r.get("check") or "").strip() or "unnamed"
+                     for r in facts["rows"]
+                     if _norm(r.get("revision")) == facts["revision"]
+                     and not is_passing(r.get("result")))
+    which = ": " + ", ".join(failing) if failing else ""
+    return "%s at %s%s" % (facts["evidence"], rev, which) + "".join(
         "; %s, stale" % o for o in old)
 
 
@@ -389,47 +395,30 @@ def open_problems(items, root):
             if reason == "open"]
 
 
-# One log event holds at most 4096 bytes, so what a close records about its
-# subtasks has a budget. The digest always fits and tells whether anything
-# changed. The marks tell which subtask, while there is room for them. The
-# readable rows get what is left.
-RECORD_BYTES = 3000
-MARKS_BYTES = 2000
+def subtask_digest(items, root, strict):
+    """One hash over every subtask a close covered: its id, its revision, and
+    what stands against it. Any later change to one of those shows.
+
+    On purpose, it leaves out a title, which open status a subtask has, and
+    who gave a passing verdict: none of those changes whether it is in order.
+    """
+    rows = []
+    for _depth, it, has_kids in subtasks(items, root):
+        if it.get("status") != "cancelled":
+            against = [reason if reason == "open" else text for reason, text
+                       in _subtask_problems(it, has_kids, strict)]
+            rows.append(json.dumps([it["id"], current_revision(it), against]))
+    return hashlib.sha256("\n".join(sorted(rows)).encode("utf-8")).hexdigest()
 
 
-def _hash(*parts):
-    return hashlib.sha256("\n".join(parts).encode("utf-8")).hexdigest()
+# One log event holds at most 4096 bytes. The readable rows of a close get
+# this much, less its resolution text.
+ROWS_BYTES = 3000
 
 
-def _id_mark(it):
-    return _hash("id", it["id"])[:10]
-
-
-def _state(it, has_kids, strict):
-    """What a close settles about a subtask: its revision and what stands
-    against it. On purpose, not its title, which open status it has, or who
-    gave a passing verdict: none of those changes whether it is in order."""
-    reasons = [r for r, _text in _subtask_problems(it, has_kids, strict)]
-    return _hash("state", it["id"], current_revision(it), *reasons)
-
-
-def close_snapshot(items, root, strict):
-    """The subtasks a close covered: {"digest"} over all of them and, when
-    they fit, {"ids", "states"} with a short mark for each."""
-    rows = [(it, _state(it, has_kids, strict))
-            for _depth, it, has_kids in subtasks(items, root)
-            if it.get("status") != "cancelled"]
-    snap = {"digest": _hash(*sorted(state for _it, state in rows))}
-    ids = " ".join(_id_mark(it) for it, _state_ in rows)
-    states = " ".join(state[:10] for _it, state in rows)
-    if len(ids) + len(states) <= MARKS_BYTES:
-        snap.update(ids=ids, states=states)
-    return snap
-
-
-def fitting(rows, *beside):
-    """(the first rows that fit beside the other values, how many do not)."""
-    left = RECORD_BYTES - sum(len(json.dumps(b)) for b in beside)
+def fitting(rows, resolution=None):
+    """(the first rows that fit in the event, how many do not)."""
+    left = ROWS_BYTES - len(json.dumps(resolution or ""))
     for n, row in enumerate(rows):
         left -= len(json.dumps(row)) + 1
         if left < 0:
@@ -442,37 +431,18 @@ def passed_over(items, parent, sponsors):
 
     For a close no guard on this log saw: one the tracker or a worker's log
     made, or one that was right until a subtask changed. A sponsor's force
-    or approval settles only the subtasks as they were at that close."""
+    or approval settles only the subtasks as they were at that close, so any
+    later change is reported with every problem there is now."""
     if parent.get("status") != "done" or not subtasks(items, parent["id"]):
         return []
     strict = bool(sponsors)
-    ok = parent.get("close_approval")
-    record = ok or parent.get("close_forced")
+    record = parent.get("close_approval") or parent.get("close_forced")
     if not isinstance(record, dict) or not is_sponsor(record.get("by"), sponsors):
         return close_problems(items, parent["id"], strict) + (
             [NO_APPROVAL] if sponsors else [])
-    then = record.get("covered")
-    then = then if isinstance(then, dict) else {}
-    if then.get("digest") == close_snapshot(items, parent["id"], strict)["digest"]:
+    if record.get("digest") == subtask_digest(items, parent["id"], strict):
         return []
-    if "states" not in then:
-        return ["subtasks changed after the close, which had too many to "
-                "record which ones"] + close_problems(items, parent["id"], strict)
-    ids, states = then["ids"].split(), then["states"].split()
-    out = []
-    for _depth, it, has_kids in subtasks(items, parent["id"]):
-        if it.get("status") == "cancelled" \
-                or _state(it, has_kids, strict)[:10] in states:
-            continue
-        said = [text for _r, text in _subtask_problems(it, has_kids, strict)]
-        if _id_mark(it) not in ids:
-            said = said or ["added after the close"]
-        elif ok:
-            said = said or ["changed after the approval, now at %s" % (
-                shown_rev(current_revision(it)) or "no revision")]
-        # After a force, a subtask that is now in order is progress.
-        out += [_named(it, text) for text in said]
-    return out
+    return [CHANGED] + close_problems(items, parent["id"], strict)
 
 
 def approved_subtasks(items, root):

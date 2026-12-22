@@ -186,10 +186,9 @@ parent that a worker's log closed in the same way. A status conflict on a
 parent cannot be resolved to `done`, and `ingest` cannot set it: resolve it to
 an open status, then close the parent. A parent canceled here stays canceled
 when its ticket is closed as done. `readiness` lists what a closed parent
-passed over when no sponsor approved or forced its close. After a sponsor's
-approval it names each subtask that changed or was added, and after a sponsor's
-force each new problem and each subtask that was added. For a parent with more
-than about 90 subtasks it says that something changed, without naming which.
+passed over when no sponsor approved or forced its close. When a subtask is
+added, dropped, or changed after a sponsor's close, it says `the subtasks
+changed after the close` and lists every problem there is now.
 
 ### review
 

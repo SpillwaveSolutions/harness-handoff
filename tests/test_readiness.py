@@ -564,8 +564,7 @@ class Close(Workspace):
         self.assertNotIn("passed over", self.wl("readiness", self.parent))
         self.checkpoint(item, sha=OLD, evidence=(OLD, "pass"),
                         verdict=(OLD, "pass", "bea"))
-        self.assertIn("passed over: %s  Good: changed after the approval, now "
-                      "at 8996527e" % item, self.wl("readiness", self.parent))
+        self.assertIn("passed over: the subtasks changed after the close", self.wl("readiness", self.parent))
 
     def folded(self):
         return {i["id"]: i for i in json.loads(self.wl("fold"))}
@@ -576,7 +575,7 @@ class Close(Workspace):
         self.wl("close", self.parent, "--approve", actor="rick")
         self.wl("reopen", item)
         out = self.wl("readiness", self.parent)
-        self.assertEqual(out.count("passed over: "), 1)
+        self.assertEqual(out.count("passed over: "), 2)
         self.assertIn("passed over: %s  Good: open (todo)" % item, out)
         self.wl("close", item)
         self.assertNotIn("passed over", self.wl("readiness", self.parent))
@@ -584,7 +583,8 @@ class Close(Workspace):
         items["NEW"] = {"id": "NEW", "title": "Late", "status": "todo",
                         "parent": self.parent}
         self.assertEqual(readiness.passed_over(
-            items, items[self.parent], ["rick"]), ["NEW  Late: open (todo)"])
+            items, items[self.parent], ["rick"]),
+            [readiness.CHANGED, "NEW  Late: open (todo)"])
 
     def test_what_changed_after_a_forced_close(self):
         self.sponsors()
@@ -594,19 +594,22 @@ class Close(Workspace):
         def over(items):
             return readiness.passed_over(items, items[self.parent], ["rick"])
         self.assertEqual(over(self.folded()), [])
-        # A new title settles nothing and unsettles nothing.
-        self.wl("update", bare, "--title", "Renamed")
+        # A new title or another open status changes nothing that matters.
+        self.wl("update", bare, "--title", "Renamed", "--status", "in_progress")
         self.assertEqual(over(self.folded()), [])
         self.wl("reopen", good)
-        self.assertEqual(over(self.folded()), [good + "  Good: open (todo)"])
-        self.wl("close", good)
-        # Finishing the subtask that was open is progress, not a problem.
-        self.checkpoint(bare, evidence=(NEW, "pass"), verdict=(NEW, "pass", "bea"))
-        self.wl("close", bare)
-        items = self.folded()
-        self.assertEqual(over(items), [])
-        items["NEW"] = dict(items[good], id="NEW", title="Late")
-        self.assertEqual(over(items), ["NEW  Late: added after the close"])
+        self.assertEqual(over(self.folded()), [
+            readiness.CHANGED, bare + "  Renamed: open (in progress)",
+            good + "  Good: open (todo)"])
+
+    def test_a_second_failing_check_after_a_force_is_a_change(self):
+        self.sponsors()
+        red = self.finished("Red", evidence=(NEW, "fail"))
+        self.wl("close", self.parent, "--force", actor="rick")
+        self.assertNotIn("passed over", self.wl("readiness", self.parent))
+        self.checkpoint(red, evidence=(NEW, "fail"), check="lint")
+        self.assertIn("passed over: %s  Red: evidence failing at a41c0d20: "
+                      "lint, pytest" % red, self.wl("readiness", self.parent))
 
     def many(self, count, status="done"):
         """A parent with `count` subtasks, each in order when done."""
@@ -629,31 +632,14 @@ class Close(Workspace):
         for row in rec["evidence"] + rec["verdicts"]:
             row["revision"] = sha
 
-    def test_the_record_of_a_large_parent_fits_in_one_event(self):
-        for count in (3, 80, 150, 400):
-            with self.subTest(count=count):
-                items = self.many(count, "todo")
-                covered = readiness.close_snapshot(items, "P", True)
-                note = "r" * 500
-                rows, more = readiness.fitting(
-                    readiness.close_problems(items, "P", True), covered, note)
-                self.assertEqual(len(rows) + more, count)
-                self.assertEqual(more > 0, count > 3)
-                self.assertEqual("states" in covered, count <= 80)
-                self.assertLessEqual(
-                    len(json.dumps([rows, covered, note])), 3100)
-
-    def test_a_change_after_an_approval_shows_at_any_size(self):
-        for count in (80, 150):
-            for change in ("moved", "added"):
+    def test_any_change_after_an_approval_shows_at_any_size(self):
+        for count in (3, 150):
+            for change in ("moved", "added", "canceled", "gone"):
                 with self.subTest(count=count, change=change):
                     items = self.many(count)
-                    covered = readiness.close_snapshot(items, "P", True)
-                    rows, more = readiness.fitting(
-                        readiness.approved_subtasks(items, "P"), covered)
-                    self.assertGreater(more, 0, "some rows are left out")
                     items["P"]["close_approval"] = {
-                        "by": "rick", "subtasks": rows, "covered": covered}
+                        "by": "rick",
+                        "digest": readiness.subtask_digest(items, "P", True)}
 
                     def over():
                         return readiness.passed_over(items, items["P"], ["rick"])
@@ -661,14 +647,21 @@ class Close(Workspace):
                     last = max(i for i in items if i != "P")
                     if change == "moved":
                         self.move(items[last])
-                        named = [last + "  " + "T" * 80 + ": changed after the "
-                                 "approval, now at 8996527e"]
+                    elif change == "added":
+                        items["Z"] = dict(items[last], id="Z")
+                    elif change == "canceled":
+                        items[last]["status"] = "cancelled"
                     else:
-                        items["Z"] = dict(items[last], id="Z", title="Late")
-                        named = ["Z  Late: added after the close"]
-                    self.assertEqual(over(), named if count == 80 else [
-                        "subtasks changed after the close, which had too many "
-                        "to record which ones"])
+                        items[last]["parent"] = "elsewhere"
+                    self.assertEqual(over(), [readiness.CHANGED])
+
+    def test_a_long_resolution_fits_on_a_large_parent(self):
+        for n in range(80):
+            self.child("A subtask with a fairly long title, number %d" % n)
+        self.wl("close", self.parent, "--force", "--resolution", "r" * 2500)
+        got = self.shown()
+        self.assertEqual(len(got["resolution"]), 2500)
+        self.assertRegex(got["close_forced"]["over"][-1], r"^and \d+ more$")
 
     def test_a_large_parent_is_closed_and_the_rest_is_counted(self):
         self.sponsors()
