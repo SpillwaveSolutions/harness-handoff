@@ -148,8 +148,9 @@ anyway — the children stay open and keep their parent link. `sync` uses
 ### review
 
 What a reviewer reads before giving a verdict (HH-S-019): each check with its
-result and revision, marked current or stale against the revision under
-review, and the verdict that covers it. It changes nothing.
+result and revision, and the verdict that covers the revision under review.
+A check is `current` when it passed on that revision, `failing` when it ran
+there and did not pass, and `stale` when it ran on another. It changes nothing.
 
 ```bash
 bin/wiki-ticket/worklog review 01J8X0M2QQ --revision a41c0d2
@@ -165,7 +166,8 @@ Verdict: pass by bea at 8996527e; a41c0d20 not reviewed
 
 `--revision` takes the full commit id or its first 7 or more characters, and
 defaults to the latest checkpoint's revision. A verdict counts only for the
-revision it names.
+revision it names. When the person who held the work also recorded a verdict,
+the independent one is shown.
 
 ### readiness
 
@@ -191,8 +193,8 @@ bin/wiki-ticket/worklog readiness 01J8X0M2QQ
 ```
 
 A subtask that has its own subtasks and no checkpoint is judged by them. A
-verdict given by the person who holds the work is marked as not a review
-(C-002).
+verdict given by the person who held the work at the time is marked as not a
+review (C-002). A cancelled subtask needs no verdict.
 
 ### reopen
 

@@ -48,7 +48,8 @@ class Workspace(unittest.TestCase):
     def child(self, title, parent=None):
         return self.wl("add", title, "--parent", parent or self.parent)
 
-    def checkpoint(self, item, sha=NEW, evidence=None, verdict=None):
+    def checkpoint(self, item, sha=NEW, evidence=None, verdict=None,
+                   claim=None, actor=None):
         """evidence: (revision, result). verdict: (revision, result, by)."""
         args = ["checkpoint", item, "--url", URL + sha, "--sha", sha,
                 "--baseline-revision", sha, "--baseline-command", "pytest",
@@ -61,7 +62,11 @@ class Workspace(unittest.TestCase):
             args += ["--verdict-kind", "verdict", "--verdict-revision",
                      verdict[0], "--verdict-result", verdict[1],
                      "--verdict-by", verdict[2]]
-        self.wl(*args)
+        if claim:
+            args += ["--claim-holder", claim, "--claim-reader", actor or claim,
+                     "--claim-link", "https://example.com/claims/1",
+                     "--claim-as-of", "2026-12-22T10:00:00Z"]
+        self.wl(*args, actor=actor or claim or "ada")
 
     def finished(self, title, **kw):
         item = self.child(title)
@@ -96,6 +101,7 @@ class Review(Workspace):
         self.checkpoint(self.item, sha=OLD, evidence=(OLD, "pass"))
         out = self.review("--revision", "a41c0d2")
         self.assertIn("Evidence: no evidence for a41c0d2\n", out)
+        self.assertIn("No checkpoint, check, or verdict names this revision.", out)
         self.assertIn("The latest checkpoint is at another revision: " + OLD, out)
         self.assertIn("Verdict: no verdict", out)
 
@@ -106,6 +112,7 @@ class Review(Workspace):
         self.assertIn("(the latest checkpoint's)", out)
         self.assertIn("pytest: pass at a41c0d20, current", out)
         self.assertNotIn("no evidence", out)
+        self.assertNotIn("names this revision", out)
         self.assertIn("Verdict: approved by bea at a41c0d20", out)
         self.assertEqual(out, self.review("--revision", NEW.upper()).replace(
             NEW + "\n", NEW + " (the latest checkpoint's)\n"))
@@ -121,15 +128,62 @@ class Review(Workspace):
 
     def test_a_name_that_is_too_short_or_ambiguous_is_refused(self):
         self.checkpoint(self.item)
-        for bad in ("a41c", "not-a-sha"):
+        for bad in ("a41c", "not-a-sha", ""):
             p = self.run_wl("review", self.item, "--revision", bad)
             self.assertNotEqual(p.returncode, 0)
             self.assertIn("7 or more characters", p.stderr)
-        self.checkpoint(self.item, sha="a41c0d20" + "2" * 32)
-        self.checkpoint(self.item, evidence=(NEW, "pass"))
+        # The other revision is an earlier checkpoint's, with no evidence
+        # and no verdict.
         self.checkpoint(self.item, sha="a41c0d20" + "2" * 32)
         p = self.run_wl("review", self.item, "--revision", "a41c0d2")
+        self.assertNotEqual(p.returncode, 0)
         self.assertIn("more than one revision", p.stderr)
+
+    def test_a_failed_check_on_the_revision_is_failing(self):
+        self.checkpoint(self.item, evidence=(NEW, "fail"))
+        out = self.review("--revision", NEW)
+        self.assertIn("pytest: fail at a41c0d20, failing", out)
+        self.assertNotIn("current", out)
+
+    def test_an_independent_verdict_is_not_hidden_by_the_holders_own(self):
+        self.checkpoint(self.item, claim="ada", verdict=(NEW, "pass", "bea"))
+        self.checkpoint(self.item, claim="ada", verdict=(NEW, "pass", "ada"))
+        out = self.review()
+        self.assertIn("Verdict: pass by bea at a41c0d20", out)
+        self.assertNotIn("not a review", out)
+
+    def test_own_work_stays_own_work_after_a_handoff(self):
+        """The holder when the verdict was given counts, not today's."""
+        self.wl("update", self.item, "--owner", "ada")
+        self.checkpoint(self.item, verdict=(NEW, "pass", "ada"))
+        self.wl("update", self.item, "--owner", "cam")
+        self.assertIn("the reviewer held the work", self.review())
+        self.checkpoint(self.item, claim="cam")
+        self.assertIn("the reviewer held the work", self.review())
+
+    def test_a_reviewer_who_takes_the_item_later_did_review_it(self):
+        self.checkpoint(self.item, claim="ada", verdict=(NEW, "pass", "bea"))
+        self.checkpoint(self.item, claim="bea", actor="ada")
+        self.checkpoint(self.item, claim="bea")
+        self.assertNotIn("not a review", self.review())
+
+    def test_handing_the_item_on_does_not_make_its_worker_a_reviewer(self):
+        self.checkpoint(self.item, sha=OLD, claim="ada")
+        self.checkpoint(self.item, claim="bea", actor="ada")
+        self.checkpoint(self.item, claim="bea", verdict=(NEW, "pass", "ada"))
+        self.assertIn("the reviewer held the work", self.review())
+
+    def test_a_verdict_without_a_recorded_holder_uses_the_last_claim(self):
+        """A log from before the verdict row named its holder."""
+        row = {"kind": "verdict", "by": "Ada", "result": "pass", "revision": NEW}
+        first = {"revision": {"sha": OLD}, "claim": {"holder": "ada"}}
+        second = {"revision": {"sha": NEW}, "verdicts": [row]}
+        item = {"id": "X", "owner": "bea", "checkpoint_history": [first, second]}
+        self.assertTrue(readiness.assess(item)["own_work"])
+        item["checkpoint_history"] = [second]
+        self.assertFalse(readiness.assess(item)["own_work"])
+        item["owner"] = "ada"
+        self.assertTrue(readiness.assess(item)["own_work"])
 
     def test_no_checkpoint(self):
         self.assertIn("nothing to review yet", self.review())
@@ -168,12 +222,13 @@ class Readiness(Workspace):
         self.assertIn("3 subtasks", out)
         self.assertIn("Judged by its own subtasks", out)
         self.assertIn("    " + leaf, out)
-        self.assertTrue(out.rstrip().endswith("State: cancelled"), out)
+        self.assertTrue(out.rstrip().endswith(
+            "State: cancelled\n    Verdict: not needed (cancelled)"), out)
 
     def test_the_holder_cannot_review_their_own_work(self):
         item = self.wl("add", "Own work", "--parent", self.parent, "--owner", "Ada")
         self.checkpoint_as_holder(item)
-        self.assertIn("the reviewer holds the work", self.wl("readiness", self.parent))
+        self.assertIn("the reviewer held the work", self.wl("readiness", self.parent))
 
     def checkpoint_as_holder(self, item):
         self.wl("update", item, "--owner", "ada")

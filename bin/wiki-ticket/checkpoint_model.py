@@ -471,6 +471,11 @@ def build(actions, blockers, url, sha, baseline_revision, baseline_command,
         # Council F1: who typed the row. `by` is whatever the writer typed;
         # an approval is the sponsor's only when a sponsor recorded it.
         row["recorded_by"] = (actor or "").strip()
+        # C-002: who held the work when the verdict was given. The item may
+        # be handed on later, so the reader cannot work it out afterwards.
+        held = (claim_rec or {}).get("holder") or (holder or "").strip()
+        if held:
+            row["holder"] = held
     factory_ref = _factory_ref(factory)
     record = {
         "recorded_at": recorded_at,
