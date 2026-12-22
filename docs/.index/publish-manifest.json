@@ -1,5 +1,5 @@
 {
- "git_hash": "95723cd",
+ "git_hash": "767e620",
  "pages": [
   {
    "frozen": false,
@@ -45,7 +45,7 @@
    "frozen": false,
    "page_name": "Index-Traceability",
    "render": "as-is",
-   "render_hash": "49705159088d",
+   "render_hash": "b71670b13d08",
    "source": "docs/.index/rendered/traceability.md",
    "title": "Traceability Index",
    "truth_state": "current",
@@ -5142,6 +5142,16 @@
    "wiki_key": "item/01MACT3QGQH6CFE95MW2WS6CPQ"
   },
   {
+   "frozen": false,
+   "page_name": "Ticket-01MAF5B6615DVQRFXTBAZ365WQ",
+   "render": "as-is",
+   "render_hash": "cf661c4f5b0a",
+   "source": "docs/.index/rendered/tickets/01MAF5B6615DVQRFXTBAZ365WQ.md",
+   "title": "Make decision cards the default for every ask in CLAUDE.md and AGENTS.md",
+   "truth_state": "done",
+   "wiki_key": "item/01MAF5B6615DVQRFXTBAZ365WQ"
+  },
+  {
    "banner": "> **Current** : this is the living version. Historical snapshots are linked from [[Index-Releases]].",
    "frozen": false,
    "page_name": "ADR-0001-event-log-fold-union-merge",
@@ -6102,11 +6112,11 @@
    "wiki_key": "plugin-guide"
   },
   {
-   "banner": "> **Current** : this is the living version; regenerated at 2026-12-22T01:28:00Z. Historical snapshots are linked from [[Index-Releases]].",
+   "banner": "> **Current** : this is the living version; regenerated at 2026-12-22T15:28:59Z. Historical snapshots are linked from [[Index-Releases]].",
    "frozen": false,
    "page_name": "Roadmap",
    "render": "doc+banner",
-   "render_hash": "4dcfddadc374",
+   "render_hash": "172a79d24861",
    "source": "docs/roadmap.md",
    "source_hash": "e2a679ad96fb",
    "title": "Roadmap",
