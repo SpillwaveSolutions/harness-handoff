@@ -395,6 +395,23 @@ def open_problems(items, root):
             if reason == "open"]
 
 
+def task_problems(item, strict):
+    """Q-005. Why an item that is not a parent may not close: its acceptance
+    criteria need evidence for its current revision. Empty when nothing is in
+    the way, and always for an item with no acceptance criteria.
+
+    The same line as a parent's close: stale or failing evidence refuses, and
+    `strict` also refuses missing evidence. The caller handles a parent.
+    """
+    if not str(item.get("acceptance_criteria") or "").strip():
+        return []
+    facts = assess(item)
+    if facts["evidence"] in ("stale", "failing") or (
+            strict and facts["evidence"] == "none"):
+        return [_named(item, "evidence " + evidence_phrase(facts))]
+    return []
+
+
 def subtask_digest(items, root, strict):
     """One hash over every subtask a close covered: its id, its revision, and
     what stands against it. Any later change to one of those shows. A
@@ -430,8 +447,13 @@ def fitting(rows, resolution=None):
 
 
 def _close_record(parent):
-    """What the log holds on a parent's close, or None."""
-    return parent.get("close_approval") or parent.get("close_forced")
+    """What the log holds on a parent's close, or None. The forced close of
+    an item that never was a parent names no subtasks, so it has no digest."""
+    for name in ("close_approval", "close_forced"):
+        record = parent.get(name)
+        if isinstance(record, dict) and record.get("digest"):
+            return record
+    return None
 
 
 def passed_over(items, parent, sponsors):
@@ -447,7 +469,7 @@ def passed_over(items, parent, sponsors):
             record or subtasks(items, parent["id"])):
         return []
     strict = bool(sponsors)
-    if not isinstance(record, dict) or not is_sponsor(record.get("by"), sponsors):
+    if not record or not is_sponsor(record.get("by"), sponsors):
         return close_problems(items, parent["id"], strict) + (
             [NO_APPROVAL] if sponsors else [])
     # Compared under the rules of that close: naming a sponsor later is not

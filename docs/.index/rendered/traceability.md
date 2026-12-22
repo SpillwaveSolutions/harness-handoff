@@ -6,6 +6,34 @@ _The evidence chain: plan → item → ticket → code → release, forward and 
 `01MAFHQS8KTZ0BT2T7KXBR2VG0` · status: in_progress
 - targets: release/v0.25.2
 
+### Run the audit after the 20th close and publish every result
+`01MAFGZTBG6YN9D345MMKZQXVT` · status: todo
+- belongs-to: Evidence audit for Release 2
+- produced-by: [[Plan-release-2-evidence-audit]]
+
+### Work the next 20 tickets through checkpoints and independent verdicts
+`01MAFGZTBG6YN9D345MMKZQXVR` · status: todo
+- belongs-to: Evidence audit for Release 2
+- produced-by: [[Plan-release-2-evidence-audit]]
+
+### Add a read-only audit of the evidence behind each close
+`01MAFGZTBG6YN9D345MMKZQXVP` · status: todo
+- belongs-to: Evidence audit for Release 2
+- produced-by: [[Plan-release-2-evidence-audit]]
+
+### Refuse closing a task with acceptance criteria and no current evidence
+`01MAFGZTBG6YN9D345MMKZQXVM` · status: in_progress
+- belongs-to: Evidence audit for Release 2
+- produced-by: [[Plan-release-2-evidence-audit]]
+
+### Evidence audit for Release 2
+`01MAFGZTB5XZJ9YR45126AH2TF` · status: todo
+- contains: Refuse closing a task with acceptance criteria and no current evidence
+- contains: Add a read-only audit of the evidence behind each close
+- contains: Work the next 20 tickets through checkpoints and independent verdicts
+- contains: Run the audit after the 20th close and publish every result
+- produced-by: [[Plan-release-2-evidence-audit]]
+
 ### Make decision cards the default for every ask in CLAUDE.md and AGENTS.md
 `01MAF5B6615DVQRFXTBAZ365WQ` · status: done
 

@@ -63,6 +63,13 @@ sponsor's name as `--actor` for them, and never pass `--from-tracker`: run
 `worklog readiness <ulid>`, report what it says, and ask the sponsor to close
 it.
 
+A task with acceptance criteria is also refused while a check failed on its
+latest checkpoint's revision, or ran only on an older one. Where
+`handoff.sponsors` is set, no evidence at all is refused too. Run the check and
+record it with `worklog checkpoint`. Never record a result you did not see. The
+exceptions are the sponsor's `--force` (anybody's where no sponsor is named)
+and a close made in the tracker. The log records both.
+
 After closing items, run the ticket-sync skill so linked tickets close
 remotely too.
 

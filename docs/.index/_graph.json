@@ -3841,6 +3841,26 @@
    "type": "targets"
   },
   {
+   "from": "item/01MAFGZTBG6YN9D345MMKZQXVM",
+   "to": "item/01MAFGZTB5XZJ9YR45126AH2TF",
+   "type": "belongs-to"
+  },
+  {
+   "from": "item/01MAFGZTBG6YN9D345MMKZQXVP",
+   "to": "item/01MAFGZTB5XZJ9YR45126AH2TF",
+   "type": "belongs-to"
+  },
+  {
+   "from": "item/01MAFGZTBG6YN9D345MMKZQXVR",
+   "to": "item/01MAFGZTB5XZJ9YR45126AH2TF",
+   "type": "belongs-to"
+  },
+  {
+   "from": "item/01MAFGZTBG6YN9D345MMKZQXVT",
+   "to": "item/01MAFGZTB5XZJ9YR45126AH2TF",
+   "type": "belongs-to"
+  },
+  {
    "from": "item/01MAFHQS8KTZ0BT2T7KXBR2VG0",
    "to": "release/v0.25.2",
    "type": "targets"
@@ -4628,6 +4648,31 @@
   {
    "from": "plan/2026-09-19-review-v0-24-10-and-open-tickets",
    "to": "item/01M2XCWMVEH3XFP2VPS9JBD6XX",
+   "type": "produces"
+  },
+  {
+   "from": "plan/2026-12-22-release-2-evidence-audit",
+   "to": "item/01MAFGZTB5XZJ9YR45126AH2TF",
+   "type": "produces"
+  },
+  {
+   "from": "plan/2026-12-22-release-2-evidence-audit",
+   "to": "item/01MAFGZTBG6YN9D345MMKZQXVM",
+   "type": "produces"
+  },
+  {
+   "from": "plan/2026-12-22-release-2-evidence-audit",
+   "to": "item/01MAFGZTBG6YN9D345MMKZQXVP",
+   "type": "produces"
+  },
+  {
+   "from": "plan/2026-12-22-release-2-evidence-audit",
+   "to": "item/01MAFGZTBG6YN9D345MMKZQXVR",
+   "type": "produces"
+  },
+  {
+   "from": "plan/2026-12-22-release-2-evidence-audit",
+   "to": "item/01MAFGZTBG6YN9D345MMKZQXVT",
    "type": "produces"
   },
   {
@@ -8099,6 +8144,31 @@
    "status": "done",
    "title": "Make decision cards the default for every ask in CLAUDE.md and AGENTS.md"
   },
+  "item/01MAFGZTB5XZJ9YR45126AH2TF": {
+   "doc_type": "item",
+   "status": "todo",
+   "title": "Evidence audit for Release 2"
+  },
+  "item/01MAFGZTBG6YN9D345MMKZQXVM": {
+   "doc_type": "item",
+   "status": "in_progress",
+   "title": "Refuse closing a task with acceptance criteria and no current evidence"
+  },
+  "item/01MAFGZTBG6YN9D345MMKZQXVP": {
+   "doc_type": "item",
+   "status": "todo",
+   "title": "Add a read-only audit of the evidence behind each close"
+  },
+  "item/01MAFGZTBG6YN9D345MMKZQXVR": {
+   "doc_type": "item",
+   "status": "todo",
+   "title": "Work the next 20 tickets through checkpoints and independent verdicts"
+  },
+  "item/01MAFGZTBG6YN9D345MMKZQXVT": {
+   "doc_type": "item",
+   "status": "todo",
+   "title": "Run the audit after the 20th close and publish every result"
+  },
   "item/01MAFHQS8KTZ0BT2T7KXBR2VG0": {
    "doc_type": "item",
    "status": "in_progress",
@@ -8216,6 +8286,12 @@
    "doc_type": "plan",
    "source": "docs/plans/2026-09-19-review-v0-24-10-and-open-tickets.md",
    "title": "Fix the v0.24.10 review findings and close #412 and #413",
+   "truth_state": "current"
+  },
+  "plan/2026-12-22-release-2-evidence-audit": {
+   "doc_type": "plan",
+   "source": "docs/plans/2026-12-22-release-2-evidence-audit.md",
+   "title": "Evidence audit for Release 2",
    "truth_state": "current"
   },
   "plan/design-docs-release-sync": {

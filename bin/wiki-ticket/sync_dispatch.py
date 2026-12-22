@@ -1760,6 +1760,10 @@ class Dispatcher:
                 by_id[iid]["status"] = "done"
         for iid, _key, _title in self.remote_closed:
             if not readiness.subtasks(by_id, iid):
+                over = readiness.task_problems(by_id.get(iid) or {},
+                                               bool(sponsors))
+                if over:
+                    self.closed_over[iid] = (over, 0)
                 continue
             over = readiness.close_problems(by_id, iid, bool(sponsors)) + (
                 [readiness.NO_APPROVAL] if sponsors else [])
@@ -2019,7 +2023,7 @@ class Dispatcher:
                     print("  - %s (%s)  %s — closed locally"
                           % (iid[:8], key, title))
                 if iid in self.closed_over:
-                    print("    this is a parent, closed in the tracker over:")
+                    print("    closed in the tracker over:")
                     over, more = self.closed_over[iid]
                     for why in over:
                         print("      " + why)

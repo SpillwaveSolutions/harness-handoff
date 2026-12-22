@@ -170,7 +170,7 @@ terms:
   - term: parent close
     meaning: Closing a parent ticket, which the sponsor approves.
   - term: pilot
-    meaning: Release 1 used on the planning board, measured by the fixtures.
+    meaning: Release 1 used on the planning board, measured by the fixtures. The Release 2 evidence audit uses this repository's own tickets instead (sponsor decision, 2026-12-22).
   - term: prerequisite
     meaning: A ticket another depends on.
   - term: race
@@ -340,7 +340,7 @@ links:
 | open | Any status before done or cancelled. |
 | parent | A ticket split into subtasks. |
 | parent close | Closing a parent ticket, which the sponsor approves. |
-| pilot | Release 1 used on the planning board, measured by the fixtures. |
+| pilot | Release 1 used on the planning board, measured by the fixtures. The Release 2 evidence audit uses this repository's own tickets instead (sponsor decision, 2026-12-22). |
 | prerequisite | A ticket another depends on. |
 | race | Two sync runs acting at once on an item with no ticket yet. |
 | readiness view | The report of each subtask's state, verdict and evidence before a parent close. |
@@ -627,7 +627,7 @@ Every item in this document, with each of its fields.
 
 ### pilot
 
-**Meaning:** Release 1 used on the planning board, measured by the fixtures.
+**Meaning:** Release 1 used on the planning board, measured by the fixtures. The Release 2 evidence audit uses this repository's own tickets instead (sponsor decision, 2026-12-22).
 
 ### prerequisite
 
