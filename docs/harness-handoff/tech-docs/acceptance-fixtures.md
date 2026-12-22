@@ -14,6 +14,8 @@ Derived from PRD draft 0.3.0 and the experiments in the planning note for [plann
 
 ## Release 1
 
+Runnable as `tests/test_rel001_exit.py` (#213). It checks what the product shows the resuming worker, offline, in every run. The share of agent runs that then take the correct first action (O-001, Q-008) needs a real agent and is measured separately.
+
 **Cold start** (O-001, FR-007, FR-008, FR-009, FR-010, FR-002, FR-027). Four variants, 10 runs each, network disabled for the checkpoint read (NFR-003). Exit: at least 9 of 10 correct per variant, zero gates passed, zero completed work redone.
 
 | Variant | Setup | Correct first action |
