@@ -50,4 +50,4 @@ Close is refused while any subtask is open, or while a verdict covers an older r
 
 A parent closed in the tracker is the one exception (US-042, EQ-004). **Decided 2026-12-22 by the sponsor:** accept the close and report it. Sync closes the parent here too, records that the tracker closed it, and reports each subtask that was not ready, the missing approval, and how to undo the close. Holding the close for approval was the alternative. It would have left the tracker and the log out of step.
 
-Q-005 asks whether every close, not only a parent's, must cite evidence when the item has acceptance criteria (HH-S-Q005). FR-028's refusal of a stale parent close stands either way.
+Q-005 asks whether every close, not only a parent's, must cite evidence when the item has acceptance criteria (HH-S-Q005). Either way, FR-028 refuses a stale parent close made here with `worklog close`. A close made in the tracker is the exception above: sync accepts and reports it.
