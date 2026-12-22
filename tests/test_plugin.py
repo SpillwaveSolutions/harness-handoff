@@ -438,6 +438,7 @@ class TestInit(unittest.TestCase):
                     "bin/wiki-ticket/checkpoint_words.py",
                     "bin/wiki-ticket/checkpoint_tracker.py",
                     "bin/wiki-ticket/readiness.py",
+                    "bin/wiki-ticket/close_audit.py",
                     "hooks/session-end.sh"):
             path = os.path.join(d, rel)
             self.assertTrue(os.path.isfile(path), rel)
@@ -570,10 +571,13 @@ class TestAzurePipelinesTemplate(unittest.TestCase):
         p = sh(d, "bash", os.path.join(PLUGIN, "scripts", "init.sh"))
         self.assertIn("azure-pipelines.yml", p.stdout)
         # Uninstall removes it like the GitHub file, and the modules too.
-        module = os.path.join(d, "bin", "wiki-ticket", "readiness.py")
-        self.assertTrue(os.path.exists(module))
+        modules = [os.path.join(d, "bin", "wiki-ticket", name)
+                   for name in ("readiness.py", "close_audit.py")]
+        for module in modules:
+            self.assertTrue(os.path.exists(module))
         sh(d, "bash", os.path.join(PLUGIN, "scripts", "uninstall.sh"))
-        self.assertFalse(os.path.exists(module))
+        for module in modules:
+            self.assertFalse(os.path.exists(module))
         self.assertFalse(os.path.exists(os.path.join(d, "azure-pipelines.yml")))
 
     def test_visualstudio_origin_is_azure_too(self):

@@ -432,8 +432,8 @@ def subtask_digest(items, root, strict):
 
 
 # One log event holds at most 4096 bytes. The readable rows of a close get
-# this much, less its resolution text.
-ROWS_BYTES = 3000
+# this much, less its resolution text. The rest holds the audit's result.
+ROWS_BYTES = 2500
 
 
 def fitting(rows, resolution=None):

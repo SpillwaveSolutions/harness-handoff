@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.25.3 — unreleased
+
+- **`worklog audit` checks the evidence behind each close (O-004).** `worklog` now records on the item what each close rested on, or why it falls short, so later evidence, a reopen, or compaction cannot change it. The audit reads those results, names the closes it did not count, and writes nothing. A close with no result, such as one from an older version, keeps the audit from passing: start it after that close with `--since`. An item whose history an older version compacted does the same, open or done, because that can hide a close. `worklog sync` now closes an item whose ticket only the pull found closed, instead of ingesting the status. A close that fails is named and tried again on every sync, and the item is not pushed over the closed ticket until then. Release 2 exits when 20 tickets have closed and every counted close passes.
+
 ## 0.25.2 — 2026-12-22
 
 The parallel safety features (Release 2): a sync names the duplicate tickets a race created, reviewers and the sponsor see which evidence is current, and a parent, or a task with acceptance criteria, closes only on evidence for its current revision. Also the compaction and sponsor fixes from the reviews of 0.25.1.

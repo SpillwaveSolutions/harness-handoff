@@ -29,6 +29,34 @@ step 7), and defaulting there would fabricate taxonomy for items that were
 never created in the first place (e.g. a closed orphan). This is LENIENT by
 design: the fold never crashes on a bad pair; hard validation lives at write
 time (CLI) and in the hook/CI check.
+
+Close results (O-004). `close_results` holds what each close rested on, and
+`worklog audit` reads it. The rules:
+  1. No command removes an entry or a flag on it (`undone`, `snapshot`). When
+     snapshots meet, their entries are joined: two that differ only in flags
+     become one with the flags of both, and any others both stay. An event
+     written by hand that sets the field replaces it; rule 5 then applies.
+  2. While the item is not done, its entries are marked `undone`, and they
+     stay so. An entry that one side of a merge has undone is undone. A
+     canceled snapshot that merges in late undoes only what an older
+     snapshot still in the log brings before it (see the end).
+  3. An event that closes the item as done and carries no result came from a
+     writer that records none. It adds an `unrecorded` entry with its time.
+     `again` on the event says that the item was done already: no entry.
+  4. A compaction that follows these rules stamps its snapshots `judged`. A
+     snapshot without the stamp, open or done, adds an `unrecorded` entry
+     with `snapshot` set: it may have folded closes that nothing recorded.
+     The entry has the time of the last event it folded, so an old snapshot
+     does not disturb an audit that starts after it.
+  5. A done item has an entry that is not `undone`. An event that leaves none
+     adds an `unrecorded` one.
+With 1 and 5 a stamped snapshot adds nothing, so compaction does not change
+what the audit reads in the log it compacts. A branch that merges later can
+bring an older snapshot, and what that one would have undone may be folded
+away by then. Such a close is still judged by its own result.
+
+Every branch of the fold that can change a status calls `_track_close`. A new
+op that can change one must call it too.
 """
 
 import json
@@ -290,6 +318,88 @@ def _drop_close_records(item: Dict[str, Any]) -> None:
         item.pop(gone, None)
 
 
+UNRECORDED = "unrecorded"
+
+
+def _close_results(item: Dict[str, Any]) -> List[Any]:
+    """The item's `close_results`. Anything but a list is kept as the one
+    entry of a list, which the audit then names as unreadable."""
+    results = item.get("close_results")
+    if results is None:
+        return []
+    if not isinstance(results, list):
+        results = item["close_results"] = [results]
+    return results
+
+
+RESULT_FLAGS = ("undone", "snapshot")
+
+
+def _split_flags(entry: Any) -> Tuple[Any, set]:
+    """(the entry without its flags, the flags that are set)."""
+    if not isinstance(entry, dict):
+        return entry, set()
+    return ({k: v for k, v in entry.items() if k not in RESULT_FLAGS},
+            {f for f in RESULT_FLAGS if entry.get(f)})
+
+
+def _join_results(mine: List[Any], more: List[Any]) -> List[Any]:
+    """`mine` with every entry and every flag of `more` (rule 1)."""
+    mine = list(mine)
+    for entry in more:
+        bare, flags = _split_flags(entry)
+        same = [n for n, m in enumerate(mine) if _split_flags(m)[0] == bare]
+        if not same:
+            mine.append(entry)
+        elif not any(flags <= _split_flags(mine[n])[1] for n in same):
+            # The one with the fewest flags, so list order does not matter.
+            n = min(same, key=lambda n: sorted(_split_flags(mine[n])[1]))
+            mine[n] = dict(mine[n], **dict.fromkeys(flags, True))
+    return mine
+
+
+def _track_close(item: Dict[str, Any], ev: Dict[str, Any]) -> None:
+    """Apply rules 2 to 5 of close results (top of this file) after `ev`."""
+    results = _close_results(item)
+    done = item.get("status") == "done"
+    snapshot = ev["op"] == "snapshot"
+    if snapshot:
+        bare = not ev.get("judged")
+    else:
+        closing = done and (ev["op"] == "close" or (
+            ev["op"] == "update"
+            and (ev.get("set") or {}).get("status") == "done"))
+        bare = closing and not (
+            ev.get("again") or (ev.get("add") or {}).get("close_results"))
+    stands = any(isinstance(r, dict) and not r.get("undone") for r in results)
+    if bare or (done and not stands):
+        mark = {"ev": position(ev)[0], "kind": UNRECORDED}
+        if snapshot:
+            mark["snapshot"] = True
+        same = [m for m in results if _split_flags(m)[0] == _split_flags(mark)[0]]
+        if done and all(m.get("undone") for m in same):
+            results = results + [mark]      # rule 5: this one stands
+        else:
+            results = _join_results(results, [mark])
+    if not done:
+        results = [dict(r, undone=True) if isinstance(r, dict) else r
+                   for r in results]
+    if results:
+        item["close_results"] = results
+
+
+def _from_snapshot(ev: Dict[str, Any], before: Dict[str, Any]) -> Dict[str, Any]:
+    """The item a snapshot leaves, when the item was `before`."""
+    item = {"id": ev["item"]}
+    _apply_mutations(item, ev)
+    _normalize_taxonomy(item, defaults=False)
+    results = _join_results(_close_results(item), _close_results(before))
+    if results:
+        item["close_results"] = results
+    _track_close(item, ev)
+    return item
+
+
 def _apply_mutations(item: Dict[str, Any], ev: Dict[str, Any]) -> None:
     """Per-field last-writer-wins. Order is `del` then `add` then `set`.
 
@@ -481,18 +591,22 @@ def _combine_update(result: "FoldResult", item: Dict[str, Any],
 
 def fold(paths: Iterable[str] = ("todo.jsonl", "done.jsonl")) -> FoldResult:
     result = FoldResult()
-    events = apply_watermark(dedupe_and_sort(read_lines(paths, result), result), result)
+    return fold_events(read_lines(paths, result), result)
 
-    for ev in events:
+
+def fold_events(events: Iterable[Dict[str, Any]],
+                result: Optional[FoldResult] = None) -> FoldResult:
+    """The fold of events already read, in any order."""
+    result = result or FoldResult()
+    for ev in apply_watermark(dedupe_and_sort(events, result), result):
         iid, op = ev["item"], ev["op"]
         known = iid in result.items
 
         if op == "snapshot":
             # Replaces state entirely -- it IS the fold of everything below the
-            # watermark. Never merge into what's already there.
-            item = {"id": iid}
-            _apply_mutations(item, ev)
-            _normalize_taxonomy(item, defaults=False)
+            # watermark. Never merge into what's already there, except the
+            # results of closes, which are a record and not state.
+            item = _from_snapshot(ev, result.items.get(iid) or {})
             result.items[iid] = item
             result.origin[iid] = ev["ev"]
             _note_writes(result, iid, ev)
@@ -502,10 +616,12 @@ def fold(paths: Iterable[str] = ("todo.jsonl", "done.jsonl")) -> FoldResult:
             if known:
                 # Duplicate create for one item: keep the earlier, treat as update.
                 _apply_mutations(result.items[iid], ev)
+                _track_close(result.items[iid], ev)
                 continue
             item = {"id": iid}
             _apply_mutations(item, ev)
             _normalize_taxonomy(item)
+            _track_close(item, ev)
             result.items[iid] = item
             result.origin[iid] = ev["ev"]
             _note_writes(result, iid, ev)
@@ -532,6 +648,7 @@ def fold(paths: Iterable[str] = ("todo.jsonl", "done.jsonl")) -> FoldResult:
             _note_writes(result, iid, ev)
             if item.get("status") not in CLOSED_STATUSES:
                 item["status"] = "done"
+            _track_close(item, ev)
             continue
 
         if op == "reopen":
@@ -541,6 +658,7 @@ def fold(paths: Iterable[str] = ("todo.jsonl", "done.jsonl")) -> FoldResult:
                 item["status"] = "todo"
             item.pop("resolution", None)
             _drop_close_records(item)
+            _track_close(item, ev)
             continue
 
         if op == "checkpoint":
@@ -556,6 +674,7 @@ def fold(paths: Iterable[str] = ("todo.jsonl", "done.jsonl")) -> FoldResult:
                 if nxt.get("type") == "blocker":
                     item["status"] = "blocked"
                     _drop_close_records(item)
+                    _track_close(item, ev)
             continue
 
         # update, link
@@ -568,6 +687,7 @@ def fold(paths: Iterable[str] = ("todo.jsonl", "done.jsonl")) -> FoldResult:
         # An ingest or a resolved conflict can reopen an item by its status.
         if item.get("status") not in CLOSED_STATUSES:
             _drop_close_records(item)
+        _track_close(item, ev)
 
     return result
 

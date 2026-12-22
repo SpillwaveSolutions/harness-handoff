@@ -277,6 +277,80 @@ holder recorded for a reviewer. A check that ran only on an older revision is
 named, as in `partial at a41c0d20; lint at 8996527e, stale`. A canceled
 subtask needs no verdict.
 
+### audit
+
+*(0.25.3)* Whether each close cites evidence for the revision it covers. It
+changes nothing.
+
+```bash
+bin/wiki-ticket/worklog audit --since 2026-12-23 --first 20
+```
+
+```
+Audit of closes: 3 counted on 3 tickets, target 20 tickets
+pass: 01J8X0M2R1...  Write the check
+  closed 2026-12-23, revision a41c0d20...
+  pass by bea at a41c0d20
+fail: 01J8X0M2R2...  Document it
+  closed 2026-12-24, revision a41c0d20..., no longer done
+  no verdict
+pass: 01J8X0M2QQ...  Ship the resume check
+  closed 2026-12-26
+  approved by the sponsor rick at 2026-12-26T15:02:11Z
+Not counted:
+  01J8X0M2R3...  Tidy the changelog: no acceptance criteria
+Result: failed, 1 of 3 closes failed
+```
+
+It takes the first `N` tickets closed as done since the start that have
+acceptance criteria or subtasks, and judges every close of those tickets. A task passes when every check passed
+on its latest checkpoint's revision and somebody who did not do the work
+accepted that revision, so the log must also show who held the work (an owner or
+a claim). A parent passes when a sponsor approved the close and its subtasks are
+still as the sponsor approved them. A forced close fails.
+
+Any later difference in the subtasks fails the parent's earlier close, even when
+the parent was reopened first. A subtask that you add to a closed parent is such
+a difference. After branches merge or the log is compacted, the
+log cannot always show which came first. Start a new audit after you reopen a
+parent and change its subtasks.
+
+`worklog` judges each close when it happens and records the result on the item.
+Evidence added later does not repair a close, a reopened close still counts, and
+compaction keeps the result. Closing an item that is already done is not a new
+close. A ticket closed twice is judged twice and counts once toward the target, even
+when its second close comes after the last ticket counted. A change to the list of
+sponsors does not change an earlier result.
+
+`Not counted` names the closes with no acceptance criteria, up to the last
+ticket counted. `Not judged` says how many closes of other tickets came later.
+Those do not change the result. Closes before `--since` are not mentioned.
+
+A close that `sync` finds in the tracker is judged with the evidence this log has
+when `sync` runs, so record the checkpoint and the verdict before you close the
+ticket there.
+
+A close with no result cannot pass or fail, so the audit names it and does not
+finish. An older `worklog` records none, and neither does a done status set with
+`worklog ingest` by hand. `worklog sync` closes the item instead. Start the
+audit after such a close with `--since`.
+
+A version before 0.25.3 can also hide a close when it compacts the log. The audit
+names every item that such a version compacted, open or done, with the date of
+the item's last event at the time. Those before `--since` do not count, and those
+past the target still do. Update
+every machine before you start an audit: one that compacts later with an older
+version keeps the audit from finishing.
+
+`--log PATH` reads another log, and can be repeated.
+
+| Exit code | Meaning |
+|---|---|
+| 0 | Passed: enough tickets closed, and every counted close passed |
+| 1 | A close failed, even when part of a log cannot be read |
+| 2 | Bad input, or no close failed and part of a log cannot be read |
+| 3 | Not finished: a close has no result or may be hidden, or too few tickets closed |
+
 ### reopen
 
 Reopen a closed item: moves it back to `todo` and drops the stale
@@ -1049,7 +1123,9 @@ run otherwise cannot see:
   github --key N`.
 - **Closed on remote, still open in the log.** Sync closes the log item
   (`worklog close`, resolution `closed remotely`) and does **not** push the
-  open state back. `--dry-run` names the `worklog close <id>` instead of
+  open state back. If that close fails, the item waits and is not pushed until
+  it succeeds or the ticket is open again. When the ticket is reported gone, end
+  the wait with `worklog close` or `worklog unlink`. `--dry-run` names the `worklog close <id>` instead of
   writing.
 
 A ticket the adapter reports **gone** (definitely not found, not a transient
