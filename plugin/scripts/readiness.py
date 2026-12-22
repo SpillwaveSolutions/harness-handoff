@@ -10,6 +10,9 @@ Read-only. Everything comes from the item's checkpoint history in the folded
 log, so a verdict recorded in an earlier checkpoint still counts for the
 revision it names, and for no other (C-002, TR-005).
 """
+import hashlib
+import json
+
 from checkpoint_model import (dict_rows, is_full_revision, is_passing,
                               is_sponsor, latest)
 from checkpoint_words import shown_rev
@@ -31,7 +34,8 @@ def _norm(sha):
 
 
 def accepts(result):
-    return is_passing(result) or _norm(result) in ACCEPTS
+    word = _norm(result).rstrip(".!")
+    return is_passing(word) or word in ACCEPTS
 
 
 def _history(item):
@@ -320,6 +324,35 @@ def subtasks(items, root):
     return out
 
 
+def _subtask_problems(it, has_kids, strict):
+    """[(reason, text)] for one subtask: what stands against a close."""
+    status = it.get("status") or "unknown"
+    if status == "cancelled":
+        return []
+    if status != "done":
+        return [("open", "open (%s)" % status.replace("_", " "))]
+    if has_kids and not _history(it):
+        return []
+    facts = assess(it)
+    verdict = facts["verdict"]
+    out = []
+    if verdict and not facts["covers"]:
+        out.append(("stale verdict", "stale, " + verdict_phrase(facts)))
+    elif verdict and not accepts(verdict.get("result")):
+        out.append(("not accepted", "not accepted, " + verdict_phrase(facts)))
+    elif strict and (not verdict or facts["own_work"]):
+        out.append(("no review", verdict_phrase(facts)))
+    if facts["evidence"] in ("stale", "failing") or (
+            strict and facts["evidence"] == "none"):
+        out.append((facts["evidence"] + " evidence",
+                    "evidence " + evidence_phrase(facts)))
+    return out
+
+
+def _named(it, text):
+    return "%s  %s: %s" % (it["id"], it.get("title") or "", text)
+
+
 def close_problems(items, root, strict):
     """FR-028. Why the parent `root` may not close, one line per reason,
     each naming its subtask. Empty when nothing is in the way.
@@ -329,31 +362,55 @@ def close_problems(items, root, strict):
     repository names its sponsors, also refuses what is missing: a finished
     subtask with no verdict, no evidence, or only its own holder's verdict.
     Without it, a repository that keeps no checkpoints closes parents as
-    before. A cancelled subtask needs no evidence.
+    before. A cancelled subtask needs no evidence. A subtask with "partial"
+    evidence is not refused: `readiness` names the check that is stale.
     """
-    out = []
+    return [_named(it, text) for _depth, it, has_kids in subtasks(items, root)
+            for _reason, text in _subtask_problems(it, has_kids, strict)]
+
+
+def open_problems(items, root):
+    """The open subtasks alone, in the words of close_problems."""
+    return [_named(it, text) for _depth, it, has_kids in subtasks(items, root)
+            for reason, text in _subtask_problems(it, has_kids, False)
+            if reason == "open"]
+
+
+# One log event holds at most 4096 bytes, so what a close records about its
+# subtasks has a budget. The marks come first, because they decide later
+# whether something changed; the readable rows get what is left.
+RECORD_BYTES = 3000
+MARKS_BYTES = 2000
+
+
+def _mark(*parts):
+    return hashlib.sha256("\n".join(parts).encode("utf-8")).hexdigest()[:6]
+
+
+def _state_mark(it, has_kids, strict):
+    reasons = [r for r, _text in _subtask_problems(it, has_kids, strict)]
+    return _mark(it["id"], current_revision(it), *reasons)
+
+
+def close_marks(items, root, strict):
+    """The subtasks a close covered, as short marks in one string: one for
+    each id, and one for its revision and what stood against it. Empty when
+    there are too many to record; every problem then counts as new."""
+    marks = []
     for _depth, it, has_kids in subtasks(items, root):
-        name = "%s  %s: " % (it["id"], it.get("title") or "")
-        status = it.get("status") or "unknown"
-        if status == "cancelled":
-            continue
-        if status != "done":
-            out.append(name + "open (%s)" % status.replace("_", " "))
-            continue
-        if has_kids and not _history(it):
-            continue
-        facts = assess(it)
-        verdict = facts["verdict"]
-        if verdict and not facts["covers"]:
-            out.append(name + "stale, " + verdict_phrase(facts))
-        elif verdict and not accepts(verdict.get("result")):
-            out.append(name + "not accepted, " + verdict_phrase(facts))
-        elif strict and (not verdict or facts["own_work"]):
-            out.append(name + verdict_phrase(facts))
-        if facts["evidence"] in ("stale", "failing") or (
-                strict and facts["evidence"] == "none"):
-            out.append(name + "evidence " + evidence_phrase(facts))
-    return out
+        marks += [_mark(it["id"]), _state_mark(it, has_kids, strict)]
+    text = " ".join(marks)
+    return text if len(text) <= MARKS_BYTES else ""
+
+
+def fitting(rows, marks):
+    """(the first rows that fit beside the marks, how many do not)."""
+    left = RECORD_BYTES - len(marks)
+    for n, row in enumerate(rows):
+        left -= len(json.dumps(row)) + 1
+        if left < 0:
+            return rows[:n], len(rows) - n
+    return rows, 0
 
 
 def passed_over(items, parent, sponsors):
@@ -361,31 +418,28 @@ def passed_over(items, parent, sponsors):
 
     For a close no guard on this log saw: one the tracker or a worker's log
     made, or one that was right until a subtask changed. A sponsor's force
-    settles only what it recorded as passed over, and a sponsor's approval
-    only the subtask revisions it names."""
+    or approval settles only the subtasks as they were at that close."""
     if parent.get("status") != "done" or not subtasks(items, parent["id"]):
         return []
-    problems = close_problems(items, parent["id"], bool(sponsors))
-    forced, ok = parent.get("close_forced"), parent.get("close_approval")
-    if isinstance(forced, dict) and is_sponsor(forced.get("by"), sponsors):
-        return [p for p in problems if p not in (forced.get("over") or [])]
-    if isinstance(ok, dict) and is_sponsor(ok.get("by"), sponsors):
-        return _changed_since(items, parent, ok) + problems
-    return problems + ([NO_APPROVAL] if sponsors else [])
-
-
-def _changed_since(items, parent, approval):
-    """The finished subtasks whose revision is not the approved one."""
-    seen = {s.get("id"): _norm(s.get("revision"))
-            for s in dict_rows(approval.get("subtasks"))}
+    strict = bool(sponsors)
+    ok = parent.get("close_approval")
+    record = ok or parent.get("close_forced")
+    if not isinstance(record, dict) or not is_sponsor(record.get("by"), sponsors):
+        return close_problems(items, parent["id"], strict) + (
+            [NO_APPROVAL] if sponsors else [])
+    marks = set(str(record.get("marks") or "").split())
     out = []
-    for s in approved_subtasks(items, parent["id"]):
-        if seen.get(s["id"]) != _norm(s["revision"]):
-            was = ("approved at %s" % shown_rev(seen[s["id"]])
-                   if s["id"] in seen else "not in the approval")
-            out.append("%s  %s: %s, now at %s" % (
-                s["id"], items[s["id"]].get("title") or "", was,
-                shown_rev(s["revision"])))
+    for _depth, it, has_kids in subtasks(items, parent["id"]):
+        if it.get("status") == "cancelled" \
+                or _state_mark(it, has_kids, strict) in marks:
+            continue
+        said = [text for _r, text in _subtask_problems(it, has_kids, strict)]
+        if marks and _mark(it["id"]) not in marks:
+            said = said or ["added after the close"]
+        elif marks and ok:
+            said = said or ["changed after the approval, now at %s" % (
+                shown_rev(current_revision(it)) or "no revision")]
+        out += [_named(it, text) for text in said]
     return out
 
 

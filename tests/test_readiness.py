@@ -476,8 +476,8 @@ class Close(Workspace):
         self.wl("close", self.parent, "--force", actor="rick")
         forced = self.shown()["close_forced"]
         self.assertEqual(forced["by"], "rick")
-        self.assertEqual(forced["over"], [bare + "  Bare: open (todo)",
-                                          "no sponsor's approval"])
+        self.assertEqual(forced["over"], ["no sponsor's approval",
+                                          bare + "  Bare: open (todo)"])
         self.wl("reopen", self.parent)
         self.wl("close", self.parent, "--force", "--approve", actor="rick")
         self.assertEqual(self.shown()["close_forced"]["over"],
@@ -486,10 +486,8 @@ class Close(Workspace):
     def test_force_on_a_ready_parent(self):
         self.sponsors()
         self.finished("Good")
-        self.wl("close", self.parent, "--force", actor="rick")
-        self.assertEqual(self.shown()["close_forced"]["over"],
-                         ["no sponsor's approval"])
-        self.wl("reopen", self.parent)
+        self.assertIn("nothing to force; approve it with --approve",
+                      self.refused("--force", actor="rick"))
         self.wl("close", self.parent, "--force", "--approve", actor="rick")
         self.assertEqual(self.shown()["close_approval"]["by"], "rick")
         self.assertNotIn("close_forced", self.shown())
@@ -531,8 +529,9 @@ class Close(Workspace):
 
     def test_a_later_close_replaces_the_record_of_an_earlier_one(self):
         self.sponsors()
-        self.finished("Good")
+        item = self.finished("Good")
         self.wl("close", self.parent, "--approve", actor="rick")
+        self.checkpoint(item, evidence=(NEW, "fail"))
         self.wl("close", self.parent, "--force", actor="rick")
         got = self.shown()
         self.assertNotIn("close_approval", got)
@@ -546,26 +545,103 @@ class Close(Workspace):
         self.assertNotIn("passed over", self.wl("readiness", self.parent))
         self.checkpoint(item, sha=OLD, evidence=(OLD, "pass"),
                         verdict=(OLD, "pass", "bea"))
-        self.assertIn("passed over: %s  Good: approved at a41c0d20, now at "
-                      "8996527e" % item, self.wl("readiness", self.parent))
+        self.assertIn("passed over: %s  Good: changed after the approval, now "
+                      "at 8996527e" % item, self.wl("readiness", self.parent))
 
-    def test_a_subtask_reopened_or_added_after_the_close_is_named(self):
+    def folded(self):
+        return {i["id"]: i for i in json.loads(self.wl("fold"))}
+
+    def test_a_subtask_reopened_or_added_after_the_approval_is_named(self):
         self.sponsors()
         item = self.finished("Good")
-        for how in ("--approve", "--force"):
-            with self.subTest(how=how):
-                self.wl("close", self.parent, how, actor="rick")
-                self.wl("reopen", item)
-                self.assertIn("passed over: %s  Good: open (todo)" % item,
-                              self.wl("readiness", self.parent))
-                self.wl("close", item)
-                self.assertNotIn("passed over", self.wl("readiness", self.parent))
         self.wl("close", self.parent, "--approve", actor="rick")
-        items = {i["id"]: i for i in json.loads(self.wl("fold"))}
+        self.wl("reopen", item)
+        out = self.wl("readiness", self.parent)
+        self.assertEqual(out.count("passed over: "), 1)
+        self.assertIn("passed over: %s  Good: open (todo)" % item, out)
+        self.wl("close", item)
+        self.assertNotIn("passed over", self.wl("readiness", self.parent))
+        items = self.folded()
         items["NEW"] = {"id": "NEW", "title": "Late", "status": "todo",
                         "parent": self.parent}
         self.assertEqual(readiness.passed_over(
             items, items[self.parent], ["rick"]), ["NEW  Late: open (todo)"])
+
+    def test_what_changed_after_a_forced_close(self):
+        self.sponsors()
+        bare, good = self.child("Bare"), self.finished("Good")
+        self.wl("close", self.parent, "--force", actor="rick")
+
+        def over(items):
+            return readiness.passed_over(items, items[self.parent], ["rick"])
+        self.assertEqual(over(self.folded()), [])
+        # A new title settles nothing and unsettles nothing.
+        self.wl("update", bare, "--title", "Renamed")
+        self.assertEqual(over(self.folded()), [])
+        self.wl("reopen", good)
+        self.assertEqual(over(self.folded()), [good + "  Good: open (todo)"])
+        self.wl("close", good)
+        # Finishing the subtask that was open is progress, not a problem.
+        self.checkpoint(bare, evidence=(NEW, "pass"), verdict=(NEW, "pass", "bea"))
+        self.wl("close", bare)
+        items = self.folded()
+        self.assertEqual(over(items), [])
+        items["NEW"] = dict(items[good], id="NEW", title="Late")
+        self.assertEqual(over(items), ["NEW  Late: added after the close"])
+
+    def test_a_large_parent_still_fits_in_one_event(self):
+        items = {"P": {"id": "P"}}
+        for n in range(400):
+            iid = "01J8X0M2QQ4T7N0B6V5C3D%04d" % n
+            items[iid] = {"id": iid, "parent": "P", "title": "T" * 80,
+                          "status": "todo"}
+
+        def fits(count):
+            some = dict(list(items.items())[:count + 1])
+            marks = readiness.close_marks(some, "P", True)
+            rows, more = readiness.fitting(
+                readiness.close_problems(some, "P", True), marks)
+            self.assertEqual(len(rows) + more, count)
+            self.assertLessEqual(len(json.dumps([rows, marks])), 3100)
+            return marks, more
+        self.assertEqual(fits(3)[1], 0)
+        marks, more = fits(100)
+        self.assertTrue(marks and more)
+        self.assertEqual(fits(400)[0], "")
+        # Without marks nothing is taken as settled.
+        parent = {"id": "P", "status": "done",
+                  "close_forced": {"by": "rick", "over": []}}
+        self.assertEqual(len(readiness.passed_over(items, parent, ["rick"])), 400)
+
+    def test_a_large_parent_is_closed_and_the_rest_is_counted(self):
+        self.sponsors()
+        for n in range(45):
+            self.child("A subtask with a fairly long title, number %d" % n)
+        self.wl("close", self.parent, "--force", actor="rick")
+        self.assertRegex(self.shown()["close_forced"]["over"][-1],
+                         r"^and \d+ more$")
+        self.assertNotIn("passed over", self.wl("readiness", self.parent))
+
+    def test_a_forced_cancellation_is_recorded(self):
+        self.sponsors()
+        bare = self.child("Bare")
+        self.wl("close", self.parent, "--status", "cancelled", "--force")
+        forced = self.shown()["close_forced"]
+        self.assertEqual((forced["by"], forced["over"]),
+                         ("ada", [bare + "  Bare: open (todo)"]))
+
+    def test_a_canceled_parent_stays_canceled_when_the_tracker_says_done(self):
+        self.finished("Good")
+        self.wl("close", self.parent, "--status", "cancelled")
+        args = ("ingest", self.parent, "--system", "github", "--key", "7",
+                "--rev", "r1", "--rev-ts-ms", "1900000000000",
+                "--set", "status=done")
+        before = self.log()
+        self.assertIn("stays cancelled", self.wl(*args))
+        self.assertEqual(self.log(), before)
+        self.wl(*args, "--set", "title=Renamed")
+        got = self.shown()
+        self.assertEqual((got["status"], got["title"]), ("cancelled", "Renamed"))
 
     def test_the_case_of_a_revision_does_not_matter(self):
         self.sponsors()
@@ -573,15 +649,16 @@ class Close(Workspace):
         self.wl("close", self.parent, "--approve", actor="rick")
         self.assertNotIn("passed over", self.wl("readiness", self.parent))
         items = {i["id"]: i for i in json.loads(self.wl("fold"))}
-        for row in items[self.parent]["close_approval"]["subtasks"]:
-            row["revision"] = row["revision"].upper()
+        for rec in items.values():
+            for row in rec.get("checkpoint_history") or []:
+                row["revision"]["sha"] = NEW
         self.assertEqual(readiness.passed_over(
             items, items[self.parent], ["rick"]), [])
 
     def test_the_words_that_accept_the_work(self):
         self.sponsors()
         for word in readiness.ACCEPTS:
-            self.finished(word, verdict=(NEW, word.capitalize(), "bea"))
+            self.finished(word, verdict=(NEW, word.capitalize() + ".", "bea"))
         self.wl("close", self.parent, "--approve", actor="rick")
 
     def test_a_status_conflict_cannot_close_a_parent(self):
@@ -718,6 +795,26 @@ class TrackerClose(_td.Sandbox):
         self.assertEqual(got["status"], "done")
         self.assertEqual(got["title"], "Renamed there")
         self.assertEqual(got["close_forced"]["by"], "the tracker")
+
+    def test_a_canceled_parent_does_not_stop_the_pull(self):
+        self.sync()
+        self.wl("close", self.kid)
+        self.wl("close", self.parent, "--status", "cancelled")
+        self.sync()
+        key = self.show(self.parent)["external"]["key"]
+        with open(self.fake_state, encoding="utf-8") as fh:
+            state = json.load(fh)
+        ticket = state["tickets"][key]
+        ticket["closed"], ticket["rev"] = True, _td.FUTURE_REV
+        ticket["item"]["title"] = "Renamed there"
+        with open(self.fake_state, "w", encoding="utf-8") as fh:
+            json.dump(state, fh)
+        out = self.sync()
+        self.assertNotIn("ingest failed", out)
+        self.assertNotIn("cursor not advanced", out)
+        got = self.show(self.parent)
+        self.assertEqual((got["status"], got["title"]),
+                         ("cancelled", "Renamed there"))
 
     def test_an_item_this_log_does_not_hold_is_skipped(self):
         run = types.SimpleNamespace(remote_closed=[("gone", "k", "")],

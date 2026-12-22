@@ -167,8 +167,14 @@ sponsor's, and is recorded under `close_forced` with what it passed over.
 Canceled subtasks need no evidence, canceling a parent needs no approval,
 and a repository with no sponsors and no checkpoints closes parents as before.
 The one difference there is that `--force` past an open child or a stale
-subtask now also records `close_forced`. Where sponsors are named, a forced
-close without `--approve` also lists `no sponsor's approval`.
+subtask now also records `close_forced`, and so does canceling a parent past
+open children. Where sponsors are named, a forced close without `--approve`
+also lists `no sponsor's approval`, and a parent that is ready is approved, not
+forced. A check that ran only on an older revision does not refuse the close
+while others passed on the current one; `readiness` names it. One log event has
+a fixed size, so for a large parent the record lists what fits and counts the
+rest.
+
 The log trusts the actor name it is given, and the files under `.work/` can be
 written by anyone who can write the repository. The approval is therefore a
 rule that people and agents follow, not a lock: agents must not pass a
@@ -178,8 +184,10 @@ sponsor's name or `--approve`.
 each subtask that was not ready, and how to undo the close. `combine` reports a
 parent that a worker's log closed in the same way. A status conflict on a
 parent cannot be resolved to `done`, and `ingest` cannot set it: resolve it to
-an open status, then close the parent. `readiness` lists what a closed parent passed over when no sponsor
-approved or forced its close, and whatever changed under it after a sponsor did.
+an open status, then close the parent. A parent canceled here stays canceled
+when its ticket is closed as done. `readiness` lists what a closed parent
+passed over when no sponsor approved or forced its close, and whatever changed
+under it after a sponsor did.
 
 ### review
 
