@@ -389,6 +389,12 @@ class Close(Workspace):
         self.assertNotEqual(p.returncode, 0)
         self.assertIn("then close it with `worklog close`", p.stderr)
         self.assertEqual(self.log(), before)
+        # The same for a value chosen after a combine, or a sponsor's override.
+        p = self.run_wl("resolve", self.parent, "--field", "status", "--value",
+                        "done", "--reason", "it is finished", actor="rick")
+        self.assertNotEqual(p.returncode, 0)
+        self.assertIn("then close it with `worklog close`", p.stderr)
+        self.assertEqual(self.log(), before)
         self.wl("resolve", self.parent, "--field", "status", "--take", "local")
 
     def test_combine_reports_a_parent_a_worker_closed(self):

@@ -1761,10 +1761,15 @@ class Dispatcher:
         for iid, _key, _title in self.remote_closed:
             if not readiness.subtasks(by_id, iid):
                 continue
-            over = readiness.close_problems(by_id, iid, bool(sponsors))
-            if over or sponsors:
-                self.closed_over[iid] = over or [
-                    "the sponsor's approval is not recorded"]
+            over = readiness.close_problems(by_id, iid, bool(sponsors)) + (
+                [readiness.NO_APPROVAL] if sponsors else [])
+            if over:
+                self.closed_over[iid] = over
+        # Children before parents, so what a parent's close records as open
+        # is what stays open, whatever order the tracker listed them in.
+        # A parent has more descendants than any of its children.
+        self.remote_closed.sort(
+            key=lambda c: len(readiness.subtasks(by_id, c[0])))
 
     def apply_remote_closes(self, caps):
         """Close local items whose linked ticket is already closed remotely.
@@ -1782,6 +1787,10 @@ class Dispatcher:
         # --force: the ticket is already closed on the tracker, so refusing
         # over open children would only leave permanent drift. The children
         # stay open locally and keep syncing on their own.
+        # `close --from-tracker` works only for the tickets named here.
+        self.state["closed_in_tracker"] = {
+            iid: str(key) for iid, key, _title in self.remote_closed}
+        self._save_state()
         for iid, key, title in self.remote_closed:
             if self.worklog("close", iid, "--resolution",
                             "closed remotely (%s)" % key, "--force",
@@ -1792,12 +1801,19 @@ class Dispatcher:
                           % (iid[:8], key, iid))
                 continue
             closed.append((iid, key, title))
+        del self.state["closed_in_tracker"]
+        self._save_state()
         self.remote_closed = closed
         by_id = {i["id"]: i for i in self.fold_items()}
         for iid, key, title in closed:
             item = by_id.get(iid)
             if not item:
                 continue
+            # The report says what the close recorded, not a second reading.
+            forced = item.get("close_forced")
+            self.closed_over.pop(iid, None)
+            if isinstance(forced, dict) and forced.get("over"):
+                self.closed_over[iid] = forced["over"]
             h = canonical_hash(self.outbound(item, caps))
             self.record_push(iid, h, key)
 

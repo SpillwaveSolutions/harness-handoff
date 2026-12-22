@@ -383,6 +383,9 @@ def cmd_close(a):
     # while work is still outstanding -- the next session or a handoff never
     # sees it. Cancelled is guarded too: a dropped epic usually means its
     # children should be closed or re-parented first, deliberately.
+    if a.from_tracker and not (a.force and _tracker_closed(item)):
+        sys.exit("worklog: --from-tracker is for `worklog sync`, and sync has "
+                 f"not seen the ticket of {item['id']} closed in the tracker")
     if not a.force:
         kids = open_descendants(r.items, item["id"])
         if kids:
@@ -408,6 +411,32 @@ def cmd_close(a):
 def _sponsors():
     import checkpoint
     return checkpoint.load_sponsors(os.path.join(".work", "config.yml"))
+
+
+def _tracker_closed(item):
+    """True when the sync now running saw this item's ticket closed.
+
+    Sync names the item in its state file before it calls `close`, and takes
+    it out after. The flag alone proves nothing."""
+    try:
+        with open(os.path.join(".work", "sync-state.json"),
+                  encoding="utf-8") as fh:
+            seen = json.load(fh).get("closed_in_tracker") or {}
+    except (OSError, ValueError, AttributeError):
+        return False
+    return isinstance(seen, dict) and item["id"] in seen
+
+
+def _refuse_side_close(items, item, field, value):
+    """A resolved `status` conflict must not close a parent around the
+    checks and the approval that `worklog close` asks for."""
+    import readiness
+    if field != "status" or value != "done" or item.get("status") == "done" \
+            or not readiness.subtasks(items, item["id"]):
+        return
+    if _sponsors() or readiness.close_problems(items, item["id"], False):
+        sys.exit(f"worklog: {item['id']} is a parent; resolve its status to an "
+                 "open one, then close it with `worklog close`")
 
 
 def _parent_close(a, items, parent, at):
@@ -436,15 +465,18 @@ def _parent_close(a, items, parent, at):
                  f"(sponsors: {named or 'none'})")
     problems = readiness.close_problems(items, parent["id"], bool(sponsors))
     lines = "\n".join("  " + p for p in problems)
-    if a.force or a.from_tracker:
+    if a.force and not (a.approve and not problems):
         if sponsors and not is_sponsor and not a.from_tracker:
             sys.exit("worklog: only the sponsor may force a parent closed "
                      f"(sponsors: {named})" + ("\n" + lines if lines else ""))
-        if not problems and not sponsors:
+        over = problems + (
+            [readiness.NO_APPROVAL] if sponsors and not a.approve else [])
+        if not over:
             return {}
-        return {"close_forced": {
-            "by": "the tracker" if a.from_tracker else a.actor, "at": at,
-            "over": problems or ["no sponsor's approval"]}}
+        forced = {"by": a.actor, "at": at, "over": over}
+        if a.from_tracker:
+            forced.update({"by": "the tracker", "via": a.actor})
+        return {"close_forced": forced}
     if problems:
         sys.exit(f"worklog: {parent['id']} cannot close yet:\n{lines}\n"
                  f"See `worklog readiness {parent['id']}`. Record a verdict "
@@ -794,6 +826,8 @@ def cmd_resolve(a):
     item = _resolve(a.item, r)
     combine = [c for c in item.get("_conflicts", [])
                if c.get("field") == a.field and c.get("kind") == "combine"]
+    # A chosen value and a sponsor's override of one, both by --value.
+    _refuse_side_close(r.items, item, a.field, a.value)
     if combine:
         _resolve_combine(a, item, combine[-1], r)
         return
@@ -813,6 +847,7 @@ def cmd_resolve(a):
         return
     old = item.get(a.field)
     new = old if a.take == "local" else open_c[-1].get("remote")
+    _refuse_side_close(r.items, item, a.field, new)
     ev = base(item["id"], "update", a.actor)
     ev["set"] = {a.field: new}
     append(ev)
@@ -1005,6 +1040,21 @@ def _evs_in_history():
     return set(re.findall(r'"ev":\s*"([0-9A-HJKMNP-TV-Z]{26})"', p.stdout))
 
 
+def _report_parent_closes(items, added):
+    """HH-S-028: a worker's close was checked against the worker's own log.
+    Name each parent it closed that is not ready in this one."""
+    import readiness
+    sponsors = _sponsors()
+    for iid in sorted({ev["item"] for _n, ev in added
+                       if (ev.get("set") or {}).get("status") == "done"}):
+        item = items.get(iid) or {}
+        over = readiness.passed_over(items, item, sponsors) if item else []
+        if over:
+            print(f"{iid} is a parent, closed over:")
+            print("\n".join("  " + why for why in over))
+            print(f"  to undo: worklog reopen {iid}")
+
+
 def cmd_combine(a):
     """HH-S-014, HH-S-015: bring workers' changes into this log.
 
@@ -1125,6 +1175,7 @@ def cmd_combine(a):
                     else " (a late change, applied)" if ev["ev"] in late else "")
             print(f"{ev['item']} {field}: {value!r}, by {ev.get('actor') or name} "
                   f"at {ev.get('ts') or 'an unknown time'}{note}")
+    _report_parent_closes(after.items, added)
     if opened:
         print("")
         for iid, c in opened:
