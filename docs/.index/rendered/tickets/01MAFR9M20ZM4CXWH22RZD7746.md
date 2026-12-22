@@ -1,6 +1,6 @@
 # Tell an empty answer about one ticket from an unreadable one
 
-`01MAFR9M20ZM4CXWH22RZD7746` · task/bug · **in-progress**
+`01MAFR9M20ZM4CXWH22RZD7746` · task/bug · **done**
 
 When a sync retries a close, some trackers answer a question about a deleted ticket with success and no text.
 

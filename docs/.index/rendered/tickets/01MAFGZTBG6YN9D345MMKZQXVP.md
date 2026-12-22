@@ -1,6 +1,6 @@
 # Add a read-only audit of the evidence behind each close
 
-`01MAFGZTBG6YN9D345MMKZQXVP` · task/feature · **in-progress**
+`01MAFGZTBG6YN9D345MMKZQXVP` · task/feature · **done**
 
 Release 2 is finished when the next 20 tickets have closed on evidence.
 

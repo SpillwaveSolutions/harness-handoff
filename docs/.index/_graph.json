@@ -8257,7 +8257,7 @@
   },
   "item/01MAFGZTBG6YN9D345MMKZQXVP": {
    "doc_type": "item",
-   "status": "in_progress",
+   "status": "done",
    "title": "Add a read-only audit of the evidence behind each close"
   },
   "item/01MAFGZTBG6YN9D345MMKZQXVR": {
@@ -8277,7 +8277,7 @@
   },
   "item/01MAFR9M20ZM4CXWH22RZD7746": {
    "doc_type": "item",
-   "status": "in_progress",
+   "status": "done",
    "title": "Tell an empty answer about one ticket from an unreadable one"
   },
   "item/01MAFR9M52R1G2F6D9VZ6J80YM": {
@@ -8287,7 +8287,7 @@
   },
   "item/01MAFR9M7N9FKCHAG6ZGR6VE3F": {
    "doc_type": "item",
-   "status": "in_progress",
+   "status": "done",
    "title": "Test the evidence audit on a fixed copy of real logs"
   },
   "item/01MAFR9MA1Y6ZT54TMH45JX549": {
@@ -8297,7 +8297,7 @@
   },
   "item/01MAFT5A5HE5S04ZM47J0GPA5D": {
    "doc_type": "item",
-   "status": "in_progress",
+   "status": "done",
    "title": "Refuse a done status set by hand with ingest"
   },
   "item/01MAFT5A84BQF1FC65B2KD7P4Y": {
@@ -8317,17 +8317,17 @@
   },
   "item/01MAFWN7KHTV9SAWEP0KN12AGE": {
    "doc_type": "item",
-   "status": "in_progress",
+   "status": "done",
    "title": "Make init's compaction note right when the old workflow is kept"
   },
   "item/01MAFWN7P6HVB1M4SPNMRZK8XD": {
    "doc_type": "item",
-   "status": "in_progress",
+   "status": "done",
    "title": "Cover items with acceptance criteria in the close --force help"
   },
   "item/01MAFWN7S3CX5TW0J3BH9YSTJ4": {
    "doc_type": "item",
-   "status": "in_progress",
+   "status": "done",
    "title": "Replace the old post-merge job name in messages and comments"
   },
   "item/01MAFWZMN6Z0HHF95QS081TQ9V": {
@@ -8337,7 +8337,7 @@
   },
   "item/01MAFWZMQXG63DPBEJV746NZJT": {
    "doc_type": "item",
-   "status": "in_progress",
+   "status": "done",
    "title": "Ignore a hand-written change to the recorded close results"
   },
   "item/01MAG003NDTG8NS68M7JCPACZD": {
