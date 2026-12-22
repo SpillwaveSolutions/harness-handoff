@@ -2,6 +2,7 @@ canonical_key: roadmap-snapshot/2026-12-13_v0.25.0-release
 doc_type: roadmap-snapshot
 release: v0.25.0
 slug: 2026-12-13_v0.25.0-release
+superseded_by: roadmap-snapshot/2026-12-21_v0.25.1-release
 supersedes: roadmap-snapshot/2026-12-13_v0.24.14-release
 title: Roadmap
 truth_state: snapshot
