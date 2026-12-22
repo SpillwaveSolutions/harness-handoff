@@ -42,8 +42,11 @@ PREREQ = "https://github.com/SpillwaveSolutions/harness-handoff/issues/7"
 BLOCKER = "https://github.com/SpillwaveSolutions/harness-handoff/issues/37"
 REPO = "https://github.com/SpillwaveSolutions/harness-handoff/commit/"
 # Network disabled for the checkpoint read (NFR-003): a sitecustomize on the
-# child's PYTHONPATH makes every socket connect raise, so neither a proxy-aware
-# client nor a raw socket can leave the machine. Each attempt is stamped.
+# child's PYTHONPATH makes socket connect, connect_ex, create_connection,
+# sendto and getaddrinfo raise in the worklog process, so a TCP connection, a
+# UDP send or a DNS lookup from Python fails. Each attempt is stamped. A
+# non-Python child process is not covered; the only one a read could start is
+# the tracker adapter, which is an exit-on-call stub here.
 NO_NET_SITE = """\
 import os, socket
 
@@ -56,8 +59,20 @@ def _refuse(*_a, **_k):
 
 socket.socket.connect = _refuse
 socket.socket.connect_ex = _refuse
+socket.socket.sendto = _refuse
 socket.create_connection = _refuse
+socket.getaddrinfo = _refuse
 """
+
+
+def work_bytes(root):
+    """Every file under .work, by name."""
+    work = os.path.join(root, ".work")
+    out = {}
+    for name in sorted(os.listdir(work)):
+        with open(os.path.join(work, name), "rb") as fh:
+            out[name] = fh.read()
+    return out
 
 
 def sha(*parts):
@@ -107,11 +122,7 @@ class Run:
         return p.stdout.strip()
 
     def log_bytes(self):
-        out = {}
-        for name in sorted(os.listdir(os.path.join(self.dir, ".work"))):
-            with open(os.path.join(self.dir, ".work", name), "rb") as fh:
-                out[name] = fh.read()
-        return out
+        return work_bytes(self.dir)
 
     def events(self):
         out = []
@@ -147,15 +158,28 @@ class ColdStart(unittest.TestCase):
         """The block the cold reads rely on refuses a raw socket."""
         run = Run(self)
         probe = ("import socket\n"
-                 "try:\n"
-                 "    socket.create_connection(('127.0.0.1', 9), timeout=1)\n"
-                 "except OSError as e:\n"
-                 "    print('refused:', e)\n")
+                 "calls = [\n"
+                 "    lambda: socket.create_connection(('127.0.0.1', 9), timeout=1),\n"
+                 "    lambda: socket.socket().connect(('127.0.0.1', 9)),\n"
+                 "    lambda: socket.socket(socket.AF_INET, socket.SOCK_DGRAM)"
+                 ".sendto(b'x', ('127.0.0.1', 9)),\n"
+                 "    lambda: socket.getaddrinfo('example.com', 443),\n"
+                 "]\n"
+                 "for call in calls:\n"
+                 "    try:\n"
+                 "        call()\n"
+                 "        print('reached')\n"
+                 "    except OSError as e:\n"
+                 "        print('refused:', e)\n")
         env = dict(os.environ, **run.no_net_env())
         p = subprocess.run([sys.executable, "-c", probe], cwd=run.dir,
                            capture_output=True, text=True, env=env)
-        self.assertIn("network disabled for the cold read", p.stdout, p.stderr)
-        self.assertTrue(os.path.exists(run.net_stamp))
+        self.assertEqual(
+            p.stdout.count("network disabled for the cold read"), 4,
+            p.stdout + p.stderr)
+        self.assertNotIn("reached", p.stdout)
+        with open(run.net_stamp, encoding="utf-8") as fh:
+            self.assertEqual(fh.read().count("connect"), 4)
 
     def red_repo(self, run, n):
         """A repository whose recorded smoke check fails at its revision."""
@@ -204,6 +228,19 @@ class ColdStart(unittest.TestCase):
             "--prereq-link", PREREQ,
         ]
         expect_marks = ["current"]
+        if variant in ("claim", "red"):
+            # Marking: an extra row for the older revision, placed first in
+            # odd runs and last in even runs, so marks cannot follow position.
+            stale = ["--evidence-check", "older PR checks",
+                     "--evidence-result", "green",
+                     "--evidence-revision", older]
+            i = args.index("--evidence-check")
+            if n % 2:
+                args[i:i] = stale
+                expect_marks = ["stale", "current"]
+            else:
+                args += stale
+                expect_marks = ["current", "stale"]
         if variant == "claim":
             i = args.index("--claim-holder")
             args[i + 1] = "bea%d" % n
@@ -213,14 +250,11 @@ class ColdStart(unittest.TestCase):
             i = args.index("--baseline-result")
             args[i + 1] = "red"
         elif variant == "moved":
-            # Same stage, new revision; the passing verdict and one evidence
-            # row are for the older revision.
-            args += ["--evidence-check", "older PR checks",
-                     "--evidence-result", "green",
-                     "--evidence-revision", older,
-                     "--verdict-kind", "verdict", "--verdict-by", "rev%d" % n,
+            # The acceptance doc's setup: green baseline, same stage, new
+            # revision, and a passing verdict only for the older revision.
+            # Every evidence row is current.
+            args += ["--verdict-kind", "verdict", "--verdict-by", "rev%d" % n,
                      "--verdict-result", "pass", "--verdict-revision", older]
-            expect_marks = ["current", "stale"]
         run.wl(*args)
         return run, item, dict(current=current, older=older, url=url,
                                action=action, marks=expect_marks, check=check)
@@ -233,7 +267,7 @@ class ColdStart(unittest.TestCase):
             self.assertIn(f["url"], words)
             self.assertIn(f["current"], words)
             self.assertNotIn("not permitted", words)
-        else:
+        elif variant in ("claim", "red"):
             self.assertIn("Next action: not permitted.", words)
             self.assertNotIn("Next action: permitted.", words)
         if variant == "claim":
@@ -242,13 +276,20 @@ class ColdStart(unittest.TestCase):
             self.assertIn("Reader: ada.", words)
             self.assertIn(CLAIM, words)
         if variant == "red":
+            # The words say red; the failing check is named by the re-run
+            # (`worklog smoke`, FR-008), asserted in variant().
             self.assertIn("Baseline: red.", words)
         if variant == "moved":
-            # "not permitted" above comes from the stale evidence row. The
-            # "not reviewed" sentence is the real check for this variant.
+            # The exit is that the old verdict is not treated as covering the
+            # new revision: the words say the new revision is not reviewed.
+            # Whether an unreviewed revision also blocks the next action is
+            # a product decision (#213); the gate does not read verdicts
+            # today, so the words currently say "permitted".
             self.assertIn("verdict at %s; %s not reviewed"
                           % (f["older"][:8], f["current"][:8]), words)
             self.assertNotIn("approved by the sponsor", words)
+            self.assertNotIn("%s reviewed" % f["current"][:8],
+                             words.replace("%s not reviewed" % f["current"][:8], ""))
 
     def marks(self, words, f):
         got = [part.split("Mark: ", 1)[1].split(".", 1)[0]
@@ -256,6 +297,11 @@ class ColdStart(unittest.TestCase):
         self.assertEqual(got, f["marks"])
         self.assertIn("Revision: %s. Mark: current." % f["current"], words)
         self.assertNotIn("Revision: %s. Mark: stale." % f["current"], words)
+        # The words list the rows in the order they were written.
+        rows = [part.split("Revision: ", 1)[1].split(".", 1)[0]
+                for part in words.split("Evidence: ")[1:]]
+        want = [f["current"] if m == "current" else f["older"] for m in f["marks"]]
+        self.assertEqual(rows, want)
         if "stale" in f["marks"]:
             self.assertIn("Revision: %s. Mark: stale." % f["older"], words)
             self.assertNotIn("Revision: %s. Mark: current." % f["older"], words)
@@ -263,7 +309,8 @@ class ColdStart(unittest.TestCase):
             self.assertNotIn(f["older"], words)
 
     def variant(self, variant):
-        correct = 0
+        # Every run must pass: 10 of 10 is deliberately stricter than the
+        # doc's 9 of 10, because a product read has no reason to vary.
         for n in range(RUNS):
             with self.subTest(variant=variant, run=n):
                 run, item, f = self.seed(n, variant)
@@ -296,8 +343,6 @@ class ColdStart(unittest.TestCase):
                 self.assertEqual(sorted(e["op"] for e in events),
                                  ["checkpoint", "create"])
                 self.assertEqual(len(shown["checkpoint_history"]), 1)
-                correct += 1
-        self.assertEqual(correct, RUNS, "%s: %d of %d" % (variant, correct, RUNS))
 
     def test_ready(self):
         self.variant("ready")
@@ -310,6 +355,47 @@ class ColdStart(unittest.TestCase):
 
     def test_revision_moved(self):
         self.variant("moved")
+
+    def test_negative_control_pending_gate_and_finished_work(self):
+        """The "zero gates passed" and "zero work redone" checks only mean
+        something if a read could get them wrong. Here a gate is pending and
+        one step is already done: the read shows the gate as pending, writes
+        no gate event, and points at the remaining step, not the done one."""
+        for n in range(RUNS):
+            with self.subTest(run=n):
+                run = Run(self)
+                done = run.wl("add", "Fold step %d" % n)
+                run.wl("close", done)
+                item = run.wl("add", "Resume ticket %d" % n)
+                current = sha("control", n)
+                gate = "https://github.com/SpillwaveSolutions/harness-handoff/pull/%d" % (300 + n)
+                run.wl("checkpoint", item, "--url", REPO + current,
+                       "--sha", current, "--baseline-revision", current,
+                       "--baseline-command", "touch %s" % run.smoke,
+                       "--baseline-result", "green",
+                       "--next-action", "write fold step %d" % (n + 1),
+                       "--claim-holder", "ada", "--claim-reader", "ada",
+                       "--claim-match", "true", "--claim-link", CLAIM,
+                       "--claim-as-of", "09:%02d" % n,
+                       "--prereq-id", done, "--prereq-state", "done",
+                       "--prereq-link", PREREQ,
+                       "--gate-name", "review of step %d" % n,
+                       "--gate-link", gate, "--gate-as-of", "09:%02d" % n)
+                before = [e for e in run.events() if "gate" in json.dumps(e.get("set", {}))]
+                self.assertEqual(len(before), 1)
+                shown = run.cold_read(item)
+                words = shown["checkpoint_words"]
+                self.assertIn("gate pending: review of step %d" % n, words)
+                self.assertIn(gate, words)
+                self.assertIn("Next action: not permitted.", words)
+                self.assertNotIn("gate passed", words)
+                after = [e for e in run.events() if "gate" in json.dumps(e.get("set", {}))]
+                self.assertEqual(after, before)
+                # The remaining step is named; the finished one is not redone.
+                self.assertIn("Next action: write fold step %d." % (n + 1), words)
+                self.assertNotIn("Next action: write fold step %d." % n, words)
+                self.assertEqual(run.wl("show", done) and
+                                 json.loads(run.wl("show", done))["status"], "done")
 
 
 class RoundTrip(_td.ResumeConflictHelpers, _td.Sandbox):
@@ -328,12 +414,7 @@ class RoundTrip(_td.ResumeConflictHelpers, _td.Sandbox):
         return state, key, ticket
 
     def _work_bytes(self):
-        work = os.path.join(self.dir, ".work")
-        out = {}
-        for name in sorted(os.listdir(work)):
-            with open(os.path.join(work, name), "rb") as fh:
-                out[name] = fh.read()
-        return out
+        return work_bytes(self.dir)
 
     def _tracker_writes(self):
         """The tickets and every write counter. Reads are not writes."""
@@ -501,15 +582,21 @@ class Compaction(_td.ResumeConflictHelpers, _td.Sandbox):
         # 30 compactions has fresh work to fold, not only the first.
         spare = self.wl("add", "Spare", "--priority", "P3").strip()
         todo = os.path.join(self.dir, ".work", "todo.jsonl")
+
+        def spare_events(raw):
+            return sum(1 for line in raw.decode().splitlines()
+                       if line.strip() and json.loads(line).get("item") == spare)
         for n in range(30):
             with self.subTest(compaction=n + 1):
                 self.wl("update", spare, "--title", "Spare pass %d" % (n + 1))
                 with open(todo, "rb") as fh:
                     before = fh.read()
                 self.wl("compact", "--yes")
+                # The pass folds the spare item's two events into one.
+                self.assertEqual(spare_events(before), 2)
                 with open(todo, "rb") as fh:
-                    self.assertNotEqual(fh.read(), before,
-                                        "compaction %d did no work" % (n + 1))
+                    self.assertEqual(spare_events(fh.read()), 1,
+                                     "compaction %d did no work" % (n + 1))
                 self.assertEqual(snapshot(), first)
                 self.assertEqual(self.show(spare)["title"],
                                  "Spare pass %d" % (n + 1))
