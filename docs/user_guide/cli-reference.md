@@ -354,7 +354,12 @@ bin/wiki-ticket/worklog resolve 01J8X0M2QQ --field title --value "Beta" \
 
 A missing or blank reason is refused with `give a reason`, and a missing
 `--value` names the values on offer. The write records who chose and why
-under `conflict_resolutions` on the item. Only this closes a combine
+under `conflict_resolutions` on the item. The sponsor may override a choice
+already made with the same command: the actor must be one of
+`handoff.sponsors`, a reason is required, and the new entry records the
+choice it `overrides` (value, who, when, why), and the `current` value when
+an ordinary update had changed the field since. Anyone else is refused and
+shown the choice that stands. Only `resolve` closes a combine
 conflict: an ordinary update of the field joins it as one more value.
 
 ### combine
