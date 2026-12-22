@@ -33,7 +33,8 @@ import time
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import ulid  # noqa: E402
-from fold import fold, CLOSED_STATUSES, external_owners  # noqa: E402
+from fold import (fold, CLOSED_STATUSES, external_owners,  # noqa: E402
+                  snapshot_adds_nothing)
 from render_roadmap import max_ev, provenance_event  # noqa: E402
 
 
@@ -281,11 +282,21 @@ def _evict_done(done_text, folded_items, ages, cap, now):
     return _dump(kept), _dump(archived)
 
 
-def _prune_archive_text(text, drop_ids, path):
+def _prune_archive_text(text, drop_ids, path, arriving=""):
     """Archive lines minus `drop_ids`, minus anything that does not parse
     (fold ignores it and step 9 forbids writing it back), minus older
-    duplicate snapshots of one item (newest ev wins). Never drops state that
-    the fold still needs: step 8 verifies the result."""
+    duplicate snapshots of one item (newest ev wins). `arriving` is what this
+    run adds to the archive: an item in it is dropped here. A snapshot whose
+    close results the newest one lacks stays, as after a merge of two branches
+    that each compacted. Never drops state that the fold still needs: step 8
+    verifies the result."""
+    newest = {}
+    for line in arriving.splitlines():
+        e = json.loads(line)
+        if e.get("op") == "snapshot" and e.get("ev", "") > newest.get(
+                e["item"], {}).get("ev", ""):
+            newest[e["item"]] = e
+    moved = {json.loads(line).get("item") for line in arriving.splitlines()}
     parsed = []
     for line in text.splitlines():
         if not line.strip():
@@ -299,14 +310,18 @@ def _prune_archive_text(text, drop_ids, path):
         if e.get("item") in drop_ids:
             continue
         parsed.append((line, e))
-    newest = {}
     for _line, e in parsed:
         if e.get("op") == "snapshot" and e.get("item"):
-            if e.get("ev", "") > newest.get(e["item"], ""):
-                newest[e["item"]] = e["ev"]
+            if e["item"] not in moved and e.get("ev", "") > newest.get(
+                    e["item"], {}).get("ev", ""):
+                newest[e["item"]] = e
     kept = []
     for line, e in parsed:
-        if e.get("op") == "snapshot" and newest.get(e.get("item")) != e.get("ev"):
+        last = newest.get(e.get("item"))
+        if e.get("op") == "snapshot" and last and last is not e:
+            if snapshot_adds_nothing(e, last):
+                continue
+        elif e.get("item") in moved:
             continue
         kept.append(line + "\n")
     return "".join(kept)
@@ -486,11 +501,9 @@ def _compact_locked(todo_path, done_path, archive_path):
     original_archive = existing_archive
     # Drop from the archive: reopened items, items refreshed into done this
     # run, and items being archived again now (newest snapshot wins).
-    new_ids = {json.loads(l).get("item") for l in newly_archived.splitlines()
-               if l.strip()}
     existing_archive = _prune_archive_text(existing_archive,
-                                           open_ids | fresh_ids | new_ids,
-                                           archive_path)
+                                           open_ids | fresh_ids,
+                                           archive_path, newly_archived)
     archive_text = existing_archive + newly_archived
 
     if (todo_text is None and done_text == original_done

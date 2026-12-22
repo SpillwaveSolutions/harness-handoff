@@ -293,6 +293,36 @@ def _drop_close_records(item: Dict[str, Any]) -> None:
 UNRECORDED = "unrecorded"
 
 
+def _close_results(item: Dict[str, Any]) -> List[Any]:
+    """The item's `close_results`. Anything but a list is kept as the one
+    entry of a list, which the audit then names as unreadable."""
+    results = item.get("close_results") or []
+    if not isinstance(results, list):
+        results = item["close_results"] = [results]
+    return results
+
+
+def _keep_close_results(item: Dict[str, Any], before: Dict[str, Any]) -> None:
+    """Add to a snapshot the results the item had before it. Usually the
+    snapshot has them all. Two branches that each compacted leave two
+    snapshots, and the later one never saw the other's closes. A close that
+    either side has undone is undone. A done snapshot with no results at all
+    gets its own `unrecorded` mark, which stands for the earlier ones."""
+    mine = list(_close_results(item))
+    marked = not mine and item.get("status") == "done"
+    at = {r.get("ev"): n for n, r in enumerate(mine) if isinstance(r, dict)}
+    for old in _close_results(before):
+        n = at.get(old.get("ev")) if isinstance(old, dict) else None
+        if n is None:
+            bare = isinstance(old, dict) and old.get("kind") == UNRECORDED
+            if old not in mine and not (marked and bare):
+                mine.append(old)
+        elif old.get("undone"):
+            mine[n] = dict(mine[n], undone=True)
+    if mine:
+        item["close_results"] = mine
+
+
 def _track_close(item: Dict[str, Any], ev: Dict[str, Any]) -> None:
     """Keep `close_results`, which `worklog audit` reads (O-004), in step with
     the status `ev` left. The results of an item that is not done are marked
@@ -308,7 +338,7 @@ def _track_close(item: Dict[str, Any], ev: Dict[str, Any]) -> None:
     as when another branch reopened the item before an `again`, this event is
     marked too. A snapshot then never has anything to add, so compaction
     cannot change what the audit reads."""
-    results = item.get("close_results") or []
+    results = _close_results(item)
     if item.get("status") != "done":
         if results:
             item["close_results"] = [
@@ -320,10 +350,28 @@ def _track_close(item: Dict[str, Any], ev: Dict[str, Any]) -> None:
         and (ev.get("set") or {}).get("status") == "done")
     bare = closing and not (
         ev.get("again") or (ev.get("add") or {}).get("close_results"))
-    if bare or not any(isinstance(r, dict) and not r.get("undone")
-                       for r in results):
+    stands = any(isinstance(r, dict) and not r.get("undone") for r in results)
+    if bare or not stands:
         item["close_results"] = results + [
             {"ev": position(ev)[0], "kind": UNRECORDED}]
+
+
+def _from_snapshot(ev: Dict[str, Any], before: Dict[str, Any]) -> Dict[str, Any]:
+    """The item a snapshot leaves, when the item was `before`."""
+    item = {"id": ev["item"]}
+    _apply_mutations(item, ev)
+    _normalize_taxonomy(item, defaults=False)
+    _keep_close_results(item, before)
+    _track_close(item, ev)
+    return item
+
+
+def snapshot_adds_nothing(older: Dict[str, Any], newer: Dict[str, Any]) -> bool:
+    """True when the item is the same without the older of two snapshots."""
+    item: Dict[str, Any] = {}
+    for ev in sorted((older, newer), key=position):
+        item = _from_snapshot(ev, item)
+    return item == _from_snapshot(newer, {})
 
 
 def _apply_mutations(item: Dict[str, Any], ev: Dict[str, Any]) -> None:
@@ -525,11 +573,9 @@ def fold(paths: Iterable[str] = ("todo.jsonl", "done.jsonl")) -> FoldResult:
 
         if op == "snapshot":
             # Replaces state entirely -- it IS the fold of everything below the
-            # watermark. Never merge into what's already there.
-            item = {"id": iid}
-            _apply_mutations(item, ev)
-            _normalize_taxonomy(item, defaults=False)
-            _track_close(item, ev)
+            # watermark. Never merge into what's already there, except the
+            # results of closes, which are a record and not state.
+            item = _from_snapshot(ev, result.items.get(iid) or {})
             result.items[iid] = item
             result.origin[iid] = ev["ev"]
             _note_writes(result, iid, ev)

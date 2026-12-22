@@ -377,6 +377,30 @@ class Audit(tr.Workspace):
         self.assertRegex(self.audit("--first", "1"),
                          "pass: %s.*\\n.*, no longer done" % item)
 
+    def test_two_snapshots_of_one_item_survive_the_archive(self):
+        """Two branches that each compacted leave two snapshots. The older
+        one may hold the only record of a failed close, so moving the newer
+        to the archive, or finding both there, must not drop it."""
+        def snapshot(n, why):
+            ev = "01J8X0M2QQ4T7N0B6V5C3D2E%dF" % n
+            return {"ev": ev, "item": "I", "op": "snapshot", "actor": "a",
+                    "ts": "2025-01-0%dT00:00:00Z" % n, "through": ev, "set": {
+                        "title": "Both", "status": "done", "level": "task",
+                        "close_results": [{"ev": ev, "kind": "task", "rev": NEW,
+                                           "why": "ok", "against": why}]}}
+        old = json.dumps(snapshot(1, ["no verdict"])) + "\n"
+        new = json.dumps(snapshot(2, [])) + "\n"
+        for done, archive in ((new, old), ("", old + new), (old + new, "")):
+            with self.subTest(done=done[:40], archive=archive[:40]):
+                self.write_log(done, "done")
+                self.write_log(archive, "archive")
+                for _ in range(2):
+                    out = self.audit("--first", "1", code=1)
+                    self.assertEqual((out.count("\nfail: "),
+                                      out.count("\npass: ")), (1, 1))
+                    self.wl("add", "Something to compact")
+                    self.wl("compact", "--yes")
+
     def test_a_result_that_cannot_be_read_stops_a_pass(self):
         item = self.task()
         self.wl("close", item)
@@ -397,6 +421,15 @@ class Audit(tr.Workspace):
                 p = self.run_wl("audit", "--first", "1")
                 self.assertEqual(p.returncode, 2, p.stdout + p.stderr)
                 self.assertIn("Good: close result %r" % (bad,), p.stdout)
+        rows = [json.loads(line) for line in log.splitlines()]
+        rows[-1]["set"]["close_results"] = "text"
+        del rows[-1]["add"]
+        self.write_log("".join(json.dumps(row) + "\n" for row in rows))
+        for _ in range(2):
+            p = self.run_wl("audit", "--first", "1")
+            self.assertEqual(p.returncode, 2, p.stdout + p.stderr)
+            self.assertIn("Good: close result 'text'", p.stdout)
+            self.wl("compact", "--yes")
 
     def test_a_result_fits_beside_the_longest_record_of_a_force(self):
         self.sponsors()
@@ -422,7 +455,8 @@ class Audit(tr.Workspace):
             failed = any(line.startswith("fail: ") for line in lines)
             self.assertEqual(code, close_audit.FAILED if failed
                              else close_audit.NOT_FINISHED)
-            bare = lines[lines.index("Closed with no result to judge:"):]
+            head = "Closed with no result to judge:"
+            bare = lines[lines.index(head):] if head in lines else []
             for item in fold.fold(paths).items.values():
                 kinds = {r["kind"] for r in item.get("close_results") or []}
                 self.assertEqual(any(line.startswith("  " + item["id"])
@@ -579,6 +613,15 @@ class TrackerClosed(tr._td.Sandbox):
                       self.sync("--push-only"))
         self.assertEqual(self.sync_state().get("unclosed"), None)
 
+    def test_a_waiting_close_is_dropped_when_the_link_changes(self):
+        self.sync()
+        self.close_ticket()
+        self.missed_close()
+        self.wl("unlink", self.kid)
+        self.missed_close(False)
+        self.assertEqual(self.sync_state().get("unclosed"), None)
+        self.assertEqual(self.show(self.kid)["status"], "todo")
+
     def test_a_waiting_close_is_not_overwritten_by_a_push(self):
         """Not by a push-only run either, and not while it cannot be read."""
         self.sync()
@@ -666,7 +709,8 @@ class EveryOrder(unittest.TestCase):
             items, items[target], event)
 
     def scenario(self, number, ops, order, parent):
-        """(the ids, the merged events) of one choice and one order."""
+        """(the item, the merged events, each branch's events) of one choice
+        and one order."""
         target, kid = (ulid.encode(self.START, bytes([n]) + b"\0" * 5
                                    + number.to_bytes(4, "big"))
                        for n in (1, 2))
@@ -686,7 +730,7 @@ class EveryOrder(unittest.TestCase):
                              (target, kid), parent)
             branches[name].append(event)
             merged.append(event)
-        return target, merged
+        return target, merged, branches
 
     @staticmethod
     def unjudged(target, events):
@@ -753,21 +797,68 @@ class EveryOrder(unittest.TestCase):
                                if ev == result["ev"]]
                         self.assertTrue(why and all(why), what)
 
+    def compacted(self, name, events):
+        """The lines a branch leaves after its own compaction."""
+        self.write(name + "-todo", events)
+        done = self.path(name + "-done")
+        if os.path.exists(done):
+            os.remove(done)
+        compact.compact(self.path(name + "-todo"), done, self.path("none"))
+        lines = []
+        for path in (self.path(name + "-todo"), done):
+            if os.path.exists(path):
+                with open(path, encoding="utf-8") as fh:
+                    lines += fh.read().splitlines()
+        return lines
+
+    def check_two_compactions(self, batch):
+        """Each branch compacts by itself, and then they merge. No failure,
+        no missing result, and no `undone` that either branch knew is lost."""
+        known, lines = [], []
+        for name in "xy":
+            events = [e for _t, _m, branches, _p in batch
+                      for e in branches[name]]
+            self.write("branch", events)
+            known.append(self.report([self.path("branch")])[0])
+            lines += self.compacted(name, events)
+        for name in ("todo", "done", "archive"):
+            if os.path.exists(self.path(name)):
+                os.remove(self.path(name))
+        with open(self.path("todo"), "w", encoding="utf-8") as fh:
+            fh.write("\n".join(dict.fromkeys(lines)) + "\n")
+        paths = [self.path(n) for n in ("todo", "done", "archive")]
+        got, items = self.report(paths)
+        for target, _merged, _branches, _parent in batch:
+            says = {row[0]: row for row in got[target]}
+            for branch in known:
+                for ev, kind, undone, why in branch[target]:
+                    self.assertIn(ev, says)
+                    self.assertEqual(says[ev][1], kind)
+                    self.assertGreaterEqual(says[ev][2], undone)
+                    if readiness.CHANGED not in " ".join(why):
+                        self.assertLessEqual(set(why), set(says[ev][3]))
+            if items[target]["status"] == "done":
+                self.assertFalse(all(row[2] for row in got[target]))
+        compact.compact(*paths)
+        self.assertEqual(self.report(paths)[0], got)
+
     def test_every_order_of_two_branches(self):
         orders = sorted(set(itertools.permutations("xxyy")))
         batch = []
         for parent in (False, True):
             for ops in itertools.product(self.OPS, repeat=4):
                 for order in orders:
-                    target, events = self.scenario(len(batch), ops, order,
-                                                   parent)
-                    batch.append((target, events, parent))
+                    batch.append(self.scenario(
+                        len(batch), ops, order, parent) + (parent,))
         self.assertEqual(len(batch), 2 * 5 ** 4 * 6)
         for start in range(0, len(batch), 250):
             part = batch[start:start + 250]
-            size = max(len(events) for _t, events, _p in part)
+            merged = [(target, events, parent)
+                      for target, events, _b, parent in part]
+            size = max(len(events) for _t, events, _p in merged)
             for cut in (size, size - 2):
-                self.check(part, cut)
+                self.check(merged, cut)
+            self.check_two_compactions(part)
 
 
 class Combined(unittest.TestCase):

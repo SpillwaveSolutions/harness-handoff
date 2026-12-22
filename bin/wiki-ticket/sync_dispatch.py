@@ -1308,8 +1308,8 @@ class Dispatcher:
         pushed, or its open status would overwrite the closed ticket.
 
         Each ticket is read by key, because the pull's cursor is past it. The
-        close is dropped when the item is closed or gone, when the ticket was
-        reopened, or when the tracker says that the ticket does not exist.
+        close is dropped when the item is closed, gone, or no longer linked to
+        that ticket, when the ticket was reopened, or when the tracker says that the ticket does not exist.
         Exit 3 alone does not say so: an adapter can also give it when it
         cannot reach the project, so the listing must have worked too. A
         ticket that cannot be read is named, and waits."""
@@ -1318,7 +1318,8 @@ class Dispatcher:
         listed = {c[0] for c in self.remote_closed}
         for iid, key in list(waiting.items()):
             item = by_id.get(iid) or {}
-            if item.get("status", "done") in CLOSED_STATUSES:
+            if item.get("status", "done") in CLOSED_STATUSES \
+                    or self.linked_key(iid, item) != key:
                 del waiting[iid]
                 continue
             self.skip_push_ids.add(iid)
