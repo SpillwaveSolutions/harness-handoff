@@ -630,7 +630,36 @@ class Close(Workspace):
         # Without marks nothing is taken as settled.
         parent = {"id": "P", "status": "done",
                   "close_forced": {"by": "rick", "over": []}}
-        self.assertEqual(len(readiness.passed_over(items, parent, ["rick"])), 400)
+        over = readiness.passed_over(items, parent, ["rick"])
+        self.assertIn("a later change to one cannot be shown", over[0])
+        self.assertEqual(len(over), 401)
+
+    def test_a_subtask_left_out_of_the_readable_rows_is_still_watched(self):
+        items = {"P": {"id": "P", "status": "done"}}
+        for n in range(100):
+            iid = "01J8X0M2QQ4T7N0B6V5C3D%04d" % n
+            items[iid] = {"id": iid, "parent": "P", "status": "done",
+                          "checkpoint_history": [{
+                              "revision": {"sha": NEW}, "held_by": "ada",
+                              "evidence": [{"check": "t", "result": "pass",
+                                            "revision": NEW}],
+                              "verdicts": [{"kind": "verdict", "by": "bea",
+                                            "result": "pass", "revision": NEW}],
+                          }]}
+        marks = readiness.close_marks(items, "P", True)
+        rows, more = readiness.fitting(
+            readiness.approved_subtasks(items, "P"), marks)
+        self.assertGreater(more, 0)
+        items["P"]["close_approval"] = {"by": "rick", "subtasks": rows,
+                                        "marks": marks}
+        self.assertEqual(readiness.passed_over(items, items["P"], ["rick"]), [])
+        last = items[iid]["checkpoint_history"][0]
+        last["revision"]["sha"] = OLD
+        for row in last["evidence"] + last["verdicts"]:
+            row["revision"] = OLD
+        self.assertEqual(
+            readiness.passed_over(items, items["P"], ["rick"]),
+            [iid + "  : changed after the approval, now at 8996527e"])
 
     def test_a_large_parent_is_closed_and_the_rest_is_counted(self):
         self.sponsors()

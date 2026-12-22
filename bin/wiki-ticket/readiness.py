@@ -441,7 +441,10 @@ def passed_over(items, parent, sponsors):
         return close_problems(items, parent["id"], strict) + (
             [NO_APPROVAL] if sponsors else [])
     marks = set(str(record.get("marks") or "").split())
-    out = []
+    # Say so when the close recorded no marks: without them a subtask that
+    # changed and is still in order cannot be told from one that did not.
+    out = [] if marks else ["the close did not record its subtasks, so a "
+                            "later change to one cannot be shown"]
     for _depth, it, has_kids in subtasks(items, parent["id"]):
         if it.get("status") == "cancelled" \
                 or _state_mark(it, has_kids, strict) in marks:
