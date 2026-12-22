@@ -1,5 +1,5 @@
 {
- "git_hash": "d2fb548",
+ "git_hash": "08b89ee",
  "pages": [
   {
    "frozen": false,
@@ -5175,7 +5175,7 @@
    "frozen": false,
    "page_name": "Ticket-01MAFGZTB5XZJ9YR45126AH2TF",
    "render": "as-is",
-   "render_hash": "563cbcce20ab",
+   "render_hash": "fbb65fa2976b",
    "source": "docs/.index/rendered/tickets/01MAFGZTB5XZJ9YR45126AH2TF.md",
    "title": "Evidence audit for Release 2",
    "truth_state": "open",
@@ -5195,7 +5195,7 @@
    "frozen": false,
    "page_name": "Ticket-01MAFGZTBG6YN9D345MMKZQXVP",
    "render": "as-is",
-   "render_hash": "927e30258b56",
+   "render_hash": "ca9615e4c7d2",
    "source": "docs/.index/rendered/tickets/01MAFGZTBG6YN9D345MMKZQXVP.md",
    "title": "Add a read-only audit of the evidence behind each close",
    "truth_state": "in-progress",
@@ -6284,11 +6284,11 @@
    "wiki_key": "plugin-guide"
   },
   {
-   "banner": "> **Current** : this is the living version; regenerated at 2026-12-22T21:49:24Z. Historical snapshots are linked from [[Index-Releases]].",
+   "banner": "> **Current** : this is the living version; regenerated at 2026-12-22T22:05:45Z. Historical snapshots are linked from [[Index-Releases]].",
    "frozen": false,
    "page_name": "Roadmap",
    "render": "doc+banner",
-   "render_hash": "ecf615a409e1",
+   "render_hash": "5315b460d42a",
    "source": "docs/roadmap.md",
    "source_hash": "05824edadebb",
    "title": "Roadmap",

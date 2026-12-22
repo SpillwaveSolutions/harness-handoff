@@ -2,7 +2,7 @@
 
 `01MAFGZTBG6YN9D345MMKZQXVP` · task/feature · **in-progress**
 
-Add a read-only audit of the evidence behind each close
+Release 2 is finished when the next 20 tickets have closed on evidence.
 
 ## Hierarchy
 
