@@ -1,5 +1,5 @@
 {
- "git_hash": "7ea4199",
+ "git_hash": "ed6c7e1",
  "pages": [
   {
    "frozen": false,
@@ -45,7 +45,7 @@
    "frozen": false,
    "page_name": "Index-Traceability",
    "render": "as-is",
-   "render_hash": "583c6511b199",
+   "render_hash": "8d377dfa9243",
    "source": "docs/.index/rendered/traceability.md",
    "title": "Traceability Index",
    "truth_state": "current",
@@ -5185,7 +5185,7 @@
    "frozen": false,
    "page_name": "Ticket-01MAFGZTB5XZJ9YR45126AH2TF",
    "render": "as-is",
-   "render_hash": "32a1b9a80c22",
+   "render_hash": "7fcb98b9ed94",
    "source": "docs/.index/rendered/tickets/01MAFGZTB5XZJ9YR45126AH2TF.md",
    "title": "Evidence audit for Release 2",
    "truth_state": "open",
@@ -5205,10 +5205,10 @@
    "frozen": false,
    "page_name": "Ticket-01MAFGZTBG6YN9D345MMKZQXVP",
    "render": "as-is",
-   "render_hash": "94ee419b5b75",
+   "render_hash": "ca9615e4c7d2",
    "source": "docs/.index/rendered/tickets/01MAFGZTBG6YN9D345MMKZQXVP.md",
    "title": "Add a read-only audit of the evidence behind each close",
-   "truth_state": "open",
+   "truth_state": "in-progress",
    "wiki_key": "item/01MAFGZTBG6YN9D345MMKZQXVP"
   },
   {
@@ -5243,6 +5243,86 @@
   },
   {
    "frozen": false,
+   "page_name": "Ticket-01MAFR9M20ZM4CXWH22RZD7746",
+   "render": "as-is",
+   "render_hash": "caadbfc74837",
+   "source": "docs/.index/rendered/tickets/01MAFR9M20ZM4CXWH22RZD7746.md",
+   "title": "Tell an empty answer about one ticket from an unreadable one",
+   "truth_state": "open",
+   "wiki_key": "item/01MAFR9M20ZM4CXWH22RZD7746"
+  },
+  {
+   "frozen": false,
+   "page_name": "Ticket-01MAFR9M52R1G2F6D9VZ6J80YM",
+   "render": "as-is",
+   "render_hash": "245d5dec612b",
+   "source": "docs/.index/rendered/tickets/01MAFR9M52R1G2F6D9VZ6J80YM.md",
+   "title": "Name the closes the evidence audit did not judge",
+   "truth_state": "open",
+   "wiki_key": "item/01MAFR9M52R1G2F6D9VZ6J80YM"
+  },
+  {
+   "frozen": false,
+   "page_name": "Ticket-01MAFR9M7N9FKCHAG6ZGR6VE3F",
+   "render": "as-is",
+   "render_hash": "26b48776a84b",
+   "source": "docs/.index/rendered/tickets/01MAFR9M7N9FKCHAG6ZGR6VE3F.md",
+   "title": "Test the evidence audit on a fixed copy of real logs",
+   "truth_state": "open",
+   "wiki_key": "item/01MAFR9M7N9FKCHAG6ZGR6VE3F"
+  },
+  {
+   "frozen": false,
+   "page_name": "Ticket-01MAFR9MA1Y6ZT54TMH45JX549",
+   "render": "as-is",
+   "render_hash": "03c04f416ef7",
+   "source": "docs/.index/rendered/tickets/01MAFR9MA1Y6ZT54TMH45JX549.md",
+   "title": "Test close results through merge-rescue",
+   "truth_state": "open",
+   "wiki_key": "item/01MAFR9MA1Y6ZT54TMH45JX549"
+  },
+  {
+   "frozen": false,
+   "page_name": "Ticket-01MAFT5A5HE5S04ZM47J0GPA5D",
+   "render": "as-is",
+   "render_hash": "e3263c78835a",
+   "source": "docs/.index/rendered/tickets/01MAFT5A5HE5S04ZM47J0GPA5D.md",
+   "title": "Refuse a done status set by hand with ingest",
+   "truth_state": "open",
+   "wiki_key": "item/01MAFT5A5HE5S04ZM47J0GPA5D"
+  },
+  {
+   "frozen": false,
+   "page_name": "Ticket-01MAFT5A84BQF1FC65B2KD7P4Y",
+   "render": "as-is",
+   "render_hash": "2e53d7bc02f9",
+   "source": "docs/.index/rendered/tickets/01MAFT5A84BQF1FC65B2KD7P4Y.md",
+   "title": "Give the evidence audit's functions clearer names",
+   "truth_state": "open",
+   "wiki_key": "item/01MAFT5A84BQF1FC65B2KD7P4Y"
+  },
+  {
+   "frozen": false,
+   "page_name": "Ticket-01MAFV1Z8YGX5A3VA9221NM3PM",
+   "render": "as-is",
+   "render_hash": "bf94a490f8a1",
+   "source": "docs/.index/rendered/tickets/01MAFV1Z8YGX5A3VA9221NM3PM.md",
+   "title": "Split the archive pruning in compaction into smaller steps",
+   "truth_state": "open",
+   "wiki_key": "item/01MAFV1Z8YGX5A3VA9221NM3PM"
+  },
+  {
+   "frozen": false,
+   "page_name": "Ticket-01MAFVP1WJEYK2MQR0NGS8PJ6S",
+   "render": "as-is",
+   "render_hash": "27f2544f9bab",
+   "source": "docs/.index/rendered/tickets/01MAFVP1WJEYK2MQR0NGS8PJ6S.md",
+   "title": "Bound the time that archive pruning takes with a test",
+   "truth_state": "open",
+   "wiki_key": "item/01MAFVP1WJEYK2MQR0NGS8PJ6S"
+  },
+  {
+   "frozen": false,
    "page_name": "Ticket-01MAFWN7KHTV9SAWEP0KN12AGE",
    "render": "as-is",
    "render_hash": "5ca9fc86eb9e",
@@ -5270,6 +5350,26 @@
    "title": "Replace the old post-merge job name in messages and comments",
    "truth_state": "open",
    "wiki_key": "item/01MAFWN7S3CX5TW0J3BH9YSTJ4"
+  },
+  {
+   "frozen": false,
+   "page_name": "Ticket-01MAFWZMN6Z0HHF95QS081TQ9V",
+   "render": "as-is",
+   "render_hash": "18e40964f160",
+   "source": "docs/.index/rendered/tickets/01MAFWZMN6Z0HHF95QS081TQ9V.md",
+   "title": "Make a late cancel read the same before and after a compaction",
+   "truth_state": "open",
+   "wiki_key": "item/01MAFWZMN6Z0HHF95QS081TQ9V"
+  },
+  {
+   "frozen": false,
+   "page_name": "Ticket-01MAFWZMQXG63DPBEJV746NZJT",
+   "render": "as-is",
+   "render_hash": "7bbbd75d4cf0",
+   "source": "docs/.index/rendered/tickets/01MAFWZMQXG63DPBEJV746NZJT.md",
+   "title": "Ignore a hand-written change to the recorded close results",
+   "truth_state": "open",
+   "wiki_key": "item/01MAFWZMQXG63DPBEJV746NZJT"
   },
   {
    "banner": "> **Current** : this is the living version. Historical snapshots are linked from [[Index-Releases]].",
@@ -5420,9 +5520,9 @@
    "frozen": false,
    "page_name": "CLI-Reference",
    "render": "doc+banner",
-   "render_hash": "3f15b6ced48b",
+   "render_hash": "3acc91bd9f54",
    "source": "docs/user_guide/cli-reference.md",
-   "source_hash": "038ebdbd0ddb",
+   "source_hash": "ff7a35a6ba0c",
    "title": "WikiTicket SDD \u2014 CLI Reference",
    "truth_state": "current",
    "wiki_key": "cli-reference"
@@ -6256,13 +6356,13 @@
    "wiki_key": "plugin-guide"
   },
   {
-   "banner": "> **Current** : this is the living version; regenerated at 2026-12-22T22:06:37Z. Historical snapshots are linked from [[Index-Releases]].",
+   "banner": "> **Current** : this is the living version; regenerated at 2026-12-22T22:12:07Z. Historical snapshots are linked from [[Index-Releases]].",
    "frozen": false,
    "page_name": "Roadmap",
    "render": "doc+banner",
-   "render_hash": "aec8b94d99dc",
+   "render_hash": "e1048a8d3111",
    "source": "docs/roadmap.md",
-   "source_hash": "b3d9b693450f",
+   "source_hash": "23006af4709d",
    "title": "Roadmap",
    "truth_state": "current",
    "wiki_key": "roadmap"

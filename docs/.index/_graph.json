@@ -3891,6 +3891,56 @@
    "type": "targets"
   },
   {
+   "from": "item/01MAFR9M20ZM4CXWH22RZD7746",
+   "to": "item/01MAFGZTB5XZJ9YR45126AH2TF",
+   "type": "belongs-to"
+  },
+  {
+   "from": "item/01MAFR9M52R1G2F6D9VZ6J80YM",
+   "to": "item/01MAFGZTB5XZJ9YR45126AH2TF",
+   "type": "belongs-to"
+  },
+  {
+   "from": "item/01MAFR9M7N9FKCHAG6ZGR6VE3F",
+   "to": "item/01MAFGZTB5XZJ9YR45126AH2TF",
+   "type": "belongs-to"
+  },
+  {
+   "from": "item/01MAFR9MA1Y6ZT54TMH45JX549",
+   "to": "item/01MAFGZTB5XZJ9YR45126AH2TF",
+   "type": "belongs-to"
+  },
+  {
+   "from": "item/01MAFT5A5HE5S04ZM47J0GPA5D",
+   "to": "item/01MAFGZTB5XZJ9YR45126AH2TF",
+   "type": "belongs-to"
+  },
+  {
+   "from": "item/01MAFT5A84BQF1FC65B2KD7P4Y",
+   "to": "item/01MAFGZTB5XZJ9YR45126AH2TF",
+   "type": "belongs-to"
+  },
+  {
+   "from": "item/01MAFV1Z8YGX5A3VA9221NM3PM",
+   "to": "item/01MAFGZTB5XZJ9YR45126AH2TF",
+   "type": "belongs-to"
+  },
+  {
+   "from": "item/01MAFVP1WJEYK2MQR0NGS8PJ6S",
+   "to": "item/01MAFGZTB5XZJ9YR45126AH2TF",
+   "type": "belongs-to"
+  },
+  {
+   "from": "item/01MAFWZMN6Z0HHF95QS081TQ9V",
+   "to": "item/01MAFGZTB5XZJ9YR45126AH2TF",
+   "type": "belongs-to"
+  },
+  {
+   "from": "item/01MAFWZMQXG63DPBEJV746NZJT",
+   "to": "item/01MAFGZTB5XZJ9YR45126AH2TF",
+   "type": "belongs-to"
+  },
+  {
    "from": "plan/2026-07-18-claude-plugin",
    "to": "item/01KXSFEWNCJMXPZDNT7RNYTG8X",
    "type": "produces"
@@ -8202,7 +8252,7 @@
   },
   "item/01MAFGZTBG6YN9D345MMKZQXVP": {
    "doc_type": "item",
-   "status": "todo",
+   "status": "in_progress",
    "title": "Add a read-only audit of the evidence behind each close"
   },
   "item/01MAFGZTBG6YN9D345MMKZQXVR": {
@@ -8220,6 +8270,46 @@
    "status": "done",
    "title": "Cut the v0.25.2 release"
   },
+  "item/01MAFR9M20ZM4CXWH22RZD7746": {
+   "doc_type": "item",
+   "status": "todo",
+   "title": "Tell an empty answer about one ticket from an unreadable one"
+  },
+  "item/01MAFR9M52R1G2F6D9VZ6J80YM": {
+   "doc_type": "item",
+   "status": "todo",
+   "title": "Name the closes the evidence audit did not judge"
+  },
+  "item/01MAFR9M7N9FKCHAG6ZGR6VE3F": {
+   "doc_type": "item",
+   "status": "todo",
+   "title": "Test the evidence audit on a fixed copy of real logs"
+  },
+  "item/01MAFR9MA1Y6ZT54TMH45JX549": {
+   "doc_type": "item",
+   "status": "todo",
+   "title": "Test close results through merge-rescue"
+  },
+  "item/01MAFT5A5HE5S04ZM47J0GPA5D": {
+   "doc_type": "item",
+   "status": "todo",
+   "title": "Refuse a done status set by hand with ingest"
+  },
+  "item/01MAFT5A84BQF1FC65B2KD7P4Y": {
+   "doc_type": "item",
+   "status": "todo",
+   "title": "Give the evidence audit's functions clearer names"
+  },
+  "item/01MAFV1Z8YGX5A3VA9221NM3PM": {
+   "doc_type": "item",
+   "status": "todo",
+   "title": "Split the archive pruning in compaction into smaller steps"
+  },
+  "item/01MAFVP1WJEYK2MQR0NGS8PJ6S": {
+   "doc_type": "item",
+   "status": "todo",
+   "title": "Bound the time that archive pruning takes with a test"
+  },
   "item/01MAFWN7KHTV9SAWEP0KN12AGE": {
    "doc_type": "item",
    "status": "todo",
@@ -8234,6 +8324,16 @@
    "doc_type": "item",
    "status": "todo",
    "title": "Replace the old post-merge job name in messages and comments"
+  },
+  "item/01MAFWZMN6Z0HHF95QS081TQ9V": {
+   "doc_type": "item",
+   "status": "todo",
+   "title": "Make a late cancel read the same before and after a compaction"
+  },
+  "item/01MAFWZMQXG63DPBEJV746NZJT": {
+   "doc_type": "item",
+   "status": "todo",
+   "title": "Ignore a hand-written change to the recorded close results"
   },
   "plan/2026-07-17_worklog-core_plan": {
    "doc_type": "plan",

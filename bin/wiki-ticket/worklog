@@ -420,7 +420,17 @@ def cmd_close(a):
             ev["set"]["close_forced"] = _forced(a, ev["ts"], over)
     if a.resolution:
         ev["set"]["resolution"] = a.resolution
-    append(ev)
+    append(_audited(r.items, item, ev))
+
+
+def _audited(items, item, ev):
+    """O-004: the event with the result `worklog audit` reads, when it closes
+    the item as done. Two writers do not judge a close here. `combine` copies
+    events that a worker's worklog already judged. `ingest` must write the
+    same line on every machine, so the fold marks its close unrecorded; sync
+    closes a ticket with `close` and never ingests a done status."""
+    import close_audit
+    return close_audit.note(items, item, ev)
 
 
 def _sponsors():
@@ -740,6 +750,10 @@ def cmd_ingest(a):
                   file=sys.stderr)
             if not (sets or a.add_label or a.del_label):
                 return
+        elif mine.get("status") != "done":
+            print(f"worklog: {a.item} is done with no close result, which "
+                  "stops `worklog audit`. Use `worklog close`",
+                  file=sys.stderr)
     if sets:
         ev["set"] = sets
     if a.add_label:
@@ -973,7 +987,7 @@ def cmd_resolve(a):
     _refuse_side_close(r.items, item, a.field, new)
     ev = base(item["id"], "update", a.actor)
     ev["set"] = {a.field: new}
-    append(ev)
+    append(_audited(r.items, item, ev))
     print(f"{a.field}: {old} -> {new} (took {a.take})")
 
 
@@ -1002,7 +1016,7 @@ def _resolve_combine(a, item, conflict, r, replaced=None):
     if replaced:
         ev["overrides"] = {a.field: replaced}
     _record_base(ev, r)
-    append(ev)
+    append(_audited(r.items, item, ev))
     print(f"{a.field}: {a.value!r}, chosen by {a.actor}: {reason}")
     if replaced:
         print(f"This overrides {replaced.get('value')!r}, chosen by "
@@ -1536,6 +1550,26 @@ def cmd_readiness(a):
     r = fold(PATHS)
     parent = _resolve(a.item, r)
     print("\n".join(readiness.close_words(r.items, parent, _sponsors())))
+
+
+def cmd_audit(a):
+    """O-004. Whether each close cites evidence for the revision it covers."""
+    import close_audit
+
+    def bad(why):
+        print(f"worklog: {why}", file=sys.stderr)
+        sys.exit(close_audit.BAD_INPUT)
+    if a.first < 1:
+        bad("--first must be 1 or more")
+    for path in a.log or []:
+        if not os.path.isfile(path):
+            bad(f"no log at {path}")
+    try:
+        lines, code = close_audit.run(a.log or PATHS, a.since, a.first)
+    except close_audit.BadDate as e:
+        bad(e.args[0])
+    print("\n".join(lines))
+    sys.exit(code)
 
 
 def cmd_smoke(a):
@@ -2591,6 +2625,17 @@ rd = sub.add_parser("readiness", help="each subtask's state, verdict, and "
                                       "evidence, before a parent's close")
 rd.set_defaults(fn=cmd_readiness)
 rd.add_argument("item")
+
+au = sub.add_parser("audit", help="whether each close cites evidence for "
+                                  "the revision it covers; read-only")
+au.set_defaults(fn=cmd_audit)
+au.add_argument("--since", help="count closes from this time on: YYYY-MM-DD "
+                                "or YYYY-MM-DDTHH:MM:SSZ (UTC)")
+au.add_argument("--first", type=int, default=20, metavar="N",
+                help="judge the closes of the first N tickets that have acceptance "
+                     "criteria or subtasks, or were forced (default 20)")
+au.add_argument("--log", action="append", metavar="PATH",
+                help="read this log instead of .work; repeat for several")
 
 ro = sub.add_parser("reopen"); ro.set_defaults(fn=cmd_reopen)
 ro.add_argument("item")
