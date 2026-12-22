@@ -52,7 +52,9 @@ Scaffold or upgrade the current repo. Idempotent — re-running on an
 installed repo *is* the upgrade path: `bin/` and `hooks/` are re-copied from
 the plugin, everything data-shaped is left alone. It records the installed
 plugin version in `.work/config.yml` and **never touches existing
-`.work/*.jsonl` logs**. Commit the scaffolding in one commit.
+`.work/*.jsonl` logs**. Commit the scaffolding in one commit. An existing CI
+workflow is never overwritten either, so a fix to one needs a step by hand: see
+[Upgrading from 0.25.1](user-guide.md#upgrading-from-0251).
 
 On first install it also detects which systems the repo uses — from `git
 remote -v` hostnames, installed CLIs (`gh`, `glab`, `az`, `jira`), and any
@@ -118,8 +120,10 @@ background. The script arms `gh pr merge --auto --merge` (never squash)
 and polls at 60 s as fallback, up to 2 h. Pending means wait; failing
 means fix; there is no `--admin`, no bypass. After the merge it pulls the
 base branch and deletes the local feature branch. The merge starts
-`worklog-compact` on main, which compacts the work logs and refreshes
-the roadmap and index it commits. The full regeneration and
+`worklog-compact` on main, which compacts the work logs and leaves the
+roadmap alone, with two exceptions. The first compaction of a log from before
+0.25.2 re-renders it once. With `ticketing.sync_owner: ci`, the ticket links
+that sync records are real changes and move it. Roadmap and index regeneration and
 `sync --report` run in `worklog-derived-docs`, on demand and when a
 release is published.
 These are the same house rules CI enforces on this repo: green gates on
@@ -136,7 +140,7 @@ invisible; 0.22.1 added a check that every shipped skill declares both.
 | Skill | What it does |
 |---|---|
 | `plan-capture` | Turns an approved plan into a frozen plan doc plus tracked items (epic + tasks), renders the roadmap, runs `ia-index`, commits together |
-| `work-track` | Runs the right `worklog` command for create/update/close; enforces "record unplanned work BEFORE doing it" and sets `level`/`kind`/`milestone` |
+| `work-track` | Runs the right `worklog` command for create/update/close; enforces "record unplanned work BEFORE doing it" and sets `level`/`kind`/`milestone`. Never passes the sponsor's `--approve` or `--force`: it runs `worklog readiness` and asks the sponsor to close the parent |
 | `plan-next` | Read-only "what should we do next?": folds the log, filters open unblocked items, ranks by priority and epic |
 | `ticket-sync` | Runs `worklog adapter check` + `worklog sync` (dispatcher owns the invariants) and reads back the drift report; bodies from `ticket-body` |
 | `issue-description` | Durable ticket prose: compose via `worklog ticket-body` (summary, plan/epic context, traceability); enrich source with `update --body` / `link-pr` |

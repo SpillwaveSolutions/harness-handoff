@@ -109,7 +109,15 @@ decision. Neither is a living spec.
   publishes to whatever your team already uses. Create-vs-update consults
   the remote: a clone with no link memory finds the item's ticket by its
   marker and updates it instead of filing a second one, and
-  `worklog sync --explain <ULID>` says which source answered.
+  `worklog sync --explain <ULID>` says which source answered. When two runs
+  race and both create a ticket, the run that created one names the duplicate
+  and which ticket to keep.
+- **Closing on current evidence.** `worklog review` and `worklog readiness`
+  show which checks and verdicts cover the current revision. A parent, or an
+  item with acceptance criteria, does not close on stale or failing evidence.
+  Name `handoff.sponsors` in `.work/config.yml` and missing evidence is refused
+  too, and a parent waits for the sponsor's `close --approve`. See
+  [Closing on current evidence](docs/user_guide/user-guide.md#closing-on-current-evidence).
 - **Living integration guides**, one per SDD tool and ticket/wiki system
   (Superpowers, GSD, SpecKit, OpenSpec, Jira, Confluence, GitHub, GitLab,
   Azure DevOps, AWS CodeCatalyst, Google Cloud DevOps), fetched from the
@@ -153,8 +161,8 @@ schedulable, summarizes history older than a set window (90 days, 6 months)
 into markdown and trims the archive to that window.
 
 [docs/work-log-design.md](docs/work-log-design.md) has the full design,
-what is built today, and the open gaps (the `related` field, archive
-cleanup, and the merge-time compaction change, which is in progress).
+what is built today, and the open gaps (the `related` field and archive
+cleanup).
 
 ## System-agnostic edges, deliberately
 
