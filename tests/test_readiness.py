@@ -720,6 +720,12 @@ class Close(Workspace):
                                   readiness.close_words(items, items["P"],
                                                         ["rick"]))
 
+    def test_a_parent_record_without_a_digest_is_no_record(self):
+        items = self.many(2)
+        items["P"]["close_approval"] = {"by": "rick", "at": "2026-12-22"}
+        self.assertEqual(readiness.passed_over(items, items["P"], ["rick"]),
+                         [readiness.NO_APPROVAL])
+
     def test_a_long_resolution_keeps_the_missing_approval(self):
         self.sponsors()
         bare = self.child("Bare")
@@ -926,15 +932,55 @@ class TaskClose(Workspace):
         item = self.task()
         self.wl("conflict", item, "--field", "status", "--local", "todo",
                 "--remote", "done", "--remote-rev", "r1")
+        before = self.log()
         p = self.run_wl("resolve", item, "--field", "status", "--take", "remote")
         self.assertNotEqual(p.returncode, 0)
+        self.assertEqual(self.log(), before)
         self.assertIn("acceptance criteria without current evidence", p.stderr)
-        p = self.run_wl("ingest", item, "--system", "github", "--key", "7",
-                        "--rev", "r1", "--rev-ts-ms", "1900000000000",
-                        "--set", "status=done")
+        done = ("--system", "github", "--key", "7", "--rev", "r1",
+                "--rev-ts-ms", "1900000000000", "--set", "status=done")
+        p = self.run_wl("ingest", item, *done)
         self.assertEqual(p.returncode, 0, p.stderr)
         self.assertIn("it stays todo", p.stderr)
         self.assertEqual(json.loads(self.wl("show", item))["status"], "todo")
+        ready = self.task()
+        self.checkpoint(ready, evidence=(NEW, "pass"))
+        self.wl("ingest", ready, *done)
+        self.assertEqual(json.loads(self.wl("show", ready))["status"], "done")
+        # Neither command can drop the criteria or set done another way.
+        for args in (("ingest", item, *done, "--set", "acceptance_criteria="),
+                     ("update", item, "--status", "done")):
+            self.assertNotEqual(self.run_wl(*args).returncode, 0)
+
+    def test_a_task_needs_no_verdict_and_may_have_partial_evidence(self):
+        self.sponsors()
+        item = self.task()
+        self.checkpoint(item, sha=OLD, evidence=(OLD, "pass"))
+        self.checkpoint(item, evidence=(NEW, "pass"), check="lint")
+        self.assertEqual(readiness.assess(json.loads(
+            self.wl("show", item)))["evidence"], "partial")
+        self.assertNotIn("close_forced", self.closed(item))
+
+    def test_combine_reports_a_task_a_worker_closed(self):
+        self.sponsors()
+        plain, forced = self.task(), self.task()
+        self.checkpoint(forced, evidence=(NEW, "fail"))
+        worker = os.path.join(self.dir, "worker")
+        os.makedirs(os.path.join(worker, ".work"))
+        shutil.copy(os.path.join(self.dir, ".work", "todo.jsonl"),
+                    os.path.join(worker, ".work", "todo.jsonl"))
+        for item, actor, args in ((plain, "bea", ()),
+                                  (forced, "rick", ("--force",))):
+            p = subprocess.run(
+                [sys.executable, self.wl_path, "--actor", actor, "close", item,
+                 *args], cwd=worker, capture_output=True, text=True,
+                env=dict(os.environ, WORKLOG_NO_SESSION_WARN="1"))
+            self.assertEqual(p.returncode, 0, p.stderr)
+        out = self.wl("combine", "bea=" + os.path.join(
+            worker, ".work", "todo.jsonl"))
+        self.assertIn("%s was closed over:\n  %s  Write it: evidence none"
+                      % (plain, plain), out)
+        self.assertNotIn(forced + " was closed over", out)
 
 
 class TrackerClose(_td.Sandbox):
