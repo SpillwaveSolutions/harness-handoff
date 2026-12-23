@@ -45,7 +45,7 @@
    "frozen": false,
    "page_name": "Index-Traceability",
    "render": "as-is",
-   "render_hash": "dd6fad9fdb4e",
+   "render_hash": "53ac42166b75",
    "source": "docs/.index/rendered/traceability.md",
    "title": "Traceability Index",
    "truth_state": "current",
@@ -5442,6 +5442,16 @@
    "wiki_key": "item/01MAG2VP2ZD5E7DW8CCDHK0C1P"
   },
   {
+   "frozen": false,
+   "page_name": "Ticket-01MAG39JKY3A9MEE2ETB1B16WG",
+   "render": "as-is",
+   "render_hash": "60b2b19cdcc3",
+   "source": "docs/.index/rendered/tickets/01MAG39JKY3A9MEE2ETB1B16WG.md",
+   "title": "Repeated compaction hides a change that a branch still has to merge",
+   "truth_state": "in-progress",
+   "wiki_key": "item/01MAG39JKY3A9MEE2ETB1B16WG"
+  },
+  {
    "banner": "> **Current** : this is the living version. Historical snapshots are linked from [[Index-Releases]].",
    "frozen": false,
    "page_name": "ADR-0001-event-log-fold-union-merge",
@@ -6430,9 +6440,9 @@
    "frozen": false,
    "page_name": "Roadmap",
    "render": "doc+banner",
-   "render_hash": "2afe29c9470c",
+   "render_hash": "5f220e94cb8d",
    "source": "docs/roadmap.md",
-   "source_hash": "8dc4dae1d7c9",
+   "source_hash": "e1d4a1af5841",
    "title": "Roadmap",
    "truth_state": "current",
    "wiki_key": "roadmap"

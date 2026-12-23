@@ -3,6 +3,9 @@
 _The evidence chain: plan → item → ticket → code → release, forward and backward. Generated from `docs/.index/_graph.json`; do not edit._
 
 ### Repeated compaction hides a change that a branch still has to merge
+`01MAG39JKY3A9MEE2ETB1B16WG` · status: in_progress
+
+### Repeated compaction hides a change that a branch still has to merge
 `01MAG2VP2ZD5E7DW8CCDHK0C1P` · status: cancelled
 
 ### Test an empty tracker answer through the fake tracker

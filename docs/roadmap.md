@@ -2,7 +2,7 @@
 wiki_key: roadmap
 doc_type: roadmap
 truth_state: current
-source_hash: "23eae445"
+source_hash: "c07d33fe"
 generated_at: 2026-12-23T00:02:24Z
 git_hash: "e769030"
 ---
@@ -14,7 +14,7 @@ git_hash: "e769030"
 
 # Roadmap
 
-_1 epic(s) in flight, 15 open item(s), 0 blocked, 1 unclassified._
+_1 epic(s) in flight, 16 open item(s), 0 blocked, 1 unclassified._
 
 ## Now
 
@@ -34,6 +34,7 @@ _1 epic(s) in flight, 15 open item(s), 0 blocked, 1 unclassified._
 
 | # | Item | Type | Priority | Status | Blocked by |
 |---|---|---|---|---|---|
+| 01MAG39J | Repeated compaction hides a change that a branch still has to merge | task | P1 | in progress | — |
 | 01MAG2DV | merge-rescue stops when a branch changed an open item that main compacted | task | P2 | in progress | — |
 | 01MAG2M5 | Ignore a close result that names another close | task | P2 | in progress | — |
 | 01MAG2M6 | Compact a log whose not_done_at is not text | task | P2 | in progress | — |
@@ -88,6 +89,7 @@ graph TD
     01MAG2M5YDW8CGW3K98BBMYR8K["🐛 Ignore a close result that nam"]
     01MAG2M65M8KQ8QNDFEQNP1QCN["🐛 Compact a log whose not_done_a"]
     01MAG2M6CKH4X2XFW1PF300D2R["🔧 Test an empty tracker answer t"]
+    01MAG39JKY3A9MEE2ETB1B16WG["🐛 Repeated compaction hides a ch"]
     01MAFGZTB5XZJ9YR45126AH2TF --> 01MAFGZTBG6YN9D345MMKZQXVR
     01MAFGZTB5XZJ9YR45126AH2TF --> 01MAFGZTBG6YN9D345MMKZQXVT
     01MAFGZTB5XZJ9YR45126AH2TF --> 01MAFR9M52R1G2F6D9VZ6J80YM
@@ -100,7 +102,7 @@ graph TD
     classDef todo fill:#f4f4f4,stroke:#999999
     class 01M73MV8GGW2N7Z8J71NGMQXDJ,01MAFGZTB5XZJ9YR45126AH2TF,01MAFGZTBG6YN9D345MMKZQXVT,01MAFR9M52R1G2F6D9VZ6J80YM,01MAG2DVNYD4MNAXH5RQTEFHQC todo
     classDef in_progress fill:#d9f2d9,stroke:#2e7d32
-    class 01MAFGZTBG6YN9D345MMKZQXVR,01MAFR9MA1Y6ZT54TMH45JX549,01MAFT5A84BQF1FC65B2KD7P4Y,01MAFV1Z8YGX5A3VA9221NM3PM,01MAFVP1WJEYK2MQR0NGS8PJ6S,01MAFWZMN6Z0HHF95QS081TQ9V,01MAG003NDTG8NS68M7JCPACZD,01MAG2DVDKAM0JPPB3P6Q15RBM,01MAG2M5YDW8CGW3K98BBMYR8K,01MAG2M65M8KQ8QNDFEQNP1QCN,01MAG2M6CKH4X2XFW1PF300D2R in_progress
+    class 01MAFGZTBG6YN9D345MMKZQXVR,01MAFR9MA1Y6ZT54TMH45JX549,01MAFT5A84BQF1FC65B2KD7P4Y,01MAFV1Z8YGX5A3VA9221NM3PM,01MAFVP1WJEYK2MQR0NGS8PJ6S,01MAFWZMN6Z0HHF95QS081TQ9V,01MAG003NDTG8NS68M7JCPACZD,01MAG2DVDKAM0JPPB3P6Q15RBM,01MAG2M5YDW8CGW3K98BBMYR8K,01MAG2M65M8KQ8QNDFEQNP1QCN,01MAG2M6CKH4X2XFW1PF300D2R,01MAG39JKY3A9MEE2ETB1B16WG in_progress
 ```
 
 ### Hierarchy
@@ -123,6 +125,7 @@ graph TD
     01MAG2M5YDW8CGW3K98BBMYR8K["🐛 Ignore a close result that nam"]
     01MAG2M65M8KQ8QNDFEQNP1QCN["🐛 Compact a log whose not_done_a"]
     01MAG2M6CKH4X2XFW1PF300D2R["🔧 Test an empty tracker answer t"]
+    01MAG39JKY3A9MEE2ETB1B16WG["🐛 Repeated compaction hides a ch"]
     01MAFGZTB5XZJ9YR45126AH2TF --> 01MAFGZTBG6YN9D345MMKZQXVR
     01MAFGZTB5XZJ9YR45126AH2TF --> 01MAFGZTBG6YN9D345MMKZQXVT
     01MAFGZTB5XZJ9YR45126AH2TF --> 01MAFR9M52R1G2F6D9VZ6J80YM
