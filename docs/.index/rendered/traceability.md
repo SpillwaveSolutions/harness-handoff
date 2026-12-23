@@ -9,7 +9,7 @@ _The evidence chain: plan → item → ticket → code → release, forward and 
 `01MAG7SY5KH4S5AR36718WSJ5N` · status: todo
 
 ### Stop done.jsonl from growing for a closed item with an open conflict
-`01MAG6EZFCQMGSFKGNCNVCECG1` · status: in_progress
+`01MAG6EZFCQMGSFKGNCNVCECG1` · status: done
 
 ### Detect events written into the work log by hand
 `01MAG6EZCC4KG2E98A1KM3S72A` · status: todo
@@ -21,7 +21,7 @@ _The evidence chain: plan → item → ticket → code → release, forward and 
 `01MAG3ZM3H0WQ5HF57192630VZ` · status: todo
 
 ### Keep the copy of an open conflict in place with its snapshot
-`01MAG3ZKTJZR48HX4DT2FTFRF4` · status: in_progress
+`01MAG3ZKTJZR48HX4DT2FTFRF4` · status: done
 
 ### Repeated compaction hides a change that a branch still has to merge
 `01MAG39JKY3A9MEE2ETB1B16WG` · status: done
@@ -30,19 +30,19 @@ _The evidence chain: plan → item → ticket → code → release, forward and 
 `01MAG2VP2ZD5E7DW8CCDHK0C1P` · status: cancelled
 
 ### Test an empty tracker answer through the fake tracker
-`01MAG2M6CKH4X2XFW1PF300D2R` · status: in_progress
+`01MAG2M6CKH4X2XFW1PF300D2R` · status: done
 
 ### Compact a log whose not_done_at is not text
-`01MAG2M65M8KQ8QNDFEQNP1QCN` · status: in_progress
+`01MAG2M65M8KQ8QNDFEQNP1QCN` · status: done
 
 ### Ignore a close result that names another close
-`01MAG2M5YDW8CGW3K98BBMYR8K` · status: in_progress
+`01MAG2M5YDW8CGW3K98BBMYR8K` · status: done
 
 ### Let merge-rescue finish when both branches changed one item
 `01MAG2DVNYD4MNAXH5RQTEFHQC` · status: todo
 
 ### merge-rescue stops when a branch changed an open item that main compacted
-`01MAG2DVDKAM0JPPB3P6Q15RBM` · status: in_progress
+`01MAG2DVDKAM0JPPB3P6Q15RBM` · status: done
 
 ### Decide which wiki titles should stop saying WikiTicket SDD
 `01MAG1JJ975AB4GQEVNZ0KT8JD` · status: todo
@@ -78,7 +78,7 @@ _The evidence chain: plan → item → ticket → code → release, forward and 
 `01MAFWN7KHTV9SAWEP0KN12AGE` · status: done
 
 ### Bound the time that archive pruning takes with a test
-`01MAFVP1WJEYK2MQR0NGS8PJ6S` · status: in_progress
+`01MAFVP1WJEYK2MQR0NGS8PJ6S` · status: done
 - belongs-to: Evidence audit for Release 2
 
 ### Split the archive pruning in compaction into smaller steps
@@ -86,7 +86,7 @@ _The evidence chain: plan → item → ticket → code → release, forward and 
 - belongs-to: Evidence audit for Release 2
 
 ### Give the evidence audit's functions clearer names
-`01MAFT5A84BQF1FC65B2KD7P4Y` · status: in_progress
+`01MAFT5A84BQF1FC65B2KD7P4Y` · status: done
 - belongs-to: Evidence audit for Release 2
 
 ### Refuse a done status set by hand with ingest
@@ -94,7 +94,7 @@ _The evidence chain: plan → item → ticket → code → release, forward and 
 - belongs-to: Evidence audit for Release 2
 
 ### Test close results through merge-rescue
-`01MAFR9MA1Y6ZT54TMH45JX549` · status: in_progress
+`01MAFR9MA1Y6ZT54TMH45JX549` · status: done
 - belongs-to: Evidence audit for Release 2
 
 ### Test the evidence audit on a fixed copy of real logs
@@ -186,7 +186,7 @@ _The evidence chain: plan → item → ticket → code → release, forward and 
 `01M9NJ76VPRRDQHHP9TTBQ394S` · status: done
 
 ### Install the CLI under bin/wiki-ticket
-`01M73MV8GGW2N7Z8J71NGMQXDJ` · status: in_progress
+`01M73MV8GGW2N7Z8J71NGMQXDJ` · status: done
 
 ### Release v0.24.12
 `01M2XT2DGDWA6MYZZXCABSEMXW` · status: done
