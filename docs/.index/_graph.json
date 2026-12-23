@@ -3946,6 +3946,11 @@
    "type": "belongs-to"
   },
   {
+   "from": "item/01MAGA1AYMYPWJAQ3987PAZBWY",
+   "to": "pr/257",
+   "type": "lands-in"
+  },
+  {
    "from": "item/01MAHPDN78QDC1F2EE526HAXCB",
    "to": "release/v0.25.3",
    "type": "targets"
@@ -8447,7 +8452,7 @@
   },
   "item/01MAGA1AYMYPWJAQ3987PAZBWY": {
    "doc_type": "item",
-   "status": "todo",
+   "status": "done",
    "title": "Say so when the list of hand-written wiki pages cannot be read"
   },
   "item/01MAHMZRD9E13DHRZT0V0FQ1Q6": {
@@ -8682,6 +8687,9 @@
    "doc_type": "pr"
   },
   "pr/238": {
+   "doc_type": "pr"
+  },
+  "pr/257": {
    "doc_type": "pr"
   },
   "pr/268": {

@@ -280,8 +280,9 @@ def plan(manifest: Dict[str, Any],
     manifest): if a frozen page's prose changed since last publish, that is
     a frozen-doc edit — stop, do not publish.
 
-    A page in `hand_written` is always skipped: people write it on the wiki,
-    and the generated one would replace their text.
+    A page in `hand_written` is always skipped, before the frozen guard:
+    people write it on the wiki, and the generated one would replace their
+    text.
     """
     ledger = ledger if ledger is not None else load()
     publish: List[Dict[str, Any]] = []
@@ -307,6 +308,9 @@ def plan(manifest: Dict[str, Any],
         key = page.get("wiki_key")
         if not key:
             continue
+        if key in hand_written:
+            skip.append({"wiki_key": key, "reason": "hand-written on the wiki"})
+            continue
         entry = ledger.get(key) or {}
         src_hash = page.get("source_hash")
         led_hash = entry.get("source_hash")
@@ -317,9 +321,6 @@ def plan(manifest: Dict[str, Any],
                 "manifest_source_hash": src_hash,
                 "ledger_source_hash": led_hash,
             })
-            continue
-        if key in hand_written:
-            skip.append({"wiki_key": key, "reason": "hand-written on the wiki"})
             continue
         rh = page.get("render_hash")
         if rh and entry.get("render_hash") == rh:

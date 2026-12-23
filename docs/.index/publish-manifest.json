@@ -1,5 +1,5 @@
 {
- "git_hash": "6890e60",
+ "git_hash": "8c9ca3e",
  "pages": [
   {
    "frozen": false,
@@ -45,7 +45,7 @@
    "frozen": false,
    "page_name": "Index-Traceability",
    "render": "as-is",
-   "render_hash": "2f214f42e93d",
+   "render_hash": "f71f8c9cdce0",
    "source": "docs/.index/rendered/traceability.md",
    "title": "Traceability Index",
    "truth_state": "current",
@@ -200,6 +200,16 @@
    "title": "PR #238",
    "truth_state": "not tracked",
    "wiki_key": "pr/238"
+  },
+  {
+   "frozen": false,
+   "page_name": "PR-257",
+   "render": "as-is",
+   "render_hash": "92168fb7c79d",
+   "source": "docs/.index/rendered/prs/257.md",
+   "title": "PR #257",
+   "truth_state": "not tracked",
+   "wiki_key": "pr/257"
   },
   {
    "frozen": false,
@@ -5575,10 +5585,10 @@
    "frozen": false,
    "page_name": "Ticket-01MAGA1AYMYPWJAQ3987PAZBWY",
    "render": "as-is",
-   "render_hash": "51306fb34e2f",
+   "render_hash": "51fe4bc30435",
    "source": "docs/.index/rendered/tickets/01MAGA1AYMYPWJAQ3987PAZBWY.md",
    "title": "Say so when the list of hand-written wiki pages cannot be read",
-   "truth_state": "open",
+   "truth_state": "done",
    "wiki_key": "item/01MAGA1AYMYPWJAQ3987PAZBWY"
   },
   {
@@ -5760,9 +5770,9 @@
    "frozen": false,
    "page_name": "CLI-Reference",
    "render": "doc+banner",
-   "render_hash": "b209b1bf229e",
+   "render_hash": "fb61283046c9",
    "source": "docs/user_guide/cli-reference.md",
-   "source_hash": "185ff9fe1042",
+   "source_hash": "bc883c043e39",
    "title": "WikiTicket SDD \u2014 CLI Reference",
    "truth_state": "current",
    "wiki_key": "cli-reference"
@@ -6596,13 +6606,13 @@
    "wiki_key": "plugin-guide"
   },
   {
-   "banner": "> **Current** : this is the living version; regenerated at 2026-12-23T15:30:18Z. Historical snapshots are linked from [[Index-Releases]].",
+   "banner": "> **Current** : this is the living version; regenerated at 2026-12-23T15:35:19Z. Historical snapshots are linked from [[Index-Releases]].",
    "frozen": false,
    "page_name": "Roadmap",
    "render": "doc+banner",
-   "render_hash": "aa9efc4251e3",
+   "render_hash": "f95081260def",
    "source": "docs/roadmap.md",
-   "source_hash": "4f00d73cb4d1",
+   "source_hash": "9f6f805d76d5",
    "title": "Roadmap",
    "truth_state": "current",
    "wiki_key": "roadmap"
@@ -7104,9 +7114,9 @@
    "frozen": false,
    "page_name": "Worklog-Spec",
    "render": "doc+banner",
-   "render_hash": "085fd9960e58",
+   "render_hash": "293e724947eb",
    "source": "docs/worklog-spec.md",
-   "source_hash": "75d3567219c1",
+   "source_hash": "4e6f5add225f",
    "title": "Worklog: Visible-WIP Work Tracking Spec",
    "truth_state": "current",
    "wiki_key": "spec"

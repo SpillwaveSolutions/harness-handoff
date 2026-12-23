@@ -1388,7 +1388,12 @@ def cmd_wiki_plan(a):
         sys.exit(f"worklog: cannot read {path}: {e}")
     if not isinstance(manifest, dict):
         sys.exit(f"worklog: {path} is not a JSON object")
-    hand_written = wiki_flavor.hand_written_pages()
+    try:
+        hand_written = wiki_flavor.hand_written_pages()
+    except wiki_flavor.ConfigError as e:
+        sys.exit("worklog: cannot tell which wiki pages are hand-written, so "
+                 "nothing is offered for publish. Fix wiki.hand_written in "
+                 f"{wiki_flavor.CONFIG}: {e}")
     result = published.plan(manifest, published.load(), hand_written)
     unknown = set(hand_written) - {
         page["wiki_key"] for part in ("publish", "skip", "frozen_violations")

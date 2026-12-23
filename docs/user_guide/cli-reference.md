@@ -591,7 +591,8 @@ drift — do not publish. wiki-publish runs this instead of hashing files.
 
 To keep a page that people write on the wiki itself, name its wiki key in
 `.work/config.yml`. `wiki-plan` then puts it in `skip` and never offers the
-generated page. It warns about a key that names no page.
+generated page. It warns about a key that names no page. When it cannot read
+the setting or the config file, it stops with a message and prints no plan.
 
 ```yaml
 wiki:

@@ -14,7 +14,8 @@ _The evidence chain: plan → item → ticket → code → release, forward and 
 `01MAHMZRD9E13DHRZT0V0FQ1Q6` · status: todo
 
 ### Say so when the list of hand-written wiki pages cannot be read
-`01MAGA1AYMYPWJAQ3987PAZBWY` · status: todo
+`01MAGA1AYMYPWJAQ3987PAZBWY` · status: done
+- lands-in: pr/257
 
 ### Decide whether the archive needs a size limit per item
 `01MAG7SY9RW08D8KRVEQA3NPKV` · status: todo

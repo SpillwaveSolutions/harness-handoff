@@ -18,8 +18,9 @@ re-implement the rules.
    `worklog ia-index` (`worklog ia-render --check` tells you).
 2. `bin/wiki-ticket/worklog wiki-plan` — reads the manifest and the folded ledger.
    Prints JSON `{publish, skip, frozen_violations}`.
-3. If the command exits 1, `frozen_violations` is a frozen-doc **source**
-   edit (body hash drifted). Stop and report. Do not publish.
+3. If the command exits 1, stop and report. Do not publish. Either
+   `frozen_violations` names a frozen-doc **source** edit (body hash
+   drifted), or it printed no plan and the message says what it cannot read.
 4. Publish only the pages in `publish`. `skip` is already on the wiki
    (`render_hash` match), or people write it there
    (`wiki.hand_written` in `.work/config.yml`). A frozen page whose **banner** moved has a new

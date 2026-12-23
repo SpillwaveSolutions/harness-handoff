@@ -190,9 +190,46 @@ class TestCli(Sandbox):
             p = run(self.dir, "wiki-plan", "--manifest", "m.json")
             with self.subTest(config=text):
                 self.assertEqual(p.returncode, 0, p.stderr)
-                self.assertEqual([row["wiki_key"] for row in
-                                  json.loads(p.stdout)["publish"]], offered)
+                plan = json.loads(p.stdout)
+                self.assertEqual([row["wiki_key"] for row in plan["publish"]],
+                                 offered)
+                self.assertEqual(plan["skip"], [
+                    {"wiki_key": key, "reason": "hand-written on the wiki"}
+                    for key in ("home", "roadmap", "guide")
+                    if key not in offered])
                 self.assertEqual("names no page" in p.stderr, warned)
+
+    def test_wiki_plan_stops_when_it_cannot_read_the_setting(self):
+        """A page dropped in silence would be overwritten on the wiki."""
+        with open("m.json", "w", encoding="utf-8") as fh:
+            json.dump({"pages": [{"wiki_key": "home", "source": "home.md",
+                                  "render_hash": "r1"}]}, fh)
+        with open(".work/config.yml", "w", encoding="utf-8") as fh:
+            fh.write("wiki:\n  hand_written: [home\n")
+        p = run(self.dir, "wiki-plan", "--manifest", "m.json")
+        self.assertEqual(p.returncode, 1)
+        self.assertEqual(p.stdout, "")
+        self.assertIn("Fix wiki.hand_written in .work/config.yml", p.stderr)
+        self.assertNotIn("Traceback", p.stderr)
+
+    @unittest.skipIf(os.geteuid() == 0, "root reads a file with no mode bits")
+    def test_wiki_plan_stops_when_it_may_not_open_the_config(self):
+        with open("m.json", "w", encoding="utf-8") as fh:
+            json.dump({"pages": [{"wiki_key": "home", "source": "home.md",
+                                  "render_hash": "r1"}]}, fh)
+        with open(".work/config.yml", "w", encoding="utf-8") as fh:
+            fh.write("wiki:\n  hand_written: [home]\n")
+        for path, mode in ((".work/config.yml", 0o000), (".work", 0o600)):
+            before = os.stat(path).st_mode
+            os.chmod(path, mode)
+            try:
+                p = run(self.dir, "wiki-plan", "--manifest", "m.json")
+            finally:
+                os.chmod(path, before)
+            with self.subTest(path=path):
+                self.assertEqual(p.returncode, 1)
+                self.assertEqual(p.stdout, "")
+                self.assertIn("cannot read the file", p.stderr)
 
     def test_wiki_add_missing_file(self):
         p = run(self.dir, "wiki-add", "nope.md", "--key", "k", "--title", "T")
@@ -235,6 +272,15 @@ class TestPlan(unittest.TestCase):
                              ["home/more"])
             self.assertEqual(r["skip"], [
                 {"wiki_key": "home", "reason": "hand-written on the wiki"}])
+
+    def test_a_hand_written_page_is_skipped_before_the_frozen_guard(self):
+        r = published.plan(
+            {"pages": [self.page("home", frozen=True, source_hash="NEW",
+                                 render_hash="r2")]},
+            {"home": {"source_hash": "OLD", "render_hash": "r1"}}, ["home"])
+        self.assertEqual(r["frozen_violations"], [])
+        self.assertEqual(r["publish"], [])
+        self.assertEqual([p["wiki_key"] for p in r["skip"]], ["home"])
 
     def test_banner_change_publishes_frozen_page(self):
         """Frozen source_hash matches; render_hash moved (banner). Publish."""
