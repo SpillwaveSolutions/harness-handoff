@@ -2,6 +2,9 @@
 
 _The evidence chain: plan → item → ticket → code → release, forward and backward. Generated from `docs/.index/_graph.json`; do not edit._
 
+### Record the sponsor's approval when a parent is closed with force and approve
+`01MAHMZRD9E13DHRZT0V0FQ1Q6` · status: todo
+
 ### Say so when the list of hand-written wiki pages cannot be read
 `01MAGA1AYMYPWJAQ3987PAZBWY` · status: in_progress
 
@@ -118,12 +121,12 @@ _The evidence chain: plan → item → ticket → code → release, forward and 
 - targets: release/v0.25.2
 
 ### Run the audit after the 20th close and publish every result
-`01MAFGZTBG6YN9D345MMKZQXVT` · status: todo
+`01MAFGZTBG6YN9D345MMKZQXVT` · status: done
 - belongs-to: Evidence audit for Release 2
 - produced-by: [[Plan-release-2-evidence-audit]]
 
 ### Work the next 20 tickets through checkpoints and independent verdicts
-`01MAFGZTBG6YN9D345MMKZQXVR` · status: in_progress
+`01MAFGZTBG6YN9D345MMKZQXVR` · status: done
 - belongs-to: Evidence audit for Release 2
 - produced-by: [[Plan-release-2-evidence-audit]]
 

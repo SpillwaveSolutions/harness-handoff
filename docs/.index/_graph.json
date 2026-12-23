@@ -8262,12 +8262,12 @@
   },
   "item/01MAFGZTBG6YN9D345MMKZQXVR": {
    "doc_type": "item",
-   "status": "in_progress",
+   "status": "done",
    "title": "Work the next 20 tickets through checkpoints and independent verdicts"
   },
   "item/01MAFGZTBG6YN9D345MMKZQXVT": {
    "doc_type": "item",
-   "status": "todo",
+   "status": "done",
    "title": "Run the audit after the 20th close and publish every result"
   },
   "item/01MAFHQS8KTZ0BT2T7KXBR2VG0": {
@@ -8439,6 +8439,11 @@
    "doc_type": "item",
    "status": "in_progress",
    "title": "Say so when the list of hand-written wiki pages cannot be read"
+  },
+  "item/01MAHMZRD9E13DHRZT0V0FQ1Q6": {
+   "doc_type": "item",
+   "status": "todo",
+   "title": "Record the sponsor's approval when a parent is closed with force and approve"
   },
   "plan/2026-07-17_worklog-core_plan": {
    "doc_type": "plan",
