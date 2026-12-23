@@ -2,6 +2,14 @@
 
 _The evidence chain: plan → item → ticket → code → release, forward and backward. Generated from `docs/.index/_graph.json`; do not edit._
 
+### Close the gaps the council found in the local merge checks
+`01MAHRC1TF314257HXMT84N2B9` · status: done
+- targets: release/v0.25.3
+
+### Run the merge checks locally instead of on GitHub Actions
+`01MAHPDN78QDC1F2EE526HAXCB` · status: done
+- targets: release/v0.25.3
+
 ### Record the sponsor's approval when a parent is closed with force and approve
 `01MAHMZRD9E13DHRZT0V0FQ1Q6` · status: todo
 
