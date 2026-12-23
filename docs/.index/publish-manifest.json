@@ -1,5 +1,5 @@
 {
- "git_hash": "26b7ff4",
+ "git_hash": "91b9786",
  "pages": [
   {
    "frozen": false,
@@ -45,7 +45,7 @@
    "frozen": false,
    "page_name": "Index-Traceability",
    "render": "as-is",
-   "render_hash": "6c5c952c6ba0",
+   "render_hash": "40b2584f48a5",
    "source": "docs/.index/rendered/traceability.md",
    "title": "Traceability Index",
    "truth_state": "current",
@@ -5085,10 +5085,10 @@
    "frozen": false,
    "page_name": "Ticket-01M73MV8GGW2N7Z8J71NGMQXDJ",
    "render": "as-is",
-   "render_hash": "7fa995e2d1c9",
+   "render_hash": "04d78540e28f",
    "source": "docs/.index/rendered/tickets/01M73MV8GGW2N7Z8J71NGMQXDJ.md",
    "title": "Install the CLI under bin/wiki-ticket",
-   "truth_state": "open",
+   "truth_state": "done",
    "wiki_key": "item/01M73MV8GGW2N7Z8J71NGMQXDJ"
   },
   {
@@ -5185,7 +5185,7 @@
    "frozen": false,
    "page_name": "Ticket-01MAFGZTB5XZJ9YR45126AH2TF",
    "render": "as-is",
-   "render_hash": "dd793dc0d42b",
+   "render_hash": "f269194d440b",
    "source": "docs/.index/rendered/tickets/01MAFGZTB5XZJ9YR45126AH2TF.md",
    "title": "Evidence audit for Release 2",
    "truth_state": "open",
@@ -5275,10 +5275,10 @@
    "frozen": false,
    "page_name": "Ticket-01MAFR9MA1Y6ZT54TMH45JX549",
    "render": "as-is",
-   "render_hash": "03c04f416ef7",
+   "render_hash": "0913fd1b1900",
    "source": "docs/.index/rendered/tickets/01MAFR9MA1Y6ZT54TMH45JX549.md",
    "title": "Test close results through merge-rescue",
-   "truth_state": "open",
+   "truth_state": "done",
    "wiki_key": "item/01MAFR9MA1Y6ZT54TMH45JX549"
   },
   {
@@ -5295,10 +5295,10 @@
    "frozen": false,
    "page_name": "Ticket-01MAFT5A84BQF1FC65B2KD7P4Y",
    "render": "as-is",
-   "render_hash": "2e53d7bc02f9",
+   "render_hash": "50c9820cb8d9",
    "source": "docs/.index/rendered/tickets/01MAFT5A84BQF1FC65B2KD7P4Y.md",
    "title": "Give the evidence audit's functions clearer names",
-   "truth_state": "open",
+   "truth_state": "done",
    "wiki_key": "item/01MAFT5A84BQF1FC65B2KD7P4Y"
   },
   {
@@ -5315,10 +5315,10 @@
    "frozen": false,
    "page_name": "Ticket-01MAFVP1WJEYK2MQR0NGS8PJ6S",
    "render": "as-is",
-   "render_hash": "27f2544f9bab",
+   "render_hash": "ba58edf463ad",
    "source": "docs/.index/rendered/tickets/01MAFVP1WJEYK2MQR0NGS8PJ6S.md",
    "title": "Bound the time that archive pruning takes with a test",
-   "truth_state": "open",
+   "truth_state": "done",
    "wiki_key": "item/01MAFVP1WJEYK2MQR0NGS8PJ6S"
   },
   {
@@ -5355,10 +5355,10 @@
    "frozen": false,
    "page_name": "Ticket-01MAFWZMN6Z0HHF95QS081TQ9V",
    "render": "as-is",
-   "render_hash": "e16fc4dbab6f",
+   "render_hash": "18e40964f160",
    "source": "docs/.index/rendered/tickets/01MAFWZMN6Z0HHF95QS081TQ9V.md",
    "title": "Make a late cancel read the same before and after a compaction",
-   "truth_state": "in-progress",
+   "truth_state": "open",
    "wiki_key": "item/01MAFWZMN6Z0HHF95QS081TQ9V"
   },
   {
@@ -5375,10 +5375,10 @@
    "frozen": false,
    "page_name": "Ticket-01MAG003NDTG8NS68M7JCPACZD",
    "render": "as-is",
-   "render_hash": "d34a929dd4e4",
+   "render_hash": "7f62f1786a3d",
    "source": "docs/.index/rendered/tickets/01MAG003NDTG8NS68M7JCPACZD.md",
    "title": "Keep the time an item was last not done in its snapshot",
-   "truth_state": "in-progress",
+   "truth_state": "open",
    "wiki_key": "item/01MAG003NDTG8NS68M7JCPACZD"
   },
   {
@@ -5423,6 +5423,66 @@
   },
   {
    "frozen": false,
+   "page_name": "Ticket-01MAG2DVDKAM0JPPB3P6Q15RBM",
+   "render": "as-is",
+   "render_hash": "4f4c241099dc",
+   "source": "docs/.index/rendered/tickets/01MAG2DVDKAM0JPPB3P6Q15RBM.md",
+   "title": "merge-rescue stops when a branch changed an open item that main compacted",
+   "truth_state": "done",
+   "wiki_key": "item/01MAG2DVDKAM0JPPB3P6Q15RBM"
+  },
+  {
+   "frozen": false,
+   "page_name": "Ticket-01MAG2DVNYD4MNAXH5RQTEFHQC",
+   "render": "as-is",
+   "render_hash": "036418e7ec1b",
+   "source": "docs/.index/rendered/tickets/01MAG2DVNYD4MNAXH5RQTEFHQC.md",
+   "title": "Let merge-rescue finish when both branches changed one item",
+   "truth_state": "open",
+   "wiki_key": "item/01MAG2DVNYD4MNAXH5RQTEFHQC"
+  },
+  {
+   "frozen": false,
+   "page_name": "Ticket-01MAG2M5YDW8CGW3K98BBMYR8K",
+   "render": "as-is",
+   "render_hash": "cc29ccde8e37",
+   "source": "docs/.index/rendered/tickets/01MAG2M5YDW8CGW3K98BBMYR8K.md",
+   "title": "Ignore a close result that names another close",
+   "truth_state": "done",
+   "wiki_key": "item/01MAG2M5YDW8CGW3K98BBMYR8K"
+  },
+  {
+   "frozen": false,
+   "page_name": "Ticket-01MAG2M65M8KQ8QNDFEQNP1QCN",
+   "render": "as-is",
+   "render_hash": "d7dc30b98592",
+   "source": "docs/.index/rendered/tickets/01MAG2M65M8KQ8QNDFEQNP1QCN.md",
+   "title": "Compact a log whose not_done_at is not text",
+   "truth_state": "done",
+   "wiki_key": "item/01MAG2M65M8KQ8QNDFEQNP1QCN"
+  },
+  {
+   "frozen": false,
+   "page_name": "Ticket-01MAG2M6CKH4X2XFW1PF300D2R",
+   "render": "as-is",
+   "render_hash": "fad2cc72d613",
+   "source": "docs/.index/rendered/tickets/01MAG2M6CKH4X2XFW1PF300D2R.md",
+   "title": "Test an empty tracker answer through the fake tracker",
+   "truth_state": "done",
+   "wiki_key": "item/01MAG2M6CKH4X2XFW1PF300D2R"
+  },
+  {
+   "frozen": false,
+   "page_name": "Ticket-01MAG2VP2ZD5E7DW8CCDHK0C1P",
+   "render": "as-is",
+   "render_hash": "3c4794228fa4",
+   "source": "docs/.index/rendered/tickets/01MAG2VP2ZD5E7DW8CCDHK0C1P.md",
+   "title": "Repeated compaction hides a change that a branch still has to merge",
+   "truth_state": "done",
+   "wiki_key": "item/01MAG2VP2ZD5E7DW8CCDHK0C1P"
+  },
+  {
+   "frozen": false,
    "page_name": "Ticket-01MAG39JKY3A9MEE2ETB1B16WG",
    "render": "as-is",
    "render_hash": "5edbf37c7378",
@@ -5430,6 +5490,76 @@
    "title": "Repeated compaction hides a change that a branch still has to merge",
    "truth_state": "done",
    "wiki_key": "item/01MAG39JKY3A9MEE2ETB1B16WG"
+  },
+  {
+   "frozen": false,
+   "page_name": "Ticket-01MAG3ZKTJZR48HX4DT2FTFRF4",
+   "render": "as-is",
+   "render_hash": "64c9b484984c",
+   "source": "docs/.index/rendered/tickets/01MAG3ZKTJZR48HX4DT2FTFRF4.md",
+   "title": "Keep the copy of an open conflict in place with its snapshot",
+   "truth_state": "done",
+   "wiki_key": "item/01MAG3ZKTJZR48HX4DT2FTFRF4"
+  },
+  {
+   "frozen": false,
+   "page_name": "Ticket-01MAG3ZM3H0WQ5HF57192630VZ",
+   "render": "as-is",
+   "render_hash": "332a571c04ea",
+   "source": "docs/.index/rendered/tickets/01MAG3ZM3H0WQ5HF57192630VZ.md",
+   "title": "Cut the CI runs that each compaction costs open pull requests",
+   "truth_state": "open",
+   "wiki_key": "item/01MAG3ZM3H0WQ5HF57192630VZ"
+  },
+  {
+   "frozen": false,
+   "page_name": "Ticket-01MAG6EZ9F5XKW494TYHB0M1W5",
+   "render": "as-is",
+   "render_hash": "8f85775dfd2c",
+   "source": "docs/.index/rendered/tickets/01MAG6EZ9F5XKW494TYHB0M1W5.md",
+   "title": "Decide how the audit reads a mark made between two log lines",
+   "truth_state": "open",
+   "wiki_key": "item/01MAG6EZ9F5XKW494TYHB0M1W5"
+  },
+  {
+   "frozen": false,
+   "page_name": "Ticket-01MAG6EZCC4KG2E98A1KM3S72A",
+   "render": "as-is",
+   "render_hash": "43cc7aec5e6e",
+   "source": "docs/.index/rendered/tickets/01MAG6EZCC4KG2E98A1KM3S72A.md",
+   "title": "Detect events written into the work log by hand",
+   "truth_state": "open",
+   "wiki_key": "item/01MAG6EZCC4KG2E98A1KM3S72A"
+  },
+  {
+   "frozen": false,
+   "page_name": "Ticket-01MAG6EZFCQMGSFKGNCNVCECG1",
+   "render": "as-is",
+   "render_hash": "455a2fbc60e9",
+   "source": "docs/.index/rendered/tickets/01MAG6EZFCQMGSFKGNCNVCECG1.md",
+   "title": "Stop done.jsonl from growing for a closed item with an open conflict",
+   "truth_state": "done",
+   "wiki_key": "item/01MAG6EZFCQMGSFKGNCNVCECG1"
+  },
+  {
+   "frozen": false,
+   "page_name": "Ticket-01MAG7SY5KH4S5AR36718WSJ5N",
+   "render": "as-is",
+   "render_hash": "15b233c933bc",
+   "source": "docs/.index/rendered/tickets/01MAG7SY5KH4S5AR36718WSJ5N.md",
+   "title": "Keep a snapshot that a later update is based on",
+   "truth_state": "open",
+   "wiki_key": "item/01MAG7SY5KH4S5AR36718WSJ5N"
+  },
+  {
+   "frozen": false,
+   "page_name": "Ticket-01MAG7SY9RW08D8KRVEQA3NPKV",
+   "render": "as-is",
+   "render_hash": "c4ab43f93562",
+   "source": "docs/.index/rendered/tickets/01MAG7SY9RW08D8KRVEQA3NPKV.md",
+   "title": "Decide whether the archive needs a size limit per item",
+   "truth_state": "open",
+   "wiki_key": "item/01MAG7SY9RW08D8KRVEQA3NPKV"
   },
   {
    "banner": "> **Current** : this is the living version. Historical snapshots are linked from [[Index-Releases]].",
@@ -6416,13 +6546,13 @@
    "wiki_key": "plugin-guide"
   },
   {
-   "banner": "> **Current** : this is the living version; regenerated at 2026-12-23T00:13:46Z. Historical snapshots are linked from [[Index-Releases]].",
+   "banner": "> **Current** : this is the living version; regenerated at 2026-12-23T01:40:12Z. Historical snapshots are linked from [[Index-Releases]].",
    "frozen": false,
    "page_name": "Roadmap",
    "render": "doc+banner",
-   "render_hash": "903843f8182c",
+   "render_hash": "9e92f69100b5",
    "source": "docs/roadmap.md",
-   "source_hash": "378726076fd9",
+   "source_hash": "9d22252baf8d",
    "title": "Roadmap",
    "truth_state": "current",
    "wiki_key": "roadmap"
@@ -6924,9 +7054,9 @@
    "frozen": false,
    "page_name": "Worklog-Spec",
    "render": "doc+banner",
-   "render_hash": "52c3441a2710",
+   "render_hash": "4da418b06794",
    "source": "docs/worklog-spec.md",
-   "source_hash": "46f38d8c34de",
+   "source_hash": "96df9a8174c7",
    "title": "Worklog: Visible-WIP Work Tracking Spec",
    "truth_state": "current",
    "wiki_key": "spec"

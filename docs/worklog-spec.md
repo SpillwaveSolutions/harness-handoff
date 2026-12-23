@@ -373,8 +373,10 @@ Compaction is the only operation that rewrites a file, and therefore the only on
    not evicted while a child is still in `done.jsonl` or open; an archived child
    does not hold its parent back. The "already snapshotted" check in step 5 folds
    `done.jsonl + archive.jsonl`, so an archived item is not re-snapshotted into
-   `done.jsonl`. The archive is pruned of currently-open items, of items refreshed
-   into `done.jsonl` this run, and of older duplicate snapshots (newest `ev` wins).
+   `done.jsonl`. The archive is pruned of currently-open items, and of snapshots
+   that a later written one repeats in everything the fold reads. Every other
+   snapshot stays: it can hold a close result, or the time the item was not done,
+   that a line from a branch still needs.
    A line in `archive.jsonl` that does not parse is dropped with a warning, the
    same as `done.jsonl`. `.work/config.yml` `retention:` may override the numbers;
    a missing block uses the defaults, and an ignored value (negative, non-integer,

@@ -2,8 +2,47 @@
 
 _The evidence chain: plan → item → ticket → code → release, forward and backward. Generated from `docs/.index/_graph.json`; do not edit._
 
+### Decide whether the archive needs a size limit per item
+`01MAG7SY9RW08D8KRVEQA3NPKV` · status: todo
+
+### Keep a snapshot that a later update is based on
+`01MAG7SY5KH4S5AR36718WSJ5N` · status: todo
+
+### Stop done.jsonl from growing for a closed item with an open conflict
+`01MAG6EZFCQMGSFKGNCNVCECG1` · status: done
+
+### Detect events written into the work log by hand
+`01MAG6EZCC4KG2E98A1KM3S72A` · status: todo
+
+### Decide how the audit reads a mark made between two log lines
+`01MAG6EZ9F5XKW494TYHB0M1W5` · status: todo
+
+### Cut the CI runs that each compaction costs open pull requests
+`01MAG3ZM3H0WQ5HF57192630VZ` · status: todo
+
+### Keep the copy of an open conflict in place with its snapshot
+`01MAG3ZKTJZR48HX4DT2FTFRF4` · status: done
+
 ### Repeated compaction hides a change that a branch still has to merge
 `01MAG39JKY3A9MEE2ETB1B16WG` · status: done
+
+### Repeated compaction hides a change that a branch still has to merge
+`01MAG2VP2ZD5E7DW8CCDHK0C1P` · status: cancelled
+
+### Test an empty tracker answer through the fake tracker
+`01MAG2M6CKH4X2XFW1PF300D2R` · status: done
+
+### Compact a log whose not_done_at is not text
+`01MAG2M65M8KQ8QNDFEQNP1QCN` · status: done
+
+### Ignore a close result that names another close
+`01MAG2M5YDW8CGW3K98BBMYR8K` · status: done
+
+### Let merge-rescue finish when both branches changed one item
+`01MAG2DVNYD4MNAXH5RQTEFHQC` · status: todo
+
+### merge-rescue stops when a branch changed an open item that main compacted
+`01MAG2DVDKAM0JPPB3P6Q15RBM` · status: done
 
 ### Decide which wiki titles should stop saying WikiTicket SDD
 `01MAG1JJ975AB4GQEVNZ0KT8JD` · status: todo
@@ -18,7 +57,7 @@ _The evidence chain: plan → item → ticket → code → release, forward and 
 `01MAG04DDYR8XHY730SSMRW3JV` · status: todo
 
 ### Keep the time an item was last not done in its snapshot
-`01MAG003NDTG8NS68M7JCPACZD` · status: in_progress
+`01MAG003NDTG8NS68M7JCPACZD` · status: todo
 - belongs-to: Evidence audit for Release 2
 
 ### Ignore a hand-written change to the recorded close results
@@ -26,7 +65,7 @@ _The evidence chain: plan → item → ticket → code → release, forward and 
 - belongs-to: Evidence audit for Release 2
 
 ### Make a late cancel read the same before and after a compaction
-`01MAFWZMN6Z0HHF95QS081TQ9V` · status: in_progress
+`01MAFWZMN6Z0HHF95QS081TQ9V` · status: todo
 - belongs-to: Evidence audit for Release 2
 
 ### Replace the old post-merge job name in messages and comments
@@ -39,7 +78,7 @@ _The evidence chain: plan → item → ticket → code → release, forward and 
 `01MAFWN7KHTV9SAWEP0KN12AGE` · status: done
 
 ### Bound the time that archive pruning takes with a test
-`01MAFVP1WJEYK2MQR0NGS8PJ6S` · status: todo
+`01MAFVP1WJEYK2MQR0NGS8PJ6S` · status: done
 - belongs-to: Evidence audit for Release 2
 
 ### Split the archive pruning in compaction into smaller steps
@@ -47,7 +86,7 @@ _The evidence chain: plan → item → ticket → code → release, forward and 
 - belongs-to: Evidence audit for Release 2
 
 ### Give the evidence audit's functions clearer names
-`01MAFT5A84BQF1FC65B2KD7P4Y` · status: todo
+`01MAFT5A84BQF1FC65B2KD7P4Y` · status: done
 - belongs-to: Evidence audit for Release 2
 
 ### Refuse a done status set by hand with ingest
@@ -55,7 +94,7 @@ _The evidence chain: plan → item → ticket → code → release, forward and 
 - belongs-to: Evidence audit for Release 2
 
 ### Test close results through merge-rescue
-`01MAFR9MA1Y6ZT54TMH45JX549` · status: todo
+`01MAFR9MA1Y6ZT54TMH45JX549` · status: done
 - belongs-to: Evidence audit for Release 2
 
 ### Test the evidence audit on a fixed copy of real logs
@@ -147,7 +186,7 @@ _The evidence chain: plan → item → ticket → code → release, forward and 
 `01M9NJ76VPRRDQHHP9TTBQ394S` · status: done
 
 ### Install the CLI under bin/wiki-ticket
-`01M73MV8GGW2N7Z8J71NGMQXDJ` · status: todo
+`01M73MV8GGW2N7Z8J71NGMQXDJ` · status: done
 
 ### Release v0.24.12
 `01M2XT2DGDWA6MYZZXCABSEMXW` · status: done

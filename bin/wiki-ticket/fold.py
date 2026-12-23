@@ -34,9 +34,10 @@ Close results (O-004). `close_results` holds what each close rested on, and
 `worklog audit` reads it. The rules:
   1. Nothing removes an entry or a flag on it (`undone`, `snapshot`). When
      snapshots meet, their entries are joined: two that differ only in flags
-     become one with the flags of both, and any others both stay. An event
-     after the create can only add entries: one that sets or deletes the
-     field is written by hand, and that part of it is ignored.
+     become one with the flags of both, and any others both stay. A close or
+     an update that sets the item done can add the result of its own close, and no
+     event can do anything else to the field: that part was written by hand,
+     and it is ignored.
   2. While the item is not done, its entries are marked `undone`, and they
      stay so. An entry that one side of a merge has undone is undone. An
      entry is also undone when it is older than an event that left
@@ -57,8 +58,8 @@ Close results (O-004). `close_results` holds what each close rested on, and
 With 1 and 5 a stamped snapshot adds nothing, so compaction does not change
 what the audit reads.
 
-Every branch of the fold that can change a status calls `_track_close` and
-`_note_not_done`. A new op that can change one must call them too.
+Every branch of the fold that can change a status calls `_update_close_entries`
+and `_note_not_done`. A new op that can change one must call them too.
 """
 
 import json
@@ -230,7 +231,8 @@ def dedupe_and_sort(events: List[Dict[str, Any]], result: FoldResult) -> List[Di
             continue
         seen[key] = ev
     # Two snapshots can have folded up to one event. The later one also knows
-    # what the earlier one said.
+    # what the earlier one said. By `ev`, each copy of a conflict follows its
+    # own snapshot.
     return sorted(seen.values(), key=lambda ev: (position(ev), ev["ev"]))
 
 
@@ -253,8 +255,12 @@ def position(ev: Dict[str, Any]) -> Tuple[str, int]:
     event, so the later event wins rather than being replaced. Legacy
     snapshots carry no `through` and fall back to their own `ev`, which is
     exactly how they sorted before.
+
+    A compaction also writes each open conflict of the item again. Such a copy
+    has the `through` of its snapshot and applies right after it, so a later
+    snapshot replaces both.
     """
-    if ev.get("op") == "snapshot" and ev.get("through"):
+    if ev.get("op") in ("snapshot", "conflict") and ev.get("through"):
         return (ev["through"], 0)
     return (ev["ev"], 1)
 
@@ -327,21 +333,21 @@ def _drop_close_records(item: Dict[str, Any]) -> None:
 UNRECORDED = "unrecorded"
 
 
-def _close_results(item: Dict[str, Any]) -> List[Any]:
+def _close_entries(item: Dict[str, Any]) -> List[Any]:
     """The item's `close_results`. Anything but a list is kept as the one
     entry of a list, which the audit then names as unreadable."""
-    results = item.get("close_results")
-    if results is None:
+    entries = item.get("close_results")
+    if entries is None:
         return []
-    if not isinstance(results, list):
-        results = item["close_results"] = [results]
-    return results
+    if not isinstance(entries, list):
+        entries = item["close_results"] = [entries]
+    return entries
 
 
 RESULT_FLAGS = ("undone", "snapshot")
 
 
-def _split_flags(entry: Any) -> Tuple[Any, set]:
+def _content_and_flags(entry: Any) -> Tuple[Any, set]:
     """(the entry without its flags, the flags that are set)."""
     if not isinstance(entry, dict):
         return entry, set()
@@ -349,62 +355,95 @@ def _split_flags(entry: Any) -> Tuple[Any, set]:
             {f for f in RESULT_FLAGS if entry.get(f)})
 
 
-def _without_result_edits(ev: Dict[str, Any]) -> Dict[str, Any]:
-    """`ev` without a set or a delete of `close_results` (rule 1)."""
-    edits = [k for k in ("set", "del") if "close_results" in (ev.get(k) or {})]
-    return dict(ev, **{k: {f: v for f, v in ev[k].items()
-                           if f != "close_results"} for k in edits}) \
-        if edits else ev
+def _is_own_result(ev: Dict[str, Any], entry: Any) -> bool:
+    """False for an entry on an event that does not close the item as done, and
+    for one that names the close of another event. Before 0.25.3, merge-rescue gave
+    a close a new id and left the first one, `rescued_from`, in its result. An
+    entry with no readable id stays, and the audit reports it."""
+    if ev["op"] not in ("close", "update") \
+            or (ev.get("set") or {}).get("status") != "done":
+        return False
+    return not isinstance(entry, dict) or not isinstance(entry.get("ev"), str) \
+        or entry["ev"] in (ev["ev"], ev.get("rescued_from"))
 
 
-def _join_results(mine: List[Any], more: List[Any]) -> List[Any]:
-    """`mine` with every entry and every flag of `more` (rule 1)."""
-    mine = list(mine)
-    for entry in more:
-        bare, flags = _split_flags(entry)
-        same = [n for n, m in enumerate(mine) if _split_flags(m)[0] == bare]
-        if not same:
-            mine.append(entry)
-        elif not any(flags <= _split_flags(mine[n])[1] for n in same):
+def _ignore_result_edits(ev: Dict[str, Any]) -> Dict[str, Any]:
+    """`ev` with no change to `close_results` but its own result (rule 1)."""
+    clean = dict(ev)
+    for part in ("set", "del"):
+        if "close_results" in (ev.get(part) or {}):
+            clean[part] = {field: value for field, value in ev[part].items()
+                           if field != "close_results"}
+    added = (ev.get("add") or {}).get("close_results")
+    if added is not None:
+        own = [entry for entry in (added if isinstance(added, list) else [added])
+               if _is_own_result(ev, entry)]
+        clean["add"] = {field: value for field, value in ev["add"].items()
+                        if field != "close_results"}
+        if own:
+            clean["add"]["close_results"] = own
+    return clean
+
+
+def last_not_done(snapshot: Dict[str, Any]) -> str:
+    """Where the event stood that last left the item not done, or "". Another
+    type was written by hand, and as text it could sort after every id."""
+    at = snapshot.get("not_done_at")
+    return at if isinstance(at, str) else ""
+
+
+def _join_entries(entries: List[Any], others: List[Any]) -> List[Any]:
+    """`entries` with every entry and every flag of `others` (rule 1)."""
+    joined = list(entries)
+    for entry in others:
+        content, flags = _content_and_flags(entry)
+        matches = [n for n, known in enumerate(joined)
+                   if _content_and_flags(known)[0] == content]
+        if not matches:
+            joined.append(entry)
+        elif not any(flags <= _content_and_flags(joined[n])[1] for n in matches):
             # The one with the fewest flags, so list order does not matter.
-            n = min(same, key=lambda n: sorted(_split_flags(mine[n])[1]))
-            mine[n] = dict(mine[n], **dict.fromkeys(flags, True))
-    return mine
+            n = min(matches,
+                    key=lambda n: sorted(_content_and_flags(joined[n])[1]))
+            joined[n] = dict(joined[n], **dict.fromkeys(flags, True))
+    return joined
 
 
-def _track_close(item: Dict[str, Any], ev: Dict[str, Any],
-                 not_done_at: str) -> None:
+def _update_close_entries(item: Dict[str, Any], ev: Dict[str, Any],
+                          not_done_at: str) -> None:
     """Apply rules 2 to 5 of close results (top of this file) after `ev`. An
     earlier event at `not_done_at` left the item not done."""
-    results = [
-        dict(r, undone=True) if isinstance(r, dict)
-        and isinstance(r.get("ev"), str) and r["ev"] < not_done_at else r
-        for r in _close_results(item)]
+    entries = [
+        dict(entry, undone=True) if isinstance(entry, dict)
+        and isinstance(entry.get("ev"), str) and entry["ev"] < not_done_at else entry
+        for entry in _close_entries(item)]
     done = item.get("status") == "done"
     snapshot = ev["op"] == "snapshot"
     if snapshot:
-        bare = not ev.get("judged")
+        needs_mark = not ev.get("judged")
     else:
         closing = done and (ev["op"] == "close" or (
             ev["op"] == "update"
             and (ev.get("set") or {}).get("status") == "done"))
-        bare = closing and not (
+        needs_mark = closing and not (
             ev.get("again") or (ev.get("add") or {}).get("close_results"))
-    stands = any(isinstance(r, dict) and not r.get("undone") for r in results)
-    if bare or (done and not stands):
+    has_standing_entry = any(isinstance(entry, dict) and not entry.get("undone")
+                             for entry in entries)
+    if needs_mark or (done and not has_standing_entry):
         mark = {"ev": position(ev)[0], "kind": UNRECORDED}
         if snapshot:
             mark["snapshot"] = True
-        same = [m for m in results if _split_flags(m)[0] == _split_flags(mark)[0]]
-        if done and all(m.get("undone") for m in same):
-            results = results + [mark]      # rule 5: this one stands
+        matches = [entry for entry in entries if _content_and_flags(entry)[0]
+                   == _content_and_flags(mark)[0]]
+        if done and all(match.get("undone") for match in matches):
+            entries = entries + [mark]      # rule 5: this one stands
         else:
-            results = _join_results(results, [mark])
+            entries = _join_entries(entries, [mark])
     if not done:
-        results = [dict(r, undone=True) if isinstance(r, dict) else r
-                   for r in results]
-    if results:
-        item["close_results"] = results
+        entries = [dict(entry, undone=True) if isinstance(entry, dict) else entry
+                   for entry in entries]
+    if entries:
+        item["close_results"] = entries
 
 
 def _note_not_done(result: FoldResult, item: Dict[str, Any],
@@ -423,10 +462,10 @@ def _from_snapshot(ev: Dict[str, Any], before: Dict[str, Any],
     item = {"id": ev["item"]}
     _apply_mutations(item, ev)
     _normalize_taxonomy(item, defaults=False)
-    results = _join_results(_close_results(item), _close_results(before))
-    if results:
-        item["close_results"] = results
-    _track_close(item, ev, not_done_at)
+    entries = _join_entries(_close_entries(item), _close_entries(before))
+    if entries:
+        item["close_results"] = entries
+    _update_close_entries(item, ev, not_done_at)
     return item
 
 
@@ -631,8 +670,8 @@ def fold_events(events: Iterable[Dict[str, Any]],
     for ev in apply_watermark(dedupe_and_sort(events, result), result):
         iid, op = ev["item"], ev["op"]
         known = iid in result.items
-        if op != "snapshot" and (known or op != "create"):
-            ev = _without_result_edits(ev)
+        if op != "snapshot":
+            ev = _ignore_result_edits(ev)
 
         if op == "snapshot":
             # Replaces state entirely -- it IS the fold of everything below the
@@ -640,7 +679,7 @@ def fold_events(events: Iterable[Dict[str, Any]],
             # results of closes, which are a record and not state.
             # A snapshot of a done item says when it was last not done.
             result.not_done_at[iid] = max(result.not_done_at.get(iid, ""),
-                                          str(ev.get("not_done_at") or ""))
+                                          last_not_done(ev))
             item = _from_snapshot(ev, result.items.get(iid) or {},
                                   result.not_done_at[iid])
             result.items[iid] = item
@@ -653,14 +692,14 @@ def fold_events(events: Iterable[Dict[str, Any]],
             if known:
                 # Duplicate create for one item: keep the earlier, treat as update.
                 _apply_mutations(result.items[iid], ev)
-                _track_close(result.items[iid], ev,
-                             result.not_done_at.get(iid, ""))
+                _update_close_entries(result.items[iid], ev,
+                                      result.not_done_at.get(iid, ""))
                 _note_not_done(result, result.items[iid], ev)
                 continue
             item = {"id": iid}
             _apply_mutations(item, ev)
             _normalize_taxonomy(item)
-            _track_close(item, ev, result.not_done_at.get(iid, ""))
+            _update_close_entries(item, ev, result.not_done_at.get(iid, ""))
             _note_not_done(result, item, ev)
             result.items[iid] = item
             result.origin[iid] = ev["ev"]
@@ -676,13 +715,17 @@ def fold_events(events: Iterable[Dict[str, Any]],
         item = result.items[iid]
 
         if op == "conflict":
-            # Each compaction writes an open conflict again under a new id.
-            # `equal_before` says how many equal ones stood before it, so the
-            # copies of two compactions count once.
             recorded = item.setdefault("_conflicts", [])
             conflict = ev.get("set") or {}
-            if recorded.count(conflict) <= ev.get("equal_before", len(recorded)):
-                recorded.append(conflict)
+            # An older copy does not name its place, so a merge can bring it
+            # back beside the copy of a later compaction. `equal_before` says
+            # how many equal conflicts stood before it. The oldest lack that.
+            if ev.get("actor") == "compactor" and not ev.get("through"):
+                before = ev.get("equal_before")
+                if recorded.count(conflict) > (
+                        before if isinstance(before, int) else 0):
+                    continue
+            recorded.append(conflict)
             continue  # records disagreement; changes no state
 
         if op == "close":
@@ -694,7 +737,7 @@ def fold_events(events: Iterable[Dict[str, Any]],
             _note_writes(result, iid, ev)
             if item.get("status") not in CLOSED_STATUSES:
                 item["status"] = "done"
-            _track_close(item, ev, result.not_done_at.get(iid, ""))
+            _update_close_entries(item, ev, result.not_done_at.get(iid, ""))
             _note_not_done(result, item, ev)
             continue
 
@@ -705,7 +748,7 @@ def fold_events(events: Iterable[Dict[str, Any]],
                 item["status"] = "todo"
             item.pop("resolution", None)
             _drop_close_records(item)
-            _track_close(item, ev, result.not_done_at.get(iid, ""))
+            _update_close_entries(item, ev, result.not_done_at.get(iid, ""))
             _note_not_done(result, item, ev)
             continue
 
@@ -722,7 +765,7 @@ def fold_events(events: Iterable[Dict[str, Any]],
                 if nxt.get("type") == "blocker":
                     item["status"] = "blocked"
                     _drop_close_records(item)
-                    _track_close(item, ev, result.not_done_at.get(iid, ""))
+                    _update_close_entries(item, ev, result.not_done_at.get(iid, ""))
                     result.not_done_at[iid] = position(ev)[0]
             continue
 
@@ -730,13 +773,17 @@ def fold_events(events: Iterable[Dict[str, Any]],
         if op == "update":
             _decide_late(item, ev)
             ev = _combine_update(result, item, ev)
+            # A status that is held as a conflict closes nothing.
+            if any(c.get("field") == "status"
+                   for c in item.get("_conflicts") or []):
+                ev = _ignore_result_edits(ev)
         else:
             _note_writes(result, iid, ev)
         _apply_mutations(item, ev)
         # An ingest or a resolved conflict can reopen an item by its status.
         if item.get("status") not in CLOSED_STATUSES:
             _drop_close_records(item)
-        _track_close(item, ev, result.not_done_at.get(iid, ""))
+        _update_close_entries(item, ev, result.not_done_at.get(iid, ""))
         _note_not_done(result, item, ev)
 
     return result

@@ -8197,7 +8197,7 @@
   },
   "item/01M73MV8GGW2N7Z8J71NGMQXDJ": {
    "doc_type": "item",
-   "status": "todo",
+   "status": "done",
    "title": "Install the CLI under bin/wiki-ticket"
   },
   "item/01M9NJ76VPRRDQHHP9TTBQ394S": {
@@ -8292,7 +8292,7 @@
   },
   "item/01MAFR9MA1Y6ZT54TMH45JX549": {
    "doc_type": "item",
-   "status": "todo",
+   "status": "done",
    "title": "Test close results through merge-rescue"
   },
   "item/01MAFT5A5HE5S04ZM47J0GPA5D": {
@@ -8302,7 +8302,7 @@
   },
   "item/01MAFT5A84BQF1FC65B2KD7P4Y": {
    "doc_type": "item",
-   "status": "todo",
+   "status": "done",
    "title": "Give the evidence audit's functions clearer names"
   },
   "item/01MAFV1Z8YGX5A3VA9221NM3PM": {
@@ -8312,7 +8312,7 @@
   },
   "item/01MAFVP1WJEYK2MQR0NGS8PJ6S": {
    "doc_type": "item",
-   "status": "todo",
+   "status": "done",
    "title": "Bound the time that archive pruning takes with a test"
   },
   "item/01MAFWN7KHTV9SAWEP0KN12AGE": {
@@ -8332,7 +8332,7 @@
   },
   "item/01MAFWZMN6Z0HHF95QS081TQ9V": {
    "doc_type": "item",
-   "status": "in_progress",
+   "status": "todo",
    "title": "Make a late cancel read the same before and after a compaction"
   },
   "item/01MAFWZMQXG63DPBEJV746NZJT": {
@@ -8342,7 +8342,7 @@
   },
   "item/01MAG003NDTG8NS68M7JCPACZD": {
    "doc_type": "item",
-   "status": "in_progress",
+   "status": "todo",
    "title": "Keep the time an item was last not done in its snapshot"
   },
   "item/01MAG04DDYR8XHY730SSMRW3JV": {
@@ -8365,10 +8365,75 @@
    "status": "todo",
    "title": "Decide which wiki titles should stop saying WikiTicket SDD"
   },
+  "item/01MAG2DVDKAM0JPPB3P6Q15RBM": {
+   "doc_type": "item",
+   "status": "done",
+   "title": "merge-rescue stops when a branch changed an open item that main compacted"
+  },
+  "item/01MAG2DVNYD4MNAXH5RQTEFHQC": {
+   "doc_type": "item",
+   "status": "todo",
+   "title": "Let merge-rescue finish when both branches changed one item"
+  },
+  "item/01MAG2M5YDW8CGW3K98BBMYR8K": {
+   "doc_type": "item",
+   "status": "done",
+   "title": "Ignore a close result that names another close"
+  },
+  "item/01MAG2M65M8KQ8QNDFEQNP1QCN": {
+   "doc_type": "item",
+   "status": "done",
+   "title": "Compact a log whose not_done_at is not text"
+  },
+  "item/01MAG2M6CKH4X2XFW1PF300D2R": {
+   "doc_type": "item",
+   "status": "done",
+   "title": "Test an empty tracker answer through the fake tracker"
+  },
+  "item/01MAG2VP2ZD5E7DW8CCDHK0C1P": {
+   "doc_type": "item",
+   "status": "cancelled",
+   "title": "Repeated compaction hides a change that a branch still has to merge"
+  },
   "item/01MAG39JKY3A9MEE2ETB1B16WG": {
    "doc_type": "item",
    "status": "done",
    "title": "Repeated compaction hides a change that a branch still has to merge"
+  },
+  "item/01MAG3ZKTJZR48HX4DT2FTFRF4": {
+   "doc_type": "item",
+   "status": "done",
+   "title": "Keep the copy of an open conflict in place with its snapshot"
+  },
+  "item/01MAG3ZM3H0WQ5HF57192630VZ": {
+   "doc_type": "item",
+   "status": "todo",
+   "title": "Cut the CI runs that each compaction costs open pull requests"
+  },
+  "item/01MAG6EZ9F5XKW494TYHB0M1W5": {
+   "doc_type": "item",
+   "status": "todo",
+   "title": "Decide how the audit reads a mark made between two log lines"
+  },
+  "item/01MAG6EZCC4KG2E98A1KM3S72A": {
+   "doc_type": "item",
+   "status": "todo",
+   "title": "Detect events written into the work log by hand"
+  },
+  "item/01MAG6EZFCQMGSFKGNCNVCECG1": {
+   "doc_type": "item",
+   "status": "done",
+   "title": "Stop done.jsonl from growing for a closed item with an open conflict"
+  },
+  "item/01MAG7SY5KH4S5AR36718WSJ5N": {
+   "doc_type": "item",
+   "status": "todo",
+   "title": "Keep a snapshot that a later update is based on"
+  },
+  "item/01MAG7SY9RW08D8KRVEQA3NPKV": {
+   "doc_type": "item",
+   "status": "todo",
+   "title": "Decide whether the archive needs a size limit per item"
   },
   "plan/2026-07-17_worklog-core_plan": {
    "doc_type": "plan",

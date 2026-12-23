@@ -487,6 +487,18 @@ class TestInit(unittest.TestCase):
         with open(os.path.join(d, "bin/deploy"), encoding="utf-8") as fh:
             self.assertIn("echo mine", fh.read())
 
+    def test_init_puts_scripts_only_in_bin_wiki_ticket(self):
+        d = init_repo(self)
+        self.assertEqual(os.listdir(os.path.join(d, "bin")), ["wiki-ticket"])
+        # A script of the repo's own with one of our names, and no longer ours.
+        with open(os.path.join(d, "bin/fold.py"), "w", encoding="utf-8") as fh:
+            fh.write("print('mine')\n")
+        sh(d, "bash", os.path.join(PLUGIN, "scripts", "init.sh"))
+        self.assertEqual(sorted(os.listdir(os.path.join(d, "bin"))),
+                         ["fold.py", "wiki-ticket"])
+        with open(os.path.join(d, "bin/fold.py"), encoding="utf-8") as fh:
+            self.assertEqual(fh.read(), "print('mine')\n")
+
 
 class TestDoctor(unittest.TestCase):
     def test_healthy_then_skew(self):

@@ -58,7 +58,7 @@ def start_ms(text):
 TEXT_BYTES = 150
 
 
-def _clip(text):
+def _shorten(text):
     """The start of the text that fits in TEXT_BYTES of JSON."""
     if len(json.dumps(text)) <= TEXT_BYTES:
         return text
@@ -67,51 +67,51 @@ def _clip(text):
     return text + "..."
 
 
-def _task_against(facts):
+def _task_problems(facts):
     """The plan's line: every check passed on this revision, and somebody who
     did not do the work accepted it."""
     verdict = facts["verdict"]
-    out = []
+    problems = []
     if facts["evidence"] != "current":
-        out.append("evidence " + readiness.evidence_phrase(facts))
+        problems.append("evidence " + readiness.evidence_phrase(facts))
     if not verdict or not facts["covers"] or facts["own_work"] \
             or verdict["no_holder"] \
             or not readiness.accepts(verdict.get("result")):
-        out.append(readiness.verdict_phrase(facts))
-    return out
+        problems.append(readiness.verdict_phrase(facts))
+    return problems
 
 
-def judge(items, item, event):
+def judge_close(items, item, event):
     """The result of the close `event` makes of `item`, as it was before."""
-    sets = event.get("set") or {}
-    out = {"ev": event["ev"], "kind": "none", "against": []}
+    changes = event.get("set") or {}
+    result = {"ev": event["ev"], "kind": "none", "against": []}
     if readiness.subtasks(items, item["id"]):
-        approval = sets.get("close_approval")
-        out["kind"] = "parent"
+        approval = changes.get("close_approval")
+        result["kind"] = "parent"
         if approval:
-            out["digest"] = approval["digest"]
-            out["why"] = _clip("approved by the sponsor %s at %s" % (
+            result["digest"] = approval["digest"]
+            result["why"] = _shorten("approved by the sponsor %s at %s" % (
                 approval["by"], approval["at"]))
         else:
-            out["against"].append(readiness.NO_APPROVAL)
+            result["against"].append(readiness.NO_APPROVAL)
     elif str(item.get("acceptance_criteria") or "").strip():
         facts = readiness.assess(item)
-        out.update(kind="task", rev=facts["revision"],
-                   against=[_clip(t) for t in _task_against(facts)])
-        if not out["against"]:
-            out["why"] = _clip(readiness.verdict_phrase(facts))
-    forced = sets.get("close_forced")
+        result.update(kind="task", rev=facts["revision"],
+                      against=[_shorten(t) for t in _task_problems(facts)])
+        if not result["against"]:
+            result["why"] = _shorten(readiness.verdict_phrase(facts))
+    forced = changes.get("close_forced")
     if forced:
-        out["against"].insert(0, _clip("forced by %s" % forced["by"]))
-    return out
+        result["against"].insert(0, _shorten("forced by %s" % forced["by"]))
+    return result
 
 
-def _texts(value):
+def _is_text_list(value):
     return isinstance(value, list) and all(isinstance(t, str) for t in value)
 
 
-def _readable(result):
-    """False for a result that `judge` and the fold cannot have written. A
+def _is_readable(result):
+    """False for a result that `judge_close` and the fold cannot have written. A
     missing field must not read as nothing against the close."""
     if not isinstance(result, dict) or not all(
             isinstance(result.get(name, ""), str)
@@ -121,20 +121,20 @@ def _readable(result):
         return False
     kind = result.get("kind")
     if kind == UNRECORDED:
-        return _texts(result.get("against", []))
-    if kind not in ("task", "parent", "none") or not _texts(
+        return _is_text_list(result.get("against", []))
+    if kind not in ("task", "parent", "none") or not _is_text_list(
             result.get("against")):
         return False
-    need = {"task": "rev", "parent": "digest"}.get(kind)
-    return bool(result["against"] or not need
-                or (result.get(need) and result.get("why")))
+    required_field = {"task": "rev", "parent": "digest"}.get(kind)
+    return bool(result["against"] or not required_field
+                or (result.get(required_field) and result.get("why")))
 
 
-def _results(item):
-    return [r for r in item.get("close_results") or [] if _readable(r)]
+def _readable_results(item):
+    return [r for r in item.get("close_results") or [] if _is_readable(r)]
 
 
-def _changed(items, item, result):
+def _changes_since_approval(items, item, result):
     """What differs now from the subtasks a parent's approval covered, or an
     empty list. An approval needs a sponsor, so it was always made under the
     strict rules."""
@@ -146,7 +146,7 @@ def _changed(items, item, result):
         items, item["id"], True)
 
 
-def note(items, item, event):
+def record_result(items, item, event):
     """Add to `event`, before it is appended, the result of a close as done.
     An item that is already done keeps its result: closing it twice is one
     close, and `again` says so to the fold. Returns the event."""
@@ -155,124 +155,135 @@ def note(items, item, event):
             event["again"] = True
         else:
             event.setdefault("add", {})["close_results"] = [
-                judge(items, item, event)]
+                judge_close(items, item, event)]
     return event
 
 
-def _at(ev):
+def _closed_ms(ev):
     return ulid.timestamp_ms(ev)
 
 
-def closes(items):
+def every_close(items):
     """[(item, result, why it fails)] for every recorded close, oldest
     first."""
-    out = []
+    found = []
     for item in items.values():
-        for result in _results(item):
-            why = list(result.get("against") or [])
-            out.append((item, result, why + _changed(items, item, result)))
-    return sorted(out, key=lambda c: c[1]["ev"])
+        for result in _readable_results(item):
+            problems = list(result.get("against") or [])
+            problems += _changes_since_approval(items, item, result)
+            found.append((item, result, problems))
+    return sorted(found, key=lambda close: close[1]["ev"])
 
 
-def audit(found, since=0, first=None):
-    """(counted, left_out, unrecorded, later): the closes since the start of
-    the first `first` tickets to close. Closing one ticket twice is two closes
-    to judge, and one toward the target: a later close of a counted ticket
-    still counts. `later` is how many closes of other tickets came after those.
+def count_closes(all_closes, start=0, target=None):
+    """(counted, not_counted, without_result, later_count): the closes since
+    `start` of the first `target` tickets to close. Closing one ticket twice is
+    two closes to judge, and one toward the target: a later close of a counted
+    ticket still counts. `later_count` is how many closes of other tickets came
+    after those.
 
     An older version's snapshot has the date of the last event it folded, and
-    the close it may hide came at any time before. It is never `later`."""
-    counted, left_out, unrecorded, tickets, later = [], [], [], set(), 0
-    for close in found:
-        item, result, why = close
-        if _at(result["ev"]) < since:
+    the close it may hide came at any time before. It never adds to
+    `later_count`."""
+    counted, not_counted, without_result = [], [], []
+    tickets, later_count = set(), 0
+    for close in all_closes:
+        item, result, problems = close
+        if _closed_ms(result["ev"]) < start:
             continue
-        if first and len(tickets) == first and item["id"] not in tickets \
+        if target and len(tickets) == target and item["id"] not in tickets \
                 and not result.get("snapshot"):
-            later += 1
+            later_count += 1
             continue
         if result["kind"] == UNRECORDED:
-            unrecorded.append((item, result))
+            without_result.append((item, result))
             continue
-        if result["kind"] == "none" and not why:
-            left_out.append((item, "no acceptance criteria"))
+        if result["kind"] == "none" and not problems:
+            not_counted.append((item, "no acceptance criteria"))
             continue
         counted.append(close)
         tickets.add(item["id"])
-    return counted, left_out, unrecorded, later
+    return counted, not_counted, without_result, later_count
 
 
-def _day(result):
-    return time.strftime("%Y-%m-%d", time.gmtime(_at(result["ev"]) / 1000))
+def _closed_day(result):
+    return time.strftime("%Y-%m-%d",
+                         time.gmtime(_closed_ms(result["ev"]) / 1000))
 
 
-def _after(result):
+def _next_second(result):
     """The first whole second after a result, as `--since` takes it."""
     return time.strftime("%Y-%m-%dT%H:%M:%SZ",
-                         time.gmtime(_at(result["ev"]) // 1000 + 1))
+                         time.gmtime(_closed_ms(result["ev"]) // 1000 + 1))
 
 
-def _name(item):
+def _id_and_title(item):
     return "%s  %s" % (item["id"], item.get("title") or "")
 
 
 PASSED, FAILED, BAD_INPUT, NOT_FINISHED = 0, 1, 2, 3
 
 
-def words(counted, left_out, unrecorded, later, target, errors=()):
+def report_lines(counted, not_counted, without_result, later_count, target,
+                 unreadable=()):
     """(the report as plain lines that read top to bottom, the exit code)."""
     tickets = len({item["id"] for item, _r, _w in counted})
     lines = ["Audit of closes: %d counted on %d ticket%s, target %d tickets" % (
         len(counted), tickets, "" if tickets == 1 else "s", target)]
-    for item, result, why in counted:
-        lines.append("%s: %s" % ("fail" if why else "pass", _name(item)))
-        closed = "  closed " + _day(result)
+    for item, result, problems in counted:
+        lines.append("%s: %s" % ("fail" if problems else "pass", _id_and_title(item)))
+        closed = "  closed " + _closed_day(result)
         if result["kind"] == "task":
             closed += ", revision " + (result.get("rev") or "none recorded")
         lines.append(closed + (", no longer done" if result.get("undone")
                                else ""))
-        lines += ["  " + w for w in why or [result.get("why") or ""]]
-    if left_out:
+        lines += ["  " + w for w in problems or [result.get("why") or ""]]
+    if not_counted:
         lines.append("Not counted:")
-        lines += ["  %s: %s" % (_name(item), why) for item, why in left_out]
-    if unrecorded:
+        lines += ["  %s: %s" % (_id_and_title(item), reason)
+                  for item, reason in not_counted]
+    if without_result:
         lines.append("No result to judge:")
         lines += ["  %s: %s %s" % (
-            _name(item), "an older version compacted it, which can hide a "
+            _id_and_title(item), "an older version compacted it, which can hide a "
             "close. Its last event then was on" if result.get("snapshot")
-            else "closed", _day(result)) for item, result in unrecorded]
-    if later:
+            else "closed", _closed_day(result)) for item, result in without_result]
+    if later_count:
         lines.append("Not judged: %d later close%s, past the target" % (
-            later, "" if later == 1 else "s"))
-    if errors:
+            later_count, "" if later_count == 1 else "s"))
+    if unreadable:
         lines.append("Could not read:")
-        lines += ["  " + e for e in errors]
-    failed = sum(1 for _i, _r, why in counted if why)
-    more = target - tickets
-    if failed:  # before `errors`: what cannot be read does not undo a failure
+        lines += ["  " + e for e in unreadable]
+    failures = sum(1 for _i, _r, problems in counted if problems)
+    missing = target - tickets
+    # Before `unreadable`: what cannot be read does not undo a failure.
+    if failures:
         return lines + ["Result: failed, %d of %d closes failed"
-                        % (failed, len(counted))], FAILED
-    if errors:
+                        % (failures, len(counted))], FAILED
+    if unreadable:
         return lines + ["Result: no result, part of the log cannot be read"], \
             BAD_INPUT
-    if unrecorded:
+    if without_result:
         return lines + ["Result: not finished, %d without a result. Start the "
                         "audit after the last of them: --since %s" % (
-                            len(unrecorded), _after(unrecorded[-1][1]))], NOT_FINISHED
-    if more > 0:
+                            len(without_result),
+                            _next_second(without_result[-1][1]))], NOT_FINISHED
+    if missing > 0:
         return lines + ["Result: not finished, %d more ticket%s needed" % (
-            more, "" if more == 1 else "s")], NOT_FINISHED
+            missing, "" if missing == 1 else "s")], NOT_FINISHED
     return lines + ["Result: passed, every counted close rests on current "
                     "evidence or a sponsor's approval"], PASSED
 
 
-def run(paths, since=None, target=20):
+def run_audit(paths, since=None, target=20):
     """(lines, exit code)."""
-    start = 0 if since is None else start_ms(since)
+    start_time = 0 if since is None else start_ms(since)
     folded = fold(paths)
-    bad = ["%s: close result %r" % (_name(item), result)
-           for item in folded.items.values()
-           for result in item.get("close_results") or []
-           if not _readable(result)]
-    return words(*audit(closes(folded.items), start, target), target,
-                 errors=folded.errors + bad)
+    bad_results = ["%s: close result %r" % (_id_and_title(item), result)
+                   for item in folded.items.values()
+                   for result in item.get("close_results") or []
+                   if not _is_readable(result)]
+    judged_and_later = count_closes(every_close(folded.items), start_time,
+                                    target)
+    return report_lines(*judged_and_later, target,
+                        unreadable=folded.errors + bad_results)
