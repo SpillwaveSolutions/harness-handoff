@@ -1,5 +1,5 @@
 {
- "git_hash": "b78c37e",
+ "git_hash": "91b9786",
  "pages": [
   {
    "frozen": false,
@@ -45,7 +45,7 @@
    "frozen": false,
    "page_name": "Index-Traceability",
    "render": "as-is",
-   "render_hash": "1a7769517bf3",
+   "render_hash": "40b2584f48a5",
    "source": "docs/.index/rendered/traceability.md",
    "title": "Traceability Index",
    "truth_state": "current",
@@ -5085,10 +5085,10 @@
    "frozen": false,
    "page_name": "Ticket-01M73MV8GGW2N7Z8J71NGMQXDJ",
    "render": "as-is",
-   "render_hash": "da506e27c30c",
+   "render_hash": "04d78540e28f",
    "source": "docs/.index/rendered/tickets/01M73MV8GGW2N7Z8J71NGMQXDJ.md",
    "title": "Install the CLI under bin/wiki-ticket",
-   "truth_state": "in-progress",
+   "truth_state": "done",
    "wiki_key": "item/01M73MV8GGW2N7Z8J71NGMQXDJ"
   },
   {
@@ -5185,7 +5185,7 @@
    "frozen": false,
    "page_name": "Ticket-01MAFGZTB5XZJ9YR45126AH2TF",
    "render": "as-is",
-   "render_hash": "df9615af45bf",
+   "render_hash": "f269194d440b",
    "source": "docs/.index/rendered/tickets/01MAFGZTB5XZJ9YR45126AH2TF.md",
    "title": "Evidence audit for Release 2",
    "truth_state": "open",
@@ -5275,10 +5275,10 @@
    "frozen": false,
    "page_name": "Ticket-01MAFR9MA1Y6ZT54TMH45JX549",
    "render": "as-is",
-   "render_hash": "8573d3363e37",
+   "render_hash": "0913fd1b1900",
    "source": "docs/.index/rendered/tickets/01MAFR9MA1Y6ZT54TMH45JX549.md",
    "title": "Test close results through merge-rescue",
-   "truth_state": "in-progress",
+   "truth_state": "done",
    "wiki_key": "item/01MAFR9MA1Y6ZT54TMH45JX549"
   },
   {
@@ -5295,10 +5295,10 @@
    "frozen": false,
    "page_name": "Ticket-01MAFT5A84BQF1FC65B2KD7P4Y",
    "render": "as-is",
-   "render_hash": "61a61c596053",
+   "render_hash": "50c9820cb8d9",
    "source": "docs/.index/rendered/tickets/01MAFT5A84BQF1FC65B2KD7P4Y.md",
    "title": "Give the evidence audit's functions clearer names",
-   "truth_state": "in-progress",
+   "truth_state": "done",
    "wiki_key": "item/01MAFT5A84BQF1FC65B2KD7P4Y"
   },
   {
@@ -5315,10 +5315,10 @@
    "frozen": false,
    "page_name": "Ticket-01MAFVP1WJEYK2MQR0NGS8PJ6S",
    "render": "as-is",
-   "render_hash": "7124613072b0",
+   "render_hash": "ba58edf463ad",
    "source": "docs/.index/rendered/tickets/01MAFVP1WJEYK2MQR0NGS8PJ6S.md",
    "title": "Bound the time that archive pruning takes with a test",
-   "truth_state": "in-progress",
+   "truth_state": "done",
    "wiki_key": "item/01MAFVP1WJEYK2MQR0NGS8PJ6S"
   },
   {
@@ -5425,10 +5425,10 @@
    "frozen": false,
    "page_name": "Ticket-01MAG2DVDKAM0JPPB3P6Q15RBM",
    "render": "as-is",
-   "render_hash": "b83168c96b1d",
+   "render_hash": "4f4c241099dc",
    "source": "docs/.index/rendered/tickets/01MAG2DVDKAM0JPPB3P6Q15RBM.md",
    "title": "merge-rescue stops when a branch changed an open item that main compacted",
-   "truth_state": "in-progress",
+   "truth_state": "done",
    "wiki_key": "item/01MAG2DVDKAM0JPPB3P6Q15RBM"
   },
   {
@@ -5445,30 +5445,30 @@
    "frozen": false,
    "page_name": "Ticket-01MAG2M5YDW8CGW3K98BBMYR8K",
    "render": "as-is",
-   "render_hash": "0e2e9d277dac",
+   "render_hash": "cc29ccde8e37",
    "source": "docs/.index/rendered/tickets/01MAG2M5YDW8CGW3K98BBMYR8K.md",
    "title": "Ignore a close result that names another close",
-   "truth_state": "in-progress",
+   "truth_state": "done",
    "wiki_key": "item/01MAG2M5YDW8CGW3K98BBMYR8K"
   },
   {
    "frozen": false,
    "page_name": "Ticket-01MAG2M65M8KQ8QNDFEQNP1QCN",
    "render": "as-is",
-   "render_hash": "2e965103f439",
+   "render_hash": "d7dc30b98592",
    "source": "docs/.index/rendered/tickets/01MAG2M65M8KQ8QNDFEQNP1QCN.md",
    "title": "Compact a log whose not_done_at is not text",
-   "truth_state": "in-progress",
+   "truth_state": "done",
    "wiki_key": "item/01MAG2M65M8KQ8QNDFEQNP1QCN"
   },
   {
    "frozen": false,
    "page_name": "Ticket-01MAG2M6CKH4X2XFW1PF300D2R",
    "render": "as-is",
-   "render_hash": "7911807f70c7",
+   "render_hash": "fad2cc72d613",
    "source": "docs/.index/rendered/tickets/01MAG2M6CKH4X2XFW1PF300D2R.md",
    "title": "Test an empty tracker answer through the fake tracker",
-   "truth_state": "in-progress",
+   "truth_state": "done",
    "wiki_key": "item/01MAG2M6CKH4X2XFW1PF300D2R"
   },
   {
@@ -5495,10 +5495,10 @@
    "frozen": false,
    "page_name": "Ticket-01MAG3ZKTJZR48HX4DT2FTFRF4",
    "render": "as-is",
-   "render_hash": "96abcbbce21f",
+   "render_hash": "64c9b484984c",
    "source": "docs/.index/rendered/tickets/01MAG3ZKTJZR48HX4DT2FTFRF4.md",
    "title": "Keep the copy of an open conflict in place with its snapshot",
-   "truth_state": "in-progress",
+   "truth_state": "done",
    "wiki_key": "item/01MAG3ZKTJZR48HX4DT2FTFRF4"
   },
   {
@@ -5535,10 +5535,10 @@
    "frozen": false,
    "page_name": "Ticket-01MAG6EZFCQMGSFKGNCNVCECG1",
    "render": "as-is",
-   "render_hash": "3dbecc6f7605",
+   "render_hash": "455a2fbc60e9",
    "source": "docs/.index/rendered/tickets/01MAG6EZFCQMGSFKGNCNVCECG1.md",
    "title": "Stop done.jsonl from growing for a closed item with an open conflict",
-   "truth_state": "in-progress",
+   "truth_state": "done",
    "wiki_key": "item/01MAG6EZFCQMGSFKGNCNVCECG1"
   },
   {
@@ -6546,13 +6546,13 @@
    "wiki_key": "plugin-guide"
   },
   {
-   "banner": "> **Current** : this is the living version; regenerated at 2026-12-23T01:21:14Z. Historical snapshots are linked from [[Index-Releases]].",
+   "banner": "> **Current** : this is the living version; regenerated at 2026-12-23T01:40:12Z. Historical snapshots are linked from [[Index-Releases]].",
    "frozen": false,
    "page_name": "Roadmap",
    "render": "doc+banner",
-   "render_hash": "c82df26379b6",
+   "render_hash": "9e92f69100b5",
    "source": "docs/roadmap.md",
-   "source_hash": "b6125dd32601",
+   "source_hash": "9d22252baf8d",
    "title": "Roadmap",
    "truth_state": "current",
    "wiki_key": "roadmap"

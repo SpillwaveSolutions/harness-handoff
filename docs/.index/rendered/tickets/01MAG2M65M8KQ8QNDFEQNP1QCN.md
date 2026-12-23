@@ -1,5 +1,5 @@
 # Compact a log whose not_done_at is not text
 
-`01MAG2M65M8KQ8QNDFEQNP1QCN` · task/bug · **in-progress**
+`01MAG2M65M8KQ8QNDFEQNP1QCN` · task/bug · **done**
 
 Pruning compares the raw not_done_at of two snapshots, and the fold turns it into text first.

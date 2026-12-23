@@ -13,13 +13,13 @@ Evidence audit for Release 2
 - [[Ticket-01MAFR9M20ZM4CXWH22RZD7746]] Tell an empty answer about one ticket from an unreadable one — When a sync retries a close, some trackers answer a question about a deleted ticket with success and no text. (done)
 - [[Ticket-01MAFR9M52R1G2F6D9VZ6J80YM]] Name the closes the evidence audit did not judge — The audit counts the closes that came after the target number of tickets, but it does not name them, and it does not mention closes from before the start date. (open)
 - [[Ticket-01MAFR9M7N9FKCHAG6ZGR6VE3F]] Test the evidence audit on a fixed copy of real logs — One test reads this repository's live logs, so its result depends on what is in them on that day. (done)
-- [[Ticket-01MAFR9MA1Y6ZT54TMH45JX549]] Test close results through merge-rescue — When one branch has compacted the log and another still has the original lines, merge-rescue writes the lost lines again. (in-progress)
+- [[Ticket-01MAFR9MA1Y6ZT54TMH45JX549]] Test close results through merge-rescue — When one branch has compacted the log and another still has the original lines, merge-rescue writes the lost lines again. (done)
 - [[Ticket-01MAFT5A5HE5S04ZM47J0GPA5D]] Refuse a done status set by hand with ingest — worklog ingest is for changes from a tracker. (done)
-- [[Ticket-01MAFT5A84BQF1FC65B2KD7P4Y]] Give the evidence audit's functions clearer names — Names such as words, note, bare and stands in the audit and in the fold are short and do not say what they do. (in-progress)
+- [[Ticket-01MAFT5A84BQF1FC65B2KD7P4Y]] Give the evidence audit's functions clearer names — Names such as words, note, bare and stands in the audit and in the fold are short and do not say what they do. (done)
 - [[Ticket-01MAFV1Z8YGX5A3VA9221NM3PM]] Split the archive pruning in compaction into smaller steps — The function that drops spare archive lines reads the archive, finds the newest snapshots, picks candidates, gathers the other events and tests each candidate, all in one body. (open)
-- [[Ticket-01MAFVP1WJEYK2MQR0NGS8PJ6S]] Bound the time that archive pruning takes with a test — Pruning folds an item again for each archive line it might drop, with every compaction mark. (in-progress)
+- [[Ticket-01MAFVP1WJEYK2MQR0NGS8PJ6S]] Bound the time that archive pruning takes with a test — Pruning folds an item again for each archive line it might drop, with every compaction mark. (done)
 - [[Ticket-01MAFWZMN6Z0HHF95QS081TQ9V]] Make a late cancel read the same before and after a compaction — When a branch brings in an old canceled state of an item, the evidence audit can finish or not finish depending on whether an older copy was already cleaned out of the archive. (open)
 - [[Ticket-01MAFWZMQXG63DPBEJV746NZJT]] Ignore a hand-written change to the recorded close results — The record of what each close rested on should only grow. (done)
 - [[Ticket-01MAG003NDTG8NS68M7JCPACZD]] Keep the time an item was last not done in its snapshot — When the log is compacted, a cancel and a later close become one line, and the time of the cancel is lost. (open)
 
-Progress: 6/15 done
+Progress: 9/15 done
