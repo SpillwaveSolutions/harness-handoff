@@ -249,6 +249,28 @@ class TestReopen(CompactBase):
         write_log(self.todo, rows + old)
         self.assertEqual(fold([self.todo]).items["I"]["_conflicts"], [conflict])
 
+    def test_two_equal_conflicts_in_a_log_from_main_stay_two(self):
+        """Its copies have no place, and `equal_before` counts the equal ones."""
+        conflict = {"field": "title", "local": "a", "remote": "b"}
+        start = {"ev": ulid.new(), "item": "I", "op": "create", "actor": "r",
+                 "ts": "2025-01-01T00:00:00Z",
+                 "set": {"title": "I", "status": "todo"}}
+
+        def copies(*counts):
+            return [dict(start, ev=ulid.new(), op="conflict", set=conflict,
+                         actor="compactor", equal_before=n) for n in counts]
+        for rows, left in ((copies(0, 1), 2), (copies(0, 1, 0, 1), 2),
+                           (copies(0, "x"), 1)):
+            write_log(self.todo, [start] + rows)
+            write_log(self.done, [])
+            with self.subTest(left=left, rows=len(rows)):
+                want = fold([self.todo]).items["I"]
+                self.assertEqual(want["_conflicts"], [conflict] * left)
+                compact(self.todo, self.done)
+                old = read_events(self.todo)
+                write_log(self.todo, old + rows)
+                self.assertEqual(fold([self.todo]).items["I"], want)
+
     def test_recompact_prunes_stale_done_snapshot(self):
         self.reopen_c()
         before = snap(fold([self.todo, self.done]))

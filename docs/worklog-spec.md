@@ -469,7 +469,7 @@ Local items become tickets. The pull side ships too (§18 step 8): remote change
 
 - `worklog link` — the only writer of external identity into the log.
 - `worklog wiki-add` / `wiki-record` / `wiki-get` — the only writers and reader of the ledger (`wiki-add` registers `{source, title, url: null, rev: null, source_hash: null}`; `wiki-record` fills the nulls after a successful push).
-- `worklog wiki-plan` — frozen-guard + render-hash skip. Reads `docs/.index/publish-manifest.json` and the folded ledger; prints `{publish, skip, frozen_violations}`. A page whose ledger URL is on another repository's wiki than `wiki.root_url` is not skipped. Exit 1 on frozen source_hash drift.
+- `worklog wiki-plan` — frozen-guard + render-hash skip. Reads `docs/.index/publish-manifest.json` and the folded ledger; prints `{publish, skip, frozen_violations}`. Exit 1 on frozen source_hash drift.
 - The file formats — the `published.jsonl` event envelope above and `sync-state.json` (§10.3) — are fixed by this spec, whatever tooling the skill happens to drive.
 
 The old §9.1 exit-code table is gone: there is no executable whose exit codes could be specified. What did *not* move: the sync semantics. §10's canonical hash, echo suppression, field directions, and conflict rules still govern — the skill is the *how*; §10 remains the *what*.

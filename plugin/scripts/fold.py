@@ -717,11 +717,14 @@ def fold_events(events: Iterable[Dict[str, Any]],
         if op == "conflict":
             recorded = item.setdefault("_conflicts", [])
             conflict = ev.get("set") or {}
-            # Before 0.25.3 a copy did not name its place, so a merge can
-            # bring it back beside the copy of a later compaction.
-            if ev.get("actor") == "compactor" and not ev.get("through") \
-                    and conflict in recorded:
-                continue
+            # An older copy does not name its place, so a merge can bring it
+            # back beside the copy of a later compaction. `equal_before` says
+            # how many equal conflicts stood before it. The oldest lack that.
+            if ev.get("actor") == "compactor" and not ev.get("through"):
+                before = ev.get("equal_before")
+                if recorded.count(conflict) > (
+                        before if isinstance(before, int) else 0):
+                    continue
             recorded.append(conflict)
             continue  # records disagreement; changes no state
 

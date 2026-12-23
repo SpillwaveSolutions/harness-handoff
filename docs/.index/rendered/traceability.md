@@ -2,6 +2,12 @@
 
 _The evidence chain: plan → item → ticket → code → release, forward and backward. Generated from `docs/.index/_graph.json`; do not edit._
 
+### Decide whether the archive needs a size limit per item
+`01MAG7SY9RW08D8KRVEQA3NPKV` · status: todo
+
+### Keep a snapshot that a later update is based on
+`01MAG7SY5KH4S5AR36718WSJ5N` · status: todo
+
 ### Stop done.jsonl from growing for a closed item with an open conflict
 `01MAG6EZFCQMGSFKGNCNVCECG1` · status: in_progress
 
@@ -42,7 +48,7 @@ _The evidence chain: plan → item → ticket → code → release, forward and 
 `01MAG1JJ975AB4GQEVNZ0KT8JD` · status: todo
 
 ### Stop counting pages on the old wiki as published here
-`01MAG1JJ6BAHHK9T08VE8K8PXZ` · status: in_progress
+`01MAG1JJ6BAHHK9T08VE8K8PXZ` · status: todo
 
 ### Fix the broken Index-Status link in the wiki sidebar
 `01MAG1JJ2VD3DTZGR5GWQY92Z8` · status: todo
@@ -76,7 +82,7 @@ _The evidence chain: plan → item → ticket → code → release, forward and 
 - belongs-to: Evidence audit for Release 2
 
 ### Split the archive pruning in compaction into smaller steps
-`01MAFV1Z8YGX5A3VA9221NM3PM` · status: in_progress
+`01MAFV1Z8YGX5A3VA9221NM3PM` · status: todo
 - belongs-to: Evidence audit for Release 2
 
 ### Give the evidence audit's functions clearer names

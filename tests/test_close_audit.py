@@ -832,9 +832,11 @@ class Audit(tr.Workspace):
                            "archive")
             if compacted:
                 self.assertTrue(compact.compact(*paths))
+                with open(paths[2], encoding="utf-8") as fh:
+                    pruned.append(len(rows) - len(fh.readlines()))
             self.write_log(self.log() + json.dumps(late) + "\n")
             return fold.fold(paths).items, close_audit.run_audit(paths, target=1)
-        late = []
+        late, pruned = [], []
         for n in (3, 5, 7):
             late += [
                 event(n, "close", set={"status": "done"}, add={
@@ -857,6 +859,7 @@ class Audit(tr.Workspace):
                     with self.subTest(places=places, last=last, late=row):
                         self.assertEqual(read(rows, row, True),
                                          read(rows, row, False))
+        self.assertGreater(max(pruned), 0)
 
     def test_a_mark_has_the_time_of_the_snapshot_that_shows_it(self):
         """Not an earlier one: an audit that starts between the two would

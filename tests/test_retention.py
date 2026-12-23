@@ -182,7 +182,8 @@ class TestNeverDeletes(RetentionBase):
         """Pruning reads each line of the archive once, and folds nothing."""
         for items, copies in ((20, 4), (500, 4), (20, 100)):
             rows = list(self.snapshots(items, copies))
-            text = "".join(json.dumps(r) + "\n" for r in rows)
+            text, arriving = ("".join(json.dumps(r) + "\n" for r in part)
+                              for part in (rows[::2], rows[1::2]))
             read = []
 
             def counted(line):
@@ -190,11 +191,13 @@ class TestNeverDeletes(RetentionBase):
                 return json.JSONDecoder().decode(line)
             with mock.patch.object(compact_module.json, "loads", counted), \
                     mock.patch.object(compact_module, "fold") as folded:
-                left = compact_module._prune_archive_text(text, set(), "archive")
+                left = compact_module._prune_archive_text(
+                    text, set(), "archive", arriving)
             with self.subTest(items=items, copies=copies):
                 folded.assert_not_called()
                 self.assertLessEqual(len(read), len(rows))
-                self.assertEqual(len(left.splitlines()), items)
+                # The last copy of each item is in `arriving`.
+                self.assertEqual(left, "")
 
     def test_a_closed_item_with_a_conflict_does_not_grow(self):
         """A run writes it again only when something about it changed."""

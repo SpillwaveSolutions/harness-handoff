@@ -1,5 +1,5 @@
 {
- "git_hash": "4d012b0",
+ "git_hash": "b78c37e",
  "pages": [
   {
    "frozen": false,
@@ -45,7 +45,7 @@
    "frozen": false,
    "page_name": "Index-Traceability",
    "render": "as-is",
-   "render_hash": "e600b0c2149c",
+   "render_hash": "1a7769517bf3",
    "source": "docs/.index/rendered/traceability.md",
    "title": "Traceability Index",
    "truth_state": "current",
@@ -5185,7 +5185,7 @@
    "frozen": false,
    "page_name": "Ticket-01MAFGZTB5XZJ9YR45126AH2TF",
    "render": "as-is",
-   "render_hash": "eba332f39158",
+   "render_hash": "df9615af45bf",
    "source": "docs/.index/rendered/tickets/01MAFGZTB5XZJ9YR45126AH2TF.md",
    "title": "Evidence audit for Release 2",
    "truth_state": "open",
@@ -5305,10 +5305,10 @@
    "frozen": false,
    "page_name": "Ticket-01MAFV1Z8YGX5A3VA9221NM3PM",
    "render": "as-is",
-   "render_hash": "abf983c5ac67",
+   "render_hash": "bf94a490f8a1",
    "source": "docs/.index/rendered/tickets/01MAFV1Z8YGX5A3VA9221NM3PM.md",
    "title": "Split the archive pruning in compaction into smaller steps",
-   "truth_state": "in-progress",
+   "truth_state": "open",
    "wiki_key": "item/01MAFV1Z8YGX5A3VA9221NM3PM"
   },
   {
@@ -5405,10 +5405,10 @@
    "frozen": false,
    "page_name": "Ticket-01MAG1JJ6BAHHK9T08VE8K8PXZ",
    "render": "as-is",
-   "render_hash": "41c56ab6d780",
+   "render_hash": "17475ee61676",
    "source": "docs/.index/rendered/tickets/01MAG1JJ6BAHHK9T08VE8K8PXZ.md",
    "title": "Stop counting pages on the old wiki as published here",
-   "truth_state": "in-progress",
+   "truth_state": "open",
    "wiki_key": "item/01MAG1JJ6BAHHK9T08VE8K8PXZ"
   },
   {
@@ -5540,6 +5540,26 @@
    "title": "Stop done.jsonl from growing for a closed item with an open conflict",
    "truth_state": "in-progress",
    "wiki_key": "item/01MAG6EZFCQMGSFKGNCNVCECG1"
+  },
+  {
+   "frozen": false,
+   "page_name": "Ticket-01MAG7SY5KH4S5AR36718WSJ5N",
+   "render": "as-is",
+   "render_hash": "15b233c933bc",
+   "source": "docs/.index/rendered/tickets/01MAG7SY5KH4S5AR36718WSJ5N.md",
+   "title": "Keep a snapshot that a later update is based on",
+   "truth_state": "open",
+   "wiki_key": "item/01MAG7SY5KH4S5AR36718WSJ5N"
+  },
+  {
+   "frozen": false,
+   "page_name": "Ticket-01MAG7SY9RW08D8KRVEQA3NPKV",
+   "render": "as-is",
+   "render_hash": "c4ab43f93562",
+   "source": "docs/.index/rendered/tickets/01MAG7SY9RW08D8KRVEQA3NPKV.md",
+   "title": "Decide whether the archive needs a size limit per item",
+   "truth_state": "open",
+   "wiki_key": "item/01MAG7SY9RW08D8KRVEQA3NPKV"
   },
   {
    "banner": "> **Current** : this is the living version. Historical snapshots are linked from [[Index-Releases]].",
@@ -5690,9 +5710,9 @@
    "frozen": false,
    "page_name": "CLI-Reference",
    "render": "doc+banner",
-   "render_hash": "72a3478ad75a",
+   "render_hash": "36eaf6259f60",
    "source": "docs/user_guide/cli-reference.md",
-   "source_hash": "6dab772e1b82",
+   "source_hash": "54a8124648d3",
    "title": "WikiTicket SDD \u2014 CLI Reference",
    "truth_state": "current",
    "wiki_key": "cli-reference"
@@ -6526,13 +6546,13 @@
    "wiki_key": "plugin-guide"
   },
   {
-   "banner": "> **Current** : this is the living version; regenerated at 2026-12-23T00:58:34Z. Historical snapshots are linked from [[Index-Releases]].",
+   "banner": "> **Current** : this is the living version; regenerated at 2026-12-23T01:21:14Z. Historical snapshots are linked from [[Index-Releases]].",
    "frozen": false,
    "page_name": "Roadmap",
    "render": "doc+banner",
-   "render_hash": "69b9c482c4fe",
+   "render_hash": "c82df26379b6",
    "source": "docs/roadmap.md",
-   "source_hash": "25f2781a061d",
+   "source_hash": "b6125dd32601",
    "title": "Roadmap",
    "truth_state": "current",
    "wiki_key": "roadmap"
@@ -7034,9 +7054,9 @@
    "frozen": false,
    "page_name": "Worklog-Spec",
    "render": "doc+banner",
-   "render_hash": "2adcac1f392b",
+   "render_hash": "4da418b06794",
    "source": "docs/worklog-spec.md",
-   "source_hash": "d371bc2bf960",
+   "source_hash": "96df9a8174c7",
    "title": "Worklog: Visible-WIP Work Tracking Spec",
    "truth_state": "current",
    "wiki_key": "spec"
