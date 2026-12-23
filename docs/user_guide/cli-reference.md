@@ -451,7 +451,8 @@ it the actor is the system. Normally the sync dispatcher runs this, not you.
 `--set status=done` on an item that is not done is left out, and the other fields
 are written. The command says so and still exits 0, also when nothing is left to
 write. Use `worklog close`, which records what the close rests on.
-`--allow-done` writes it anyway, and `worklog audit` then cannot finish until it
+`--allow-done` writes it anyway, except where `worklog close` has checks to make.
+`worklog audit` then cannot finish until it
 starts after that close.
 
 Sync ingests only from the item's own linked ticket. Another ticket that

@@ -232,7 +232,7 @@ assumed away. `MAX_BODY = 2048` (line 39) still caps the prose, in UTF-8 bytes
 now rather than characters; `MAX_LINE = 4096` (line 40) caps the **whole**
 encoded line at `PIPE_BUF`, because the body cap protected atomicity only if
 the rest of the event was small. `n != len(raw)` turns a short write into a
-loud exit instead of a fused line. And `.work/.lock` (`LOCK`, line 40) is held across
+loud exit instead of a fused line. And `.work/.lock` (`LOCK`, line 41) is held across
 the append: `compact.py` takes the same lock (`bin/wiki-ticket/compact.py - _lock_logs(),
 lines 84–90`) around its `os.replace`, so a write can no longer land on an
 inode compaction has just swapped out. `VERSION = "0.25.3"` at `bin/wiki-ticket/worklog:42`. At tag v0.25.3 the constant matches the tag. It is
@@ -2444,7 +2444,7 @@ the config and not the file. This repository's own config carries the block, and
 
 ### 2.28 Safe handoff read-back (v0.25.0)
 
-Read this stop after the fold. It was written for tag v0.25.0 and is checked here against v0.25.2. Section 2.29 covers what v0.25.1 changed, and section 2.30 what v0.25.2 changed.
+Read this stop after the fold. It was written for tag v0.25.0 and is checked here against v0.25.3. Sections 2.29, 2.30, and 2.31 cover what v0.25.1, v0.25.2, and v0.25.3 changed.
 
 `cmd_checkpoint()` validates one record and appends it. A refusal writes nothing. See `bin/wiki-ticket/worklog - cmd_checkpoint(), lines 1448–1509`. The accept rules live in `build()`. See `bin/wiki-ticket/checkpoint_model.py - build(), lines 414–502`.
 
@@ -2465,7 +2465,7 @@ The fold keeps the record. A blocker sets status to `blocked`. The owner is not 
                     item["status"] = "blocked"
 ```
 
-The branch is inside `bin/wiki-ticket/fold.py - fold(), lines 661–663`. The test is `tests/test_checkpoint.py - test_a_blocker_sets_status_blocked(), lines 44–61`.
+The branch is inside `bin/wiki-ticket/fold.py - fold_events(), lines 666–789`. The test is `tests/test_checkpoint.py - test_a_blocker_sets_status_blocked(), lines 44–61`.
 
 `cmd_show()` does not call the adapter and does not call `rerun()`.
 
@@ -2534,7 +2534,7 @@ Source: `bin/wiki-ticket/worklog - cmd_checkpoint(), lines 1448–1509`. The gat
             touched[ev["item"]] = True
 ```
 
-Source: `bin/wiki-ticket/checkpoint_model.py - session_check(), lines 687–707`. The command is `bin/wiki-ticket/worklog - cmd_session_check(), lines 1677–1714`. The fold clears the mark inside `bin/wiki-ticket/fold.py - fold(), lines 661–663`, in the `checkpoint` branch.
+Source: `bin/wiki-ticket/checkpoint_model.py - session_check(), lines 687–707`. The command is `bin/wiki-ticket/worklog - cmd_session_check(), lines 1677–1714`. The fold clears the mark inside `bin/wiki-ticket/fold.py - fold_events(), lines 666–789`, in the `checkpoint` branch.
 
 **Delegate.** `cmd_delegate()` checks every holder before it writes the first child. See `bin/wiki-ticket/worklog - cmd_delegate(), lines 228–269`. The roster comes from `bin/wiki-ticket/checkpoint_model.py - known_workers(), lines 655–670` and `bin/wiki-ticket/checkpoint_model.py - load_workers(), lines 535–542`.
 
@@ -2667,7 +2667,7 @@ Read this stop after §2.30, and after §2.6 for the compactor. The git tag is v
                     per_item[e["item"]] = stands_for
 ```
 
-Source: `bin/wiki-ticket/compact.py - _compact_locked(), lines 414–547`. `position()` is the fold's own function, and the two now agree by construction. See `bin/wiki-ticket/fold.py - position(), lines 239–265`. Nothing in the logs was damaged by the old code. The line stayed until the next compaction, and `compact.py --merge-check` reported it.
+Source: `bin/wiki-ticket/compact.py - _compact_locked(), lines 414–547`. `position()` is the fold's own function, and the two now agree by construction. See `bin/wiki-ticket/fold.py - position(), lines 239–265`. The branch's line stayed in the log until the next compaction, which removed it, and only `compact.py --merge-check` reported the loss. Snapshots that an older version wrote still carry the wrong mark. Section 8.15 of the design doc says how long that risk lasts.
 
 **The rescue uses the same mark.** `merge_rescue()` used to compare each event of the branch with the global watermark. It now compares with what the item's own snapshot folded:
 
@@ -2693,14 +2693,14 @@ Source: `bin/wiki-ticket/compact.py - merge_rescue(), lines 740–909`. A change
 
 Source: `bin/wiki-ticket/close_audit.py - record_result(), lines 149–159`. The result is made before the event is appended, from the items as they were. Evidence that somebody adds an hour later cannot get into it. `judge_close()` asks for more than the close gate does: every check on this revision, and an accepting verdict from somebody who did not hold the work. See `bin/wiki-ticket/close_audit.py - judge_close(), lines 84–106`. The gate can let a close through that the audit then fails. This is intended.
 
-**The fold guards the record.** Read the "Close results" part of the docstring in `bin/wiki-ticket/fold.py` first. It has five rules, and the functions name the rule they apply.
+**The fold guards the record.** Read the "Close results" part of the docstring in `bin/wiki-ticket/fold.py` first. It has five rules. These four functions apply them in the fold, and the `judged` stamp of rule 4 comes from the compactor's `_snapshot()`.
 
 - `_ignore_result_edits()` removes any change to `close_results` that is not the event's own result. See `bin/wiki-ticket/fold.py - _ignore_result_edits(), lines 370–385`.
 - `_join_entries()` merges the entries of two snapshots and loses neither an entry nor a flag. See `bin/wiki-ticket/fold.py - _join_entries(), lines 395–409`.
 - `_update_close_entries()` marks older entries `undone` and adds an `unrecorded` entry for a close with no result. See `bin/wiki-ticket/fold.py - _update_close_entries(), lines 412–446`.
 - `_note_not_done()` remembers where the item was last left not done. A snapshot carries this as `not_done_at`. See `bin/wiki-ticket/fold.py - _note_not_done(), lines 449–455`.
 
-The goal behind all four is one property: the order in which branches merge and compactions run does not change what the audit reads. `tests/test_close_audit.py` builds the orders and compares the results.
+The goal behind the five rules is one property: the order in which branches merge and compactions run does not change what the audit reads. `tests/test_close_audit.py` builds the orders and compares the results.
 
 **The audit only reads.** `run_audit()` folds the logs, sorts every recorded close by time, takes the first tickets up to the target, and prints plain lines. See `bin/wiki-ticket/close_audit.py - run_audit(), lines 278–289` and `bin/wiki-ticket/close_audit.py - count_closes(), lines 178–206`. It judges one thing itself: a parent's digest against the subtasks as they are now. The order of the exits matters. A failed close is reported before an unreadable log, because what cannot be read does not undo a failure. See `bin/wiki-ticket/close_audit.py - report_lines(), lines 227–275`.
 
@@ -2785,7 +2785,7 @@ Source: `bin/wiki-ticket/worklog - cmd_wiki_plan(), lines 1379–1407`. Most oth
 | 51 | A release freezes ONE dated note, never a copy of this pair (v0.24.10) | `.claude/skills/design-docs/SKILL.md`; `tests/test_hygiene.py - TestFreezeCap, lines 73–84` | 250 KB of byte-identical prose per release, and a frozen record that is really a cache |
 | 52 | A live design doc's `git_hash` descends from the latest tag, and that tag has a freeze record naming it (v0.24.11) | `doc_verify.freshness()`, run by `verify()` on repo-wide runs only; `tests/test_doc_freshness.py - TestFreshness, lines 25–99` | this file describes a tree several releases old while claiming to describe HEAD, and nobody is told (v0.24.4 to v0.24.10) |
 | 53 | The GitHub and Azure CI templates run the same commands (v0.24.11, #413) | `tests/test_plugin.py - TestAzurePipelinesTemplate, lines 548–611` asserts each shared command appears in both heredocs | a hook check enforced on one forge and silently absent on the other |
-| 54 | A blocker appends one checkpoint and sets status blocked. A refusal writes nothing. `show` does not start the adapter or the smoke check. A finished epic stays on its roadmap section (v0.25.0) | `bin/wiki-ticket/fold.py - fold(), lines 661–663`; `bin/wiki-ticket/worklog - cmd_show(), lines 1537–1553`; `bin/wiki-ticket/render_roadmap.py - finished_epic_ids(), lines 162–180`; `tests/test_cold_start.py - test_read_names_every_fact_and_skips_the_network(), lines 262–273` | a refused blocker changes status, show calls the tracker, or a finished epic disappears from the roadmap |
+| 54 | A blocker appends one checkpoint and sets status blocked. A refusal writes nothing. `show` does not start the adapter or the smoke check. A finished epic stays on its roadmap section (v0.25.0) | `bin/wiki-ticket/fold.py - fold_events(), lines 666–789`; `bin/wiki-ticket/worklog - cmd_show(), lines 1537–1553`; `bin/wiki-ticket/render_roadmap.py - finished_epic_ids(), lines 162–180`; `tests/test_cold_start.py - test_read_names_every_fact_and_skips_the_network(), lines 262–273` | a refused blocker changes status, show calls the tracker, or a finished epic disappears from the roadmap |
 | 55 | A next action that follows a not-permitted read is refused unless `--override-gate` gives a logged reason (the gate does not yet see `--factory-import` data, #212, and passes a checkpoint without pre-action facts unless `depends_on` is unfinished); two writes of one field with the same base and different values apply neither; a change to an item closed since is held, never applied or dropped; only the linked ticket is ingested (v0.25.1) | `bin/wiki-ticket/checkpoint_words.py - gate_permits_write(), lines 364–380`; `bin/wiki-ticket/fold.py - _combine_update(), lines 559–658`; `bin/wiki-ticket/compact.py - late_decision(), lines 671–689`; `bin/wiki-ticket/sync_dispatch.py - linked_key(), lines 360–371` | an agent acts on a stale or red read, a parallel edit silently wins, a closed item changes under its owner, or a forged marker closes an item |
 | 56 | A parent, or a task with acceptance criteria, is set done only past the close checks; stale or failing evidence always refuses, and missing evidence refuses where sponsors are named; tracker closes and other workers' closes are applied and reported (v0.25.2) | `_close_checks()`, `_task_close()`, and `_needs_close()` in `bin/wiki-ticket/worklog`; `bin/wiki-ticket/readiness.py - close_problems(), lines 375–388` | a parent reads as finished while its last review covers an older revision |
 | 57 | A sponsor is a configured name that the log or the tracker reports as the author, never a name inside a text; the name itself is not authenticated (v0.25.2) | `bin/wiki-ticket/checkpoint_model.py - is_sponsor(), lines 573–586`; `bin/wiki-ticket/sync_dispatch.py - tracker_editor(), lines 185–193` | anyone can approve by typing a name in a ticket body |

@@ -912,10 +912,9 @@ Then check these points:
 
 ## Upgrading from 0.25.1
 
-If you come from 0.25.1 or earlier, follow
-[Upgrading from 0.25.2](#upgrading-from-0252) too.
-
-Run `/worklog:init` and commit what it changes. Then check these points:
+If you come from 0.25.1 or earlier, first follow the numbered steps in
+[Upgrading from 0.25.2](#upgrading-from-0252). They include `/worklog:init`, and
+you run it once. Then check the points there and these:
 
 - **`handoff.sponsors` is new, and it is your choice.** With no sponsors
   named, the new refusals are for stale or failing results: a check on an item
