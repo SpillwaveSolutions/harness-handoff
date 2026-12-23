@@ -8440,6 +8440,11 @@
    "status": "todo",
    "title": "Say so when the list of hand-written wiki pages cannot be read"
   },
+  "item/01MAHMZRD9E13DHRZT0V0FQ1Q6": {
+   "doc_type": "item",
+   "status": "todo",
+   "title": "Record the sponsor's approval when a parent is closed with force and approve"
+  },
   "plan/2026-07-17_worklog-core_plan": {
    "doc_type": "plan",
    "source": "docs/plans/2026-07-17_worklog-core_plan.md",

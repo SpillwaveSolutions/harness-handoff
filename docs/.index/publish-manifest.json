@@ -1,5 +1,5 @@
 {
- "git_hash": "e49b849",
+ "git_hash": "01d7d41",
  "pages": [
   {
    "frozen": false,
@@ -45,7 +45,7 @@
    "frozen": false,
    "page_name": "Index-Traceability",
    "render": "as-is",
-   "render_hash": "4c19ec2b286b",
+   "render_hash": "461ccf9ae7da",
    "source": "docs/.index/rendered/traceability.md",
    "title": "Traceability Index",
    "truth_state": "current",
@@ -5572,6 +5572,16 @@
    "wiki_key": "item/01MAGA1AYMYPWJAQ3987PAZBWY"
   },
   {
+   "frozen": false,
+   "page_name": "Ticket-01MAHMZRD9E13DHRZT0V0FQ1Q6",
+   "render": "as-is",
+   "render_hash": "40a81f14bdad",
+   "source": "docs/.index/rendered/tickets/01MAHMZRD9E13DHRZT0V0FQ1Q6.md",
+   "title": "Record the sponsor's approval when a parent is closed with force and approve",
+   "truth_state": "open",
+   "wiki_key": "item/01MAHMZRD9E13DHRZT0V0FQ1Q6"
+  },
+  {
    "banner": "> **Current** : this is the living version. Historical snapshots are linked from [[Index-Releases]].",
    "frozen": false,
    "page_name": "ADR-0001-event-log-fold-union-merge",
@@ -6556,13 +6566,13 @@
    "wiki_key": "plugin-guide"
   },
   {
-   "banner": "> **Current** : this is the living version; regenerated at 2026-12-23T14:20:19Z. Historical snapshots are linked from [[Index-Releases]].",
+   "banner": "> **Current** : this is the living version; regenerated at 2026-12-23T14:30:51Z. Historical snapshots are linked from [[Index-Releases]].",
    "frozen": false,
    "page_name": "Roadmap",
    "render": "doc+banner",
-   "render_hash": "60609a0d3ef2",
+   "render_hash": "0c679b74a3e5",
    "source": "docs/roadmap.md",
-   "source_hash": "ff473f2d212f",
+   "source_hash": "4f00d73cb4d1",
    "title": "Roadmap",
    "truth_state": "current",
    "wiki_key": "roadmap"

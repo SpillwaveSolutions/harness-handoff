@@ -2,6 +2,9 @@
 
 _The evidence chain: plan → item → ticket → code → release, forward and backward. Generated from `docs/.index/_graph.json`; do not edit._
 
+### Record the sponsor's approval when a parent is closed with force and approve
+`01MAHMZRD9E13DHRZT0V0FQ1Q6` · status: todo
+
 ### Say so when the list of hand-written wiki pages cannot be read
 `01MAGA1AYMYPWJAQ3987PAZBWY` · status: todo
 
