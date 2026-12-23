@@ -45,7 +45,7 @@
    "frozen": false,
    "page_name": "Index-Traceability",
    "render": "as-is",
-   "render_hash": "7c8ad0d09f62",
+   "render_hash": "55269f33be97",
    "source": "docs/.index/rendered/traceability.md",
    "title": "Traceability Index",
    "truth_state": "current",
@@ -5383,6 +5383,46 @@
   },
   {
    "frozen": false,
+   "page_name": "Ticket-01MAG04DDYR8XHY730SSMRW3JV",
+   "render": "as-is",
+   "render_hash": "7d6627e2108e",
+   "source": "docs/.index/rendered/tickets/01MAG04DDYR8XHY730SSMRW3JV.md",
+   "title": "Keep wiki publishes from overwriting the hand-written Home and Roadmap",
+   "truth_state": "open",
+   "wiki_key": "item/01MAG04DDYR8XHY730SSMRW3JV"
+  },
+  {
+   "frozen": false,
+   "page_name": "Ticket-01MAG1JJ2VD3DTZGR5GWQY92Z8",
+   "render": "as-is",
+   "render_hash": "0316c438360c",
+   "source": "docs/.index/rendered/tickets/01MAG1JJ2VD3DTZGR5GWQY92Z8.md",
+   "title": "Fix the broken Index-Status link in the wiki sidebar",
+   "truth_state": "open",
+   "wiki_key": "item/01MAG1JJ2VD3DTZGR5GWQY92Z8"
+  },
+  {
+   "frozen": false,
+   "page_name": "Ticket-01MAG1JJ6BAHHK9T08VE8K8PXZ",
+   "render": "as-is",
+   "render_hash": "17475ee61676",
+   "source": "docs/.index/rendered/tickets/01MAG1JJ6BAHHK9T08VE8K8PXZ.md",
+   "title": "Stop counting pages on the old wiki as published here",
+   "truth_state": "open",
+   "wiki_key": "item/01MAG1JJ6BAHHK9T08VE8K8PXZ"
+  },
+  {
+   "frozen": false,
+   "page_name": "Ticket-01MAG1JJ975AB4GQEVNZ0KT8JD",
+   "render": "as-is",
+   "render_hash": "86f059818012",
+   "source": "docs/.index/rendered/tickets/01MAG1JJ975AB4GQEVNZ0KT8JD.md",
+   "title": "Decide which wiki titles should stop saying WikiTicket SDD",
+   "truth_state": "open",
+   "wiki_key": "item/01MAG1JJ975AB4GQEVNZ0KT8JD"
+  },
+  {
+   "frozen": false,
    "page_name": "Ticket-01MAG39JKY3A9MEE2ETB1B16WG",
    "render": "as-is",
    "render_hash": "5edbf37c7378",
@@ -6380,9 +6420,9 @@
    "frozen": false,
    "page_name": "Roadmap",
    "render": "doc+banner",
-   "render_hash": "66af2d9d67c5",
+   "render_hash": "574b53cbc017",
    "source": "docs/roadmap.md",
-   "source_hash": "1e2beb51ba54",
+   "source_hash": "5acbcb184f7c",
    "title": "Roadmap",
    "truth_state": "current",
    "wiki_key": "roadmap"

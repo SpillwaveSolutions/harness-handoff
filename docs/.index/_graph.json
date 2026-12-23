@@ -8345,6 +8345,26 @@
    "status": "todo",
    "title": "Keep the time an item was last not done in its snapshot"
   },
+  "item/01MAG04DDYR8XHY730SSMRW3JV": {
+   "doc_type": "item",
+   "status": "todo",
+   "title": "Keep wiki publishes from overwriting the hand-written Home and Roadmap"
+  },
+  "item/01MAG1JJ2VD3DTZGR5GWQY92Z8": {
+   "doc_type": "item",
+   "status": "todo",
+   "title": "Fix the broken Index-Status link in the wiki sidebar"
+  },
+  "item/01MAG1JJ6BAHHK9T08VE8K8PXZ": {
+   "doc_type": "item",
+   "status": "todo",
+   "title": "Stop counting pages on the old wiki as published here"
+  },
+  "item/01MAG1JJ975AB4GQEVNZ0KT8JD": {
+   "doc_type": "item",
+   "status": "todo",
+   "title": "Decide which wiki titles should stop saying WikiTicket SDD"
+  },
   "item/01MAG39JKY3A9MEE2ETB1B16WG": {
    "doc_type": "item",
    "status": "done",

@@ -18,7 +18,7 @@
    ],
    "title": "Append-only event log with fold-derived state and git union merge",
    "truth_state": "current",
-   "wiki": "https://github.com/SpillwaveSolutions/wiki_ticket_sdd/wiki/ADR-0001-event-log-fold-union-merge",
+   "wiki": "https://github.com/SpillwaveSolutions/harness-handoff/wiki/ADR-0001-event-log-fold-union-merge",
    "wiki_key": "adr/0001-event-log-fold-union-merge"
   },
   {
@@ -39,7 +39,7 @@
    ],
    "title": "Edge integration as skills, hardened by a typed adapter contract",
    "truth_state": "current",
-   "wiki": "https://github.com/SpillwaveSolutions/wiki_ticket_sdd/wiki/ADR-0002-skill-based-edges-typed-contract",
+   "wiki": "https://github.com/SpillwaveSolutions/harness-handoff/wiki/ADR-0002-skill-based-edges-typed-contract",
    "wiki_key": "adr/0002-skill-based-edges-typed-contract"
   },
   {
@@ -60,7 +60,7 @@
    ],
    "title": "PRs merge only when every quality gate is green",
    "truth_state": "current",
-   "wiki": "https://github.com/SpillwaveSolutions/wiki_ticket_sdd/wiki/ADR-0003-green-gates-merge",
+   "wiki": "https://github.com/SpillwaveSolutions/harness-handoff/wiki/ADR-0003-green-gates-merge",
    "wiki_key": "adr/0003-green-gates-merge"
   },
   {
@@ -81,7 +81,7 @@
    ],
    "title": "Clearing a dead ticket link stays a human action",
    "truth_state": "current",
-   "wiki": "https://github.com/SpillwaveSolutions/wiki_ticket_sdd/wiki/ADR-0004-clearing-a-dead-ticket-link-stays-a-huma",
+   "wiki": "https://github.com/SpillwaveSolutions/harness-handoff/wiki/ADR-0004-clearing-a-dead-ticket-link-stays-a-huma",
    "wiki_key": "adr/0004-clearing-a-dead-ticket-link-stays-a-huma"
   },
   {
@@ -102,7 +102,7 @@
    ],
    "title": "No custom merge driver for the event log",
    "truth_state": "current",
-   "wiki": "https://github.com/SpillwaveSolutions/wiki_ticket_sdd/wiki/ADR-0005-no-custom-merge-driver-for-the-event-log",
+   "wiki": "https://github.com/SpillwaveSolutions/harness-handoff/wiki/ADR-0005-no-custom-merge-driver-for-the-event-log",
    "wiki_key": "adr/0005-no-custom-merge-driver-for-the-event-log"
   },
   {
@@ -123,7 +123,7 @@
    ],
    "title": "Resurrected events are not always cosmetic",
    "truth_state": "current",
-   "wiki": "https://github.com/SpillwaveSolutions/wiki_ticket_sdd/wiki/ADR-0006-resurrected-events-are-not-always-cosmet",
+   "wiki": "https://github.com/SpillwaveSolutions/harness-handoff/wiki/ADR-0006-resurrected-events-are-not-always-cosmet",
    "wiki_key": "adr/0006-resurrected-events-are-not-always-cosmet"
   },
   {
@@ -144,7 +144,7 @@
    ],
    "title": "The compaction watermark is per item",
    "truth_state": "current",
-   "wiki": "https://github.com/SpillwaveSolutions/wiki_ticket_sdd/wiki/ADR-0007-the-compaction-watermark-is-per-item",
+   "wiki": "https://github.com/SpillwaveSolutions/harness-handoff/wiki/ADR-0007-the-compaction-watermark-is-per-item",
    "wiki_key": "adr/0007-the-compaction-watermark-is-per-item"
   },
   {
@@ -162,7 +162,7 @@
    ],
    "title": "Document provenance depends on merge commits",
    "truth_state": "current",
-   "wiki": "https://github.com/SpillwaveSolutions/wiki_ticket_sdd/wiki/ADR-0008-document-provenance-depends-on-merge-com",
+   "wiki": "https://github.com/SpillwaveSolutions/harness-handoff/wiki/ADR-0008-document-provenance-depends-on-merge-com",
    "wiki_key": "adr/0008-document-provenance-depends-on-merge-com"
   },
   {
@@ -180,7 +180,7 @@
    ],
    "title": "A frozen document's fabricated citations are reported, never gated",
    "truth_state": "current",
-   "wiki": "https://github.com/SpillwaveSolutions/wiki_ticket_sdd/wiki/ADR-0009-a-frozen-document-s-fabricated-citations",
+   "wiki": "https://github.com/SpillwaveSolutions/harness-handoff/wiki/ADR-0009-a-frozen-document-s-fabricated-citations",
    "wiki_key": "adr/0009-a-frozen-document-s-fabricated-citations"
   },
   {
@@ -203,7 +203,7 @@
    ],
    "title": "Native auto-merge once required checks exist",
    "truth_state": "current",
-   "wiki": "https://github.com/SpillwaveSolutions/wiki_ticket_sdd/wiki/ADR-0010-native-auto-merge-once-required-checks-e",
+   "wiki": "https://github.com/SpillwaveSolutions/harness-handoff/wiki/ADR-0010-native-auto-merge-once-required-checks-e",
    "wiki_key": "adr/0010-native-auto-merge-once-required-checks-e"
   },
   {
@@ -226,7 +226,7 @@
    ],
    "title": "Bot PRs land through the merge gate with a PAT identity",
    "truth_state": "current",
-   "wiki": "https://github.com/SpillwaveSolutions/wiki_ticket_sdd/wiki/ADR-0011-bot-prs-land-through-the-merge-gate-with",
+   "wiki": "https://github.com/SpillwaveSolutions/harness-handoff/wiki/ADR-0011-bot-prs-land-through-the-merge-gate-with",
    "wiki_key": "adr/0011-bot-prs-land-through-the-merge-gate-with"
   },
   {
@@ -247,6 +247,7 @@
    ],
    "title": "harness-handoff replaces wiki_ticket_sdd in a one-time move",
    "truth_state": "current",
+   "wiki": "https://github.com/SpillwaveSolutions/harness-handoff/wiki/ADR-0012-harness-handoff-replaces-wiki-ticket-sdd",
    "wiki_key": "adr/0012-harness-handoff-replaces-wiki-ticket-sdd"
   },
   {
@@ -939,6 +940,7 @@
    "tag": "v0.25.1",
    "title": "Design freeze: v0.25.1",
    "truth_state": "snapshot",
+   "wiki": "https://github.com/SpillwaveSolutions/harness-handoff/wiki/Design-Freeze-2026-12-21_v0.25.1-release",
    "wiki_key": "design/2026-12-21_v0.25.1-release"
   },
   {
@@ -957,6 +959,7 @@
    "tag": "v0.25.2",
    "title": "Design freeze: v0.25.2",
    "truth_state": "snapshot",
+   "wiki": "https://github.com/SpillwaveSolutions/harness-handoff/wiki/Design-Freeze-2026-12-22_v0.25.2-release",
    "wiki_key": "design/2026-12-22_v0.25.2-release"
   },
   {
@@ -1012,7 +1015,7 @@
    "status": "completed",
    "title": "Worklog Core (Spec \u00a718 Steps 3\u20134 + CI) Implementation Plan",
    "truth_state": "current",
-   "wiki": "https://github.com/SpillwaveSolutions/wiki_ticket_sdd/wiki/Plan-2026-07-17_worklog-core_plan",
+   "wiki": "https://github.com/SpillwaveSolutions/harness-handoff/wiki/Plan-2026-07-17_worklog-core_plan",
    "wiki_key": "plan/2026-07-17_worklog-core_plan"
   },
   {
@@ -1038,7 +1041,7 @@
    "status": "completed",
    "title": "Worklog Claude plugin",
    "truth_state": "current",
-   "wiki": "https://github.com/SpillwaveSolutions/wiki_ticket_sdd/wiki/Plan-claude-plugin",
+   "wiki": "https://github.com/SpillwaveSolutions/harness-handoff/wiki/Plan-claude-plugin",
    "wiki_key": "plan/2026-07-18-claude-plugin"
   },
   {
@@ -1072,7 +1075,7 @@
    "status": "completed",
    "title": "Docs, wiki publishing & dogfood discipline",
    "truth_state": "current",
-   "wiki": "https://github.com/SpillwaveSolutions/wiki_ticket_sdd/wiki/Plan-docs-wiki-dogfood",
+   "wiki": "https://github.com/SpillwaveSolutions/harness-handoff/wiki/Plan-docs-wiki-dogfood",
    "wiki_key": "plan/2026-07-18-docs-wiki-dogfood"
   },
   {
@@ -1091,7 +1094,7 @@
    "story": "01KXXJYK5KS3MQWRPGZ3WNA790",
    "title": "Architecture Decision Records \u2014 schema-validated, wiki-synced",
    "truth_state": "current",
-   "wiki": "https://github.com/SpillwaveSolutions/wiki_ticket_sdd/wiki/Plan-adr",
+   "wiki": "https://github.com/SpillwaveSolutions/harness-handoff/wiki/Plan-adr",
    "wiki_key": "plan/2026-07-19-adr"
   },
   {
@@ -1113,7 +1116,7 @@
    "status": "completed",
    "title": "Grok viz \u2014 background-subagent execution rule (amendment record)",
    "truth_state": "current",
-   "wiki": "https://github.com/SpillwaveSolutions/wiki_ticket_sdd/wiki/Plan-grok-viz-background-execution",
+   "wiki": "https://github.com/SpillwaveSolutions/harness-handoff/wiki/Plan-grok-viz-background-execution",
    "wiki_key": "plan/2026-07-22-grok-viz-background-execution"
   },
   {
@@ -1138,7 +1141,7 @@
    "supersedes": "plan/wiki-ticket-ui",
    "title": "WikiTicket UI \u2014 IA-aware dashboard (supersedes wiki-ticket-ui)",
    "truth_state": "current",
-   "wiki": "https://github.com/SpillwaveSolutions/wiki_ticket_sdd/wiki/Plan-wiki-ticket-ui-ia",
+   "wiki": "https://github.com/SpillwaveSolutions/harness-handoff/wiki/Plan-wiki-ticket-ui-ia",
    "wiki_key": "plan/2026-07-22-wiki-ticket-ui-ia"
   },
   {
@@ -1165,7 +1168,7 @@
    "status": "completed",
    "title": "Extend IA to tickets, PRs, and releases (artifact pages)",
    "truth_state": "current",
-   "wiki": "https://github.com/SpillwaveSolutions/wiki_ticket_sdd/wiki/Plan-artifact-pages",
+   "wiki": "https://github.com/SpillwaveSolutions/harness-handoff/wiki/Plan-artifact-pages",
    "wiki_key": "plan/2026-07-24-artifact-pages"
   },
   {
@@ -1191,7 +1194,7 @@
    "status": "completed",
    "title": "Branch-discipline hooks: never commit on main, always reference work",
    "truth_state": "current",
-   "wiki": "https://github.com/SpillwaveSolutions/wiki_ticket_sdd/wiki/Plan-branch-discipline-hooks",
+   "wiki": "https://github.com/SpillwaveSolutions/harness-handoff/wiki/Plan-branch-discipline-hooks",
    "wiki_key": "plan/2026-07-25-branch-discipline-hooks"
   },
   {
@@ -1223,7 +1226,7 @@
    "status": "completed",
    "title": "Wiki-Driven Integration Guides for SDD tools and ticket/wiki systems",
    "truth_state": "current",
-   "wiki": "https://github.com/SpillwaveSolutions/wiki_ticket_sdd/wiki/Plan-wiki-driven-integration-guides",
+   "wiki": "https://github.com/SpillwaveSolutions/harness-handoff/wiki/Plan-wiki-driven-integration-guides",
    "wiki_key": "plan/2026-07-25-wiki-driven-integration-guides"
   },
   {
@@ -1242,7 +1245,7 @@
    "status": "completed",
    "title": "Declare wiki_ticket_sdd as a Graph Engineering system",
    "truth_state": "current",
-   "wiki": "https://github.com/SpillwaveSolutions/wiki_ticket_sdd/wiki/Plan-declare-graph-engineering",
+   "wiki": "https://github.com/SpillwaveSolutions/harness-handoff/wiki/Plan-declare-graph-engineering",
    "wiki_key": "plan/2026-07-26-declare-graph-engineering"
   },
   {
@@ -1263,7 +1266,7 @@
    "status": "completed",
    "title": "Clear post-v0.17.0 drift and fix the prefix-ULID log corruption",
    "truth_state": "current",
-   "wiki": "https://github.com/SpillwaveSolutions/wiki_ticket_sdd/wiki/Plan-post-v017-drift-and-prefix-resolution",
+   "wiki": "https://github.com/SpillwaveSolutions/harness-handoff/wiki/Plan-post-v017-drift-and-prefix-resolution",
    "wiki_key": "plan/2026-07-27-post-v017-drift-and-prefix-resolution"
   },
   {
@@ -1286,7 +1289,7 @@
    "status": "completed",
    "title": "One local owner per remote ticket (#226)",
    "truth_state": "current",
-   "wiki": "https://github.com/SpillwaveSolutions/wiki_ticket_sdd/wiki/Plan-one-owner-per-external-key",
+   "wiki": "https://github.com/SpillwaveSolutions/harness-handoff/wiki/Plan-one-owner-per-external-key",
    "wiki_key": "plan/2026-07-28-one-owner-per-external-key"
   },
   {
@@ -1313,7 +1316,7 @@
    "status": "completed",
    "title": "Close both P1 epics, settle the merge-strategy and GONE questions",
    "truth_state": "current",
-   "wiki": "https://github.com/SpillwaveSolutions/wiki_ticket_sdd/wiki/Plan-close-p1-epics-and-settle-merge-and-gone-questions",
+   "wiki": "https://github.com/SpillwaveSolutions/harness-handoff/wiki/Plan-close-p1-epics-and-settle-merge-and-gone-questions",
    "wiki_key": "plan/2026-07-30-close-p1-epics-and-settle-merge-and-gone-questions"
   },
   {
@@ -1329,7 +1332,7 @@
    "status": "completed",
    "title": "Configurable optional fields on the work item",
    "truth_state": "current",
-   "wiki": "https://github.com/SpillwaveSolutions/wiki_ticket_sdd/wiki/Plan-configurable-item-fields",
+   "wiki": "https://github.com/SpillwaveSolutions/harness-handoff/wiki/Plan-configurable-item-fields",
    "wiki_key": "plan/2026-08-01-configurable-item-fields"
   },
   {
@@ -1345,7 +1348,7 @@
    "status": "completed",
    "title": "A plan's banner should say which plan it is",
    "truth_state": "current",
-   "wiki": "https://github.com/SpillwaveSolutions/wiki_ticket_sdd/wiki/Plan-plan-banner-state",
+   "wiki": "https://github.com/SpillwaveSolutions/harness-handoff/wiki/Plan-plan-banner-state",
    "wiki_key": "plan/2026-08-02-plan-banner-state"
   },
   {
@@ -1361,7 +1364,7 @@
    "status": "completed",
    "title": "Scope the traceability gate to the claim it actually makes",
    "truth_state": "current",
-   "wiki": "https://github.com/SpillwaveSolutions/wiki_ticket_sdd/wiki/Plan-trace-check-scope",
+   "wiki": "https://github.com/SpillwaveSolutions/harness-handoff/wiki/Plan-trace-check-scope",
    "wiki_key": "plan/2026-08-02-trace-check-scope"
   },
   {
@@ -1393,7 +1396,7 @@
    "status": "completed",
    "title": "Git provenance on generated docs, and the verifier it enables",
    "truth_state": "current",
-   "wiki": "https://github.com/SpillwaveSolutions/wiki_ticket_sdd/wiki/Plan-doc-provenance-and-verification",
+   "wiki": "https://github.com/SpillwaveSolutions/harness-handoff/wiki/Plan-doc-provenance-and-verification",
    "wiki_key": "plan/2026-08-03-doc-provenance-and-verification"
   },
   {
@@ -1409,7 +1412,7 @@
    "status": "accepted",
    "title": "Compaction archives old closed items; never deletes",
    "truth_state": "current",
-   "wiki": "https://github.com/SpillwaveSolutions/wiki_ticket_sdd/wiki/Plan-retention",
+   "wiki": "https://github.com/SpillwaveSolutions/harness-handoff/wiki/Plan-retention",
    "wiki_key": "plan/2026-08-30-retention"
   },
   {
@@ -1446,7 +1449,7 @@
    "status": "completed",
    "title": "Fix the v0.24.10 review findings and close #412 and #413",
    "truth_state": "current",
-   "wiki": "https://github.com/SpillwaveSolutions/wiki_ticket_sdd/wiki/Plan-review-v0-24-10-and-open-tickets",
+   "wiki": "https://github.com/SpillwaveSolutions/harness-handoff/wiki/Plan-review-v0-24-10-and-open-tickets",
    "wiki_key": "plan/2026-09-19-review-v0-24-10-and-open-tickets"
   },
   {
@@ -1467,6 +1470,7 @@
    "status": "active",
    "title": "Evidence audit for Release 2",
    "truth_state": "current",
+   "wiki": "https://github.com/SpillwaveSolutions/harness-handoff/wiki/Plan-release-2-evidence-audit",
    "wiki_key": "plan/2026-12-22-release-2-evidence-audit"
   },
   {
@@ -1491,7 +1495,7 @@
    "status": "completed",
    "title": "Design docs + code walkthroughs with release-time doc sync",
    "truth_state": "current",
-   "wiki": "https://github.com/SpillwaveSolutions/wiki_ticket_sdd/wiki/Plan-design-docs-release-sync",
+   "wiki": "https://github.com/SpillwaveSolutions/harness-handoff/wiki/Plan-design-docs-release-sync",
    "wiki_key": "plan/design-docs-release-sync"
   },
   {
@@ -1511,7 +1515,7 @@
    "status": "planned \u2014 not yet scheduled",
    "title": "Grok Build compatibility statement + Mermaid roadmap visualization",
    "truth_state": "current",
-   "wiki": "https://github.com/SpillwaveSolutions/wiki_ticket_sdd/wiki/Plan-grok-compat-and-mermaid-viz",
+   "wiki": "https://github.com/SpillwaveSolutions/harness-handoff/wiki/Plan-grok-compat-and-mermaid-viz",
    "wiki_key": "plan/grok-compat-and-mermaid-viz"
   },
   {
@@ -1540,7 +1544,7 @@
    "supersedes": "plan/wiki-information-architecture",
    "title": "IA & content model (supersedes wiki-information-architecture)",
    "truth_state": "current",
-   "wiki": "https://github.com/SpillwaveSolutions/wiki_ticket_sdd/wiki/Plan-ia-content-model",
+   "wiki": "https://github.com/SpillwaveSolutions/harness-handoff/wiki/Plan-ia-content-model",
    "wiki_key": "plan/ia-content-model"
   },
   {
@@ -1559,7 +1563,7 @@
    "story": "01KXSQJ3K19QWBDX482FRT7ETR",
    "title": "Ticket sync (push-only, GitHub Issues) + /worklog:init system detection",
    "truth_state": "current",
-   "wiki": "https://github.com/SpillwaveSolutions/wiki_ticket_sdd/wiki/Plan-ticket-sync-and-init-detection",
+   "wiki": "https://github.com/SpillwaveSolutions/harness-handoff/wiki/Plan-ticket-sync-and-init-detection",
    "wiki_key": "plan/ticket-sync-and-init-detection"
   },
   {
@@ -1580,7 +1584,7 @@
    "status": "planned \u2014 not yet scheduled; implementation tasks attach to the epic when work starts",
    "title": "Typed Adapter Contract for ticket-sync",
    "truth_state": "current",
-   "wiki": "https://github.com/SpillwaveSolutions/wiki_ticket_sdd/wiki/Plan-typed-adapter-contract",
+   "wiki": "https://github.com/SpillwaveSolutions/harness-handoff/wiki/Plan-typed-adapter-contract",
    "wiki_key": "plan/typed-adapter-contract"
   },
   {
@@ -1610,7 +1614,7 @@
    "superseded_by": "plan/ia-content-model",
    "title": "Wiki information architecture",
    "truth_state": "superseded",
-   "wiki": "https://github.com/SpillwaveSolutions/wiki_ticket_sdd/wiki/Plan-wiki-information-architecture",
+   "wiki": "https://github.com/SpillwaveSolutions/harness-handoff/wiki/Plan-wiki-information-architecture",
    "wiki_key": "plan/wiki-information-architecture"
   },
   {
@@ -1637,7 +1641,7 @@
    "superseded_by": "plan/2026-07-22-wiki-ticket-ui-ia",
    "title": "WikiTicket UI \u2014 project status dashboard (wiki_ticket_sdd_ui)",
    "truth_state": "superseded",
-   "wiki": "https://github.com/SpillwaveSolutions/wiki_ticket_sdd/wiki/Plan-wiki-ticket-ui",
+   "wiki": "https://github.com/SpillwaveSolutions/harness-handoff/wiki/Plan-wiki-ticket-ui",
    "wiki_key": "plan/wiki-ticket-ui"
   },
   {
@@ -1658,7 +1662,7 @@
    "status": "planned \u2014 not yet scheduled; implementation tasks attach to the epic when work starts",
    "title": "Work Taxonomy + Flag-Gated Classifier",
    "truth_state": "current",
-   "wiki": "https://github.com/SpillwaveSolutions/wiki_ticket_sdd/wiki/Plan-work-taxonomy",
+   "wiki": "https://github.com/SpillwaveSolutions/harness-handoff/wiki/Plan-work-taxonomy",
    "wiki_key": "plan/work-taxonomy"
   },
   {
@@ -1681,7 +1685,7 @@
    "git_hash": "26b7ff4",
    "slug": "roadmap",
    "source": "docs/roadmap.md",
-   "source_hash": "10edbbca",
+   "source_hash": "c1db2c42",
    "title": "Roadmap",
    "truth_state": "current",
    "wiki": "https://github.com/SpillwaveSolutions/wiki_ticket_sdd/wiki/Roadmap",
@@ -1700,7 +1704,7 @@
    "supersedes": "roadmap/2026-07-19_v0.10.0-release",
    "title": "Roadmap",
    "truth_state": "snapshot",
-   "wiki": "https://github.com/SpillwaveSolutions/wiki_ticket_sdd/wiki/Roadmap-2026-07-19_v0.11.0-release",
+   "wiki": "https://github.com/SpillwaveSolutions/harness-handoff/wiki/Roadmap-2026-07-19_v0.11.0-release",
    "wiki_key": "roadmap-snapshot/2026-07-19_v0.11.0-release"
   },
   {
@@ -1716,7 +1720,7 @@
    "supersedes": "roadmap/2026-07-19_v0.9.0-release",
    "title": "Roadmap",
    "truth_state": "snapshot",
-   "wiki": "https://github.com/SpillwaveSolutions/wiki_ticket_sdd/wiki/Roadmap-2026-07-21_v0.12.0-release",
+   "wiki": "https://github.com/SpillwaveSolutions/harness-handoff/wiki/Roadmap-2026-07-21_v0.12.0-release",
    "wiki_key": "roadmap-snapshot/2026-07-21_v0.12.0-release"
   },
   {
@@ -1732,7 +1736,7 @@
    "supersedes": "roadmap-snapshot/2026-07-21_v0.12.0-release",
    "title": "Roadmap",
    "truth_state": "snapshot",
-   "wiki": "https://github.com/SpillwaveSolutions/wiki_ticket_sdd/wiki/Roadmap-2026-07-21_v0.12.1-release",
+   "wiki": "https://github.com/SpillwaveSolutions/harness-handoff/wiki/Roadmap-2026-07-21_v0.12.1-release",
    "wiki_key": "roadmap-snapshot/2026-07-21_v0.12.1-release"
   },
   {
@@ -1750,7 +1754,7 @@
    "supersedes": "roadmap-snapshot/2026-07-21_v0.12.1-release",
    "title": "Roadmap",
    "truth_state": "snapshot",
-   "wiki": "https://github.com/SpillwaveSolutions/wiki_ticket_sdd/wiki/Roadmap-2026-07-23_v0.13.0-release",
+   "wiki": "https://github.com/SpillwaveSolutions/harness-handoff/wiki/Roadmap-2026-07-23_v0.13.0-release",
    "wiki_key": "roadmap-snapshot/2026-07-23_v0.13.0-release"
   },
   {
@@ -1768,7 +1772,7 @@
    "supersedes": "roadmap-snapshot/2026-07-23_v0.13.0-release",
    "title": "Roadmap",
    "truth_state": "snapshot",
-   "wiki": "https://github.com/SpillwaveSolutions/wiki_ticket_sdd/wiki/Roadmap-2026-07-24_v0.14.0-release",
+   "wiki": "https://github.com/SpillwaveSolutions/harness-handoff/wiki/Roadmap-2026-07-24_v0.14.0-release",
    "wiki_key": "roadmap-snapshot/2026-07-24_v0.14.0-release"
   },
   {
@@ -1786,7 +1790,7 @@
    "supersedes": "roadmap-snapshot/2026-07-24_v0.14.0-release",
    "title": "Roadmap",
    "truth_state": "snapshot",
-   "wiki": "https://github.com/SpillwaveSolutions/wiki_ticket_sdd/wiki/Roadmap-2026-07-25_v0.15.0-release",
+   "wiki": "https://github.com/SpillwaveSolutions/harness-handoff/wiki/Roadmap-2026-07-25_v0.15.0-release",
    "wiki_key": "roadmap-snapshot/2026-07-25_v0.15.0-release"
   },
   {
@@ -1804,7 +1808,7 @@
    "supersedes": "roadmap-snapshot/2026-07-25_v0.15.0-release",
    "title": "Roadmap",
    "truth_state": "snapshot",
-   "wiki": "https://github.com/SpillwaveSolutions/wiki_ticket_sdd/wiki/Roadmap-2026-07-25_v0.15.1-release",
+   "wiki": "https://github.com/SpillwaveSolutions/harness-handoff/wiki/Roadmap-2026-07-25_v0.15.1-release",
    "wiki_key": "roadmap-snapshot/2026-07-25_v0.15.1-release"
   },
   {
@@ -1822,7 +1826,7 @@
    "supersedes": "roadmap-snapshot/2026-07-25_v0.15.1-release",
    "title": "Roadmap",
    "truth_state": "snapshot",
-   "wiki": "https://github.com/SpillwaveSolutions/wiki_ticket_sdd/wiki/Roadmap-2026-07-26_v0.16.0-release",
+   "wiki": "https://github.com/SpillwaveSolutions/harness-handoff/wiki/Roadmap-2026-07-26_v0.16.0-release",
    "wiki_key": "roadmap-snapshot/2026-07-26_v0.16.0-release"
   },
   {
@@ -1840,7 +1844,7 @@
    "supersedes": "roadmap-snapshot/2026-07-26_v0.16.0-release",
    "title": "Roadmap",
    "truth_state": "snapshot",
-   "wiki": "https://github.com/SpillwaveSolutions/wiki_ticket_sdd/wiki/Roadmap-2026-07-26_v0.16.1-release",
+   "wiki": "https://github.com/SpillwaveSolutions/harness-handoff/wiki/Roadmap-2026-07-26_v0.16.1-release",
    "wiki_key": "roadmap-snapshot/2026-07-26_v0.16.1-release"
   },
   {
@@ -1858,7 +1862,7 @@
    "supersedes": "roadmap-snapshot/2026-07-26_v0.16.1-release",
    "title": "Roadmap",
    "truth_state": "snapshot",
-   "wiki": "https://github.com/SpillwaveSolutions/wiki_ticket_sdd/wiki/Roadmap-2026-07-27_v0.17.0-release",
+   "wiki": "https://github.com/SpillwaveSolutions/harness-handoff/wiki/Roadmap-2026-07-27_v0.17.0-release",
    "wiki_key": "roadmap-snapshot/2026-07-27_v0.17.0-release"
   },
   {
@@ -1876,7 +1880,7 @@
    "supersedes": "roadmap-snapshot/2026-07-27_v0.17.0-release",
    "title": "Roadmap",
    "truth_state": "snapshot",
-   "wiki": "https://github.com/SpillwaveSolutions/wiki_ticket_sdd/wiki/Roadmap-2026-07-28_v0.17.1-release",
+   "wiki": "https://github.com/SpillwaveSolutions/harness-handoff/wiki/Roadmap-2026-07-28_v0.17.1-release",
    "wiki_key": "roadmap-snapshot/2026-07-28_v0.17.1-release"
   },
   {
@@ -1894,7 +1898,7 @@
    "supersedes": "roadmap-snapshot/2026-07-28_v0.17.1-release",
    "title": "Roadmap",
    "truth_state": "snapshot",
-   "wiki": "https://github.com/SpillwaveSolutions/wiki_ticket_sdd/wiki/Roadmap-2026-07-29_v0.18.0-release",
+   "wiki": "https://github.com/SpillwaveSolutions/harness-handoff/wiki/Roadmap-2026-07-29_v0.18.0-release",
    "wiki_key": "roadmap-snapshot/2026-07-29_v0.18.0-release"
   },
   {
@@ -1912,7 +1916,7 @@
    "supersedes": "roadmap-snapshot/2026-07-29_v0.18.0-release",
    "title": "Roadmap",
    "truth_state": "snapshot",
-   "wiki": "https://github.com/SpillwaveSolutions/wiki_ticket_sdd/wiki/Roadmap-2026-08-01_v0.19.0-release",
+   "wiki": "https://github.com/SpillwaveSolutions/harness-handoff/wiki/Roadmap-2026-08-01_v0.19.0-release",
    "wiki_key": "roadmap-snapshot/2026-08-01_v0.19.0-release"
   },
   {
@@ -1930,7 +1934,7 @@
    "supersedes": "roadmap-snapshot/2026-08-01_v0.19.0-release",
    "title": "Roadmap",
    "truth_state": "snapshot",
-   "wiki": "https://github.com/SpillwaveSolutions/wiki_ticket_sdd/wiki/Roadmap-2026-08-01_v0.19.1-release",
+   "wiki": "https://github.com/SpillwaveSolutions/harness-handoff/wiki/Roadmap-2026-08-01_v0.19.1-release",
    "wiki_key": "roadmap-snapshot/2026-08-01_v0.19.1-release"
   },
   {
@@ -1948,7 +1952,7 @@
    "supersedes": "roadmap-snapshot/2026-08-01_v0.19.1-release",
    "title": "Roadmap",
    "truth_state": "snapshot",
-   "wiki": "https://github.com/SpillwaveSolutions/wiki_ticket_sdd/wiki/Roadmap-2026-08-03_v0.20.0-release",
+   "wiki": "https://github.com/SpillwaveSolutions/harness-handoff/wiki/Roadmap-2026-08-03_v0.20.0-release",
    "wiki_key": "roadmap-snapshot/2026-08-03_v0.20.0-release"
   },
   {
@@ -1967,7 +1971,7 @@
    "supersedes": "roadmap-snapshot/2026-08-03_v0.20.0-release",
    "title": "Roadmap",
    "truth_state": "snapshot",
-   "wiki": "https://github.com/SpillwaveSolutions/wiki_ticket_sdd/wiki/Roadmap-2026-08-04_v0.21.0-release",
+   "wiki": "https://github.com/SpillwaveSolutions/harness-handoff/wiki/Roadmap-2026-08-04_v0.21.0-release",
    "wiki_key": "roadmap-snapshot/2026-08-04_v0.21.0-release"
   },
   {
@@ -1986,7 +1990,7 @@
    "supersedes": "roadmap-snapshot/2026-08-04_v0.21.0-release",
    "title": "Roadmap",
    "truth_state": "snapshot",
-   "wiki": "https://github.com/SpillwaveSolutions/wiki_ticket_sdd/wiki/Roadmap-2026-08-05_v0.22.0-release",
+   "wiki": "https://github.com/SpillwaveSolutions/harness-handoff/wiki/Roadmap-2026-08-05_v0.22.0-release",
    "wiki_key": "roadmap-snapshot/2026-08-05_v0.22.0-release"
   },
   {
@@ -2005,7 +2009,7 @@
    "supersedes": "roadmap-snapshot/2026-08-05_v0.22.0-release",
    "title": "Roadmap",
    "truth_state": "snapshot",
-   "wiki": "https://github.com/SpillwaveSolutions/wiki_ticket_sdd/wiki/Roadmap-2026-08-06_v0.22.1-release",
+   "wiki": "https://github.com/SpillwaveSolutions/harness-handoff/wiki/Roadmap-2026-08-06_v0.22.1-release",
    "wiki_key": "roadmap-snapshot/2026-08-06_v0.22.1-release"
   },
   {
@@ -2024,7 +2028,7 @@
    "supersedes": "roadmap-snapshot/2026-08-06_v0.22.1-release",
    "title": "Roadmap",
    "truth_state": "snapshot",
-   "wiki": "https://github.com/SpillwaveSolutions/wiki_ticket_sdd/wiki/Roadmap-2026-08-06_v0.22.2-release",
+   "wiki": "https://github.com/SpillwaveSolutions/harness-handoff/wiki/Roadmap-2026-08-06_v0.22.2-release",
    "wiki_key": "roadmap-snapshot/2026-08-06_v0.22.2-release"
   },
   {
@@ -2043,7 +2047,7 @@
    "supersedes": "roadmap-snapshot/2026-08-06_v0.22.2-release",
    "title": "Roadmap",
    "truth_state": "snapshot",
-   "wiki": "https://github.com/SpillwaveSolutions/wiki_ticket_sdd/wiki/Roadmap-2026-08-07_v0.23.0-release",
+   "wiki": "https://github.com/SpillwaveSolutions/harness-handoff/wiki/Roadmap-2026-08-07_v0.23.0-release",
    "wiki_key": "roadmap-snapshot/2026-08-07_v0.23.0-release"
   },
   {
@@ -2062,7 +2066,7 @@
    "supersedes": "roadmap-snapshot/2026-08-07_v0.23.0-release",
    "title": "Roadmap",
    "truth_state": "snapshot",
-   "wiki": "https://github.com/SpillwaveSolutions/wiki_ticket_sdd/wiki/Roadmap-2026-08-18_v0.24.3-release",
+   "wiki": "https://github.com/SpillwaveSolutions/harness-handoff/wiki/Roadmap-2026-08-18_v0.24.3-release",
    "wiki_key": "roadmap-snapshot/2026-08-18_v0.24.3-release"
   },
   {
@@ -2081,7 +2085,7 @@
    "supersedes": "roadmap-snapshot/2026-08-18_v0.24.3-release",
    "title": "Roadmap",
    "truth_state": "snapshot",
-   "wiki": "https://github.com/SpillwaveSolutions/wiki_ticket_sdd/wiki/Roadmap-2026-08-24_v0.24.5-release",
+   "wiki": "https://github.com/SpillwaveSolutions/harness-handoff/wiki/Roadmap-2026-08-24_v0.24.5-release",
    "wiki_key": "roadmap-snapshot/2026-08-24_v0.24.5-release"
   },
   {
@@ -2100,7 +2104,7 @@
    "supersedes": "roadmap-snapshot/2026-08-24_v0.24.5-release",
    "title": "Roadmap",
    "truth_state": "snapshot",
-   "wiki": "https://github.com/SpillwaveSolutions/wiki_ticket_sdd/wiki/Roadmap-2026-08-24_v0.24.6-release",
+   "wiki": "https://github.com/SpillwaveSolutions/harness-handoff/wiki/Roadmap-2026-08-24_v0.24.6-release",
    "wiki_key": "roadmap-snapshot/2026-08-24_v0.24.6-release"
   },
   {
@@ -2119,7 +2123,7 @@
    "supersedes": "roadmap-snapshot/2026-08-24_v0.24.6-release",
    "title": "Roadmap",
    "truth_state": "snapshot",
-   "wiki": "https://github.com/SpillwaveSolutions/wiki_ticket_sdd/wiki/Roadmap-2026-08-25_v0.24.7-release",
+   "wiki": "https://github.com/SpillwaveSolutions/harness-handoff/wiki/Roadmap-2026-08-25_v0.24.7-release",
    "wiki_key": "roadmap-snapshot/2026-08-25_v0.24.7-release"
   },
   {
@@ -2138,7 +2142,7 @@
    "supersedes": "roadmap-snapshot/2026-08-25_v0.24.7-release",
    "title": "Roadmap",
    "truth_state": "snapshot",
-   "wiki": "https://github.com/SpillwaveSolutions/wiki_ticket_sdd/wiki/Roadmap-2026-08-26_v0.24.8-release",
+   "wiki": "https://github.com/SpillwaveSolutions/harness-handoff/wiki/Roadmap-2026-08-26_v0.24.8-release",
    "wiki_key": "roadmap-snapshot/2026-08-26_v0.24.8-release"
   },
   {
@@ -2157,7 +2161,7 @@
    "supersedes": "roadmap-snapshot/2026-08-26_v0.24.8-release",
    "title": "Roadmap",
    "truth_state": "snapshot",
-   "wiki": "https://github.com/SpillwaveSolutions/wiki_ticket_sdd/wiki/Roadmap-2026-08-27_v0.24.9-release",
+   "wiki": "https://github.com/SpillwaveSolutions/harness-handoff/wiki/Roadmap-2026-08-27_v0.24.9-release",
    "wiki_key": "roadmap-snapshot/2026-08-27_v0.24.9-release"
   },
   {
@@ -2176,7 +2180,7 @@
    "supersedes": "roadmap-snapshot/2026-08-27_v0.24.9-release",
    "title": "Roadmap",
    "truth_state": "snapshot",
-   "wiki": "https://github.com/SpillwaveSolutions/wiki_ticket_sdd/wiki/Roadmap-2026-09-02_v0.24.10-release",
+   "wiki": "https://github.com/SpillwaveSolutions/harness-handoff/wiki/Roadmap-2026-09-02_v0.24.10-release",
    "wiki_key": "roadmap-snapshot/2026-09-02_v0.24.10-release"
   },
   {
@@ -2195,7 +2199,7 @@
    "supersedes": "roadmap-snapshot/2026-09-02_v0.24.10-release",
    "title": "Roadmap",
    "truth_state": "snapshot",
-   "wiki": "https://github.com/SpillwaveSolutions/wiki_ticket_sdd/wiki/Roadmap-2026-09-19_v0.24.11-release",
+   "wiki": "https://github.com/SpillwaveSolutions/harness-handoff/wiki/Roadmap-2026-09-19_v0.24.11-release",
    "wiki_key": "roadmap-snapshot/2026-09-19_v0.24.11-release"
   },
   {
@@ -2214,7 +2218,7 @@
    "supersedes": "roadmap-snapshot/2026-09-19_v0.24.11-release",
    "title": "Roadmap",
    "truth_state": "snapshot",
-   "wiki": "https://github.com/SpillwaveSolutions/wiki_ticket_sdd/wiki/Roadmap-2026-09-19_v0.24.12-release",
+   "wiki": "https://github.com/SpillwaveSolutions/harness-handoff/wiki/Roadmap-2026-09-19_v0.24.12-release",
    "wiki_key": "roadmap-snapshot/2026-09-19_v0.24.12-release"
   },
   {
@@ -2233,6 +2237,7 @@
    "supersedes": "roadmap-snapshot/2026-09-19_v0.24.12-release",
    "title": "Roadmap",
    "truth_state": "snapshot",
+   "wiki": "https://github.com/SpillwaveSolutions/harness-handoff/wiki/Roadmap-2026-11-10_v0.24.13-release",
    "wiki_key": "roadmap-snapshot/2026-11-10_v0.24.13-release"
   },
   {
@@ -2251,6 +2256,7 @@
    "supersedes": "roadmap-snapshot/2026-11-10_v0.24.13-release",
    "title": "Roadmap",
    "truth_state": "snapshot",
+   "wiki": "https://github.com/SpillwaveSolutions/harness-handoff/wiki/Roadmap-2026-12-13_v0.24.14-release",
    "wiki_key": "roadmap-snapshot/2026-12-13_v0.24.14-release"
   },
   {
@@ -2269,6 +2275,7 @@
    "supersedes": "roadmap-snapshot/2026-12-13_v0.24.14-release",
    "title": "Roadmap",
    "truth_state": "snapshot",
+   "wiki": "https://github.com/SpillwaveSolutions/harness-handoff/wiki/Roadmap-2026-12-13_v0.25.0-release",
    "wiki_key": "roadmap-snapshot/2026-12-13_v0.25.0-release"
   },
   {
@@ -2287,6 +2294,7 @@
    "supersedes": "roadmap-snapshot/2026-12-13_v0.25.0-release",
    "title": "Roadmap",
    "truth_state": "snapshot",
+   "wiki": "https://github.com/SpillwaveSolutions/harness-handoff/wiki/Roadmap-2026-12-21_v0.25.1-release",
    "wiki_key": "roadmap-snapshot/2026-12-21_v0.25.1-release"
   },
   {
@@ -2304,6 +2312,7 @@
    "supersedes": "roadmap-snapshot/2026-12-21_v0.25.1-release",
    "title": "Roadmap",
    "truth_state": "snapshot",
+   "wiki": "https://github.com/SpillwaveSolutions/harness-handoff/wiki/Roadmap-2026-12-22_v0.25.2-release",
    "wiki_key": "roadmap-snapshot/2026-12-22_v0.25.2-release"
   },
   {
@@ -2320,7 +2329,7 @@
    "superseded_by": "roadmap/2026-07-18_v0.5.0-release",
    "title": "Roadmap",
    "truth_state": "snapshot",
-   "wiki": "https://github.com/SpillwaveSolutions/wiki_ticket_sdd/wiki/Roadmap-2026-07-18_v0.2-roadmap",
+   "wiki": "https://github.com/SpillwaveSolutions/harness-handoff/wiki/Roadmap-2026-07-18_v0.2-roadmap",
    "wiki_key": "roadmap/2026-07-18_v0.2-roadmap"
   },
   {
@@ -2339,7 +2348,7 @@
    "supersedes": "roadmap/2026-07-18_v0.2-roadmap",
    "title": "Roadmap",
    "truth_state": "snapshot",
-   "wiki": "https://github.com/SpillwaveSolutions/wiki_ticket_sdd/wiki/Roadmap-2026-07-18_v0.5.0-release",
+   "wiki": "https://github.com/SpillwaveSolutions/harness-handoff/wiki/Roadmap-2026-07-18_v0.5.0-release",
    "wiki_key": "roadmap/2026-07-18_v0.5.0-release"
   },
   {
@@ -2358,7 +2367,7 @@
    "supersedes": "roadmap/2026-07-18_v0.5.0-release",
    "title": "Roadmap",
    "truth_state": "snapshot",
-   "wiki": "https://github.com/SpillwaveSolutions/wiki_ticket_sdd/wiki/Roadmap-2026-07-19_v0.10.0-release",
+   "wiki": "https://github.com/SpillwaveSolutions/harness-handoff/wiki/Roadmap-2026-07-19_v0.10.0-release",
    "wiki_key": "roadmap/2026-07-19_v0.10.0-release"
   },
   {
@@ -2377,7 +2386,7 @@
    "supersedes": "roadmap-snapshot/2026-07-19_v0.11.0-release",
    "title": "Roadmap",
    "truth_state": "snapshot",
-   "wiki": "https://github.com/SpillwaveSolutions/wiki_ticket_sdd/wiki/Roadmap-2026-07-19_v0.6.0-release",
+   "wiki": "https://github.com/SpillwaveSolutions/harness-handoff/wiki/Roadmap-2026-07-19_v0.6.0-release",
    "wiki_key": "roadmap/2026-07-19_v0.6.0-release"
   },
   {
@@ -2396,7 +2405,7 @@
    "supersedes": "roadmap/2026-07-19_v0.6.0-release",
    "title": "Roadmap",
    "truth_state": "snapshot",
-   "wiki": "https://github.com/SpillwaveSolutions/wiki_ticket_sdd/wiki/Roadmap-2026-07-19_v0.7.0-release",
+   "wiki": "https://github.com/SpillwaveSolutions/harness-handoff/wiki/Roadmap-2026-07-19_v0.7.0-release",
    "wiki_key": "roadmap/2026-07-19_v0.7.0-release"
   },
   {
@@ -2415,7 +2424,7 @@
    "supersedes": "roadmap/2026-07-19_v0.7.0-release",
    "title": "Roadmap",
    "truth_state": "snapshot",
-   "wiki": "https://github.com/SpillwaveSolutions/wiki_ticket_sdd/wiki/Roadmap-2026-07-19_v0.8.0-release",
+   "wiki": "https://github.com/SpillwaveSolutions/harness-handoff/wiki/Roadmap-2026-07-19_v0.8.0-release",
    "wiki_key": "roadmap/2026-07-19_v0.8.0-release"
   },
   {
@@ -2434,7 +2443,7 @@
    "supersedes": "roadmap/2026-07-19_v0.8.0-release",
    "title": "Roadmap",
    "truth_state": "snapshot",
-   "wiki": "https://github.com/SpillwaveSolutions/wiki_ticket_sdd/wiki/Roadmap-2026-07-19_v0.9.0-release",
+   "wiki": "https://github.com/SpillwaveSolutions/harness-handoff/wiki/Roadmap-2026-07-19_v0.9.0-release",
    "wiki_key": "roadmap/2026-07-19_v0.9.0-release"
   },
   {
@@ -2444,7 +2453,7 @@
    "source": "docs/worklog-spec.md",
    "title": "Worklog: Visible-WIP Work Tracking Spec",
    "truth_state": "current",
-   "wiki": "https://github.com/SpillwaveSolutions/wiki_ticket_sdd/wiki/Worklog-Spec",
+   "wiki": "https://github.com/SpillwaveSolutions/harness-handoff/wiki/Worklog-Spec",
    "wiki_key": "spec"
   },
   {
@@ -2459,7 +2468,7 @@
    "through": "01KXTAPZ74PCH3180XTAEQ55AA",
    "title": "Timecard \u2014 week of 14 July",
    "truth_state": "current",
-   "wiki": "https://github.com/SpillwaveSolutions/wiki_ticket_sdd/wiki/Status-2026-07-18-timecard",
+   "wiki": "https://github.com/SpillwaveSolutions/harness-handoff/wiki/Status-2026-07-18-timecard",
    "wiki_key": "status/2026-07-18-timecard",
    "window": {
     "from": "2026-07-11T00:00:00Z",
@@ -2478,7 +2487,7 @@
    "through": "01KXT9XNBE9NWAEV0NMK5X5PDE",
    "title": "Weekly \u2014 WikiTicket SDD",
    "truth_state": "archived",
-   "wiki": "https://github.com/SpillwaveSolutions/wiki_ticket_sdd/wiki/Status-2026-07-18-weekly",
+   "wiki": "https://github.com/SpillwaveSolutions/harness-handoff/wiki/Status-2026-07-18-weekly",
    "wiki_key": "status/2026-07-18-weekly",
    "window": {
     "from": "2026-07-11T09:47:20Z",
@@ -2497,7 +2506,7 @@
    "through": "01KXY2NE0QM99P65DPQFWJA5J6",
    "title": "Daily status \u2014 2026-07-19",
    "truth_state": "current",
-   "wiki": "https://github.com/SpillwaveSolutions/wiki_ticket_sdd/wiki/Status-2026-07-19-daily",
+   "wiki": "https://github.com/SpillwaveSolutions/harness-handoff/wiki/Status-2026-07-19-daily",
    "wiki_key": "status/2026-07-19-daily",
    "window": {
     "from": "2026-07-18T20:56:42Z",
@@ -2516,7 +2525,7 @@
    "source": "docs/status/2026-08-06-weekly.md",
    "through": "01KZCCT91JJEV933J5Y5W0KANP",
    "truth_state": "current",
-   "wiki": "https://github.com/SpillwaveSolutions/wiki_ticket_sdd/wiki/Status-2026-08-06-weekly",
+   "wiki": "https://github.com/SpillwaveSolutions/harness-handoff/wiki/Status-2026-08-06-weekly",
    "wiki_key": "status/2026-08-06-weekly",
    "window": {
     "from": "2026-07-30T20:39:38Z",

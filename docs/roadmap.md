@@ -2,7 +2,7 @@
 wiki_key: roadmap
 doc_type: roadmap
 truth_state: current
-source_hash: "10edbbca"
+source_hash: "c1db2c42"
 generated_at: 2026-12-23T00:13:46Z
 git_hash: "26b7ff4"
 ---
@@ -14,7 +14,7 @@ git_hash: "26b7ff4"
 
 # Roadmap
 
-_1 epic(s) in flight, 18 open item(s), 0 blocked, 0 unclassified._
+_1 epic(s) in flight, 22 open item(s), 0 blocked, 1 unclassified._
 
 ## Now
 
@@ -40,6 +40,9 @@ _1 epic(s) in flight, 18 open item(s), 0 blocked, 0 unclassified._
 | # | Item | Type | Priority | Status | Blocked by |
 |---|---|---|---|---|---|
 | 01M73MV8 | Install the CLI under bin/wiki-ticket | task | P1 | todo | — |
+| 01MAG04D | Keep wiki publishes from overwriting the hand-written Home and Roadmap | task | P2 | todo | — |
+| 01MAG1JJ | Fix the broken Index-Status link in the wiki sidebar | task | P2 | todo | — |
+| 01MAG1JJ | Stop counting pages on the old wiki as published here | task | P2 | todo | — |
 
 ## Later
 
@@ -64,6 +67,11 @@ _1 epic(s) in flight, 18 open item(s), 0 blocked, 0 unclassified._
 | 01MAFWN7 | Make init's compaction note right when the old workflow is kept | task | P3 | todo | — |
 | 01MAFWN7 | Cover items with acceptance criteria in the close --force help | task | P3 | todo | — |
 | 01MAFWN7 | Replace the old post-merge job name in messages and comments | task | P3 | todo | — |
+| 01MAG1JJ | Decide which wiki titles should stop saying WikiTicket SDD | task | P3 | todo | — |
+
+## Needs classification
+
+- 01MAG1JJ Decide which wiki titles should stop saying WikiTicket SDD (task)
 
 ## Visual roadmap
 
@@ -90,6 +98,10 @@ graph TD
     01MAFWZMN6Z0HHF95QS081TQ9V["🐛 Make a late cancel read the sa"]
     01MAFWZMQXG63DPBEJV746NZJT["🐛 Ignore a hand-written change t"]
     01MAG003NDTG8NS68M7JCPACZD["🐛 Keep the time an item was last"]
+    01MAG04DDYR8XHY730SSMRW3JV["🐛 Keep wiki publishes from overw"]
+    01MAG1JJ2VD3DTZGR5GWQY92Z8["🐛 Fix the broken Index-Status li"]
+    01MAG1JJ6BAHHK9T08VE8K8PXZ["🐛 Stop counting pages on the old"]
+    01MAG1JJ975AB4GQEVNZ0KT8JD["❓ Decide which wiki titles shoul"]
     01MAFGZTB5XZJ9YR45126AH2TF --> 01MAFGZTBG6YN9D345MMKZQXVP
     01MAFGZTB5XZJ9YR45126AH2TF --> 01MAFGZTBG6YN9D345MMKZQXVR
     01MAFGZTB5XZJ9YR45126AH2TF --> 01MAFGZTBG6YN9D345MMKZQXVT
@@ -105,7 +117,7 @@ graph TD
     01MAFGZTB5XZJ9YR45126AH2TF --> 01MAFWZMQXG63DPBEJV746NZJT
     01MAFGZTB5XZJ9YR45126AH2TF --> 01MAG003NDTG8NS68M7JCPACZD
     classDef todo fill:#f4f4f4,stroke:#999999
-    class 01M73MV8GGW2N7Z8J71NGMQXDJ,01MAFGZTB5XZJ9YR45126AH2TF,01MAFGZTBG6YN9D345MMKZQXVR,01MAFGZTBG6YN9D345MMKZQXVT,01MAFR9M20ZM4CXWH22RZD7746,01MAFR9M52R1G2F6D9VZ6J80YM,01MAFR9M7N9FKCHAG6ZGR6VE3F,01MAFR9MA1Y6ZT54TMH45JX549,01MAFT5A84BQF1FC65B2KD7P4Y,01MAFV1Z8YGX5A3VA9221NM3PM,01MAFVP1WJEYK2MQR0NGS8PJ6S,01MAFWN7KHTV9SAWEP0KN12AGE,01MAFWN7P6HVB1M4SPNMRZK8XD,01MAFWN7S3CX5TW0J3BH9YSTJ4,01MAFWZMQXG63DPBEJV746NZJT,01MAG003NDTG8NS68M7JCPACZD todo
+    class 01M73MV8GGW2N7Z8J71NGMQXDJ,01MAFGZTB5XZJ9YR45126AH2TF,01MAFGZTBG6YN9D345MMKZQXVR,01MAFGZTBG6YN9D345MMKZQXVT,01MAFR9M20ZM4CXWH22RZD7746,01MAFR9M52R1G2F6D9VZ6J80YM,01MAFR9M7N9FKCHAG6ZGR6VE3F,01MAFR9MA1Y6ZT54TMH45JX549,01MAFT5A84BQF1FC65B2KD7P4Y,01MAFV1Z8YGX5A3VA9221NM3PM,01MAFVP1WJEYK2MQR0NGS8PJ6S,01MAFWN7KHTV9SAWEP0KN12AGE,01MAFWN7P6HVB1M4SPNMRZK8XD,01MAFWN7S3CX5TW0J3BH9YSTJ4,01MAFWZMQXG63DPBEJV746NZJT,01MAG003NDTG8NS68M7JCPACZD,01MAG04DDYR8XHY730SSMRW3JV,01MAG1JJ2VD3DTZGR5GWQY92Z8,01MAG1JJ6BAHHK9T08VE8K8PXZ,01MAG1JJ975AB4GQEVNZ0KT8JD todo
     classDef in_progress fill:#d9f2d9,stroke:#2e7d32
     class 01MAFGZTBG6YN9D345MMKZQXVP,01MAFT5A5HE5S04ZM47J0GPA5D,01MAFWZMN6Z0HHF95QS081TQ9V in_progress
 ```
@@ -133,6 +145,10 @@ graph TD
     01MAFWZMN6Z0HHF95QS081TQ9V["🐛 Make a late cancel read the sa"]
     01MAFWZMQXG63DPBEJV746NZJT["🐛 Ignore a hand-written change t"]
     01MAG003NDTG8NS68M7JCPACZD["🐛 Keep the time an item was last"]
+    01MAG04DDYR8XHY730SSMRW3JV["🐛 Keep wiki publishes from overw"]
+    01MAG1JJ2VD3DTZGR5GWQY92Z8["🐛 Fix the broken Index-Status li"]
+    01MAG1JJ6BAHHK9T08VE8K8PXZ["🐛 Stop counting pages on the old"]
+    01MAG1JJ975AB4GQEVNZ0KT8JD["❓ Decide which wiki titles shoul"]
     01MAFGZTB5XZJ9YR45126AH2TF --> 01MAFGZTBG6YN9D345MMKZQXVP
     01MAFGZTB5XZJ9YR45126AH2TF --> 01MAFGZTBG6YN9D345MMKZQXVR
     01MAFGZTB5XZJ9YR45126AH2TF --> 01MAFGZTBG6YN9D345MMKZQXVT
