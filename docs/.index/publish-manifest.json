@@ -1,5 +1,5 @@
 {
- "git_hash": "b7886f4",
+ "git_hash": "26b7ff4",
  "pages": [
   {
    "frozen": false,
@@ -45,7 +45,7 @@
    "frozen": false,
    "page_name": "Index-Traceability",
    "render": "as-is",
-   "render_hash": "2cb99b98f477",
+   "render_hash": "7c8ad0d09f62",
    "source": "docs/.index/rendered/traceability.md",
    "title": "Traceability Index",
    "truth_state": "current",
@@ -5385,10 +5385,10 @@
    "frozen": false,
    "page_name": "Ticket-01MAG39JKY3A9MEE2ETB1B16WG",
    "render": "as-is",
-   "render_hash": "60b2b19cdcc3",
+   "render_hash": "5edbf37c7378",
    "source": "docs/.index/rendered/tickets/01MAG39JKY3A9MEE2ETB1B16WG.md",
    "title": "Repeated compaction hides a change that a branch still has to merge",
-   "truth_state": "in-progress",
+   "truth_state": "done",
    "wiki_key": "item/01MAG39JKY3A9MEE2ETB1B16WG"
   },
   {
@@ -6376,13 +6376,13 @@
    "wiki_key": "plugin-guide"
   },
   {
-   "banner": "> **Current** : this is the living version; regenerated at 2026-12-23T00:02:24Z. Historical snapshots are linked from [[Index-Releases]].",
+   "banner": "> **Current** : this is the living version; regenerated at 2026-12-23T00:13:46Z. Historical snapshots are linked from [[Index-Releases]].",
    "frozen": false,
    "page_name": "Roadmap",
    "render": "doc+banner",
-   "render_hash": "cbe0d3775ac2",
+   "render_hash": "66af2d9d67c5",
    "source": "docs/roadmap.md",
-   "source_hash": "0a613411cdb1",
+   "source_hash": "1e2beb51ba54",
    "title": "Roadmap",
    "truth_state": "current",
    "wiki_key": "roadmap"

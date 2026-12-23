@@ -8347,7 +8347,7 @@
   },
   "item/01MAG39JKY3A9MEE2ETB1B16WG": {
    "doc_type": "item",
-   "status": "in_progress",
+   "status": "done",
    "title": "Repeated compaction hides a change that a branch still has to merge"
   },
   "plan/2026-07-17_worklog-core_plan": {
