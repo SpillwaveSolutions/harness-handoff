@@ -2,6 +2,9 @@
 
 _The evidence chain: plan → item → ticket → code → release, forward and backward. Generated from `docs/.index/_graph.json`; do not edit._
 
+### Repeated compaction hides a change that a branch still has to merge
+`01MAG39JKY3A9MEE2ETB1B16WG` · status: done
+
 ### Decide which wiki titles should stop saying WikiTicket SDD
 `01MAG1JJ975AB4GQEVNZ0KT8JD` · status: todo
 

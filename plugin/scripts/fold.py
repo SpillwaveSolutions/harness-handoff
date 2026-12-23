@@ -229,7 +229,9 @@ def dedupe_and_sort(events: List[Dict[str, Any]], result: FoldResult) -> List[Di
             result.deduped += 1
             continue
         seen[key] = ev
-    return sorted(seen.values(), key=position)
+    # Two snapshots can have folded up to one event. The later one also knows
+    # what the earlier one said.
+    return sorted(seen.values(), key=lambda ev: (position(ev), ev["ev"]))
 
 
 def position(ev: Dict[str, Any]) -> Tuple[str, int]:
@@ -658,7 +660,13 @@ def fold_events(events: Iterable[Dict[str, Any]],
         item = result.items[iid]
 
         if op == "conflict":
-            item.setdefault("_conflicts", []).append(ev.get("set") or {})
+            # Each compaction writes an open conflict again under a new id.
+            # `equal_before` says how many equal ones stood before it, so the
+            # copies of two compactions count once.
+            recorded = item.setdefault("_conflicts", [])
+            conflict = ev.get("set") or {}
+            if recorded.count(conflict) <= ev.get("equal_before", len(recorded)):
+                recorded.append(conflict)
             continue  # records disagreement; changes no state
 
         if op == "close":

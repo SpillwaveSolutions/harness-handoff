@@ -8365,6 +8365,11 @@
    "status": "todo",
    "title": "Decide which wiki titles should stop saying WikiTicket SDD"
   },
+  "item/01MAG39JKY3A9MEE2ETB1B16WG": {
+   "doc_type": "item",
+   "status": "done",
+   "title": "Repeated compaction hides a change that a branch still has to merge"
+  },
   "plan/2026-07-17_worklog-core_plan": {
    "doc_type": "plan",
    "source": "docs/plans/2026-07-17_worklog-core_plan.md",
