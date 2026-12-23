@@ -37,7 +37,7 @@ The host is the session on the sponsor's Mac that runs the council. For rows 10 
 - **One worker did all 20.** Claude did the work and typed in every verdict that the council gave. The audit shows this, and cannot prove that the named reviewer said it.
 - **A disagreement is not in the pass mark.** In rows 14, 17 and 20 the codex seat voted to fail, and the host overruled it. Rows 5, 7 and 8 rest on the host alone.
 - **Most tickets are about the work log itself.** The audit has not been tried on product work, on several workers at once, or in another repository.
-- **The Release 2 subtasks themselves are not in the 20.** 18 of them finished before checkpoints were in use, and the harness log has no verdict or evidence for them. Their proof is in the pull requests.
+- **The Release 2 subtasks themselves are not in the 20.** 18 of them finished before checkpoints were in use, and the harness log has no verdict or evidence for them. Their proof is in the pull requests. The log therefore records the close of the epic as the sponsor's override, and names what it passed over.
 - **A close written into the log by hand can pass** (`01MAG6EZCC4KG2E98A1KM3S72A`).
 - **One order of merges reads differently**: a canceled state that arrives after an open item was compacted no longer stops the audit (`01MAG6EZ9F5XKW494TYHB0M1W5`). The audit of this log reads the same before and after a compaction.
 
