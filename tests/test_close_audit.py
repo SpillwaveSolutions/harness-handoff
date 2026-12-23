@@ -765,6 +765,27 @@ class Audit(tr.Workspace):
                         self.assertEqual(own in got.get("close_results", []),
                                          kept)
 
+    def test_an_update_held_as_a_conflict_adds_no_result(self):
+        """Two branches set the status from one earlier write. The item keeps
+        the status it had, so neither of them closed it."""
+        ids = ["01J8X0M2QQ4T7N0B6V5C3D2%dAF" % n for n in (1, 2, 3)]
+        own = {"ev": ids[2], "kind": "task", "rev": NEW, "why": "ok",
+               "against": []}
+        for before in ("todo", "done"):
+            item = fold.fold_events([dict(
+                row, item="I", actor="a", ts="2026-12-22T20:00:00Z") for row in (
+                    {"ev": ids[0], "op": "create",
+                     "set": {"title": "T", "status": before}},
+                    {"ev": ids[1], "op": "update", "base": {"status": ids[0]},
+                     "set": {"status": "blocked"}},
+                    {"ev": ids[2], "op": "update", "base": {"status": ids[0]},
+                     "set": {"status": "done"},
+                     "add": {"close_results": [own]}})]).items["I"]
+            with self.subTest(before=before):
+                self.assertEqual(len(item["_conflicts"]), 1)
+                self.assertEqual(item["status"], before)
+                self.assertNotIn(own, item.get("close_results", []))
+
     def test_a_close_that_an_older_merge_rescue_wrote_again_keeps_its_result(
             self):
         """It has a new id, and its result the first one."""

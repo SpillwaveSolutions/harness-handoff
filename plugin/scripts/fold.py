@@ -770,6 +770,10 @@ def fold_events(events: Iterable[Dict[str, Any]],
         if op == "update":
             _decide_late(item, ev)
             ev = _combine_update(result, item, ev)
+            # A status that is held as a conflict closes nothing.
+            if any(c.get("field") == "status"
+                   for c in item.get("_conflicts") or []):
+                ev = _ignore_result_edits(ev)
         else:
             _note_writes(result, iid, ev)
         _apply_mutations(item, ev)
