@@ -327,35 +327,47 @@ def _archive_rows(text, drop_ids, path):
     return rows
 
 
-def _newest_snapshots(events):
-    """item -> its snapshot with the newest ev."""
-    newest = {}
+def _fold_order(event):
+    """The order in which the fold applies events (fold.dedupe_and_sort). A
+    snapshot stands at its `through`, whenever it was written."""
+    return position(event), event["ev"]
+
+
+def _last_snapshots(events):
+    """item -> the snapshot that the fold applies last."""
+    last = {}
     for e in events:
         if e.get("op") == "snapshot" and (
-                e["item"] not in newest or e["ev"] > newest[e["item"]]["ev"]):
-            newest[e["item"]] = e
-    return newest
+                e["item"] not in last
+                or _fold_order(e) > _fold_order(last[e["item"]])):
+            last[e["item"]] = e
+    return last
+
+
+def _is_spare_snapshot(snapshot, last):
+    """True when `last` can stand in for it, whatever a branch still brings.
+
+    One of an item that was not done never is, and neither is one that was
+    last not done later than `last` says: it undoes the closes of a snapshot
+    that may still come. One with a `through` is not when `last` has none,
+    because the fold then drops other events (fold.apply_watermark)."""
+    return _fold_order(snapshot) < _fold_order(last) \
+        and (snapshot.get("set") or {}).get("status") == "done" \
+        and last_not_done(snapshot) <= last_not_done(last) \
+        and bool(last.get("through") or not snapshot.get("through"))
 
 
 def _spare_rows(rows, arriving):
-    """item -> the numbers of its rows that may no longer be needed: older
-    snapshots, and every other line of an item that this run archives again.
-
-    An older snapshot of an item that was not done is never spare, and neither
-    is one that was last not done later than the newest says: it undoes the
-    closes of a snapshot that a branch may still bring."""
-    newest = _newest_snapshots(arriving + [e for _line, e in rows])
+    """item -> the numbers of its rows that may no longer be needed: spare
+    snapshots, and every other line of an item that this run archives again."""
+    last = _last_snapshots(arriving + [e for _line, e in rows])
     archived_again = {e.get("item") for e in arriving}
     spare = {}
     for n, (_line, e) in enumerate(rows):
-        op = e.get("op")
-        if op == "snapshot":
-            last = newest[e["item"]]
-            is_spare = e["ev"] < last["ev"] \
-                and (e.get("set") or {}).get("status") == "done" \
-                and last_not_done(e) <= last_not_done(last)
+        if e.get("op") == "snapshot":
+            is_spare = _is_spare_snapshot(e, last[e["item"]])
         else:
-            is_spare = op not in (None, "compact") \
+            is_spare = e.get("op") not in (None, "compact") \
                 and e["item"] in archived_again
         if is_spare:
             spare.setdefault(e["item"], []).append(n)
@@ -381,14 +393,14 @@ def _by_item(events, items):
 def _unneeded_rows(item, numbers, rows, fixed):
     """The numbers among `numbers` without which the item still folds to the
     same state. `rows` are its archive events by number, and `fixed` is every
-    other event the fold needs for it. Oldest first, and each is tested with
+    other event the fold needs for it. In fold order, and each is tested with
     everything still kept in place.
 
     This folds the item once for each spare row and once more, and each fold
     reads only the item's own events and one mark (test_retention)."""
     kept = dict(rows)
     want = fold_events(fixed + list(kept.values())).items.get(item)
-    for n in sorted(numbers, key=lambda n: rows[n]["ev"]):
+    for n in sorted(numbers, key=lambda n: _fold_order(rows[n])):
         fewer = [e for m, e in kept.items() if m != n]
         if fold_events(fixed + fewer).items.get(item) == want:
             del kept[n]
@@ -815,7 +827,8 @@ def _reissue(event, ms):
     if isinstance(results, list):
         fresh["add"] = dict(event["add"], close_results=[
             dict(r, ev=fresh["ev"]) if isinstance(r, dict)
-            and r.get("ev") == event["ev"] else r for r in results])
+            and r.get("ev") in (event["ev"], event.get("rescued_from"))
+            else r for r in results])
     if event.get("again"):
         fresh["again"] = True
     return fresh

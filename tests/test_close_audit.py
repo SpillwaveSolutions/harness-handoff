@@ -734,6 +734,111 @@ class Audit(tr.Workspace):
         self.assertEqual(
             fold.fold_events(rows).items["I"]["close_results"], [own])
 
+    def test_only_an_event_that_sets_the_item_done_adds_a_result(self):
+        """Its own result, on every kind of event."""
+        first, second = ("01J8X0M2QQ4T7N0B6V5C3D2%dAF" % n for n in (1, 2))
+        for op, sets, kept in (
+                ("close", {"status": "done"}, True),
+                ("update", {"status": "done"}, True),
+                ("close", {"status": "cancelled"}, False),
+                ("close", {}, False),
+                ("update", {"title": "Renamed"}, False),
+                ("update", {"status": "in_progress"}, False),
+                ("reopen", {}, False), ("link", {}, False),
+                ("checkpoint", {"next": {"type": "action"}}, False),
+                ("create", {"title": "T", "status": "todo"}, False)):
+            for known in (True, False):
+                rows = [{"ev": first, "op": "create",
+                         "set": {"title": "T", "status": "todo"}}][:known]
+                own = {"ev": second, "kind": "task", "rev": NEW, "why": "ok",
+                       "against": []}
+                for added in ([own], own):
+                    event = {"ev": second, "op": op, "set": sets,
+                             "add": {"close_results": added}}
+                    got = fold.fold_events([dict(
+                        row, item="I", actor="a", ts="2026-12-22T20:00:00Z")
+                        for row in rows + [event]]).items["I"]
+                    with self.subTest(op=op, sets=sets, known=known):
+                        self.assertEqual(own in got.get("close_results", []),
+                                         kept)
+
+    def test_a_close_that_an_older_merge_rescue_wrote_again_keeps_its_result(
+            self):
+        """It has a new id, and its result the first one."""
+        item = self.task(evidence=(NEW, "fail"))
+        self.wl("close", item, "--force")
+        want = self.audit("--first", "1", code=1)
+        rows = [json.loads(line) for line in self.log().splitlines()]
+        rows[-1].update(rescued_from=rows[-1]["ev"],
+                        ev=rows[-1]["ev"][:-1] + "Z")
+        self.write_log("".join(json.dumps(row) + "\n" for row in rows))
+        self.assertEqual(self.audit("--first", "1", code=1), want)
+        again = compact._reissue(rows[-1], 1790000000000)
+        self.assertEqual(again["add"]["close_results"][0]["ev"], again["ev"])
+
+    def test_pruning_changes_nothing_that_merges_later(self):
+        """The archive holds snapshots of a done item, written in any order.
+        Whatever a branch then brings, before, between or after the places
+        where they apply, reads the same with and without a compaction."""
+        paths = [os.path.join(self.dir, ".work", name + ".jsonl")
+                 for name in ("todo", "done", "archive")]
+
+        def at(n):
+            return "01J8X0M2QQ4T7N0B6V5C3D2%dAF" % n
+
+        def result(n, against=()):
+            return {"ev": at(n), "kind": "task", "rev": NEW, "why": "ok",
+                    "against": list(against)}
+
+        def event(n, op, **more):
+            return dict({"ev": at(n), "item": "I", "op": op, "actor": "a",
+                         "ts": "2025-01-01T00:00:00Z"}, **more)
+
+        def snapshot(place, written, results=(result(1),), **more):
+            through = {} if place is None else {"through": at(place)}
+            return dict(event(0, "snapshot", judged=True, set={
+                "title": "T", "status": "done",
+                "close_results": list(results)}),
+                ev="01J9X0M2QQ4T7N0B6V5C3D2%dAF" % written, **through, **more)
+
+        def read(rows, late, compacted):
+            for path in paths:
+                open(path, "w", encoding="utf-8").close()
+            self.write_log("".join(json.dumps(r) + "\n" for r in rows),
+                           "archive")
+            if compacted:
+                self.assertTrue(compact.compact(*paths))
+            self.write_log(self.log() + json.dumps(late) + "\n")
+            return fold.fold(paths).items, close_audit.run_audit(paths, target=1)
+        late = []
+        for n in (3, 5, 7):
+            late += [
+                event(n, "close", set={"status": "done"}, add={
+                    "close_results": [result(n, ["no verdict"])]}),
+                event(n, "close", set={"status": "done"}),
+                event(n, "close", set={"status": "cancelled"}),
+                event(n, "reopen"),
+                event(n, "update", set={"title": "Renamed"}),
+                dict(snapshot(n, 9), set={"title": "T",
+                                          "status": "cancelled"})]
+        mark = {"ev": at(8), "op": "compact", "actor": "a", "through": at(8),
+                "ts": "2025-01-01T00:00:00Z"}
+        pruned = 0
+        for places in ((2, 4), (4, 2), (2, 6), (6, 2), (2, 4, 6), (6, 4, 2),
+                       (4, 6, 2), (2, None), (None, 6), (4, 4)):
+            for last in ({}, {"not_done_at": at(0)}, {"not_done_at": at(3)},
+                         {"results": ()}, {"results": (result(1), result(2))}):
+                rows = [snapshot(place, n, **(last if n == 1 else {}))
+                        for n, place in enumerate(places, 1)] + [mark]
+                for row in late:
+                    with self.subTest(places=places, last=last, late=row):
+                        self.assertEqual(read(rows, row, True),
+                                         read(rows, row, False))
+                with open(paths[2], encoding="utf-8") as fh:
+                    pruned += len(rows) + 1 - len(fh.readlines())
+                self.assertTrue(compact.compact(*paths))
+        self.assertGreater(pruned, 0)
+
     def test_a_not_done_at_that_is_not_text_does_not_stop_a_compaction(self):
         paths = [os.path.join(self.dir, ".work", name + ".jsonl")
                  for name in ("todo", "done", "archive")]
@@ -759,6 +864,9 @@ class Audit(tr.Workspace):
         for value in (False, 0, "", {}):
             rows = [json.loads(line) for line in log.splitlines()]
             rows[0]["set"]["close_results"] = value
+            self.write_log("".join(json.dumps(row) + "\n" for row in rows))
+            self.audit("--first", "1")      # not from a create
+            rows[0].update(op="snapshot", judged=True)
             self.write_log("".join(json.dumps(row) + "\n" for row in rows))
             self.assertIn(": close result ",
                           self.audit("--first", "1", code=2))

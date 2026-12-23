@@ -211,6 +211,44 @@ class TestReopen(CompactBase):
                         fold([self.todo, self.done]).items["I"], want)
                     write_log(self.todo, rows)
 
+    def test_an_open_item_keeps_what_only_the_other_logs_hold(self):
+        """todo.jsonl holds only what compactions wrote, and a merge brought a
+        closed snapshot of an open item into done.jsonl."""
+        def snapshot(n, status, results):
+            ev = "01J8X0M2QQ4T7N0B6V5C3D2%dXF" % n
+            return {"ev": ev, "item": "I", "op": "snapshot", "actor": "c",
+                    "ts": "2025-01-01T00:00:00Z", "through": ev, "judged": True,
+                    "set": {"title": "T", "status": status,
+                            "close_results": results}}
+        result = {"ev": "01J8X0M2QQ4T7N0B6V5C3D21AF", "kind": "none",
+                  "against": []}
+        write_log(self.todo, [snapshot(2, "todo", [])])
+        write_log(self.done, [snapshot(1, "done", [result])])
+        want = fold([self.todo, self.done]).items
+        self.assertEqual(want["I"]["close_results"],
+                         [dict(result, undone=True)])
+        self.assertTrue(compact(self.todo, self.done))
+        self.assertEqual(fold([self.todo, self.done]).items, want)
+        self.assertNotIn("I", [e.get("item") for e in read_events(self.done)])
+
+    def test_an_older_copy_of_a_conflict_counts_once(self):
+        """Before 0.25.3 the copy of an open conflict did not name its place."""
+        conflict = {"field": "title", "local": "a", "remote": "b"}
+        write_log(self.todo, [
+            {"ev": "01J8X0M2QQ4T7N0B6V5C3D2%dXF" % n, "item": "I", "op": op,
+             "actor": "r", "ts": "2025-01-01T00:00:00Z", "set": sets}
+            for n, op, sets in ((1, "create", {"title": "I", "status": "todo"}),
+                                (2, "conflict", conflict))])
+        write_log(self.done, [])
+        compact(self.todo, self.done)
+        rows = read_events(self.todo)
+        old = [dict(e, ev=ulid.new()) for e in rows if e["op"] == "conflict"]
+        self.assertEqual(len(old), 1)
+        self.assertIn("through", old[0])
+        del old[0]["through"]
+        write_log(self.todo, rows + old)
+        self.assertEqual(fold([self.todo]).items["I"]["_conflicts"], [conflict])
+
     def test_recompact_prunes_stale_done_snapshot(self):
         self.reopen_c()
         before = snap(fold([self.todo, self.done]))

@@ -111,7 +111,7 @@ def _is_text_list(value):
 
 
 def _is_readable(result):
-    """False for a result that `judge` and the fold cannot have written. A
+    """False for a result that `judge_close` and the fold cannot have written. A
     missing field must not read as nothing against the close."""
     if not isinstance(result, dict) or not all(
             isinstance(result.get(name, ""), str)

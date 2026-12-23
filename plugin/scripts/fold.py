@@ -35,9 +35,9 @@ Close results (O-004). `close_results` holds what each close rested on, and
   1. Nothing removes an entry or a flag on it (`undone`, `snapshot`). When
      snapshots meet, their entries are joined: two that differ only in flags
      become one with the flags of both, and any others both stay. An event
-     after the create can only add the result of its own close. One that sets
-     or deletes the field, or adds a result that names another event, is
-     written by hand, and that part of it is ignored.
+     that sets the item done can add the result of its own close, and no
+     event can do anything else to the field: that part was written by hand,
+     and it is ignored.
   2. While the item is not done, its entries are marked `undone`, and they
      stay so. An entry that one side of a merge has undone is undone. An
      entry is also undone when it is older than an event that left
@@ -54,7 +54,9 @@ Close results (O-004). `close_results` holds what each close rested on, and
      The entry has the time of the last event it folded, so an old snapshot
      does not disturb an audit that starts after it.
   5. A done item has an entry that is not `undone`. An event that leaves none
-     adds an `unrecorded` one.
+     adds an `unrecorded` one. From a stamped snapshot, it has the time at
+     which the item was last not done: that is the same for every snapshot
+     after it, so it does not matter which of them compaction keeps.
 With 1 and 5 a stamped snapshot adds nothing, so compaction does not change
 what the audit reads.
 
@@ -356,9 +358,14 @@ def _content_and_flags(entry: Any) -> Tuple[Any, set]:
 
 
 def _is_own_result(ev: Dict[str, Any], entry: Any) -> bool:
-    """False for an entry that names the close of another event."""
+    """False for an entry on an event that does not set the item done, and for
+    one that names the close of another event. Before 0.25.3, merge-rescue gave
+    a close a new id and left the first one, `rescued_from`, in its result. An
+    entry with no readable id stays, and the audit reports it."""
+    if (ev.get("set") or {}).get("status") != "done":
+        return False
     return not isinstance(entry, dict) or not isinstance(entry.get("ev"), str) \
-        or entry["ev"] == ev["ev"]
+        or entry["ev"] in (ev["ev"], ev.get("rescued_from"))
 
 
 def _ignore_result_edits(ev: Dict[str, Any]) -> Dict[str, Any]:
@@ -369,8 +376,9 @@ def _ignore_result_edits(ev: Dict[str, Any]) -> Dict[str, Any]:
             clean[part] = {field: value for field, value in ev[part].items()
                            if field != "close_results"}
     added = (ev.get("add") or {}).get("close_results")
-    if isinstance(added, list):
-        own = [entry for entry in added if _is_own_result(ev, entry)]
+    if added is not None:
+        own = [entry for entry in (added if isinstance(added, list) else [added])
+               if _is_own_result(ev, entry)]
         clean["add"] = {field: value for field, value in ev["add"].items()
                         if field != "close_results"}
         if own:
@@ -379,8 +387,10 @@ def _ignore_result_edits(ev: Dict[str, Any]) -> Dict[str, Any]:
 
 
 def last_not_done(snapshot: Dict[str, Any]) -> str:
-    """Where the event stood that last left the item not done, or ""."""
-    return str(snapshot.get("not_done_at") or "")
+    """Where the event stood that last left the item not done, or "". Another
+    type was written by hand, and as text it could sort after every id."""
+    at = snapshot.get("not_done_at")
+    return at if isinstance(at, str) else ""
 
 
 def _join_entries(entries: List[Any], others: List[Any]) -> List[Any]:
@@ -424,6 +434,8 @@ def _update_close_entries(item: Dict[str, Any], ev: Dict[str, Any],
         mark = {"ev": position(ev)[0], "kind": UNRECORDED}
         if snapshot:
             mark["snapshot"] = True
+            if not needs_mark:
+                mark["ev"] = not_done_at or mark["ev"]
         matches = [entry for entry in entries if _content_and_flags(entry)[0]
                    == _content_and_flags(mark)[0]]
         if done and all(match.get("undone") for match in matches):
@@ -661,7 +673,7 @@ def fold_events(events: Iterable[Dict[str, Any]],
     for ev in apply_watermark(dedupe_and_sort(events, result), result):
         iid, op = ev["item"], ev["op"]
         known = iid in result.items
-        if op != "snapshot" and (known or op != "create"):
+        if op != "snapshot":
             ev = _ignore_result_edits(ev)
 
         if op == "snapshot":
@@ -706,7 +718,14 @@ def fold_events(events: Iterable[Dict[str, Any]],
         item = result.items[iid]
 
         if op == "conflict":
-            item.setdefault("_conflicts", []).append(ev.get("set") or {})
+            recorded = item.setdefault("_conflicts", [])
+            conflict = ev.get("set") or {}
+            # Before 0.25.3 a copy did not name its place, so a merge can
+            # bring it back beside the copy of a later compaction.
+            if ev.get("actor") == "compactor" and not ev.get("through") \
+                    and conflict in recorded:
+                continue
+            recorded.append(conflict)
             continue  # records disagreement; changes no state
 
         if op == "close":
