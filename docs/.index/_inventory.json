@@ -2309,11 +2309,28 @@
    "slug": "2026-12-22_v0.25.2-release",
    "source": "docs/roadmap/2026-12-22_v0.25.2-release.md",
    "source_hash": "6d5d7808",
+   "superseded_by": "roadmap-snapshot/2026-12-23_v0.25.3-release",
    "supersedes": "roadmap-snapshot/2026-12-21_v0.25.1-release",
    "title": "Roadmap",
    "truth_state": "snapshot",
    "wiki": "https://github.com/SpillwaveSolutions/harness-handoff/wiki/Roadmap-2026-12-22_v0.25.2-release",
    "wiki_key": "roadmap-snapshot/2026-12-22_v0.25.2-release"
+  },
+  {
+   "canonical_key": "roadmap-snapshot/2026-12-23_v0.25.3-release",
+   "date": "2026-12-23",
+   "doc_type": "roadmap-snapshot",
+   "generated_at": "2026-12-23T15:35:19Z",
+   "git_hash": "8c9ca3e",
+   "name": "v0.25.3-release",
+   "release": "v0.25.3",
+   "slug": "2026-12-23_v0.25.3-release",
+   "source": "docs/roadmap/2026-12-23_v0.25.3-release.md",
+   "source_hash": "2258f0ee",
+   "supersedes": "roadmap-snapshot/2026-12-22_v0.25.2-release",
+   "title": "Roadmap",
+   "truth_state": "snapshot",
+   "wiki_key": "roadmap-snapshot/2026-12-23_v0.25.3-release"
   },
   {
    "aliases": [

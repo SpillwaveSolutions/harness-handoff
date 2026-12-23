@@ -2,6 +2,12 @@
 
 _What shipped, with the frozen evidence for each release. Generated; do not edit._
 
+## v0.25.3 — 2026-12-23
+
+- Roadmap snapshot: [[Roadmap-2026-12-23_v0.25.3-release]]
+- Shipped: Run the merge checks locally instead of on GitHub Actions
+- Shipped: Close the gaps the council found in the local merge checks
+
 ## v0.25.2 — 2026-12-22
 
 - Design: [[Design-Freeze-2026-12-22_v0.25.2-release]]
