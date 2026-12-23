@@ -715,9 +715,3 @@ def latest(item):
     if not history or not isinstance(history[-1], dict):
         return None
     return history[-1]
-
-
-# Deprecated alias for one release (#183, council F5): `checkpoint._latest`
-# was private and is now `latest`. Kept so an old caller still works through
-# 0.25.2. Remove in 0.25.3.
-_latest = latest

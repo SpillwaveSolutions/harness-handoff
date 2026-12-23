@@ -4,6 +4,11 @@ _The evidence chain: plan → item → ticket → code → release, forward and 
 
 ### Close the gaps the council found in the local merge checks
 `01MAHRC1TF314257HXMT84N2B9` · status: done
+- lands-in: pr/258
+- targets: release/v0.25.3
+
+### Cut the v0.25.3 release
+`01MAHPNK7ZWZ4CXQHTMXVEGFVJ` · status: in_progress
 - targets: release/v0.25.3
 
 ### Run the merge checks locally instead of on GitHub Actions
@@ -16,6 +21,7 @@ _The evidence chain: plan → item → ticket → code → release, forward and 
 ### Say so when the list of hand-written wiki pages cannot be read
 `01MAGA1AYMYPWJAQ3987PAZBWY` · status: done
 - lands-in: pr/257
+- targets: release/v0.25.3
 
 ### Decide whether the archive needs a size limit per item
 `01MAG7SY9RW08D8KRVEQA3NPKV` · status: todo
@@ -25,6 +31,8 @@ _The evidence chain: plan → item → ticket → code → release, forward and 
 
 ### Stop done.jsonl from growing for a closed item with an open conflict
 `01MAG6EZFCQMGSFKGNCNVCECG1` · status: done
+- lands-in: pr/249
+- targets: release/v0.25.3
 
 ### Detect events written into the work log by hand
 `01MAG6EZCC4KG2E98A1KM3S72A` · status: todo
@@ -37,27 +45,39 @@ _The evidence chain: plan → item → ticket → code → release, forward and 
 
 ### Keep the copy of an open conflict in place with its snapshot
 `01MAG3ZKTJZR48HX4DT2FTFRF4` · status: done
+- lands-in: pr/249
+- targets: release/v0.25.3
 
 ### Repeated compaction hides a change that a branch still has to merge
 `01MAG39JKY3A9MEE2ETB1B16WG` · status: done
+- lands-in: pr/248
+- targets: release/v0.25.3
 
 ### Repeated compaction hides a change that a branch still has to merge
 `01MAG2VP2ZD5E7DW8CCDHK0C1P` · status: cancelled
 
 ### Test an empty tracker answer through the fake tracker
 `01MAG2M6CKH4X2XFW1PF300D2R` · status: done
+- lands-in: pr/249
+- targets: release/v0.25.3
 
 ### Compact a log whose not_done_at is not text
 `01MAG2M65M8KQ8QNDFEQNP1QCN` · status: done
+- lands-in: pr/249
+- targets: release/v0.25.3
 
 ### Ignore a close result that names another close
 `01MAG2M5YDW8CGW3K98BBMYR8K` · status: done
+- lands-in: pr/249
+- targets: release/v0.25.3
 
 ### Let merge-rescue finish when both branches changed one item
 `01MAG2DVNYD4MNAXH5RQTEFHQC` · status: todo
 
 ### merge-rescue stops when a branch changed an open item that main compacted
 `01MAG2DVDKAM0JPPB3P6Q15RBM` · status: done
+- lands-in: pr/249
+- targets: release/v0.25.3
 
 ### Decide which wiki titles should stop saying WikiTicket SDD
 `01MAG1JJ975AB4GQEVNZ0KT8JD` · status: todo
@@ -70,6 +90,8 @@ _The evidence chain: plan → item → ticket → code → release, forward and 
 
 ### Keep wiki publishes from overwriting the hand-written Home and Roadmap
 `01MAG04DDYR8XHY730SSMRW3JV` · status: done
+- lands-in: pr/252
+- targets: release/v0.25.3
 
 ### Keep the time an item was last not done in its snapshot
 `01MAG003NDTG8NS68M7JCPACZD` · status: todo
@@ -78,6 +100,8 @@ _The evidence chain: plan → item → ticket → code → release, forward and 
 ### Ignore a hand-written change to the recorded close results
 `01MAFWZMQXG63DPBEJV746NZJT` · status: done
 - belongs-to: Evidence audit for Release 2
+- lands-in: pr/247
+- targets: release/v0.25.3
 
 ### Make a late cancel read the same before and after a compaction
 `01MAFWZMN6Z0HHF95QS081TQ9V` · status: todo
@@ -85,16 +109,24 @@ _The evidence chain: plan → item → ticket → code → release, forward and 
 
 ### Replace the old post-merge job name in messages and comments
 `01MAFWN7S3CX5TW0J3BH9YSTJ4` · status: done
+- lands-in: pr/247
+- targets: release/v0.25.3
 
 ### Cover items with acceptance criteria in the close --force help
 `01MAFWN7P6HVB1M4SPNMRZK8XD` · status: done
+- lands-in: pr/247
+- targets: release/v0.25.3
 
 ### Make init's compaction note right when the old workflow is kept
 `01MAFWN7KHTV9SAWEP0KN12AGE` · status: done
+- lands-in: pr/247
+- targets: release/v0.25.3
 
 ### Bound the time that archive pruning takes with a test
 `01MAFVP1WJEYK2MQR0NGS8PJ6S` · status: done
 - belongs-to: Evidence audit for Release 2
+- lands-in: pr/249
+- targets: release/v0.25.3
 
 ### Split the archive pruning in compaction into smaller steps
 `01MAFV1Z8YGX5A3VA9221NM3PM` · status: todo
@@ -103,18 +135,26 @@ _The evidence chain: plan → item → ticket → code → release, forward and 
 ### Give the evidence audit's functions clearer names
 `01MAFT5A84BQF1FC65B2KD7P4Y` · status: done
 - belongs-to: Evidence audit for Release 2
+- lands-in: pr/249
+- targets: release/v0.25.3
 
 ### Refuse a done status set by hand with ingest
 `01MAFT5A5HE5S04ZM47J0GPA5D` · status: done
 - belongs-to: Evidence audit for Release 2
+- lands-in: pr/243
+- targets: release/v0.25.3
 
 ### Test close results through merge-rescue
 `01MAFR9MA1Y6ZT54TMH45JX549` · status: done
 - belongs-to: Evidence audit for Release 2
+- lands-in: pr/249
+- targets: release/v0.25.3
 
 ### Test the evidence audit on a fixed copy of real logs
 `01MAFR9M7N9FKCHAG6ZGR6VE3F` · status: done
 - belongs-to: Evidence audit for Release 2
+- lands-in: pr/247
+- targets: release/v0.25.3
 
 ### Name the closes the evidence audit did not judge
 `01MAFR9M52R1G2F6D9VZ6J80YM` · status: todo
@@ -123,6 +163,8 @@ _The evidence chain: plan → item → ticket → code → release, forward and 
 ### Tell an empty answer about one ticket from an unreadable one
 `01MAFR9M20ZM4CXWH22RZD7746` · status: done
 - belongs-to: Evidence audit for Release 2
+- lands-in: pr/247
+- targets: release/v0.25.3
 
 ### Cut the v0.25.2 release
 `01MAFHQS8KTZ0BT2T7KXBR2VG0` · status: done
@@ -142,6 +184,8 @@ _The evidence chain: plan → item → ticket → code → release, forward and 
 ### Add a read-only audit of the evidence behind each close
 `01MAFGZTBG6YN9D345MMKZQXVP` · status: done
 - belongs-to: Evidence audit for Release 2
+- lands-in: pr/237
+- targets: release/v0.25.3
 - produced-by: [[Plan-release-2-evidence-audit]]
 
 ### Refuse closing a task with acceptance criteria and no current evidence

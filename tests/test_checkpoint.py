@@ -507,10 +507,11 @@ class TestFacade(unittest.TestCase):
         for name in self.EXPORTS:
             self.assertTrue(hasattr(checkpoint, name), name)
 
-    def test_the_deprecated_latest_alias_still_resolves(self):
+    def test_the_old_private_name_is_gone(self):
         import checkpoint
-        self.assertIs(checkpoint._latest, checkpoint.latest)
-        self.assertNotIn("_latest", checkpoint.__all__)
+        import checkpoint_model
+        for module in (checkpoint, checkpoint_model):
+            self.assertFalse(hasattr(module, "_latest"), module.__name__)
 
     def test_the_model_imports_neither_sibling(self):
         import ast
