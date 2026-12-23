@@ -3946,7 +3946,22 @@
    "type": "belongs-to"
   },
   {
+   "from": "item/01MAGA1AYMYPWJAQ3987PAZBWY",
+   "to": "pr/257",
+   "type": "lands-in"
+  },
+  {
+   "from": "item/01MAHPDN78QDC1F2EE526HAXCB",
+   "to": "release/v0.25.3",
+   "type": "targets"
+  },
+  {
    "from": "item/01MAHPNK7ZWZ4CXQHTMXVEGFVJ",
+   "to": "release/v0.25.3",
+   "type": "targets"
+  },
+  {
+   "from": "item/01MAHRC1TF314257HXMT84N2B9",
    "to": "release/v0.25.3",
    "type": "targets"
   },
@@ -8442,7 +8457,7 @@
   },
   "item/01MAGA1AYMYPWJAQ3987PAZBWY": {
    "doc_type": "item",
-   "status": "in_progress",
+   "status": "done",
    "title": "Say so when the list of hand-written wiki pages cannot be read"
   },
   "item/01MAHMZRD9E13DHRZT0V0FQ1Q6": {
@@ -8450,10 +8465,20 @@
    "status": "todo",
    "title": "Record the sponsor's approval when a parent is closed with force and approve"
   },
+  "item/01MAHPDN78QDC1F2EE526HAXCB": {
+   "doc_type": "item",
+   "status": "done",
+   "title": "Run the merge checks locally instead of on GitHub Actions"
+  },
   "item/01MAHPNK7ZWZ4CXQHTMXVEGFVJ": {
    "doc_type": "item",
    "status": "in_progress",
    "title": "Cut the v0.25.3 release"
+  },
+  "item/01MAHRC1TF314257HXMT84N2B9": {
+   "doc_type": "item",
+   "status": "done",
+   "title": "Close the gaps the council found in the local merge checks"
   },
   "plan/2026-07-17_worklog-core_plan": {
    "doc_type": "plan",
@@ -8672,6 +8697,9 @@
    "doc_type": "pr"
   },
   "pr/238": {
+   "doc_type": "pr"
+  },
+  "pr/257": {
    "doc_type": "pr"
   },
   "pr/268": {

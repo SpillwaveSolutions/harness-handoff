@@ -2,8 +2,8 @@
 wiki_key: roadmap
 doc_type: roadmap
 truth_state: current
-source_hash: "d66bd324"
-generated_at: 2026-12-23T15:00:15Z
+source_hash: "2258f0ee"
+generated_at: 2026-12-23T15:35:19Z
 git_hash: "8c9ca3e"
 ---
 
@@ -14,7 +14,7 @@ git_hash: "8c9ca3e"
 
 # Roadmap
 
-_1 epic(s) in flight, 16 open item(s), 0 blocked, 6 unclassified._
+_1 epic(s) in flight, 15 open item(s), 0 blocked, 6 unclassified._
 
 ## Now
 
@@ -23,7 +23,6 @@ _1 epic(s) in flight, 16 open item(s), 0 blocked, 6 unclassified._
 | # | Item | Type | Priority | Status | Blocked by |
 |---|---|---|---|---|---|
 | 01MAHPNK | Cut the v0.25.3 release | task | P1 | in progress | — |
-| 01MAGA1A | Say so when the list of hand-written wiki pages cannot be read | task | P2 | in progress | — |
 
 ## Next
 
@@ -100,7 +99,6 @@ graph TD
     01MAG6EZCC4KG2E98A1KM3S72A["❓ Detect events written into the"]
     01MAG7SY5KH4S5AR36718WSJ5N["🐛 Keep a snapshot that a later u"]
     01MAG7SY9RW08D8KRVEQA3NPKV["❓ Decide whether the archive nee"]
-    01MAGA1AYMYPWJAQ3987PAZBWY["🐛 Say so when the list of hand-w"]
     01MAHMZRD9E13DHRZT0V0FQ1Q6["❓ Record the sponsor's approval"]
     01MAHPNK7ZWZ4CXQHTMXVEGFVJ["🔧 Cut the v0.25.3 release"]
     01MAFGZTB5XZJ9YR45126AH2TF --> 01MAFR9M52R1G2F6D9VZ6J80YM
@@ -110,7 +108,7 @@ graph TD
     classDef todo fill:#f4f4f4,stroke:#999999
     class 01MAFGZTB5XZJ9YR45126AH2TF,01MAFR9M52R1G2F6D9VZ6J80YM,01MAFV1Z8YGX5A3VA9221NM3PM,01MAFWZMN6Z0HHF95QS081TQ9V,01MAG003NDTG8NS68M7JCPACZD,01MAG1JJ2VD3DTZGR5GWQY92Z8,01MAG1JJ6BAHHK9T08VE8K8PXZ,01MAG1JJ975AB4GQEVNZ0KT8JD,01MAG2DVNYD4MNAXH5RQTEFHQC,01MAG3ZM3H0WQ5HF57192630VZ,01MAG6EZ9F5XKW494TYHB0M1W5,01MAG6EZCC4KG2E98A1KM3S72A,01MAG7SY5KH4S5AR36718WSJ5N,01MAG7SY9RW08D8KRVEQA3NPKV,01MAHMZRD9E13DHRZT0V0FQ1Q6 todo
     classDef in_progress fill:#d9f2d9,stroke:#2e7d32
-    class 01MAGA1AYMYPWJAQ3987PAZBWY,01MAHPNK7ZWZ4CXQHTMXVEGFVJ in_progress
+    class 01MAHPNK7ZWZ4CXQHTMXVEGFVJ in_progress
 ```
 
 ### Hierarchy
@@ -131,7 +129,6 @@ graph TD
     01MAG6EZCC4KG2E98A1KM3S72A["❓ Detect events written into the"]
     01MAG7SY5KH4S5AR36718WSJ5N["🐛 Keep a snapshot that a later u"]
     01MAG7SY9RW08D8KRVEQA3NPKV["❓ Decide whether the archive nee"]
-    01MAGA1AYMYPWJAQ3987PAZBWY["🐛 Say so when the list of hand-w"]
     01MAHMZRD9E13DHRZT0V0FQ1Q6["❓ Record the sponsor's approval"]
     01MAHPNK7ZWZ4CXQHTMXVEGFVJ["🔧 Cut the v0.25.3 release"]
     01MAFGZTB5XZJ9YR45126AH2TF --> 01MAFR9M52R1G2F6D9VZ6J80YM

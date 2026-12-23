@@ -45,7 +45,7 @@
    "frozen": false,
    "page_name": "Index-Traceability",
    "render": "as-is",
-   "render_hash": "ac8ffd5c0301",
+   "render_hash": "8874163dcd03",
    "source": "docs/.index/rendered/traceability.md",
    "title": "Traceability Index",
    "truth_state": "current",
@@ -200,6 +200,16 @@
    "title": "PR #238",
    "truth_state": "not tracked",
    "wiki_key": "pr/238"
+  },
+  {
+   "frozen": false,
+   "page_name": "PR-257",
+   "render": "as-is",
+   "render_hash": "92168fb7c79d",
+   "source": "docs/.index/rendered/prs/257.md",
+   "title": "PR #257",
+   "truth_state": "not tracked",
+   "wiki_key": "pr/257"
   },
   {
    "frozen": false,
@@ -925,7 +935,7 @@
    "frozen": false,
    "page_name": "Release-v0.25.3",
    "render": "as-is",
-   "render_hash": "b2e471d418f2",
+   "render_hash": "fb80e95a2b42",
    "source": "docs/.index/rendered/releases/v0.25.3.md",
    "title": "Release v0.25.3",
    "truth_state": "shipped",
@@ -5575,10 +5585,10 @@
    "frozen": false,
    "page_name": "Ticket-01MAGA1AYMYPWJAQ3987PAZBWY",
    "render": "as-is",
-   "render_hash": "294782270d51",
+   "render_hash": "51fe4bc30435",
    "source": "docs/.index/rendered/tickets/01MAGA1AYMYPWJAQ3987PAZBWY.md",
    "title": "Say so when the list of hand-written wiki pages cannot be read",
-   "truth_state": "in-progress",
+   "truth_state": "done",
    "wiki_key": "item/01MAGA1AYMYPWJAQ3987PAZBWY"
   },
   {
@@ -5593,6 +5603,16 @@
   },
   {
    "frozen": false,
+   "page_name": "Ticket-01MAHPDN78QDC1F2EE526HAXCB",
+   "render": "as-is",
+   "render_hash": "43a9904e0f0b",
+   "source": "docs/.index/rendered/tickets/01MAHPDN78QDC1F2EE526HAXCB.md",
+   "title": "Run the merge checks locally instead of on GitHub Actions",
+   "truth_state": "done",
+   "wiki_key": "item/01MAHPDN78QDC1F2EE526HAXCB"
+  },
+  {
+   "frozen": false,
    "page_name": "Ticket-01MAHPNK7ZWZ4CXQHTMXVEGFVJ",
    "render": "as-is",
    "render_hash": "ddc8ebeb63c2",
@@ -5600,6 +5620,16 @@
    "title": "Cut the v0.25.3 release",
    "truth_state": "in-progress",
    "wiki_key": "item/01MAHPNK7ZWZ4CXQHTMXVEGFVJ"
+  },
+  {
+   "frozen": false,
+   "page_name": "Ticket-01MAHRC1TF314257HXMT84N2B9",
+   "render": "as-is",
+   "render_hash": "54e37ed6508e",
+   "source": "docs/.index/rendered/tickets/01MAHRC1TF314257HXMT84N2B9.md",
+   "title": "Close the gaps the council found in the local merge checks",
+   "truth_state": "done",
+   "wiki_key": "item/01MAHRC1TF314257HXMT84N2B9"
   },
   {
    "banner": "> **Current** : this is the living version. Historical snapshots are linked from [[Index-Releases]].",
@@ -6586,13 +6616,13 @@
    "wiki_key": "plugin-guide"
   },
   {
-   "banner": "> **Current** : this is the living version; regenerated at 2026-12-23T15:00:15Z. Historical snapshots are linked from [[Index-Releases]].",
+   "banner": "> **Current** : this is the living version; regenerated at 2026-12-23T15:35:19Z. Historical snapshots are linked from [[Index-Releases]].",
    "frozen": false,
    "page_name": "Roadmap",
    "render": "doc+banner",
-   "render_hash": "3934b7f536ed",
+   "render_hash": "679c5f6e0d6a",
    "source": "docs/roadmap.md",
-   "source_hash": "51ea6eef0e42",
+   "source_hash": "0f5ee41c9653",
    "title": "Roadmap",
    "truth_state": "current",
    "wiki_key": "roadmap"
