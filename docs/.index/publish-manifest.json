@@ -1,5 +1,5 @@
 {
- "git_hash": "0e7d621",
+ "git_hash": "4d012b0",
  "pages": [
   {
    "frozen": false,
@@ -45,7 +45,7 @@
    "frozen": false,
    "page_name": "Index-Traceability",
    "render": "as-is",
-   "render_hash": "ec8157283ffc",
+   "render_hash": "e600b0c2149c",
    "source": "docs/.index/rendered/traceability.md",
    "title": "Traceability Index",
    "truth_state": "current",
@@ -5085,10 +5085,10 @@
    "frozen": false,
    "page_name": "Ticket-01M73MV8GGW2N7Z8J71NGMQXDJ",
    "render": "as-is",
-   "render_hash": "7fa995e2d1c9",
+   "render_hash": "da506e27c30c",
    "source": "docs/.index/rendered/tickets/01M73MV8GGW2N7Z8J71NGMQXDJ.md",
    "title": "Install the CLI under bin/wiki-ticket",
-   "truth_state": "open",
+   "truth_state": "in-progress",
    "wiki_key": "item/01M73MV8GGW2N7Z8J71NGMQXDJ"
   },
   {
@@ -5185,7 +5185,7 @@
    "frozen": false,
    "page_name": "Ticket-01MAFGZTB5XZJ9YR45126AH2TF",
    "render": "as-is",
-   "render_hash": "a893f47d1fbe",
+   "render_hash": "eba332f39158",
    "source": "docs/.index/rendered/tickets/01MAFGZTB5XZJ9YR45126AH2TF.md",
    "title": "Evidence audit for Release 2",
    "truth_state": "open",
@@ -5355,10 +5355,10 @@
    "frozen": false,
    "page_name": "Ticket-01MAFWZMN6Z0HHF95QS081TQ9V",
    "render": "as-is",
-   "render_hash": "e16fc4dbab6f",
+   "render_hash": "18e40964f160",
    "source": "docs/.index/rendered/tickets/01MAFWZMN6Z0HHF95QS081TQ9V.md",
    "title": "Make a late cancel read the same before and after a compaction",
-   "truth_state": "in-progress",
+   "truth_state": "open",
    "wiki_key": "item/01MAFWZMN6Z0HHF95QS081TQ9V"
   },
   {
@@ -5375,10 +5375,10 @@
    "frozen": false,
    "page_name": "Ticket-01MAG003NDTG8NS68M7JCPACZD",
    "render": "as-is",
-   "render_hash": "d34a929dd4e4",
+   "render_hash": "7f62f1786a3d",
    "source": "docs/.index/rendered/tickets/01MAG003NDTG8NS68M7JCPACZD.md",
    "title": "Keep the time an item was last not done in its snapshot",
-   "truth_state": "in-progress",
+   "truth_state": "open",
    "wiki_key": "item/01MAG003NDTG8NS68M7JCPACZD"
   },
   {
@@ -5405,10 +5405,10 @@
    "frozen": false,
    "page_name": "Ticket-01MAG1JJ6BAHHK9T08VE8K8PXZ",
    "render": "as-is",
-   "render_hash": "17475ee61676",
+   "render_hash": "41c56ab6d780",
    "source": "docs/.index/rendered/tickets/01MAG1JJ6BAHHK9T08VE8K8PXZ.md",
    "title": "Stop counting pages on the old wiki as published here",
-   "truth_state": "open",
+   "truth_state": "in-progress",
    "wiki_key": "item/01MAG1JJ6BAHHK9T08VE8K8PXZ"
   },
   {
@@ -5510,6 +5510,36 @@
    "title": "Cut the CI runs that each compaction costs open pull requests",
    "truth_state": "open",
    "wiki_key": "item/01MAG3ZM3H0WQ5HF57192630VZ"
+  },
+  {
+   "frozen": false,
+   "page_name": "Ticket-01MAG6EZ9F5XKW494TYHB0M1W5",
+   "render": "as-is",
+   "render_hash": "8f85775dfd2c",
+   "source": "docs/.index/rendered/tickets/01MAG6EZ9F5XKW494TYHB0M1W5.md",
+   "title": "Decide how the audit reads a mark made between two log lines",
+   "truth_state": "open",
+   "wiki_key": "item/01MAG6EZ9F5XKW494TYHB0M1W5"
+  },
+  {
+   "frozen": false,
+   "page_name": "Ticket-01MAG6EZCC4KG2E98A1KM3S72A",
+   "render": "as-is",
+   "render_hash": "43cc7aec5e6e",
+   "source": "docs/.index/rendered/tickets/01MAG6EZCC4KG2E98A1KM3S72A.md",
+   "title": "Detect events written into the work log by hand",
+   "truth_state": "open",
+   "wiki_key": "item/01MAG6EZCC4KG2E98A1KM3S72A"
+  },
+  {
+   "frozen": false,
+   "page_name": "Ticket-01MAG6EZFCQMGSFKGNCNVCECG1",
+   "render": "as-is",
+   "render_hash": "3dbecc6f7605",
+   "source": "docs/.index/rendered/tickets/01MAG6EZFCQMGSFKGNCNVCECG1.md",
+   "title": "Stop done.jsonl from growing for a closed item with an open conflict",
+   "truth_state": "in-progress",
+   "wiki_key": "item/01MAG6EZFCQMGSFKGNCNVCECG1"
   },
   {
    "banner": "> **Current** : this is the living version. Historical snapshots are linked from [[Index-Releases]].",
@@ -5660,9 +5690,9 @@
    "frozen": false,
    "page_name": "CLI-Reference",
    "render": "doc+banner",
-   "render_hash": "36eaf6259f60",
+   "render_hash": "72a3478ad75a",
    "source": "docs/user_guide/cli-reference.md",
-   "source_hash": "54a8124648d3",
+   "source_hash": "6dab772e1b82",
    "title": "WikiTicket SDD \u2014 CLI Reference",
    "truth_state": "current",
    "wiki_key": "cli-reference"
@@ -6496,13 +6526,13 @@
    "wiki_key": "plugin-guide"
   },
   {
-   "banner": "> **Current** : this is the living version; regenerated at 2026-12-23T00:14:26Z. Historical snapshots are linked from [[Index-Releases]].",
+   "banner": "> **Current** : this is the living version; regenerated at 2026-12-23T00:58:34Z. Historical snapshots are linked from [[Index-Releases]].",
    "frozen": false,
    "page_name": "Roadmap",
    "render": "doc+banner",
-   "render_hash": "ebbb68d5a92c",
+   "render_hash": "69b9c482c4fe",
    "source": "docs/roadmap.md",
-   "source_hash": "04e889eae387",
+   "source_hash": "25f2781a061d",
    "title": "Roadmap",
    "truth_state": "current",
    "wiki_key": "roadmap"
@@ -7004,9 +7034,9 @@
    "frozen": false,
    "page_name": "Worklog-Spec",
    "render": "doc+banner",
-   "render_hash": "52c3441a2710",
+   "render_hash": "2adcac1f392b",
    "source": "docs/worklog-spec.md",
-   "source_hash": "46f38d8c34de",
+   "source_hash": "d371bc2bf960",
    "title": "Worklog: Visible-WIP Work Tracking Spec",
    "truth_state": "current",
    "wiki_key": "spec"

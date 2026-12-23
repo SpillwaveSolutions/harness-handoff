@@ -68,8 +68,8 @@ def render_links(text, flavor):
     return CANONICAL_LINK.sub(one, text)
 
 
-def configured_system(path=CONFIG):
-    """`wiki.system` from .work/config.yml, or None.
+def configured_value(field, path=CONFIG):
+    """`wiki.<field>` from .work/config.yml, or None.
 
     A targeted read rather than a YAML dependency: this needs one value from
     one known block, and the installer already reads config.yml the same way
@@ -90,10 +90,15 @@ def configured_system(path=CONFIG):
             in_wiki = line.strip().startswith("wiki:")
             continue
         if in_wiki:
-            m = re.match(r"\s+system:\s*(\S+)", line)
+            m = re.match(r"\s+%s:\s*(\S+)" % re.escape(field), line)
             if m:
                 return m.group(1).strip("\"'")
     return None
+
+
+def configured_system(path=CONFIG):
+    """`wiki.system` from .work/config.yml, or None."""
+    return configured_value("system", path)
 
 
 def get(system=None, path=CONFIG):

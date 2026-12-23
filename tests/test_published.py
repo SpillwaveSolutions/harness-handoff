@@ -167,6 +167,22 @@ class TestCli(Sandbox):
         self.assertEqual(got["rev"], "deadbeef")
         self.assertEqual(got["source"], "plan.md")  # still there
 
+    def test_wiki_plan_reads_the_address_of_the_wiki(self):
+        os.makedirs(".work", exist_ok=True)
+        with open("m.json", "w", encoding="utf-8") as fh:
+            json.dump({"pages": [{"wiki_key": "a", "source": "a.md",
+                                  "render_hash": "r1"}]}, fh)
+        published.append(published.event("a", "publish", "t", {
+            "url": "https://github.com/org/old/wiki/A", "render_hash": "r1"}))
+        for repo, found in (("old", "skip"), ("new", "publish")):
+            with open(".work/config.yml", "w", encoding="utf-8") as fh:
+                fh.write("wiki:\n  root_url: https://github.com/org/%s/wiki\n"
+                         % repo)
+            p = run(self.dir, "wiki-plan", "--manifest", "m.json")
+            self.assertEqual(p.returncode, 0, p.stderr)
+            self.assertEqual([row["wiki_key"] for row in
+                              json.loads(p.stdout)[found]], ["a"])
+
     def test_wiki_add_missing_file(self):
         p = run(self.dir, "wiki-add", "nope.md", "--key", "k", "--title", "T")
         self.assertNotEqual(p.returncode, 0)
@@ -198,6 +214,38 @@ class TestPlan(unittest.TestCase):
         )
         self.assertEqual(r["publish"], [])
         self.assertEqual(r["skip"], [{"wiki_key": "a", "reason": "render_hash match"}])
+
+    def test_a_page_on_another_wiki_is_not_published_here(self):
+        """A copied repository brings the ledger of the first one along."""
+        here = "https://github.com/Org/new/wiki"
+        for root, url, skipped in (
+                (here, "https://github.com/org/old/wiki/Home", False),
+                (here, "https://github.com/Org/new-er/wiki/Home", False),
+                (here, "https://github.com/org/NEW/wiki/Home", True),
+                (here + "/", "https://github.com/Org/new/wiki", True),
+                (here, None, True), (here, "Home", True),
+                (None, "https://github.com/org/old/wiki/Home", True),
+                ("https://gitlab.com/g/new/-/wikis/home",
+                 "https://gitlab.com/g/old/-/wikis/home", False),
+                ("https://x.atlassian.net/wiki",
+                 "https://x.atlassian.net/wiki/spaces/A/pages/1", True)):
+            r = published.plan(
+                {"pages": [self.page("a", render_hash="r1", source_hash="s1")]},
+                {"a": {"render_hash": "r1", "source_hash": "s1", "url": url}},
+                root)
+            with self.subTest(root=root, url=url):
+                self.assertEqual(len(r["skip"]), int(skipped))
+                self.assertEqual(len(r["publish"]), int(not skipped))
+
+    def test_a_changed_frozen_page_on_another_wiki_still_stops(self):
+        r = published.plan(
+            {"pages": [self.page("a", frozen=True, render_hash="r1",
+                                 source_hash="NEW")]},
+            {"a": {"render_hash": "r1", "source_hash": "OLD",
+                   "url": "https://github.com/org/old/wiki/A"}},
+            "https://github.com/org/new/wiki")
+        self.assertEqual((len(r["publish"]), len(r["frozen_violations"])),
+                         (0, 1))
 
     def test_banner_change_publishes_frozen_page(self):
         """Frozen source_hash matches; render_hash moved (banner). Publish."""

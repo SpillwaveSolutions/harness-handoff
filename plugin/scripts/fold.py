@@ -34,8 +34,8 @@ Close results (O-004). `close_results` holds what each close rested on, and
 `worklog audit` reads it. The rules:
   1. Nothing removes an entry or a flag on it (`undone`, `snapshot`). When
      snapshots meet, their entries are joined: two that differ only in flags
-     become one with the flags of both, and any others both stay. An event
-     that sets the item done can add the result of its own close, and no
+     become one with the flags of both, and any others both stay. A close or
+     an update that sets the item done can add the result of its own close, and no
      event can do anything else to the field: that part was written by hand,
      and it is ignored.
   2. While the item is not done, its entries are marked `undone`, and they
@@ -54,9 +54,7 @@ Close results (O-004). `close_results` holds what each close rested on, and
      The entry has the time of the last event it folded, so an old snapshot
      does not disturb an audit that starts after it.
   5. A done item has an entry that is not `undone`. An event that leaves none
-     adds an `unrecorded` one. From a stamped snapshot, it has the time at
-     which the item was last not done: that is the same for every snapshot
-     after it, so it does not matter which of them compaction keeps.
+     adds an `unrecorded` one.
 With 1 and 5 a stamped snapshot adds nothing, so compaction does not change
 what the audit reads.
 
@@ -358,11 +356,12 @@ def _content_and_flags(entry: Any) -> Tuple[Any, set]:
 
 
 def _is_own_result(ev: Dict[str, Any], entry: Any) -> bool:
-    """False for an entry on an event that does not set the item done, and for
-    one that names the close of another event. Before 0.25.3, merge-rescue gave
+    """False for an entry on an event that does not close the item as done, and
+    for one that names the close of another event. Before 0.25.3, merge-rescue gave
     a close a new id and left the first one, `rescued_from`, in its result. An
     entry with no readable id stays, and the audit reports it."""
-    if (ev.get("set") or {}).get("status") != "done":
+    if ev["op"] not in ("close", "update") \
+            or (ev.get("set") or {}).get("status") != "done":
         return False
     return not isinstance(entry, dict) or not isinstance(entry.get("ev"), str) \
         or entry["ev"] in (ev["ev"], ev.get("rescued_from"))
@@ -434,8 +433,6 @@ def _update_close_entries(item: Dict[str, Any], ev: Dict[str, Any],
         mark = {"ev": position(ev)[0], "kind": UNRECORDED}
         if snapshot:
             mark["snapshot"] = True
-            if not needs_mark:
-                mark["ev"] = not_done_at or mark["ev"]
         matches = [entry for entry in entries if _content_and_flags(entry)[0]
                    == _content_and_flags(mark)[0]]
         if done and all(match.get("undone") for match in matches):

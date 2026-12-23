@@ -373,8 +373,10 @@ Compaction is the only operation that rewrites a file, and therefore the only on
    not evicted while a child is still in `done.jsonl` or open; an archived child
    does not hold its parent back. The "already snapshotted" check in step 5 folds
    `done.jsonl + archive.jsonl`, so an archived item is not re-snapshotted into
-   `done.jsonl`. The archive is pruned of currently-open items, of items refreshed
-   into `done.jsonl` this run, and of older duplicate snapshots (newest `ev` wins).
+   `done.jsonl`. The archive is pruned of currently-open items, and of snapshots
+   that a later written one repeats in everything the fold reads. Every other
+   snapshot stays: it can hold a close result, or the time the item was not done,
+   that a line from a branch still needs.
    A line in `archive.jsonl` that does not parse is dropped with a warning, the
    same as `done.jsonl`. `.work/config.yml` `retention:` may override the numbers;
    a missing block uses the defaults, and an ignored value (negative, non-integer,
@@ -467,7 +469,7 @@ Local items become tickets. The pull side ships too (§18 step 8): remote change
 
 - `worklog link` — the only writer of external identity into the log.
 - `worklog wiki-add` / `wiki-record` / `wiki-get` — the only writers and reader of the ledger (`wiki-add` registers `{source, title, url: null, rev: null, source_hash: null}`; `wiki-record` fills the nulls after a successful push).
-- `worklog wiki-plan` — frozen-guard + render-hash skip. Reads `docs/.index/publish-manifest.json` and the folded ledger; prints `{publish, skip, frozen_violations}`. Exit 1 on frozen source_hash drift.
+- `worklog wiki-plan` — frozen-guard + render-hash skip. Reads `docs/.index/publish-manifest.json` and the folded ledger; prints `{publish, skip, frozen_violations}`. A page whose ledger URL is on another repository's wiki than `wiki.root_url` is not skipped. Exit 1 on frozen source_hash drift.
 - The file formats — the `published.jsonl` event envelope above and `sync-state.json` (§10.3) — are fixed by this spec, whatever tooling the skill happens to drive.
 
 The old §9.1 exit-code table is gone: there is no executable whose exit codes could be specified. What did *not* move: the sync semantics. §10's canonical hash, echo suppression, field directions, and conflict rules still govern — the skill is the *how*; §10 remains the *what*.

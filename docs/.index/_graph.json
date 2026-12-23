@@ -8197,7 +8197,7 @@
   },
   "item/01M73MV8GGW2N7Z8J71NGMQXDJ": {
    "doc_type": "item",
-   "status": "todo",
+   "status": "in_progress",
    "title": "Install the CLI under bin/wiki-ticket"
   },
   "item/01M9NJ76VPRRDQHHP9TTBQ394S": {
@@ -8332,7 +8332,7 @@
   },
   "item/01MAFWZMN6Z0HHF95QS081TQ9V": {
    "doc_type": "item",
-   "status": "in_progress",
+   "status": "todo",
    "title": "Make a late cancel read the same before and after a compaction"
   },
   "item/01MAFWZMQXG63DPBEJV746NZJT": {
@@ -8342,7 +8342,7 @@
   },
   "item/01MAG003NDTG8NS68M7JCPACZD": {
    "doc_type": "item",
-   "status": "in_progress",
+   "status": "todo",
    "title": "Keep the time an item was last not done in its snapshot"
   },
   "item/01MAG04DDYR8XHY730SSMRW3JV": {
@@ -8357,7 +8357,7 @@
   },
   "item/01MAG1JJ6BAHHK9T08VE8K8PXZ": {
    "doc_type": "item",
-   "status": "todo",
+   "status": "in_progress",
    "title": "Stop counting pages on the old wiki as published here"
   },
   "item/01MAG1JJ975AB4GQEVNZ0KT8JD": {
@@ -8409,6 +8409,21 @@
    "doc_type": "item",
    "status": "todo",
    "title": "Cut the CI runs that each compaction costs open pull requests"
+  },
+  "item/01MAG6EZ9F5XKW494TYHB0M1W5": {
+   "doc_type": "item",
+   "status": "todo",
+   "title": "Decide how the audit reads a mark made between two log lines"
+  },
+  "item/01MAG6EZCC4KG2E98A1KM3S72A": {
+   "doc_type": "item",
+   "status": "todo",
+   "title": "Detect events written into the work log by hand"
+  },
+  "item/01MAG6EZFCQMGSFKGNCNVCECG1": {
+   "doc_type": "item",
+   "status": "in_progress",
+   "title": "Stop done.jsonl from growing for a closed item with an open conflict"
   },
   "plan/2026-07-17_worklog-core_plan": {
    "doc_type": "plan",

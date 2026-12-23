@@ -18,7 +18,8 @@ from unittest import mock
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "bin", "wiki-ticket"))
 import compact as compact_module  # noqa: E402
 from compact import compact, _retention_config  # noqa: E402
-from fold import fold, fold_events  # noqa: E402
+from fold import fold  # noqa: E402
+import ulid  # noqa: E402
 
 
 def iso_days_ago(days):
@@ -170,41 +171,90 @@ class TestReopenFromArchive(RetentionBase):
 
 
 class TestNeverDeletes(RetentionBase):
+    def snapshots(self, items, copies):
+        for item in range(items):
+            for n in range(copies):
+                row = self.seed_closed_snapshot("I%03d" % item,
+                                                iso_days_ago(400 - n))
+                yield dict(row, ev=row["ev"] + str(n))
+
     def test_the_cost_of_pruning_stays_under_its_limit(self):
-        """Pruning folds an item once for each spare line and once more, and
-        each fold reads that item's own lines and one compaction mark. More
-        items and more marks must not make one item cost more."""
-        def snapshot(item, n):
-            row = self.seed_closed_snapshot(item, iso_days_ago(400 - n))
-            row["set"]["close_results"] = [
-                {"ev": "01A00", "kind": "none", "against": []}]
-            return dict(row, ev=row["ev"] + str(n), judged=True,
-                        through=row["through"] + str(n))
-
-        def mark(n):
-            return {"ev": "01A2%04d" % n, "op": "compact", "actor": "c",
-                    "ts": iso_days_ago(1), "through": "01A0%04d" % n}
-
-        def events_read(items, marks, copies=4):
-            rows = [snapshot("I%03d" % i, n)
-                    for i in range(items) for n in range(copies)]
-            text = "".join(json.dumps(r) + "\n"
-                           for r in rows + [mark(n) for n in range(marks)])
+        """Pruning reads each line of the archive once, and folds nothing."""
+        for items, copies in ((20, 4), (500, 4), (20, 100)):
+            rows = list(self.snapshots(items, copies))
+            text = "".join(json.dumps(r) + "\n" for r in rows)
             read = []
 
-            def counted(events):
-                read.append(len(events))
-                return fold_events(events)
-            with mock.patch.object(compact_module, "fold_events", counted):
-                left = compact_module._prune_archive_text(
-                    text, set(), "archive", others=[mark(marks)])
-            self.assertEqual(len(left.splitlines()), items + marks)
-            self.assertLessEqual(len(read), items * copies)
-            self.assertLessEqual(sum(read), items * copies * (copies + 1))
-            return sum(read)
-        small = events_read(20, 10)
-        self.assertEqual(events_read(20, 2000), small)
-        self.assertEqual(events_read(200, 10), small * 10)
+            def counted(line):
+                read.append(line)
+                return json.JSONDecoder().decode(line)
+            with mock.patch.object(compact_module.json, "loads", counted), \
+                    mock.patch.object(compact_module, "fold") as folded:
+                left = compact_module._prune_archive_text(text, set(), "archive")
+            with self.subTest(items=items, copies=copies):
+                folded.assert_not_called()
+                self.assertLessEqual(len(read), len(rows))
+                self.assertEqual(len(left.splitlines()), items)
+
+    def test_a_closed_item_with_a_conflict_does_not_grow(self):
+        """A run writes it again only when something about it changed."""
+        old = self.seed_closed_snapshot("OLD", iso_days_ago(10))
+        conflict = {"ev": old["ev"] + "1", "ts": old["ts"], "actor": "x",
+                    "item": "OLD", "op": "conflict",
+                    "set": {"field": "title", "local": "a", "remote": "b"}}
+        write_log(self.done, [old, conflict])
+        write_log(self.todo, [])
+
+        def lines_after(*events):
+            with open(self.todo, "a", encoding="utf-8") as fh:
+                for event in events:
+                    fh.write(json.dumps(event) + "\n")
+            before = snap(self.paths)
+            self.compact()
+            self.assertEqual(before, snap(self.paths))
+            return len(_lines_for(self.done, "OLD"))
+        self.assertEqual([lines_after(self.seed_open("OPEN%d" % n))
+                          for n in range(4)], [2] * 4)
+        # A second, equal conflict is a change: the snapshot has both.
+        self.assertEqual(lines_after(
+            self.seed_open("OPEN4"), dict(conflict, ev=ulid.new())), 5)
+        self.assertEqual(lines_after(self.seed_open("OPEN5")), 5)
+
+    def test_pruning_keeps_a_snapshot_and_its_conflicts_together(self):
+        """The fold counts equal conflicts, so none of them goes alone."""
+        def group(n, conflicts):
+            ev = "01A%d" % n
+            yield {"ev": ev, "item": "I", "op": "snapshot", "through": "01A0",
+                   "set": {"title": "T", "status": "done"}}
+            for m in range(conflicts):
+                yield {"ev": ev + "C%d" % m, "item": "I", "op": "conflict",
+                       "through": "01A0", "set": {"field": "title"}}
+        for older, newer, kept in ((2, 2, 3), (2, 1, 5), (0, 1, 3), (0, 0, 1)):
+            rows = list(group(1, older)) + list(group(2, newer))
+            text = "".join(json.dumps(r) + "\n" for r in rows)
+            left = compact_module._prune_archive_text(text, set(), "archive")
+            with self.subTest(older=older, newer=newer):
+                self.assertEqual([json.loads(line) for line in
+                                  left.splitlines()], rows[-kept:])
+
+    def test_pruning_drops_only_a_snapshot_that_another_repeats(self):
+        """The later written one stays. A snapshot that differs in anything
+        the fold reads stays too."""
+        first, again = self.snapshots(1, 2)
+        for change in ({}, {"through": "01A0Z"}, {"judged": True},
+                       {"not_done_at": "01A00"},
+                       {"set": dict(first["set"], title="Other")}):
+            other = dict(again, **change)
+            for rows in ((first, other), (other, first)):
+                text = "".join(json.dumps(r) + "\n" for r in rows)
+                left = [json.loads(line) for line in
+                        compact_module._prune_archive_text(
+                            text, set(), "archive").splitlines()]
+                with self.subTest(change=change):
+                    self.assertEqual(left, list(rows) if change else [other])
+        self.assertEqual(compact_module._prune_archive_text(
+            json.dumps(first) + "\n", set(), "archive",
+            json.dumps(again) + "\n"), "")
 
     def test_archive_is_union_merge(self):
         root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -315,7 +365,7 @@ class TestParentVeto(RetentionBase):
 
 
 class TestUpdateAfterArchive(RetentionBase):
-    def test_reclosed_item_keeps_one_snapshot_in_done_and_none_in_archive(self):
+    def test_reclosed_item_keeps_one_snapshot_in_done_and_the_archived_one(self):
         write_log(self.todo, [self.seed_open("KEEP")])
         write_log(self.done, [self.seed_closed_snapshot("OLD", iso_days_ago(400), "task")])
         self.compact()
@@ -330,12 +380,14 @@ class TestUpdateAfterArchive(RetentionBase):
         self.compact()
         self.assertEqual(before, snap(self.paths))
         self.assertEqual(len(_lines_for(self.done, "OLD")), 1)
-        self.assertNotIn("OLD", _ids(self.archive))
+        # It holds what is known of the first close, for a branch that merges
+        # later (fold.py, close results). More runs do not add to it.
+        self.assertEqual(len(_lines_for(self.archive, "OLD")), 1)
         self.assertEqual(fold(self.paths).items["OLD"]["resolution"], "wontfix")
 
 
 class TestArchiveDedupeByItem(RetentionBase):
-    def test_older_duplicate_snapshot_is_dropped_newest_wins(self):
+    def test_an_older_snapshot_that_differs_stays_and_the_newest_wins(self):
         first = self.seed_closed_snapshot("DUP", iso_days_ago(500), "task", title="first")
         second = self.seed_closed_snapshot("DUP", iso_days_ago(300), "task", title="second")
         second["ev"] = "01A2DUP"
@@ -352,7 +404,7 @@ class TestArchiveDedupeByItem(RetentionBase):
         self.compact()
         self.assertEqual(before, snap(self.paths))
         lines = _lines_for(self.archive, "DUP")
-        self.assertEqual([e["ev"] for e in lines], ["01A2DUP"])
+        self.assertEqual([e["ev"] for e in lines], ["01A1DUP", "01A2DUP"])
         self.assertEqual(fold(self.paths).items["DUP"]["title"], "second")
 
     def test_two_snapshots_from_an_older_version_both_stay(self):
@@ -370,7 +422,7 @@ class TestArchiveDedupeByItem(RetentionBase):
             [r["ev"] for r in fold(self.paths).items["DUP"]["close_results"]],
             ["01A0DUP", "01A1DUP"])
 
-    def test_a_late_event_between_two_snapshots_after_one_was_dropped(self):
+    def test_a_late_event_between_two_snapshots_after_a_compaction(self):
         """A branch that merges after the compaction changes the item in the
         same way as one that merged before it."""
         first = self.seed_closed_snapshot("DUP", iso_days_ago(500), "task")
@@ -386,7 +438,7 @@ class TestArchiveDedupeByItem(RetentionBase):
             write_log(self.todo, [self.seed_open()])
             if compact_first:
                 self.compact()
-                self.assertEqual(len(_lines_for(self.archive, "DUP")), 1)
+                self.assertEqual(len(_lines_for(self.archive, "DUP")), 2)
             with open(self.todo, "a", encoding="utf-8") as fh:
                 fh.write(json.dumps(late) + "\n")
             found.append(fold(self.paths).items["DUP"])

@@ -588,6 +588,9 @@ Publish dispatcher: frozen-guard + render-hash skip. Reads
 `docs/.index/publish-manifest.json` and the folded ledger; prints JSON
 `{publish, skip, frozen_violations}`. Exit 1 on frozen `source_hash`
 drift — do not publish. wiki-publish runs this instead of hashing files.
+A page counts as published only when its ledger URL is on the wiki in
+`wiki.root_url`, so a repository copied from another one offers its pages
+again.
 
 ```bash
 bin/wiki-ticket/worklog wiki-plan

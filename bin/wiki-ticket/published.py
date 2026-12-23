@@ -31,6 +31,7 @@ from __future__ import annotations
 import fcntl
 import json
 import os
+import re
 import sys
 import time
 from typing import Any, Dict, Iterable, List, Optional
@@ -270,12 +271,30 @@ def record(key: str, fields: Dict[str, Any], actor: str, op: str = "publish") ->
 MANIFEST = "docs/.index/publish-manifest.json"
 
 
-def plan(manifest: Dict[str, Any], ledger: Optional[Dict[str, Dict[str, Any]]] = None) -> Dict[str, Any]:
+# https://host/owner/repo/wiki/Page, and GitLab's /-/wikis/Page.
+WIKI_ADDRESS = re.compile(r"(https?://.+?)/(?:-/)?wikis?(?:/|$)", re.IGNORECASE)
+
+
+def _is_on_another_wiki(url: Any, root_url: Optional[str]) -> bool:
+    """True when both name a repository's wiki, and not the same one. An
+    address of another form counts as this wiki's, as it always did."""
+    page = WIKI_ADDRESS.match(url or "")
+    root = WIKI_ADDRESS.match(root_url or "")
+    return bool(page and root) \
+        and page.group(1).lower() != root.group(1).lower()
+
+
+def plan(manifest: Dict[str, Any],
+         ledger: Optional[Dict[str, Dict[str, Any]]] = None,
+         root_url: Optional[str] = None) -> Dict[str, Any]:
     """Frozen-guard + render-hash skip. The wiki-publish dispatcher.
 
     Skip uses render_hash (a frozen page's banner can move while the source
-    does not). The frozen guard uses source_hash (body hash from the
-    manifest): if a frozen page's prose changed since last publish, that is
+    does not). A page that the ledger has on another wiki than `root_url` is
+    not skipped: a copied repository brings the ledger of the first one.
+
+    The frozen guard uses source_hash (body hash from the manifest): if a
+    frozen page's prose changed since last publish, that is
     a frozen-doc edit — stop, do not publish.
     """
     ledger = ledger if ledger is not None else load()
@@ -314,7 +333,8 @@ def plan(manifest: Dict[str, Any], ledger: Optional[Dict[str, Dict[str, Any]]] =
             })
             continue
         rh = page.get("render_hash")
-        if rh and entry.get("render_hash") == rh:
+        if rh and entry.get("render_hash") == rh \
+                and not _is_on_another_wiki(entry.get("url"), root_url):
             skip.append({"wiki_key": key, "reason": "render_hash match"})
             continue
         item = {

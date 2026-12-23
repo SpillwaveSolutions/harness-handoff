@@ -2,6 +2,15 @@
 
 _The evidence chain: plan → item → ticket → code → release, forward and backward. Generated from `docs/.index/_graph.json`; do not edit._
 
+### Stop done.jsonl from growing for a closed item with an open conflict
+`01MAG6EZFCQMGSFKGNCNVCECG1` · status: in_progress
+
+### Detect events written into the work log by hand
+`01MAG6EZCC4KG2E98A1KM3S72A` · status: todo
+
+### Decide how the audit reads a mark made between two log lines
+`01MAG6EZ9F5XKW494TYHB0M1W5` · status: todo
+
 ### Cut the CI runs that each compaction costs open pull requests
 `01MAG3ZM3H0WQ5HF57192630VZ` · status: todo
 
@@ -33,7 +42,7 @@ _The evidence chain: plan → item → ticket → code → release, forward and 
 `01MAG1JJ975AB4GQEVNZ0KT8JD` · status: todo
 
 ### Stop counting pages on the old wiki as published here
-`01MAG1JJ6BAHHK9T08VE8K8PXZ` · status: todo
+`01MAG1JJ6BAHHK9T08VE8K8PXZ` · status: in_progress
 
 ### Fix the broken Index-Status link in the wiki sidebar
 `01MAG1JJ2VD3DTZGR5GWQY92Z8` · status: todo
@@ -42,7 +51,7 @@ _The evidence chain: plan → item → ticket → code → release, forward and 
 `01MAG04DDYR8XHY730SSMRW3JV` · status: todo
 
 ### Keep the time an item was last not done in its snapshot
-`01MAG003NDTG8NS68M7JCPACZD` · status: in_progress
+`01MAG003NDTG8NS68M7JCPACZD` · status: todo
 - belongs-to: Evidence audit for Release 2
 
 ### Ignore a hand-written change to the recorded close results
@@ -50,7 +59,7 @@ _The evidence chain: plan → item → ticket → code → release, forward and 
 - belongs-to: Evidence audit for Release 2
 
 ### Make a late cancel read the same before and after a compaction
-`01MAFWZMN6Z0HHF95QS081TQ9V` · status: in_progress
+`01MAFWZMN6Z0HHF95QS081TQ9V` · status: todo
 - belongs-to: Evidence audit for Release 2
 
 ### Replace the old post-merge job name in messages and comments
@@ -171,7 +180,7 @@ _The evidence chain: plan → item → ticket → code → release, forward and 
 `01M9NJ76VPRRDQHHP9TTBQ394S` · status: done
 
 ### Install the CLI under bin/wiki-ticket
-`01M73MV8GGW2N7Z8J71NGMQXDJ` · status: todo
+`01M73MV8GGW2N7Z8J71NGMQXDJ` · status: in_progress
 
 ### Release v0.24.12
 `01M2XT2DGDWA6MYZZXCABSEMXW` · status: done

@@ -278,11 +278,12 @@ def report_lines(counted, not_counted, without_result, later_count, target,
 def run_audit(paths, since=None, target=20):
     """(lines, exit code)."""
     start_time = 0 if since is None else start_ms(since)
-    log = fold(paths)
+    folded = fold(paths)
     bad_results = ["%s: close result %r" % (_id_and_title(item), result)
-                   for item in log.items.values()
+                   for item in folded.items.values()
                    for result in item.get("close_results") or []
                    if not _is_readable(result)]
-    counts = count_closes(every_close(log.items), start_time, target)
-    return report_lines(*counts, target,
-                        unreadable=log.errors + bad_results)
+    judged_and_later = count_closes(every_close(folded.items), start_time,
+                                    target)
+    return report_lines(*judged_and_later, target,
+                        unreadable=folded.errors + bad_results)

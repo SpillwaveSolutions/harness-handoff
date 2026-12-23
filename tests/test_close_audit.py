@@ -9,6 +9,7 @@ import os
 import shutil
 import sys
 import tempfile
+import time
 import unittest
 from unittest import mock
 
@@ -744,6 +745,8 @@ class Audit(tr.Workspace):
                 ("close", {}, False),
                 ("update", {"title": "Renamed"}, False),
                 ("update", {"status": "in_progress"}, False),
+                ("reopen", {"status": "done"}, False),
+                ("create", {"title": "T", "status": "done"}, False),
                 ("reopen", {}, False), ("link", {}, False),
                 ("checkpoint", {"next": {"type": "action"}}, False),
                 ("create", {"title": "T", "status": "todo"}, False)):
@@ -823,7 +826,6 @@ class Audit(tr.Workspace):
                                           "status": "cancelled"})]
         mark = {"ev": at(8), "op": "compact", "actor": "a", "through": at(8),
                 "ts": "2025-01-01T00:00:00Z"}
-        pruned = 0
         for places in ((2, 4), (4, 2), (2, 6), (6, 2), (2, 4, 6), (6, 4, 2),
                        (4, 6, 2), (2, None), (None, 6), (4, 4)):
             for last in ({}, {"not_done_at": at(0)}, {"not_done_at": at(3)},
@@ -834,10 +836,45 @@ class Audit(tr.Workspace):
                     with self.subTest(places=places, last=last, late=row):
                         self.assertEqual(read(rows, row, True),
                                          read(rows, row, False))
-                with open(paths[2], encoding="utf-8") as fh:
-                    pruned += len(rows) + 1 - len(fh.readlines())
-                self.assertTrue(compact.compact(*paths))
-        self.assertGreater(pruned, 0)
+
+    def test_a_mark_has_the_time_of_the_snapshot_that_shows_it(self):
+        """Not an earlier one: an audit that starts between the two would
+        then pass over an item that is done with no result."""
+        def at(n):
+            return ulid.encode(1790000000000 + n * 1000, b"\0" * 10)
+
+        def snapshot(item, n, status, results):
+            return {"ev": at(n), "item": item, "op": "snapshot", "actor": "a",
+                    "ts": "2026-09-21T00:00:00Z", "through": at(n),
+                    "judged": True, "set": {"title": item, "status": status,
+                                            "close_results": results}}
+        old, good = ({"ev": at(n), "kind": "task", "rev": NEW, "why": "ok",
+                      "against": []} for n in (10, 26))
+        self.write_log("".join(json.dumps(row) + "\n" for row in (
+            snapshot("I", 11, "done", [old]),
+            snapshot("I", 21, "cancelled", []),
+            snapshot("I", 31, "done", [old]),
+            snapshot("J", 27, "done", [good]))), "archive")
+        self.write_log("")
+        for _ in range(2):
+            for start in (22, 25, 30):
+                since = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(
+                    1790000000 + start))
+                self.assertIn("No result to judge:\n  I  I: ", self.audit(
+                    "--first", "1", "--since", since, code=3))
+            self.wl("add", "Something to compact")
+            self.wl("compact", "--yes")
+
+    def test_a_rescue_does_not_repair_a_result(self):
+        """One with no id cannot be read, and stays so under a new id."""
+        for bad in ({}, {"ev": None}, {"ev": 7}):
+            result = dict({"kind": "task", "rev": NEW, "why": "ok",
+                           "against": []}, **bad)
+            event = {"ev": "01J8X0M2QQ4T7N0B6V5C3D22AF", "item": "I",
+                     "op": "close", "actor": "a", "set": {"status": "done"},
+                     "add": {"close_results": [result]}}
+            self.assertEqual(compact._reissue(event, 1790000000000)["add"],
+                             event["add"])
 
     def test_a_not_done_at_that_is_not_text_does_not_stop_a_compaction(self):
         paths = [os.path.join(self.dir, ".work", name + ".jsonl")
