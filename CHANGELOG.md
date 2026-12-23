@@ -2,11 +2,21 @@
 
 ## 0.25.3 — 2026-12-23
 
-A branch's change to an open item no longer disappears when `main` compacts its log several times before the merge. Every version since 0.19 has this bug, so update every machine. This release also adds `worklog audit`, and a setting that keeps publishes away from hand-written wiki pages.
+A branch's change to an open item no longer disappears when `main` compacts its log several times before the merge. Every version since 0.19 has this bug. This release also adds `worklog audit`, and a setting that keeps publishes away from hand-written wiki pages.
 
-- **A branch's change to an item is no longer lost after repeated compaction.** Compaction took the time it wrote a snapshot as the time of the item's newest change. When main compacted twice after a branch changed an open item, the change counted as already folded, and the merged log ignored it. The line stays in the log until the next compaction, and in git history. Only `compact.py --merge-check` reported it, in the merge hook and in the `worklog-invariants` workflow. Every version since 0.19 has this.
+**Every repository needs the upgrade, not only every machine.** Compaction runs from the copy in the repository's own `bin/wiki-ticket`, and updating the plugin does not change that copy.
+
+1. Update the plugin on every machine.
+2. In each repository, run `/worklog:init` and commit what it changes.
+3. Merge that commit to `main`. From then on, `main` and its CI compact with 0.25.3.
+4. Take each branch that changed the work log before step 3, and merge `main` into it on your machine before it lands. The merge hook runs the check. To run it by hand in the merged tree, use `python3 bin/wiki-ticket/compact.py --merge-check`. If it reports a problem, run `worklog merge-rescue`. If that refuses, take `main`'s `.work` logs and repeat the branch's changes with `worklog`.
+5. To look for a change that was lost before the upgrade, read `git log -p -- .work/todo.jsonl`, and compare the item with `worklog show`. Repeat the change with `worklog`.
+
+The upgrade does not repair the snapshots that an older version wrote. The risk stays for changes that a branch made before `main` first compacted with 0.25.3, until that branch is merged or dropped. Later changes are safe.
+
+- **A branch's change to an item is no longer lost after repeated compaction.** Compaction took the time it wrote a snapshot as the time of the item's newest change. When main compacted twice after a branch changed an open item, the change counted as already folded, and the merged log ignored it. The line stays in the log until the next compaction, and in git history. Only `compact.py --merge-check` reported it, in the merge hook and in the `worklog-invariants` workflow. Every version since 0.19 has this. (#248)
   - An open item that an older version compacted twice keeps the wrong time in its snapshot. A branch that is open now can still lose a change on it, and the merge check reports that. `worklog merge-rescue` refuses in this case. Take main's `.work` logs in the merge and repeat the branch's changes with `worklog`.
-  - Update every machine together. After a merge that brings back the copies of an earlier compaction, an older version shows an open conflict twice.
+  - Do not mix versions. After a merge that brings back the copies of an earlier compaction, an older version shows an open conflict twice.
 - **`worklog ingest --set status=done` no longer closes an item by hand.** The status is left out and the other fields are written, because the close would record no result and stop the audit. `--allow-done` writes it anyway.
 - **The audit no longer depends on when a canceled or reopened state merged.** A close is undone by any later event that left the item not done, also when a compaction ran before that event arrived, or folded it. One difference remains: an old canceled state that merges after a compaction of an item that was open then can let the audit finish, where it stops if the state merges first.
 - **Compaction no longer changes what a branch does to an open conflict.** The copy that compaction writes now stands at its snapshot's place. A newer write of the field on a branch clears it, a second equal conflict is kept, and copies from two compactions count once.
@@ -20,6 +30,7 @@ A branch's change to an open item no longer disappears when `main` compacts its 
 - **Small fixes found in review.** A sync that asks about one ticket and gets an empty answer says that the ticket was not found, and what to run. An event written by hand can no longer change the recorded close results. The help of `worklog close --force` covers items with acceptance criteria. Messages about ticket sync in CI name the `worklog-compact` job. `init` says so when it keeps a `worklog-compact.yml` from before 0.25.2, which ignores `triggers.pr-merge`.
 - **`worklog audit` checks the evidence behind each close (O-004).** `worklog` now records on the item what each close rested on, or why it falls short, so later evidence, a reopen, or compaction cannot change it. The audit reads those results, names the closes it did not count, and writes nothing. A close with no result, such as one from an older version, keeps the audit from passing: start it after that close with `--since`. An item whose history an older version compacted does the same, open or done, because that can hide a close. `worklog sync` now closes an item whose ticket only the pull found closed, instead of ingesting the status. A close that fails is named and tried again on every sync, and the item is not pushed over the closed ticket until then. Release 2 exited on this audit: 20 tickets closed and every counted close passed.
 - **`checkpoint._latest` is gone (#183).** It was a deprecated alias through 0.25.2. Use `checkpoint.latest`.
+- **Repository only: the merge checks can run on your own machine (#258).** `bin/wiki-ticket/ci_local.py` runs them while GitHub Actions is off here. The plugin does not install it.
 
 ## 0.25.2 — 2026-12-22
 

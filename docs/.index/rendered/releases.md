@@ -5,6 +5,26 @@ _What shipped, with the frozen evidence for each release. Generated; do not edit
 ## v0.25.3 — 2026-12-23
 
 - Roadmap snapshot: [[Roadmap-2026-12-23_v0.25.3-release]]
+- Shipped: Add a read-only audit of the evidence behind each close
+- Shipped: Tell an empty answer about one ticket from an unreadable one
+- Shipped: Test the evidence audit on a fixed copy of real logs
+- Shipped: Test close results through merge-rescue
+- Shipped: Refuse a done status set by hand with ingest
+- Shipped: Give the evidence audit's functions clearer names
+- Shipped: Bound the time that archive pruning takes with a test
+- Shipped: Make init's compaction note right when the old workflow is kept
+- Shipped: Cover items with acceptance criteria in the close --force help
+- Shipped: Replace the old post-merge job name in messages and comments
+- Shipped: Ignore a hand-written change to the recorded close results
+- Shipped: Keep wiki publishes from overwriting the hand-written Home and Roadmap
+- Shipped: merge-rescue stops when a branch changed an open item that main compacted
+- Shipped: Ignore a close result that names another close
+- Shipped: Compact a log whose not_done_at is not text
+- Shipped: Test an empty tracker answer through the fake tracker
+- Shipped: Repeated compaction hides a change that a branch still has to merge
+- Shipped: Keep the copy of an open conflict in place with its snapshot
+- Shipped: Stop done.jsonl from growing for a closed item with an open conflict
+- Shipped: Say so when the list of hand-written wiki pages cannot be read
 - Shipped: Run the merge checks locally instead of on GitHub Actions
 - Shipped: Close the gaps the council found in the local merge checks
 

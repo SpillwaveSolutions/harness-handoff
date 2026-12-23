@@ -7,3 +7,7 @@ wiki-plan reads wiki.hand_written from .work/config.yml with a small reader.
 ## Linked PRs
 
 - [[PR-257]]
+
+## Release
+
+- [[Release-v0.25.3]]

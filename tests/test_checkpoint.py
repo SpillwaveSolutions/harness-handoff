@@ -507,6 +507,10 @@ class TestFacade(unittest.TestCase):
         for name in self.EXPORTS:
             self.assertTrue(hasattr(checkpoint, name), name)
 
+    def test_the_old_private_name_is_gone(self):
+        import checkpoint
+        self.assertFalse(hasattr(checkpoint, "_latest"))
+
     def test_the_model_imports_neither_sibling(self):
         import ast
         path = os.path.join(ROOT, "bin", "wiki-ticket", "checkpoint_model.py")
