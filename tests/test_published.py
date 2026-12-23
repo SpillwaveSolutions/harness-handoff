@@ -212,6 +212,25 @@ class TestCli(Sandbox):
         self.assertIn("Fix wiki.hand_written in .work/config.yml", p.stderr)
         self.assertNotIn("Traceback", p.stderr)
 
+    @unittest.skipIf(os.geteuid() == 0, "root reads a file with no mode bits")
+    def test_wiki_plan_stops_when_it_may_not_open_the_config(self):
+        with open("m.json", "w", encoding="utf-8") as fh:
+            json.dump({"pages": [{"wiki_key": "home", "source": "home.md",
+                                  "render_hash": "r1"}]}, fh)
+        with open(".work/config.yml", "w", encoding="utf-8") as fh:
+            fh.write("wiki:\n  hand_written: [home]\n")
+        for path, mode in ((".work/config.yml", 0o000), (".work", 0o600)):
+            before = os.stat(path).st_mode
+            os.chmod(path, mode)
+            try:
+                p = run(self.dir, "wiki-plan", "--manifest", "m.json")
+            finally:
+                os.chmod(path, before)
+            with self.subTest(path=path):
+                self.assertEqual(p.returncode, 1)
+                self.assertEqual(p.stdout, "")
+                self.assertIn("cannot read the file", p.stderr)
+
     def test_wiki_add_missing_file(self):
         p = run(self.dir, "wiki-add", "nope.md", "--key", "k", "--title", "T")
         self.assertNotEqual(p.returncode, 0)

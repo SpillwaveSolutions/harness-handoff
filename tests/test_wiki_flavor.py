@@ -13,6 +13,7 @@ import os
 import sys
 import tempfile
 import unittest
+from unittest import mock
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 BIN = os.path.join(ROOT, "bin", "wiki-ticket")
@@ -194,6 +195,8 @@ class TestHandWrittenPages(unittest.TestCase):
                  ["home", "plan/x"]),
                 ("'hand_written' : home", ["home"]),
                 ("{hand_written: [home]}", ["home"]),
+                ('"hand\\u005fwritten": ["hom\\x65"]', ["home"]),
+                ('"hand\\x5fwritten": [home]', ["home"]),
                 ("hand_written:", []),
                 ("hand_written: []", []),
                 ("system: x", [])):
@@ -208,7 +211,9 @@ class TestHandWrittenPages(unittest.TestCase):
                 ('wiki: {"hand_written":["home"]}', ["home"]),
                 ("wiki: {hand_written: home}", ["home"]),
                 ("wiki: {hand_written}", []),
-                ("wiki: {system: x}", [])):
+                ("wiki: {system: x}", []),
+                ("wiki: {system: x, note: 'no hand_written here'}", []),
+                ("wiki: {root_url: https://x/hand_written}", [])):
             with self.subTest(text=text):
                 self.assertEqual(self.read(text + "\n"), keys)
 
@@ -216,6 +221,7 @@ class TestHandWrittenPages(unittest.TestCase):
         for text, keys in (
                 ("other:\n  hand_written: [home]\n", []),
                 ("wiki: none\n", []),
+                ("wiki:\n  root_url: https://x/hand_written\n", []),
                 ("wiki:\n", []),
                 ("", []),
                 ("project:\n  name: Rick's  # wiki\n"
@@ -223,6 +229,17 @@ class TestHandWrittenPages(unittest.TestCase):
                 ("\ufeff--- # x\nwiki:\n  hand_written: [home]\n", ["home"])):
             with self.subTest(text=text):
                 self.assertEqual(self.read(text), keys)
+
+    def test_a_config_without_the_setting_never_stops(self):
+        for text in ("wiki:\n  system: x\nwiki:\n  system: y\n",
+                     "wiki: {system: x, system: y}\n",
+                     "wiki: {system: [x}\n",
+                     "wiki: *base\n",
+                     "wiki:\n  <<: *base\n",
+                     "{wiki: {system: x}}\n",
+                     "wiki:\n  \"a\\tb\": \"\\U99999999\"\n"):
+            with self.subTest(text=text):
+                self.assertEqual(self.read(text), [])
 
     def test_what_it_cannot_read_is_an_error(self):
         for text in (
@@ -242,13 +259,20 @@ class TestHandWrittenPages(unittest.TestCase):
                 "wiki:\n  hand_written:[home]\n",
                 "wiki:\n  hand_written: [home]\n  hand_written: [x]\n",
                 "wiki:\n  github:\n    hand_written: [home]\n",
-                "wiki:\n  <<: *base\n",
-                "wiki: *base\n",
+                "base: &base\n  hand_written: [home]\nwiki:\n  <<: *base\n",
+                "base: &base\n  hand_written: [home]\nwiki: *base\n",
+                "base: &base\n  hand_written: [home]\nwiki: {<<: *base}\n",
+                "a: &k hand_written\nwiki:\n  *k : [home]\n",
+                "wiki:\n  !!str hand_written: [home]\n",
+                "wiki:\n  ? hand_written\n  : [home]\n",
+                "wiki: {!!str hand_written: [home]}\n",
+                "wiki: {!!str 'hand_written': [home]}\n",
+                "!!str wiki:\n  hand_written: [home]\n",
                 "wiki: &base\n  hand_written: [home]\n",
                 "wiki: {hand_written: {home: 1}}\n",
                 "wiki: {hand_written: [home], hand_written: [x]}\n",
                 "wiki: {github: {hand_written: [home]}}\n",
-                "wiki: {]\n",
+                "wiki: {], hand_written: [home]\n",
                 "wiki:\n  hand_written: [home]\nwiki:\n  system: x\n",
                 "{wiki: {hand_written: [home]}}\n",
                 "--- {wiki: {hand_written: [home]}}\n",
@@ -257,6 +281,12 @@ class TestHandWrittenPages(unittest.TestCase):
             with self.subTest(text=text):
                 with self.assertRaises(wiki_flavor.ConfigError):
                     self.read(text)
+
+    def test_a_folder_that_cannot_be_searched_is_an_error(self):
+        with mock.patch.object(wiki_flavor.os, "lstat",
+                               side_effect=PermissionError(13, "denied")):
+            with self.assertRaisesRegex(wiki_flavor.ConfigError, "denied"):
+                wiki_flavor.hand_written_pages()
 
     def test_no_file_is_not_an_error_but_an_unreadable_one_is(self):
         with tempfile.TemporaryDirectory() as tmp:

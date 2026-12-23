@@ -103,10 +103,30 @@ class ConfigError(ValueError):
 _QUOTED = r""""(?:[^"\\]|\\.)*"|'(?:[^']|'')*'"""
 # A quote opens a string only at the start of a value, so the one in "Rick's"
 # does not. A # starts a comment only after a space or at the line's start.
+# In `[a#b, 'c # d']  # e` the only match without a group is `# e`.
 _COMMENT = re.compile(r"(?<![^\s\[{,:])(%s)|(?:^|(?<=\s))#.*" % _QUOTED)
+# The tokens of `{a: [b, 'c, d'], e: x:y}` are { a : [ b , 'c, d' ] , e : x:y }
 _FLOW = re.compile(r"\s*(%s|[\[\]{},]|:(?=[\s,\[\]{}\"']|$)"
                    r"|(?:[^,\[\]{}:]|:(?=[^\s,\[\]{}]))+)" % _QUOTED)
 _PLAIN_KEY = re.compile(r"[\w./][\w./@+#:-]*")
+_ESCAPE = re.compile(r"\\(?:x(\w{2})|u(\w{4})|U(\w{8})|.)")
+# A line that sets the key in a way `_field` does not read, such as
+# `!!str hand_written: x` or `? hand_written`, or that may bring it in from
+# elsewhere: `<<: *base`, `*name : x`.
+_ODD_KEY = re.compile(r"\s*(?:<<|\*|(?:[!&?-]\S*\s+)*\W*hand_written\b)")
+
+
+def _plain_letters(m):
+    """`_COMMENT` match -> its string, with escaped letters written out, so
+    that "hand\\u005fwritten" is the same key as "hand_written"."""
+    def letter(esc):
+        try:
+            char = chr(int(next(filter(None, esc.groups()), ""), 16))
+        except (ValueError, OverflowError):
+            return esc.group()
+        return char if char.isalnum() or char == "_" else esc.group()
+    text = m.group(1) or ""
+    return _ESCAPE.sub(letter, text) if text[:1] == '"' else text
 
 
 def _unquote(token):
@@ -146,7 +166,7 @@ def _flow(text):
             out = {}
             while tokens and tokens[-1] != "}":
                 name = take().strip("\"'")
-                if name in out:
+                if name == "hand_written" and name in out:
                     raise ConfigError("%s is there twice" % name)
                 out[name] = ""
                 if tokens and tokens[-1] == ":":
@@ -165,6 +185,15 @@ def _flow(text):
     if tokens:
         raise ConfigError("there is text after the closing bracket")
     return result
+
+
+def _odd_key(value):
+    """Whether a map from `_flow` holds the setting anywhere but in its place."""
+    if isinstance(value, list):
+        return any(map(_odd_key, value))
+    return isinstance(value, dict) and any(
+        _ODD_KEY.match(name) or _odd_key(inner)
+        for name, inner in value.items())
 
 
 def _page_keys(value):
@@ -198,9 +227,9 @@ def _field(name, line):
     return (m.group(2) or "") if m else None
 
 
-def _blocks(name, lines, indent):
-    """Every value of the key `name` at `indent`: its own line's text, then
-    the lines below that belong to it."""
+def _block(name, lines, indent):
+    """The value of the key `name` at `indent`: its own line's text, then the
+    lines below that belong to it. None when the key is not there."""
     found, current = [], None
     for line in lines:
         if _indent(line) == indent and not re.match(r"\s*(-(\s|$)|[\]}])", line):
@@ -210,7 +239,8 @@ def _blocks(name, lines, indent):
                 found.append(current)
         elif current:
             current.append(line)
-    if len(found) > 1:
+    if len(found) > 1 and (name == "hand_written" or any(
+            "hand_written" in line for block in found for line in block)):
         raise ConfigError("%s is there twice" % name)
     return found[0] if found else None
 
@@ -223,41 +253,48 @@ def hand_written_pages(path=CONFIG):
     No file and no setting mean []. Everything else raises ConfigError: a
     page that is dropped here without a word gets overwritten on the wiki.
     """
-    if not os.path.lexists(path):
+    try:
+        os.lstat(path)
+    except FileNotFoundError:
         return []
+    except OSError as e:
+        raise ConfigError("cannot read the file: %s" % e) from e
     try:
         with open(path, encoding="utf-8-sig") as fh:
-            lines = [_COMMENT.sub(lambda m: m.group(1) or "", raw).rstrip()
-                     for raw in fh]
+            lines = [_COMMENT.sub(_plain_letters, raw).rstrip() for raw in fh]
     except (OSError, UnicodeDecodeError) as e:
         raise ConfigError("cannot read the file: %s" % e) from e
     lines = [line for line in lines
              if line and not re.match(r"---$|%", line)]
-    if any("hand_written" in line for line in lines) and (
-            lines[0][0].isspace()
-            or any(re.match(r"[{?]|---\s", line) for line in lines)):
+    if not any("hand_written" in line for line in lines):
+        return []
+    if lines[0][0].isspace() or any(
+            re.match(r"[{?!&*]|<<|---\s", line) for line in lines):
         raise ConfigError("the file is not a list of plain top-level keys")
-    wiki = _blocks("wiki", lines, 0)
+    wiki = _block("wiki", lines, 0)
     if wiki is None:
         return []
     text = "\n".join(wiki).strip()
     if text[:1] == "{":
         block = _flow(text)
-        if "hand_written" not in block and re.search("hand_written|<<", text):
-            raise ConfigError("hand_written is not a key of the wiki block")
-        return _page_keys(block.get("hand_written", ""))
+        value = block.pop("hand_written", None)
+        if value is not None:
+            return _page_keys(value)
+        if _odd_key(block):
+            raise ConfigError("hand_written is not a plain key of the wiki block")
+        return []
     if wiki[0]:
-        if wiki[0][0] in "&*!" or any("hand_written" in line for line in wiki):
+        if wiki[0][0] in "&*!" or any(map(_ODD_KEY.match, wiki)):
             raise ConfigError("the wiki block is not a plain block")
         return []
     children = wiki[1:]
     if not children:
         return []
     indent = _indent(children[0])
-    value = _blocks("hand_written", children, indent)
+    value = _block("hand_written", children, indent)
     if value is not None:
         return _page_keys("\n".join(value))
-    if any(re.match(r"\W*hand_written\b|\s*<<", line) for line in children):
+    if any(map(_ODD_KEY.match, children)):
         raise ConfigError("hand_written is not a plain key of the wiki block")
     return []
 
