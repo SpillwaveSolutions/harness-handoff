@@ -446,8 +446,16 @@ sys.exit(0 if found else 1)' \
     || has_compact=$?
   if [ "$has_compact" -eq 1 ]; then
     echo
-    echo "note: .work/config.yml triggers.pr-merge has no 'compact', so worklog-compact"
-    echo "compacts only nightly and by hand; ticket sync still runs on every merge."
-    echo "Add '- compact' under triggers.pr-merge to compact on every merge to main."
+    if grep -q compact_guard.py .github/workflows/worklog-compact.yml; then
+      echo "note: .work/config.yml triggers.pr-merge has no 'compact', so worklog-compact"
+      echo "compacts only nightly and by hand; ticket sync still runs on every merge."
+      echo "Add '- compact' under triggers.pr-merge to compact on every merge to main."
+    else
+      # A copy from before 0.25.2 was kept. It never reads the list.
+      echo "note: .work/config.yml triggers.pr-merge has no 'compact', but your"
+      echo ".github/workflows/worklog-compact.yml is from before 0.25.2 and ignores that"
+      echo "list: its own 'on:' block decides when it compacts. To make it follow the"
+      echo "list, delete the file and run init again."
+    fi
   fi
 fi

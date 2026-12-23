@@ -18,11 +18,11 @@ _The evidence chain: plan → item → ticket → code → release, forward and 
 `01MAG04DDYR8XHY730SSMRW3JV` · status: todo
 
 ### Keep the time an item was last not done in its snapshot
-`01MAG003NDTG8NS68M7JCPACZD` · status: todo
+`01MAG003NDTG8NS68M7JCPACZD` · status: in_progress
 - belongs-to: Evidence audit for Release 2
 
 ### Ignore a hand-written change to the recorded close results
-`01MAFWZMQXG63DPBEJV746NZJT` · status: todo
+`01MAFWZMQXG63DPBEJV746NZJT` · status: done
 - belongs-to: Evidence audit for Release 2
 
 ### Make a late cancel read the same before and after a compaction
@@ -30,13 +30,13 @@ _The evidence chain: plan → item → ticket → code → release, forward and 
 - belongs-to: Evidence audit for Release 2
 
 ### Replace the old post-merge job name in messages and comments
-`01MAFWN7S3CX5TW0J3BH9YSTJ4` · status: todo
+`01MAFWN7S3CX5TW0J3BH9YSTJ4` · status: done
 
 ### Cover items with acceptance criteria in the close --force help
-`01MAFWN7P6HVB1M4SPNMRZK8XD` · status: todo
+`01MAFWN7P6HVB1M4SPNMRZK8XD` · status: done
 
 ### Make init's compaction note right when the old workflow is kept
-`01MAFWN7KHTV9SAWEP0KN12AGE` · status: todo
+`01MAFWN7KHTV9SAWEP0KN12AGE` · status: done
 
 ### Bound the time that archive pruning takes with a test
 `01MAFVP1WJEYK2MQR0NGS8PJ6S` · status: todo
@@ -51,7 +51,7 @@ _The evidence chain: plan → item → ticket → code → release, forward and 
 - belongs-to: Evidence audit for Release 2
 
 ### Refuse a done status set by hand with ingest
-`01MAFT5A5HE5S04ZM47J0GPA5D` · status: in_progress
+`01MAFT5A5HE5S04ZM47J0GPA5D` · status: done
 - belongs-to: Evidence audit for Release 2
 
 ### Test close results through merge-rescue
@@ -59,7 +59,7 @@ _The evidence chain: plan → item → ticket → code → release, forward and 
 - belongs-to: Evidence audit for Release 2
 
 ### Test the evidence audit on a fixed copy of real logs
-`01MAFR9M7N9FKCHAG6ZGR6VE3F` · status: todo
+`01MAFR9M7N9FKCHAG6ZGR6VE3F` · status: done
 - belongs-to: Evidence audit for Release 2
 
 ### Name the closes the evidence audit did not judge
@@ -67,7 +67,7 @@ _The evidence chain: plan → item → ticket → code → release, forward and 
 - belongs-to: Evidence audit for Release 2
 
 ### Tell an empty answer about one ticket from an unreadable one
-`01MAFR9M20ZM4CXWH22RZD7746` · status: todo
+`01MAFR9M20ZM4CXWH22RZD7746` · status: done
 - belongs-to: Evidence audit for Release 2
 
 ### Cut the v0.25.2 release
@@ -81,12 +81,12 @@ _The evidence chain: plan → item → ticket → code → release, forward and 
 - produced-by: [[Plan-release-2-evidence-audit]]
 
 ### Work the next 20 tickets through checkpoints and independent verdicts
-`01MAFGZTBG6YN9D345MMKZQXVR` · status: todo
+`01MAFGZTBG6YN9D345MMKZQXVR` · status: in_progress
 - belongs-to: Evidence audit for Release 2
 - produced-by: [[Plan-release-2-evidence-audit]]
 
 ### Add a read-only audit of the evidence behind each close
-`01MAFGZTBG6YN9D345MMKZQXVP` · status: in_progress
+`01MAFGZTBG6YN9D345MMKZQXVP` · status: done
 - belongs-to: Evidence audit for Release 2
 - produced-by: [[Plan-release-2-evidence-audit]]
 

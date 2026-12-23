@@ -1,6 +1,6 @@
 # Keep the time an item was last not done in its snapshot
 
-`01MAG003NDTG8NS68M7JCPACZD` · task/bug · **open**
+`01MAG003NDTG8NS68M7JCPACZD` · task/bug · **in-progress**
 
 When the log is compacted, a cancel and a later close become one line, and the time of the cancel is lost.
 
