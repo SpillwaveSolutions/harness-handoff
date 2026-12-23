@@ -3,7 +3,7 @@
 _The evidence chain: plan → item → ticket → code → release, forward and backward. Generated from `docs/.index/_graph.json`; do not edit._
 
 ### Say so when the list of hand-written wiki pages cannot be read
-`01MAGA1AYMYPWJAQ3987PAZBWY` · status: todo
+`01MAGA1AYMYPWJAQ3987PAZBWY` · status: in_progress
 
 ### Decide whether the archive needs a size limit per item
 `01MAG7SY9RW08D8KRVEQA3NPKV` · status: todo

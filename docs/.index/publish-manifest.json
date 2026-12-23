@@ -1,5 +1,5 @@
 {
- "git_hash": "aaf686b",
+ "git_hash": "e49b849",
  "pages": [
   {
    "frozen": false,
@@ -45,7 +45,7 @@
    "frozen": false,
    "page_name": "Index-Traceability",
    "render": "as-is",
-   "render_hash": "fb19c351ea11",
+   "render_hash": "9b67b180b609",
    "source": "docs/.index/rendered/traceability.md",
    "title": "Traceability Index",
    "truth_state": "current",
@@ -5565,10 +5565,10 @@
    "frozen": false,
    "page_name": "Ticket-01MAGA1AYMYPWJAQ3987PAZBWY",
    "render": "as-is",
-   "render_hash": "51306fb34e2f",
+   "render_hash": "294782270d51",
    "source": "docs/.index/rendered/tickets/01MAGA1AYMYPWJAQ3987PAZBWY.md",
    "title": "Say so when the list of hand-written wiki pages cannot be read",
-   "truth_state": "open",
+   "truth_state": "in-progress",
    "wiki_key": "item/01MAGA1AYMYPWJAQ3987PAZBWY"
   },
   {
@@ -5720,9 +5720,9 @@
    "frozen": false,
    "page_name": "CLI-Reference",
    "render": "doc+banner",
-   "render_hash": "b209b1bf229e",
+   "render_hash": "fb61283046c9",
    "source": "docs/user_guide/cli-reference.md",
-   "source_hash": "185ff9fe1042",
+   "source_hash": "bc883c043e39",
    "title": "WikiTicket SDD \u2014 CLI Reference",
    "truth_state": "current",
    "wiki_key": "cli-reference"
@@ -7064,9 +7064,9 @@
    "frozen": false,
    "page_name": "Worklog-Spec",
    "render": "doc+banner",
-   "render_hash": "085fd9960e58",
+   "render_hash": "293e724947eb",
    "source": "docs/worklog-spec.md",
-   "source_hash": "75d3567219c1",
+   "source_hash": "4e6f5add225f",
    "title": "Worklog: Visible-WIP Work Tracking Spec",
    "truth_state": "current",
    "wiki_key": "spec"

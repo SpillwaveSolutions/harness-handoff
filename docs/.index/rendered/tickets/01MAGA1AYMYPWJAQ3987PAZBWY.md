@@ -1,5 +1,5 @@
 # Say so when the list of hand-written wiki pages cannot be read
 
-`01MAGA1AYMYPWJAQ3987PAZBWY` · task/bug · **open**
+`01MAGA1AYMYPWJAQ3987PAZBWY` · task/bug · **in-progress**
 
 wiki-plan reads wiki.hand_written from .work/config.yml with a small reader.
