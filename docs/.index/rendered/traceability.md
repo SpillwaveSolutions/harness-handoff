@@ -2,6 +2,9 @@
 
 _The evidence chain: plan → item → ticket → code → release, forward and backward. Generated from `docs/.index/_graph.json`; do not edit._
 
+### Repeated compaction hides a change that a branch still has to merge
+`01MAG39JKY3A9MEE2ETB1B16WG` · status: in_progress
+
 ### Keep the time an item was last not done in its snapshot
 `01MAG003NDTG8NS68M7JCPACZD` · status: todo
 - belongs-to: Evidence audit for Release 2

@@ -34,7 +34,7 @@ import time
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import ulid  # noqa: E402
 from fold import (fold, CLOSED_STATUSES, external_owners,  # noqa: E402
-                  fold_events)
+                  fold_events, position)
 from render_roadmap import max_ev, provenance_event  # noqa: E402
 
 
@@ -73,8 +73,10 @@ def _conflict_event(item, conflict):
 def _item_events(item, through=None):
     """Snapshot plus any open conflicts, in fold order (snapshot, then conflicts)."""
     events = [_snapshot(item, through)]
-    for c in item.get("_conflicts") or []:
-        events.append(_conflict_event(item, c))
+    conflicts = item.get("_conflicts") or []
+    for n, c in enumerate(conflicts):
+        events.append(dict(_conflict_event(item, c),
+                           equal_before=conflicts[:n].count(c)))
     return events
 
 
@@ -475,7 +477,12 @@ def _compact_locked(todo_path, done_path, archive_path):
         for _line, e in _raw_lines(path):
             if e is None or e.get("op") == "compact":
                 continue
-            iid, ev = e.get("item"), e.get("ev")
+            if e.get("op") == "conflict" and e.get("actor") == "compactor":
+                continue  # a copy of a conflict that its snapshot covers
+            # A snapshot stands for the events it folded, not for the time it
+            # was written. Counting that time would drop a branch's change
+            # made between two compactions.
+            iid, ev = e.get("item"), e.get("ev") and position(e)[0]
             if iid and ev and ev > per_item.get(iid, ""):
                 per_item[iid] = ev
 
