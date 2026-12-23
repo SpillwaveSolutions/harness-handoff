@@ -35,8 +35,9 @@ Close results (O-004). `close_results` holds what each close rested on, and
   1. Nothing removes an entry or a flag on it (`undone`, `snapshot`). When
      snapshots meet, their entries are joined: two that differ only in flags
      become one with the flags of both, and any others both stay. An event
-     after the create can only add entries: one that sets or deletes the
-     field is written by hand, and that part of it is ignored.
+     after the create can only add the result of its own close. One that sets
+     or deletes the field, or adds a result that names another event, is
+     written by hand, and that part of it is ignored.
   2. While the item is not done, its entries are marked `undone`, and they
      stay so. An entry that one side of a merge has undone is undone. An
      entry is also undone when it is older than an event that left
@@ -229,7 +230,9 @@ def dedupe_and_sort(events: List[Dict[str, Any]], result: FoldResult) -> List[Di
             result.deduped += 1
             continue
         seen[key] = ev
-    return sorted(seen.values(), key=position)
+    # Two snapshots can have folded up to one event. The later one also knows
+    # what the earlier one said.
+    return sorted(seen.values(), key=lambda ev: (position(ev), ev["ev"]))
 
 
 def position(ev: Dict[str, Any]) -> Tuple[str, int]:
@@ -347,12 +350,32 @@ def _content_and_flags(entry: Any) -> Tuple[Any, set]:
             {f for f in RESULT_FLAGS if entry.get(f)})
 
 
+def _is_own_result(ev: Dict[str, Any], entry: Any) -> bool:
+    """False for an entry that names the close of another event."""
+    return not isinstance(entry, dict) or not isinstance(entry.get("ev"), str) \
+        or entry["ev"] == ev["ev"]
+
+
 def _ignore_result_edits(ev: Dict[str, Any]) -> Dict[str, Any]:
-    """`ev` without a set or a delete of `close_results` (rule 1)."""
-    edits = [k for k in ("set", "del") if "close_results" in (ev.get(k) or {})]
-    return dict(ev, **{k: {f: v for f, v in ev[k].items()
-                           if f != "close_results"} for k in edits}) \
-        if edits else ev
+    """`ev` with no change to `close_results` but its own result (rule 1)."""
+    clean = dict(ev)
+    for part in ("set", "del"):
+        if "close_results" in (ev.get(part) or {}):
+            clean[part] = {field: value for field, value in ev[part].items()
+                           if field != "close_results"}
+    added = (ev.get("add") or {}).get("close_results")
+    if isinstance(added, list):
+        own = [entry for entry in added if _is_own_result(ev, entry)]
+        clean["add"] = {field: value for field, value in ev["add"].items()
+                        if field != "close_results"}
+        if own:
+            clean["add"]["close_results"] = own
+    return clean
+
+
+def last_not_done(snapshot: Dict[str, Any]) -> str:
+    """Where the event stood that last left the item not done, or ""."""
+    return str(snapshot.get("not_done_at") or "")
 
 
 def _join_entries(entries: List[Any], others: List[Any]) -> List[Any]:
@@ -642,7 +665,7 @@ def fold_events(events: Iterable[Dict[str, Any]],
             # results of closes, which are a record and not state.
             # A snapshot of a done item says when it was last not done.
             result.not_done_at[iid] = max(result.not_done_at.get(iid, ""),
-                                          str(ev.get("not_done_at") or ""))
+                                          last_not_done(ev))
             item = _from_snapshot(ev, result.items.get(iid) or {},
                                   result.not_done_at[iid])
             result.items[iid] = item
@@ -678,7 +701,13 @@ def fold_events(events: Iterable[Dict[str, Any]],
         item = result.items[iid]
 
         if op == "conflict":
-            item.setdefault("_conflicts", []).append(ev.get("set") or {})
+            # Each compaction writes an open conflict again under a new id.
+            # `equal_before` says how many equal ones stood before it, so the
+            # copies of two compactions count once.
+            recorded = item.setdefault("_conflicts", [])
+            conflict = ev.get("set") or {}
+            if recorded.count(conflict) <= ev.get("equal_before", len(recorded)):
+                recorded.append(conflict)
             continue  # records disagreement; changes no state
 
         if op == "close":

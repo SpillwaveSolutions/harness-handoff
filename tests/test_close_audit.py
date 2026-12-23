@@ -628,12 +628,17 @@ class Audit(tr.Workspace):
         paths = [os.path.join(self.dir, ".work", name + ".jsonl")
                  for name in ("todo", "done", "archive")]
 
-        def report(early, late, where):
+        def report(steps, where):
+            """The rows of each step merge after a compaction of the last."""
             for path in paths:
                 open(path, "w", encoding="utf-8").close()
-            for path, rows in ((paths[where], early), (paths[2], late)):
-                if rows is late:
+            for n, rows in enumerate(steps):
+                if n:
                     compact.compact(*paths)
+                    # An open item is never in the archive.
+                    where = 2 if all(row["set"]["status"] in fold.CLOSED_STATUSES
+                                     for row in rows) else 0
+                path = paths[where]
                 with open(path, "a", encoding="utf-8") as fh:
                     fh.writelines(json.dumps(row) + "\n" for row in rows)
             return close_audit.run_audit(paths, target=1)
@@ -650,16 +655,17 @@ class Audit(tr.Workspace):
                         else close_audit.PASSED))
 
     def compare_splits(self, rows, report, code):
-        """`rows` give one report with `code`, whichever of them a compaction
-        saw, and in whichever log. In todo.jsonl it folds them into one."""
-        want = report(rows, [], 2)
+        """`rows` give one report with `code`, whichever of them each of two
+        compactions saw, and in whichever log. In todo.jsonl it folds them
+        into one."""
+        want = report([rows], 2)
         self.assertEqual(want[1], code, want)
-        for n in range(8):
-            early = [r for i, r in enumerate(rows) if n >> i & 1]
-            late = [r for r in rows if r not in early]
+        for split in itertools.product(range(3), repeat=len(rows)):
+            steps = [[row for row, at in zip(rows, split) if at == step]
+                     for step in range(3)]
             for where in range(3):
-                with self.subTest(rows=rows, early=n, where=where):
-                    self.assertEqual(report(early, late, where), want)
+                with self.subTest(rows=rows, split=split, where=where):
+                    self.assertEqual(report(steps, where), want)
 
     def test_only_a_checkpoint_that_blocks_the_item_undoes_its_close(self):
         """Seen by a snapshot with no `through`, because a snapshot with one
@@ -684,9 +690,12 @@ class Audit(tr.Workspace):
         item = self.task(evidence=(NEW, "fail"))
         self.wl("close", item, "--force")
         log, want = self.log(), self.audit("--first", "1", code=1)
+        other = {"ev": "01J8X0M2QQ4T7N0B6V5C3D20AF", "kind": "task",
+                 "rev": NEW, "why": "ok", "against": []}
         for change in ({"set": {"close_results": None}},
                        {"set": {"close_results": [], "title": "Good"}},
                        {"set": {"close_results": "x"}},
+                       {"add": {"close_results": [other]}},
                        {"del": {"close_results": json.loads(self.wl(
                            "show", item))["close_results"]}}):
             with self.subTest(change=change):
@@ -695,11 +704,52 @@ class Audit(tr.Workspace):
                     "actor": "a", "ts": "2026-12-22T20:00:00Z"}, **change))
                     + "\n")
                 self.assertEqual(self.audit("--first", "1", code=1), want)
+        # The rest of such an event still applies.
+        self.write_log(log + json.dumps({
+            "ev": "7" + "0" * 25, "item": item, "op": "update", "actor": "a",
+            "ts": "2026-12-22T20:00:00Z",
+            "set": {"close_results": [], "title": "Renamed"}}) + "\n")
+        self.assertEqual(self.audit("--first", "1", code=1),
+                         want.replace("Good", "Renamed"))
         self.write_log("".join(json.dumps(dict(row, set=dict(
             row["set"], close_results=None))) + "\n" if n == 0
             else json.dumps(row) + "\n" for n, row in enumerate(
                 map(json.loads, log.splitlines()))))
         self.assertEqual(self.audit("--first", "1", code=1), want)
+
+    def test_a_result_of_another_close_does_not_judge_this_one(self):
+        other = {"ev": "01J8X0M2QQ4T7N0B6V5C3D20AF", "kind": "task",
+                 "rev": NEW, "why": "ok", "against": []}
+        rows = [{"ev": "01J8X0M2QQ4T7N0B6V5C3D21AF", "op": "create",
+                 "set": {"title": "T", "status": "todo"}},
+                {"ev": "01J8X0M2QQ4T7N0B6V5C3D22AF", "op": "update",
+                 "set": {"status": "done"}, "add": {"close_results": [other]}}]
+        rows = [dict(row, item="I", actor="a", ts="2026-12-22T20:00:00Z")
+                for row in rows]
+        got = fold.fold_events(rows).items["I"]["close_results"]
+        self.assertEqual([(r["ev"], r["kind"]) for r in got],
+                         [(rows[1]["ev"], fold.UNRECORDED)])
+        own = dict(other, ev=rows[1]["ev"])
+        rows[1]["add"] = {"close_results": [other, own]}
+        self.assertEqual(
+            fold.fold_events(rows).items["I"]["close_results"], [own])
+
+    def test_a_not_done_at_that_is_not_text_does_not_stop_a_compaction(self):
+        paths = [os.path.join(self.dir, ".work", name + ".jsonl")
+                 for name in ("todo", "done", "archive")]
+        for value in (None, 7, 0, [], {}):
+            with self.subTest(value=value):
+                for path in paths[:2]:
+                    open(path, "w", encoding="utf-8").close()
+                self.write_log("".join(json.dumps({
+                    "ev": "01J8X0M2QQ4T7N0B6V5C3D2%dXF" % n, "item": "I",
+                    "op": "snapshot", "actor": "a", "judged": True,
+                    "ts": "2025-01-0%dT00:00:00Z" % n, "not_done_at": value,
+                    "set": {"title": "T", "status": "done"}}) + "\n"
+                    for n in (1, 2)), "archive")
+                want = fold.fold(paths).items
+                self.assertTrue(compact.compact(*paths))
+                self.assertEqual(fold.fold(paths).items, want)
 
     def test_a_result_that_cannot_be_read_stops_a_pass(self):
         item = self.task()
@@ -939,13 +989,7 @@ class TrackerClosed(tr._td.Sandbox):
         key = self.show(self.kid)["external"]["key"]
         self.close_ticket()
         self.missed_close()
-        real = os.path.join(self.dir, "bin", "wiki-ticket", "sync_dispatch.py")
-        with open(real, encoding="utf-8") as fh:
-            text = fh.read()
-        read = 'gone = not p.stdout.strip()'
-        self.assertIn(read, text)
-        with open(real, "w", encoding="utf-8") as fh:
-            fh.write(text.replace(read, 'p.stdout = "\\n"; ' + read))
+        self.fake("_empty_get", "on")
         out = self.missed_close(False, args=("--push-only",))
         self.assertIn("remote %s was not found" % key, out)
         self.assertIn("worklog unlink " + self.kid, out)
@@ -1235,6 +1279,30 @@ class EveryOrder(unittest.TestCase):
         compact.compact(*paths)
         self.assertEqual(self.report(paths)[0], got)
 
+    def rescue_logs(self, base, mine, theirs):
+        """`merge_rescue` of a compacted `mine` and `theirs`, into todo and
+        done. Returns what it did, or None when it refused."""
+        logs = {"base": {"todo.jsonl": base},
+                "theirs": {"todo.jsonl": theirs}, "ours": {}}
+        self.compacted("x", mine)
+        for log in ("todo", "done"):
+            with open(self.path("x-" + log), encoding="utf-8") as fh:
+                logs["ours"][log + ".jsonl"] = [json.loads(e) for e in fh]
+            self.write(log, [])
+        with mock.patch.multiple(
+                compact, _merge_state=lambda cwd: ("base", "ours", "theirs"),
+                _events_at=lambda cwd, rev, path: logs[rev].get(
+                    os.path.basename(path), [])), \
+                contextlib.redirect_stderr(io.StringIO()) as said:
+            try:
+                return compact.merge_rescue(self.path("todo"),
+                                            self.path("done"))[0]
+            except SystemExit:
+                self.assertIn("would reorder", said.getvalue())
+                for log in ("todo", "done"):
+                    self.assertEqual(os.path.getsize(self.path(log)), 0)
+                return None
+
     def rescue(self, batch):
         """Branch "x" compacted, "y" did not, and `merge_rescue` joins them.
         Returns what it did as (old id, new id, item, op), or None when it
@@ -1248,27 +1316,11 @@ class EveryOrder(unittest.TestCase):
                             for e in branches[name]]
             self.write("branch", events[name])
             known[name] = self.report([self.path("branch")])[0]
-        logs = {"base": {"todo.jsonl": [e for _t, merged, _b, _p in batch
-                                        for e in merged[:-4]]},
-                "theirs": {"todo.jsonl": events["y"]}, "ours": {}}
-        self.compacted("x", events["x"])
-        for log in ("todo", "done"):
-            with open(self.path("x-" + log), encoding="utf-8") as fh:
-                logs["ours"][log + ".jsonl"] = [json.loads(e) for e in fh]
-            self.write(log, [])
-        with mock.patch.multiple(
-                compact, _merge_state=lambda cwd: ("base", "ours", "theirs"),
-                _events_at=lambda cwd, rev, path: logs[rev].get(
-                    os.path.basename(path), [])), \
-                contextlib.redirect_stderr(io.StringIO()) as said:
-            try:
-                rescued, _dropped = compact.merge_rescue(
-                    self.path("todo"), self.path("done"))
-            except SystemExit:
-                self.assertIn("would reorder", said.getvalue())
-                for log in ("todo", "done"):
-                    self.assertEqual(os.path.getsize(self.path(log)), 0)
-                return None
+        rescued = self.rescue_logs([e for _t, merged, _b, _p in batch
+                                    for e in merged[:-4]],
+                                   events["x"], events["y"])
+        if rescued is None:
+            return None
         paths = [self.path(n) for n in ("todo", "done")]
         self.assertEqual(compact.check_resurrection(*paths), [])
         got, items = self.report(paths)
@@ -1318,6 +1370,28 @@ class EveryOrder(unittest.TestCase):
             self.assertEqual({op for _o, _n, _i, op in did},
                              {"held: checkpoint"})
         return len(together), len(held)
+
+    def test_a_close_with_a_new_id_keeps_its_result(self):
+        """An item that "y" created and closed: every event gets a new id,
+        and its result goes with it."""
+        for sha, verdict in ((NEW, "pass"), (OLD, "fail")):
+            target, merged, branches, _p = self.scenario(
+                1, ("change",) * 4, "xxyy", False) + (False,)
+            mine = merged[:3]
+            mine[1]["set"]["verdicts"][0]["result"] = verdict
+            items = self.fold(mine[:2])
+            mine[2] = close_audit.record_result(items, items[target], dict(
+                mine[2], add={}))
+            other = self.event(9, "01M3250V000000000000000000", "create",
+                               set={"title": "O", "status": "todo"})
+            with self.subTest(verdict=verdict):
+                self.write("branch", mine)
+                (want,) = self.report([self.path("branch")])[0][target]
+                did = self.rescue_logs([], [other], mine)
+                self.assertEqual(len(did), 3)
+                (got,) = self.report([self.path("todo"),
+                                      self.path("done")])[0][target]
+                self.assertEqual(got, (did[-1][1],) + want[1:])
 
     def test_every_order_of_a_task_through_merge_rescue(self):
         together, held = self.rescue_every_order(False)

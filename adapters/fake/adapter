@@ -11,6 +11,7 @@ Test-only subcommands (underscore-prefixed, not part of the contract):
   _counters          print the counters object
   _fail_next <code>  make the next push exit with <code>
   _fail_next_pull <code>  make the next pull exit with <code>
+  _empty_get <on|off>     make get exit 0 and print nothing
   _lag <n>           hide each ticket created from now on from its first <n>
                      listings, the way a tracker's index lags (D-005). A pull
                      with --fresh or --keys still sees it.
@@ -161,6 +162,8 @@ def cmd_pull(argv):
 
 def cmd_get(key):
     state = load_state()
+    if state.get("empty_get"):
+        return 0
     if key not in state["tickets"]:
         print("fake: no such ticket: %s" % key, file=sys.stderr)
         return 3
@@ -208,6 +211,11 @@ def main(argv):
     if verb == "_fail_next" and rest:
         state = load_state()
         state["fail_next"] = int(rest[0])
+        save_state(state)
+        return 0
+    if verb == "_empty_get" and rest:
+        state = load_state()
+        state["empty_get"] = rest[0] == "on"
         save_state(state)
         return 0
     if verb == "_fail_next_pull" and rest:

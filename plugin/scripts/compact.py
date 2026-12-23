@@ -34,7 +34,7 @@ import time
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import ulid  # noqa: E402
 from fold import (fold, CLOSED_STATUSES, external_owners,  # noqa: E402
-                  fold_events)
+                  fold_events, last_not_done, position)
 from render_roadmap import max_ev, provenance_event  # noqa: E402
 
 
@@ -73,8 +73,10 @@ def _conflict_event(item, conflict):
 def _item_events(item, through=None, not_done_at=""):
     """Snapshot plus any open conflicts, in fold order (snapshot, then conflicts)."""
     events = [_snapshot(item, through, not_done_at)]
-    for c in item.get("_conflicts") or []:
-        events.append(_conflict_event(item, c))
+    conflicts = item.get("_conflicts") or []
+    for n, c in enumerate(conflicts):
+        events.append(dict(_conflict_event(item, c),
+                           equal_before=conflicts[:n].count(c)))
     return events
 
 
@@ -350,7 +352,7 @@ def _spare_rows(rows, arriving):
             last = newest[e["item"]]
             is_spare = e["ev"] < last["ev"] \
                 and (e.get("set") or {}).get("status") == "done" \
-                and e.get("not_done_at", "") <= last.get("not_done_at", "")
+                and last_not_done(e) <= last_not_done(last)
         else:
             is_spare = op not in (None, "compact") \
                 and e["item"] in archived_again
@@ -532,7 +534,12 @@ def _compact_locked(todo_path, done_path, archive_path):
         for _line, e in _raw_lines(path):
             if e is None or e.get("op") == "compact":
                 continue
-            iid, ev = e.get("item"), e.get("ev")
+            if e.get("op") == "conflict" and e.get("actor") == "compactor":
+                continue  # a copy of a conflict that its snapshot covers
+            # A snapshot stands for the events it folded, not for the time it
+            # was written. Counting that time would drop a branch's change
+            # made between two compactions.
+            iid, ev = e.get("item"), e.get("ev") and position(e)[0]
             if iid and ev and ev > per_item.get(iid, ""):
                 per_item[iid] = ev
 
@@ -543,6 +550,11 @@ def _compact_locked(todo_path, done_path, archive_path):
         (closed_items if item.get("status") in CLOSED_STATUSES
          else open_items).append(item)
     open_ids = {i["id"] for i in open_items}
+    # Step 6 drops an open item's lines from the other logs. After a merge of
+    # two compactions they can hold a close result that todo.jsonl lacks.
+    if todo_idle:
+        alone = fold([todo_path]).items
+        todo_idle = all(alone.get(i["id"]) == i for i in open_items)
 
     if todo_idle:
         todo_text = None  # leave todo.jsonl bytes alone
@@ -558,8 +570,8 @@ def _compact_locked(todo_path, done_path, archive_path):
     # newly-closed items not already there with identical state, plus watermark.
     # done+archive: an archived item with identical state is not "fresh", or
     # every archived item would come back into done.jsonl each active night.
-    done_state = {iid: _public(i)
-                  for iid, i in fold([done_path, archive_path]).items.items()}
+    done_before = fold([done_path, archive_path])
+    done_state = {iid: _public(i) for iid, i in done_before.items.items()}
     original_done = ""
     if os.path.exists(done_path):
         with open(done_path, encoding="utf-8") as fh:
@@ -577,7 +589,11 @@ def _compact_locked(todo_path, done_path, archive_path):
     fresh = []
     if not todo_idle:
         for i in closed_items:
-            if done_state.get(i["id"]) != _public(i) or i.get("_conflicts"):
+            # A later `not_done_at` is not in the item's state, and a close
+            # that merges in after this run still needs it.
+            if done_state.get(i["id"]) != _public(i) or i.get("_conflicts") \
+                    or (before.not_done_at.get(i["id"], "")
+                        > done_before.not_done_at.get(i["id"], "")):
                 fresh.extend(_item_events(i, per_item.get(i["id"]),
                                           before.not_done_at.get(i["id"])))
     fresh_ids = {e.get("item") for e in fresh}
@@ -791,6 +807,13 @@ def _reissue(event, ms):
     for field in ("set", "add", "del"):
         if event.get(field):
             fresh[field] = event[field]
+    # The result of a close names its event. With the old id it would look
+    # like an earlier close, which the item's own create then undid.
+    results = (event.get("add") or {}).get("close_results")
+    if isinstance(results, list):
+        fresh["add"] = dict(event["add"], close_results=[
+            dict(r, ev=fresh["ev"]) if isinstance(r, dict)
+            and r.get("ev") == event["ev"] else r for r in results])
     if event.get("again"):
         fresh["again"] = True
     return fresh
