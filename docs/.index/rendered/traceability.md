@@ -2,6 +2,9 @@
 
 _The evidence chain: plan → item → ticket → code → release, forward and backward. Generated from `docs/.index/_graph.json`; do not edit._
 
+### Say so when the list of hand-written wiki pages cannot be read
+`01MAGA1AYMYPWJAQ3987PAZBWY` · status: todo
+
 ### Decide whether the archive needs a size limit per item
 `01MAG7SY9RW08D8KRVEQA3NPKV` · status: todo
 
@@ -54,7 +57,7 @@ _The evidence chain: plan → item → ticket → code → release, forward and 
 `01MAG1JJ2VD3DTZGR5GWQY92Z8` · status: todo
 
 ### Keep wiki publishes from overwriting the hand-written Home and Roadmap
-`01MAG04DDYR8XHY730SSMRW3JV` · status: in_progress
+`01MAG04DDYR8XHY730SSMRW3JV` · status: done
 
 ### Keep the time an item was last not done in its snapshot
 `01MAG003NDTG8NS68M7JCPACZD` · status: todo
