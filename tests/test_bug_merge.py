@@ -417,8 +417,9 @@ class TestRescueKeepsAChangeToACompactedItem(GitRepo):
 
     WIRE_HOOKS = True
 
-    def _fork_compact_merge(self, *main):
-        """The branch writes event 10 of I1. Main writes `main`, and compacts."""
+    def _fork_compact_merge(self, *main, too_late=None):
+        """The branch writes event 10 of I1. Main writes `main`, and compacts.
+        `too_late` is the `through` that main's snapshot of I1 then gets."""
         write_jsonl(self.todo, [ev(1, "I1", set={"status": "todo"})])
         self._commit("seed")
         self._checkout("feature", new=True)
@@ -429,6 +430,11 @@ class TestRescueKeepsAChangeToACompactedItem(GitRepo):
         append_jsonl(self.todo, [ev(20, "I2", set={"status": "todo"}), *main])
         self._commit("main goes on")
         compact(self.todo, self.done)
+        with open(self.todo, encoding="utf-8") as fh:
+            rows = [json.loads(line) for line in fh]
+        write_jsonl(self.todo, [
+            dict(row, through=too_late) if too_late and row.get("item") == "I1"
+            else row for row in rows])
         self._commit("nightly compaction")
         self._checkout("feature")
         self.assertNotEqual(self._merge(self.trunk).returncode, 0)
@@ -444,6 +450,16 @@ class TestRescueKeepsAChangeToACompactedItem(GitRepo):
         self.assertEqual(items["I1"]["status"], "in_progress")
         self.assertIn("I2", items)
         self.assertTrue(merge_check(self.todo, self.done))
+
+    def test_a_snapshot_with_a_time_that_is_too_late_is_reported(self):
+        """Versions before 0.25.3 left such snapshots. The change is hidden,
+        the merge check says so, and the rescue refuses."""
+        self._fork_compact_merge(too_late="01A0015")
+        self.assertEqual(
+            fold([self.todo, self.done]).items["I1"]["status"], "todo")
+        self.assertIn("2 event(s)", check_resurrection(self.todo, self.done)[0])
+        with self.assertRaises(SystemExit):
+            merge_rescue(self.todo, self.done)
 
     def test_a_newer_change_on_main_still_stops_it(self):
         self._fork_compact_merge(ev(21, "I1", op="update",

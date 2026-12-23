@@ -73,10 +73,11 @@ def _conflict_event(item, conflict):
 def _item_events(item, through=None, not_done_at=""):
     """Snapshot plus any open conflicts, in fold order (snapshot, then conflicts)."""
     events = [_snapshot(item, through, not_done_at)]
-    conflicts = item.get("_conflicts") or []
-    for n, c in enumerate(conflicts):
-        events.append(dict(_conflict_event(item, c),
-                           equal_before=conflicts[:n].count(c)))
+    for c in item.get("_conflicts") or []:
+        copy = _conflict_event(item, c)
+        if through:
+            copy["through"] = through   # its place in the fold (fold.position)
+        events.append(copy)
     return events
 
 
@@ -539,9 +540,10 @@ def _compact_locked(todo_path, done_path, archive_path):
             # A snapshot stands for the events it folded, not for the time it
             # was written. Counting that time would drop a branch's change
             # made between two compactions.
-            iid, ev = e.get("item"), e.get("ev") and position(e)[0]
-            if iid and ev and ev > per_item.get(iid, ""):
-                per_item[iid] = ev
+            if e.get("item") and e.get("ev"):
+                stands_for = position(e)[0]
+                if stands_for > per_item.get(e["item"], ""):
+                    per_item[e["item"]] = stands_for
 
     open_items, closed_items = [], []                  # step 3: partition
     for item in sorted(before.items.values(), key=lambda i: i["id"]):

@@ -2,6 +2,12 @@
 
 _The evidence chain: plan → item → ticket → code → release, forward and backward. Generated from `docs/.index/_graph.json`; do not edit._
 
+### Cut the CI runs that each compaction costs open pull requests
+`01MAG3ZM3H0WQ5HF57192630VZ` · status: todo
+
+### Keep the copy of an open conflict in place with its snapshot
+`01MAG3ZKTJZR48HX4DT2FTFRF4` · status: in_progress
+
 ### Repeated compaction hides a change that a branch still has to merge
 `01MAG39JKY3A9MEE2ETB1B16WG` · status: in_progress
 

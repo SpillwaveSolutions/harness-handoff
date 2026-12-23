@@ -1,5 +1,5 @@
 {
- "git_hash": "e769030",
+ "git_hash": "0e7d621",
  "pages": [
   {
    "frozen": false,
@@ -45,7 +45,7 @@
    "frozen": false,
    "page_name": "Index-Traceability",
    "render": "as-is",
-   "render_hash": "53ac42166b75",
+   "render_hash": "87c0722c951d",
    "source": "docs/.index/rendered/traceability.md",
    "title": "Traceability Index",
    "truth_state": "current",
@@ -5452,6 +5452,26 @@
    "wiki_key": "item/01MAG39JKY3A9MEE2ETB1B16WG"
   },
   {
+   "frozen": false,
+   "page_name": "Ticket-01MAG3ZKTJZR48HX4DT2FTFRF4",
+   "render": "as-is",
+   "render_hash": "96abcbbce21f",
+   "source": "docs/.index/rendered/tickets/01MAG3ZKTJZR48HX4DT2FTFRF4.md",
+   "title": "Keep the copy of an open conflict in place with its snapshot",
+   "truth_state": "in-progress",
+   "wiki_key": "item/01MAG3ZKTJZR48HX4DT2FTFRF4"
+  },
+  {
+   "frozen": false,
+   "page_name": "Ticket-01MAG3ZM3H0WQ5HF57192630VZ",
+   "render": "as-is",
+   "render_hash": "332a571c04ea",
+   "source": "docs/.index/rendered/tickets/01MAG3ZM3H0WQ5HF57192630VZ.md",
+   "title": "Cut the CI runs that each compaction costs open pull requests",
+   "truth_state": "open",
+   "wiki_key": "item/01MAG3ZM3H0WQ5HF57192630VZ"
+  },
+  {
    "banner": "> **Current** : this is the living version. Historical snapshots are linked from [[Index-Releases]].",
    "frozen": false,
    "page_name": "ADR-0001-event-log-fold-union-merge",
@@ -6436,13 +6456,13 @@
    "wiki_key": "plugin-guide"
   },
   {
-   "banner": "> **Current** : this is the living version; regenerated at 2026-12-23T00:02:24Z. Historical snapshots are linked from [[Index-Releases]].",
+   "banner": "> **Current** : this is the living version; regenerated at 2026-12-23T00:14:26Z. Historical snapshots are linked from [[Index-Releases]].",
    "frozen": false,
    "page_name": "Roadmap",
    "render": "doc+banner",
-   "render_hash": "5f220e94cb8d",
+   "render_hash": "c29d5c6636df",
    "source": "docs/roadmap.md",
-   "source_hash": "e1d4a1af5841",
+   "source_hash": "356b3215fb80",
    "title": "Roadmap",
    "truth_state": "current",
    "wiki_key": "roadmap"

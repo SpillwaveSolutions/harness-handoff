@@ -231,7 +231,8 @@ def dedupe_and_sort(events: List[Dict[str, Any]], result: FoldResult) -> List[Di
             continue
         seen[key] = ev
     # Two snapshots can have folded up to one event. The later one also knows
-    # what the earlier one said.
+    # what the earlier one said. By `ev`, each copy of a conflict follows its
+    # own snapshot.
     return sorted(seen.values(), key=lambda ev: (position(ev), ev["ev"]))
 
 
@@ -254,8 +255,12 @@ def position(ev: Dict[str, Any]) -> Tuple[str, int]:
     event, so the later event wins rather than being replaced. Legacy
     snapshots carry no `through` and fall back to their own `ev`, which is
     exactly how they sorted before.
+
+    A compaction also writes each open conflict of the item again. Such a copy
+    has the `through` of its snapshot and applies right after it, so a later
+    snapshot replaces both.
     """
-    if ev.get("op") == "snapshot" and ev.get("through"):
+    if ev.get("op") in ("snapshot", "conflict") and ev.get("through"):
         return (ev["through"], 0)
     return (ev["ev"], 1)
 
@@ -701,13 +706,7 @@ def fold_events(events: Iterable[Dict[str, Any]],
         item = result.items[iid]
 
         if op == "conflict":
-            # Each compaction writes an open conflict again under a new id.
-            # `equal_before` says how many equal ones stood before it, so the
-            # copies of two compactions count once.
-            recorded = item.setdefault("_conflicts", [])
-            conflict = ev.get("set") or {}
-            if recorded.count(conflict) <= ev.get("equal_before", len(recorded)):
-                recorded.append(conflict)
+            item.setdefault("_conflicts", []).append(ev.get("set") or {})
             continue  # records disagreement; changes no state
 
         if op == "close":
