@@ -294,14 +294,20 @@ def _evict_done(done_text, folded_items, ages, cap, now):
     return _dump(kept), _dump(archived)
 
 
-def _archive_rows(text, drop_ids, path):
-    """[(line, event)] of the archive lines to keep, minus `drop_ids` and
-    minus anything that does not parse: the fold ignores it and step 9 forbids
-    writing it back."""
-    rows = []
+def _prune_archive_text(text, drop_ids, path, arriving=""):
+    """Archive lines minus `drop_ids`, minus anything that does not parse (the
+    fold ignores it and step 9 forbids writing it back), and minus the same
+    line twice. `arriving` is what this run adds to the archive.
+
+    Every snapshot stays, also one that says what another one says. A branch
+    may still bring an update that names it as its `base`, a close that it
+    undoes, or a state from before it. This reads each line once and folds
+    nothing (test_retention)."""
+    kept, seen = [], set(arriving.splitlines())
     for line in text.splitlines():
-        if not line.strip():
+        if not line.strip() or line in seen:
             continue
+        seen.add(line)
         try:
             event = json.loads(line)
         except json.JSONDecodeError:
@@ -309,69 +315,8 @@ def _archive_rows(text, drop_ids, path):
                   file=sys.stderr)
             continue
         if not isinstance(event, dict) or event.get("item") not in drop_ids:
-            rows.append((line, event))
-    return rows
-
-
-# What a snapshot says about the compaction that wrote it. The fold does not
-# read these, except `ev` to order two snapshots with one `through`.
-WRITER_FIELDS = ("ev", "ts", "actor", "git", "prov_ev", "prov_git")
-
-
-def _is_compactor_line(event):
-    """True for a snapshot, or a conflict copied beside one, that says which
-    events it stands for."""
-    return isinstance(event, dict) \
-        and event.get("op") in ("snapshot", "conflict") \
-        and all(isinstance(event.get(field), str) and event[field]
-                for field in ("ev", "item", "through"))
-
-
-def _what_the_fold_reads(event):
-    return json.dumps({field: value for field, value in event.items()
-                       if field not in WRITER_FIELDS}, sort_keys=True)
-
-
-def _snapshots_with_conflicts(events):
-    """[[(number, event)]] of each snapshot in `events` and the conflicts that
-    the fold adds to it, in the order of the fold."""
-    groups = []
-    for n, event in sorted(
-            ((n, e) for n, e in enumerate(events) if _is_compactor_line(e)),
-            key=lambda row: (row[1]["item"], row[1]["through"], row[1]["ev"])):
-        if event["op"] == "snapshot":
-            groups.append([(n, event)])
-        elif groups and all(groups[-1][0][1][field] == event[field]
-                            for field in ("item", "through")):
-            groups[-1].append((n, event))
-    return groups
-
-
-def _repeated_rows(rows, arriving):
-    """The numbers of the lines of each snapshot that a later written one
-    repeats, conflicts included."""
-    newest, repeated = {}, set()
-    for group in _snapshots_with_conflicts([e for _line, e in rows] + arriving):
-        says = tuple(_what_the_fold_reads(event) for _n, event in group)
-        repeated.update(n for n, _event in newest.get(says, ()))
-        newest[says] = group
-    return repeated
-
-
-def _prune_archive_text(text, drop_ids, path, arriving=""):
-    """Archive lines minus `drop_ids`, minus anything that does not parse, and
-    minus snapshots that another one repeats. `arriving` is what this run adds
-    to the archive.
-
-    Every other snapshot stays. One that changes nothing now can still matter
-    to a line that a branch brings later: it may hold a close result, or say
-    when the item was done or not done. This reads each line once and folds
-    nothing (test_retention)."""
-    rows = _archive_rows(text, drop_ids, path)
-    repeated = _repeated_rows(rows, [json.loads(line) for line
-                                     in arriving.splitlines()])
-    return "".join(line + "\n" for n, (line, _e) in enumerate(rows)
-                   if n not in repeated)
+            kept.append(line + "\n")
+    return "".join(kept)
 
 
 def _raw_lines(path):
@@ -564,7 +509,7 @@ def _compact_locked(todo_path, done_path, archive_path):
         with open(archive_path, encoding="utf-8") as fh:
             existing_archive = fh.read()
     original_archive = existing_archive
-    # Drop from the archive: reopened items, and snapshots that are repeated.
+    # Drop from the archive: reopened items, and lines that are there twice.
     existing_archive = _prune_archive_text(
         existing_archive, open_ids, archive_path, newly_archived)
     archive_text = existing_archive + newly_archived

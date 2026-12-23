@@ -1,5 +1,5 @@
 {
- "git_hash": "b78c37e",
+ "git_hash": "91b9786",
  "pages": [
   {
    "frozen": false,
@@ -45,7 +45,7 @@
    "frozen": false,
    "page_name": "Index-Traceability",
    "render": "as-is",
-   "render_hash": "1a7769517bf3",
+   "render_hash": "7064c362e28d",
    "source": "docs/.index/rendered/traceability.md",
    "title": "Traceability Index",
    "truth_state": "current",
@@ -5545,10 +5545,10 @@
    "frozen": false,
    "page_name": "Ticket-01MAG7SY5KH4S5AR36718WSJ5N",
    "render": "as-is",
-   "render_hash": "15b233c933bc",
+   "render_hash": "b3733aeeea0a",
    "source": "docs/.index/rendered/tickets/01MAG7SY5KH4S5AR36718WSJ5N.md",
    "title": "Keep a snapshot that a later update is based on",
-   "truth_state": "open",
+   "truth_state": "in-progress",
    "wiki_key": "item/01MAG7SY5KH4S5AR36718WSJ5N"
   },
   {
@@ -6546,13 +6546,13 @@
    "wiki_key": "plugin-guide"
   },
   {
-   "banner": "> **Current** : this is the living version; regenerated at 2026-12-23T01:21:14Z. Historical snapshots are linked from [[Index-Releases]].",
+   "banner": "> **Current** : this is the living version; regenerated at 2026-12-23T01:26:08Z. Historical snapshots are linked from [[Index-Releases]].",
    "frozen": false,
    "page_name": "Roadmap",
    "render": "doc+banner",
-   "render_hash": "c82df26379b6",
+   "render_hash": "3b8915ef9889",
    "source": "docs/roadmap.md",
-   "source_hash": "b6125dd32601",
+   "source_hash": "e1acc417c166",
    "title": "Roadmap",
    "truth_state": "current",
    "wiki_key": "roadmap"
@@ -7054,9 +7054,9 @@
    "frozen": false,
    "page_name": "Worklog-Spec",
    "render": "doc+banner",
-   "render_hash": "4da418b06794",
+   "render_hash": "641f44de1057",
    "source": "docs/worklog-spec.md",
-   "source_hash": "96df9a8174c7",
+   "source_hash": "fc4d08e0ed62",
    "title": "Worklog: Visible-WIP Work Tracking Spec",
    "truth_state": "current",
    "wiki_key": "spec"

@@ -196,8 +196,7 @@ class TestNeverDeletes(RetentionBase):
             with self.subTest(items=items, copies=copies):
                 folded.assert_not_called()
                 self.assertLessEqual(len(read), len(rows))
-                # The last copy of each item is in `arriving`.
-                self.assertEqual(left, "")
+                self.assertEqual(left, text)
 
     def test_a_closed_item_with_a_conflict_does_not_grow(self):
         """A run writes it again only when something about it changed."""
@@ -223,41 +222,14 @@ class TestNeverDeletes(RetentionBase):
             self.seed_open("OPEN4"), dict(conflict, ev=ulid.new())), 5)
         self.assertEqual(lines_after(self.seed_open("OPEN5")), 5)
 
-    def test_pruning_keeps_a_snapshot_and_its_conflicts_together(self):
-        """The fold counts equal conflicts, so none of them goes alone."""
-        def group(n, conflicts):
-            ev = "01A%d" % n
-            yield {"ev": ev, "item": "I", "op": "snapshot", "through": "01A0",
-                   "set": {"title": "T", "status": "done"}}
-            for m in range(conflicts):
-                yield {"ev": ev + "C%d" % m, "item": "I", "op": "conflict",
-                       "through": "01A0", "set": {"field": "title"}}
-        for older, newer, kept in ((2, 2, 3), (2, 1, 5), (0, 1, 3), (0, 0, 1)):
-            rows = list(group(1, older)) + list(group(2, newer))
-            text = "".join(json.dumps(r) + "\n" for r in rows)
-            left = compact_module._prune_archive_text(text, set(), "archive")
-            with self.subTest(older=older, newer=newer):
-                self.assertEqual([json.loads(line) for line in
-                                  left.splitlines()], rows[-kept:])
-
-    def test_pruning_drops_only_a_snapshot_that_another_repeats(self):
-        """The later written one stays. A snapshot that differs in anything
-        the fold reads stays too."""
-        first, again = self.snapshots(1, 2)
-        for change in ({}, {"through": "01A0Z"}, {"judged": True},
-                       {"not_done_at": "01A00"},
-                       {"set": dict(first["set"], title="Other")}):
-            other = dict(again, **change)
-            for rows in ((first, other), (other, first)):
-                text = "".join(json.dumps(r) + "\n" for r in rows)
-                left = [json.loads(line) for line in
-                        compact_module._prune_archive_text(
-                            text, set(), "archive").splitlines()]
-                with self.subTest(change=change):
-                    self.assertEqual(left, list(rows) if change else [other])
-        self.assertEqual(compact_module._prune_archive_text(
-            json.dumps(first) + "\n", set(), "archive",
-            json.dumps(again) + "\n"), "")
+    def test_pruning_drops_only_a_line_that_is_there_twice(self):
+        first, equal = (json.dumps(r) + "\n" for r in self.snapshots(1, 2))
+        for text, arriving, left in (
+                (first + equal + first, "", first + equal),
+                (first + equal, equal, first), (first, first, "")):
+            with self.subTest(left=left):
+                self.assertEqual(compact_module._prune_archive_text(
+                    text, set(), "archive", arriving), left)
 
     def test_archive_is_union_merge(self):
         root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))

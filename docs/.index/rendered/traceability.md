@@ -6,7 +6,7 @@ _The evidence chain: plan → item → ticket → code → release, forward and 
 `01MAG7SY9RW08D8KRVEQA3NPKV` · status: todo
 
 ### Keep a snapshot that a later update is based on
-`01MAG7SY5KH4S5AR36718WSJ5N` · status: todo
+`01MAG7SY5KH4S5AR36718WSJ5N` · status: in_progress
 
 ### Stop done.jsonl from growing for a closed item with an open conflict
 `01MAG6EZFCQMGSFKGNCNVCECG1` · status: in_progress
