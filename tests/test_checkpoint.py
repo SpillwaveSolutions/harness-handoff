@@ -509,7 +509,9 @@ class TestFacade(unittest.TestCase):
 
     def test_the_old_private_name_is_gone(self):
         import checkpoint
-        self.assertFalse(hasattr(checkpoint, "_latest"))
+        import checkpoint_model
+        for module in (checkpoint, checkpoint_model):
+            self.assertFalse(hasattr(module, "_latest"), module.__name__)
 
     def test_the_model_imports_neither_sibling(self):
         import ast
