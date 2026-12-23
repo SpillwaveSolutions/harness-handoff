@@ -1,5 +1,5 @@
 {
- "git_hash": "01d7d41",
+ "git_hash": "8c9ca3e",
  "pages": [
   {
    "frozen": false,
@@ -45,7 +45,7 @@
    "frozen": false,
    "page_name": "Index-Traceability",
    "render": "as-is",
-   "render_hash": "51fa6e97f73b",
+   "render_hash": "51e2d314e1ee",
    "source": "docs/.index/rendered/traceability.md",
    "title": "Traceability Index",
    "truth_state": "current",
@@ -200,6 +200,16 @@
    "title": "PR #238",
    "truth_state": "not tracked",
    "wiki_key": "pr/238"
+  },
+  {
+   "frozen": false,
+   "page_name": "PR-257",
+   "render": "as-is",
+   "render_hash": "92168fb7c79d",
+   "source": "docs/.index/rendered/prs/257.md",
+   "title": "PR #257",
+   "truth_state": "not tracked",
+   "wiki_key": "pr/257"
   },
   {
    "frozen": false,
@@ -5565,10 +5575,10 @@
    "frozen": false,
    "page_name": "Ticket-01MAGA1AYMYPWJAQ3987PAZBWY",
    "render": "as-is",
-   "render_hash": "294782270d51",
+   "render_hash": "51fe4bc30435",
    "source": "docs/.index/rendered/tickets/01MAGA1AYMYPWJAQ3987PAZBWY.md",
    "title": "Say so when the list of hand-written wiki pages cannot be read",
-   "truth_state": "in-progress",
+   "truth_state": "done",
    "wiki_key": "item/01MAGA1AYMYPWJAQ3987PAZBWY"
   },
   {
@@ -6566,13 +6576,13 @@
    "wiki_key": "plugin-guide"
   },
   {
-   "banner": "> **Current** : this is the living version; regenerated at 2026-12-23T14:30:51Z. Historical snapshots are linked from [[Index-Releases]].",
+   "banner": "> **Current** : this is the living version; regenerated at 2026-12-23T15:35:19Z. Historical snapshots are linked from [[Index-Releases]].",
    "frozen": false,
    "page_name": "Roadmap",
    "render": "doc+banner",
-   "render_hash": "e3597e1a835b",
+   "render_hash": "f95081260def",
    "source": "docs/roadmap.md",
-   "source_hash": "fa3043b07c48",
+   "source_hash": "9f6f805d76d5",
    "title": "Roadmap",
    "truth_state": "current",
    "wiki_key": "roadmap"
