@@ -1,6 +1,6 @@
 # Run the audit after the 20th close and publish every result
 
-`01MAFGZTBG6YN9D345MMKZQXVT` · task/feature · **open**
+`01MAFGZTBG6YN9D345MMKZQXVT` · task/feature · **done**
 
 Run the audit after the 20th close and publish every result
 

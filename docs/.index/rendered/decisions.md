@@ -23,7 +23,7 @@ _Why things are the way they are: ADRs (rules adopted) and plans (designs execut
 
 | Plan | Lifecycle | Truth | Date |
 |---|---|---|---|
-| [[Plan-release-2-evidence-audit]] Evidence audit for Release 2 | active | current | 2026-12-22 |
+| [[Plan-release-2-evidence-audit]] Evidence audit for Release 2 | completed | current | 2026-12-22 |
 | [[Plan-review-v0-24-10-and-open-tickets]] Fix the v0.24.10 review findings and close #412 and #413 | completed | current | 2026-09-19 |
 | [[Plan-retention]] Compaction archives old closed items; never deletes | accepted | current | 2026-08-30 |
 | [[Plan-doc-provenance-and-verification]] Git provenance on generated docs, and the verifier it enables | completed | current | 2026-08-03 |
