@@ -9,7 +9,7 @@ _The evidence chain: plan → item → ticket → code → release, forward and 
 `01MAG3ZKTJZR48HX4DT2FTFRF4` · status: in_progress
 
 ### Repeated compaction hides a change that a branch still has to merge
-`01MAG39JKY3A9MEE2ETB1B16WG` · status: in_progress
+`01MAG39JKY3A9MEE2ETB1B16WG` · status: done
 
 ### Repeated compaction hides a change that a branch still has to merge
 `01MAG2VP2ZD5E7DW8CCDHK0C1P` · status: cancelled

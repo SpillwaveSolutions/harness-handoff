@@ -45,7 +45,7 @@
    "frozen": false,
    "page_name": "Index-Traceability",
    "render": "as-is",
-   "render_hash": "87c0722c951d",
+   "render_hash": "9dd381a819a0",
    "source": "docs/.index/rendered/traceability.md",
    "title": "Traceability Index",
    "truth_state": "current",
@@ -5445,10 +5445,10 @@
    "frozen": false,
    "page_name": "Ticket-01MAG39JKY3A9MEE2ETB1B16WG",
    "render": "as-is",
-   "render_hash": "60b2b19cdcc3",
+   "render_hash": "5edbf37c7378",
    "source": "docs/.index/rendered/tickets/01MAG39JKY3A9MEE2ETB1B16WG.md",
    "title": "Repeated compaction hides a change that a branch still has to merge",
-   "truth_state": "in-progress",
+   "truth_state": "done",
    "wiki_key": "item/01MAG39JKY3A9MEE2ETB1B16WG"
   },
   {
@@ -6460,9 +6460,9 @@
    "frozen": false,
    "page_name": "Roadmap",
    "render": "doc+banner",
-   "render_hash": "c29d5c6636df",
+   "render_hash": "e58ca1423afd",
    "source": "docs/roadmap.md",
-   "source_hash": "356b3215fb80",
+   "source_hash": "cfd027f94254",
    "title": "Roadmap",
    "truth_state": "current",
    "wiki_key": "roadmap"
