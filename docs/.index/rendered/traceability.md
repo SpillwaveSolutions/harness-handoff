@@ -29,6 +29,18 @@ _The evidence chain: plan → item → ticket → code → release, forward and 
 ### merge-rescue stops when a branch changed an open item that main compacted
 `01MAG2DVDKAM0JPPB3P6Q15RBM` · status: in_progress
 
+### Decide which wiki titles should stop saying WikiTicket SDD
+`01MAG1JJ975AB4GQEVNZ0KT8JD` · status: todo
+
+### Stop counting pages on the old wiki as published here
+`01MAG1JJ6BAHHK9T08VE8K8PXZ` · status: todo
+
+### Fix the broken Index-Status link in the wiki sidebar
+`01MAG1JJ2VD3DTZGR5GWQY92Z8` · status: todo
+
+### Keep wiki publishes from overwriting the hand-written Home and Roadmap
+`01MAG04DDYR8XHY730SSMRW3JV` · status: todo
+
 ### Keep the time an item was last not done in its snapshot
 `01MAG003NDTG8NS68M7JCPACZD` · status: in_progress
 - belongs-to: Evidence audit for Release 2

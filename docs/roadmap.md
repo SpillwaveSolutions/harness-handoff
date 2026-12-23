@@ -2,7 +2,7 @@
 wiki_key: roadmap
 doc_type: roadmap
 truth_state: current
-source_hash: "7e5f97da"
+source_hash: "10de99ae"
 generated_at: 2026-12-23T00:14:26Z
 git_hash: "0e7d621"
 ---
@@ -14,7 +14,7 @@ git_hash: "0e7d621"
 
 # Roadmap
 
-_1 epic(s) in flight, 17 open item(s), 0 blocked, 1 unclassified._
+_1 epic(s) in flight, 21 open item(s), 0 blocked, 2 unclassified._
 
 ## Now
 
@@ -53,6 +53,9 @@ _1 epic(s) in flight, 17 open item(s), 0 blocked, 1 unclassified._
 | # | Item | Type | Priority | Status | Blocked by |
 |---|---|---|---|---|---|
 | 01M73MV8 | Install the CLI under bin/wiki-ticket | task | P1 | todo | — |
+| 01MAG04D | Keep wiki publishes from overwriting the hand-written Home and Roadmap | task | P2 | todo | — |
+| 01MAG1JJ | Fix the broken Index-Status link in the wiki sidebar | task | P2 | todo | — |
+| 01MAG1JJ | Stop counting pages on the old wiki as published here | task | P2 | todo | — |
 | 01MAG2DV | Let merge-rescue finish when both branches changed one item | task | P2 | todo | — |
 | 01MAG3ZM | Cut the CI runs that each compaction costs open pull requests | task | P2 | todo | — |
 
@@ -64,8 +67,15 @@ _1 epic(s) in flight, 17 open item(s), 0 blocked, 1 unclassified._
 |---|---|---|---|---|---|
 | 01MAFR9M | Name the closes the evidence audit did not judge | task | P3 | todo | — |
 
+### (no epic)
+
+| # | Item | Type | Priority | Status | Blocked by |
+|---|---|---|---|---|---|
+| 01MAG1JJ | Decide which wiki titles should stop saying WikiTicket SDD | task | P3 | todo | — |
+
 ## Needs classification
 
+- 01MAG1JJ Decide which wiki titles should stop saying WikiTicket SDD (task)
 - 01MAG2DV Let merge-rescue finish when both branches changed one item (task)
 
 ## Visual roadmap
@@ -85,6 +95,10 @@ graph TD
     01MAFVP1WJEYK2MQR0NGS8PJ6S["🔧 Bound the time that archive pr"]
     01MAFWZMN6Z0HHF95QS081TQ9V["🐛 Make a late cancel read the sa"]
     01MAG003NDTG8NS68M7JCPACZD["🐛 Keep the time an item was last"]
+    01MAG04DDYR8XHY730SSMRW3JV["🐛 Keep wiki publishes from overw"]
+    01MAG1JJ2VD3DTZGR5GWQY92Z8["🐛 Fix the broken Index-Status li"]
+    01MAG1JJ6BAHHK9T08VE8K8PXZ["🐛 Stop counting pages on the old"]
+    01MAG1JJ975AB4GQEVNZ0KT8JD["❓ Decide which wiki titles shoul"]
     01MAG2DVDKAM0JPPB3P6Q15RBM["🐛 merge-rescue stops when a bran"]
     01MAG2DVNYD4MNAXH5RQTEFHQC["❓ Let merge-rescue finish when b"]
     01MAG2M5YDW8CGW3K98BBMYR8K["🐛 Ignore a close result that nam"]
@@ -102,7 +116,7 @@ graph TD
     01MAFGZTB5XZJ9YR45126AH2TF --> 01MAFWZMN6Z0HHF95QS081TQ9V
     01MAFGZTB5XZJ9YR45126AH2TF --> 01MAG003NDTG8NS68M7JCPACZD
     classDef todo fill:#f4f4f4,stroke:#999999
-    class 01M73MV8GGW2N7Z8J71NGMQXDJ,01MAFGZTB5XZJ9YR45126AH2TF,01MAFGZTBG6YN9D345MMKZQXVT,01MAFR9M52R1G2F6D9VZ6J80YM,01MAG2DVNYD4MNAXH5RQTEFHQC,01MAG3ZM3H0WQ5HF57192630VZ todo
+    class 01M73MV8GGW2N7Z8J71NGMQXDJ,01MAFGZTB5XZJ9YR45126AH2TF,01MAFGZTBG6YN9D345MMKZQXVT,01MAFR9M52R1G2F6D9VZ6J80YM,01MAG04DDYR8XHY730SSMRW3JV,01MAG1JJ2VD3DTZGR5GWQY92Z8,01MAG1JJ6BAHHK9T08VE8K8PXZ,01MAG1JJ975AB4GQEVNZ0KT8JD,01MAG2DVNYD4MNAXH5RQTEFHQC,01MAG3ZM3H0WQ5HF57192630VZ todo
     classDef in_progress fill:#d9f2d9,stroke:#2e7d32
     class 01MAFGZTBG6YN9D345MMKZQXVR,01MAFR9MA1Y6ZT54TMH45JX549,01MAFT5A84BQF1FC65B2KD7P4Y,01MAFV1Z8YGX5A3VA9221NM3PM,01MAFVP1WJEYK2MQR0NGS8PJ6S,01MAFWZMN6Z0HHF95QS081TQ9V,01MAG003NDTG8NS68M7JCPACZD,01MAG2DVDKAM0JPPB3P6Q15RBM,01MAG2M5YDW8CGW3K98BBMYR8K,01MAG2M65M8KQ8QNDFEQNP1QCN,01MAG2M6CKH4X2XFW1PF300D2R,01MAG3ZKTJZR48HX4DT2FTFRF4 in_progress
 ```
@@ -122,6 +136,10 @@ graph TD
     01MAFVP1WJEYK2MQR0NGS8PJ6S["🔧 Bound the time that archive pr"]
     01MAFWZMN6Z0HHF95QS081TQ9V["🐛 Make a late cancel read the sa"]
     01MAG003NDTG8NS68M7JCPACZD["🐛 Keep the time an item was last"]
+    01MAG04DDYR8XHY730SSMRW3JV["🐛 Keep wiki publishes from overw"]
+    01MAG1JJ2VD3DTZGR5GWQY92Z8["🐛 Fix the broken Index-Status li"]
+    01MAG1JJ6BAHHK9T08VE8K8PXZ["🐛 Stop counting pages on the old"]
+    01MAG1JJ975AB4GQEVNZ0KT8JD["❓ Decide which wiki titles shoul"]
     01MAG2DVDKAM0JPPB3P6Q15RBM["🐛 merge-rescue stops when a bran"]
     01MAG2DVNYD4MNAXH5RQTEFHQC["❓ Let merge-rescue finish when b"]
     01MAG2M5YDW8CGW3K98BBMYR8K["🐛 Ignore a close result that nam"]
