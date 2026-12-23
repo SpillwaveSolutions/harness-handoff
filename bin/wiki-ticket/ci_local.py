@@ -14,7 +14,9 @@ checks. The workflow runs most of them twice.
 
 --post writes the commit statuses `invariants` and `coverage`, the two names
 the ruleset on main requires. The commit must already be on GitHub, and `gh`
-must be signed in with permission to write statuses.
+must be signed in with permission to write statuses. Both are set to pending
+before the run, so an older pass never outlives a run that broke off, and a
+commit or a login that GitHub refuses shows at once.
 
 Exit codes: 0 both passed, 1 a check failed, 2 the checks could not run.
 """
@@ -30,12 +32,15 @@ import time
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 HERE = "bin/wiki-ticket"
+SELF = f"{HERE}/ci_local.py"
+MAIN = "origin/main"
 FLOOR = 80
 # Test files outside tests/ that the workflow runs too.
 EXTRA_TESTS = ["plugin/tests/test_three_host_hooks.py"]
 # A runner has none of this machine's tokens or session variables, and the
-# suites must not see them either.
-KEEP_ENV = ("PATH", "HOME", "USER", "LOGNAME", "LANG", "LC_ALL", "TMPDIR", "SHELL")
+# suites must not see them either. HOME is an empty directory for the same
+# reason: ~/.gitconfig and the stored gh login stay out of reach.
+KEEP_ENV = ("PATH", "USER", "LOGNAME", "LANG", "LC_ALL", "TMPDIR", "SHELL")
 COVERAGE_HOOK = "import coverage; coverage.process_startup()\n"
 
 
@@ -61,6 +66,18 @@ def resolve(root, ref, base):
         raise CannotRun(f"{sha[:12]} does not contain {base} ({base_sha[:12]}). "
                         f"Merge {base} into the branch first.")
     return sha, base_sha
+
+
+def check_postable(root, sha, base, script=os.path.abspath(__file__)):
+    """Refuse to report a run that main's rule could not rely on."""
+    if base != MAIN:
+        raise CannotRun(f"--post needs --base {MAIN}: another base can skip "
+                        "the commit message check")
+    p = subprocess.run(["git", "-C", root, "show", f"{sha}:{SELF}"], capture_output=True)
+    with open(script, "rb") as f:
+        if p.returncode or p.stdout != f.read():
+            raise CannotRun(f"--post needs the {SELF} of the tested commit, "
+                            f"and this one differs from the one in {sha[:12]}")
 
 
 def checkout(root, sha, base_sha, dest):
@@ -91,8 +108,9 @@ def coverage_python(cache):
     return py
 
 
-def clean_env(py, extra=None):
+def clean_env(py, home, extra=None):
     env = {k: os.environ[k] for k in KEEP_ENV if k in os.environ}
+    env["HOME"] = home
     env["PATH"] = os.path.dirname(py) + os.pathsep + env.get("PATH", os.defpath)
     env.update(extra or {})
     return env
@@ -126,7 +144,7 @@ def test_files(work):
     return [os.path.relpath(p, work) for p in found] + EXTRA_TESTS
 
 
-def run_checks(work, py, base_sha, jobs, say=print):
+def run_checks(work, py, home, base_sha, jobs, say=print):
     """({"invariants": bool, "coverage": bool}, coverage summary line)."""
     ok = True
 
@@ -138,12 +156,12 @@ def run_checks(work, py, base_sha, jobs, say=print):
 
     for name, cmd, extra in log_checks(work, py, base_sha):
         start = time.time()
-        code, out = run(cmd, work, clean_env(py, extra))
+        code, out = run(cmd, work, clean_env(py, home, extra))
         ok = report(name, code, out, time.time() - start) and ok
 
     rc = os.path.join(work, ".coveragerc")
     data = os.path.join(work, ".coverage")
-    cov_env = clean_env(py, {"COVERAGE_FILE": data, "COVERAGE_PROCESS_START": rc})
+    cov_env = clean_env(py, home, {"COVERAGE_FILE": data, "COVERAGE_PROCESS_START": rc})
 
     def one(path):
         start = time.time()
@@ -155,7 +173,7 @@ def run_checks(work, py, base_sha, jobs, say=print):
         for fut in concurrent.futures.as_completed([pool.submit(one, t) for t in test_files(work)]):
             tests_ok = report(*fut.result()) and tests_ok
 
-    env = clean_env(py, {"COVERAGE_FILE": data})
+    env = clean_env(py, home, {"COVERAGE_FILE": data})
     code, out = run([py, "-m", "coverage", "combine", "-q"], work, env)
     if code == 0:
         code, out = run([py, "-m", "coverage", "report", f"--include=*/{HERE}/*.py",
@@ -165,25 +183,34 @@ def run_checks(work, py, base_sha, jobs, say=print):
     return {"invariants": ok and tests_ok, "coverage": code == 0 and tests_ok}, total
 
 
-def post(root, sha, results, total):
-    """Report both results on the commit. {owner}/{repo} is filled in by gh."""
+def post_status(root, sha, context, state, note):
+    """{owner}/{repo} is filled in by gh from the clone's remote."""
+    p = subprocess.run(
+        ["gh", "api", "-X", "POST", f"repos/{{owner}}/{{repo}}/statuses/{sha}",
+         "-f", f"state={state}", "-f", f"context={context}", "-f", f"description={note}"],
+        cwd=root, capture_output=True, text=True)
+    if p.returncode:
+        raise CannotRun(f"could not post {context} on {sha[:12]}: {p.stderr.strip()}")
+    print(f"posted {context}: {state} on {sha[:12]}")
+
+
+def post_pending(root, sha):
+    for context in ("invariants", "coverage"):
+        post_status(root, sha, context, "pending", "ci_local.py is running")
+
+
+def post_results(root, sha, results, total):
+    """Failures first: if a later call is refused, what is missing is a pass."""
     notes = {"invariants": "ran locally with ci_local.py",
              "coverage": f"ran locally with ci_local.py, total {total}"}
-    for context, passed in results.items():
-        p = subprocess.run(
-            ["gh", "api", "-X", "POST", f"repos/{{owner}}/{{repo}}/statuses/{sha}",
-             "-f", f"state={'success' if passed else 'failure'}",
-             "-f", f"context={context}", "-f", f"description={notes[context]}"],
-            cwd=root, capture_output=True, text=True)
-        if p.returncode:
-            raise CannotRun(f"could not post {context} on {sha[:12]}: {p.stderr.strip()}")
-        print(f"posted {context}: {'success' if passed else 'failure'} on {sha[:12]}")
+    for context, passed in sorted(results.items(), key=lambda kv: kv[1]):
+        post_status(root, sha, context, "success" if passed else "failure", notes[context])
 
 
 def main(argv=None, root=ROOT):
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("ref", nargs="?", default="HEAD", help="commit to check (default: HEAD)")
-    ap.add_argument("--base", default="origin/main", help="branch it will merge into")
+    ap.add_argument("--base", default=MAIN, help="branch it will merge into")
     ap.add_argument("--jobs", type=int, default=os.cpu_count() or 2,
                     help="test files to run at once")
     ap.add_argument("--post", action="store_true",
@@ -195,15 +222,21 @@ def main(argv=None, root=ROOT):
         if args.base.startswith("origin/"):
             git(root, "fetch", "-q", "origin", args.base[len("origin/"):])
         sha, base_sha = resolve(root, args.ref, args.base)
+        if args.post:
+            check_postable(root, sha, args.base)
         work = os.path.join(scratch, "repo")
+        home = os.path.join(scratch, "home")
+        os.mkdir(home)
         checkout(root, sha, base_sha, work)
         py = coverage_python(cache)
         print(f"checking {sha[:12]} against {args.base} {base_sha[:12]}")
-        results, total = run_checks(work, py, base_sha, max(1, args.jobs))
+        if args.post:
+            post_pending(root, sha)
+        results, total = run_checks(work, py, home, base_sha, max(1, args.jobs))
         for name, passed in results.items():
             print(f"{name}: {'PASS' if passed else 'FAIL'}")
         if args.post:
-            post(root, sha, results, total)
+            post_results(root, sha, results, total)
     except CannotRun as e:
         print(f"ci_local: {e}", file=sys.stderr)
         return 2

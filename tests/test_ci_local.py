@@ -58,10 +58,12 @@ class TestCommit(RepoCase):
     def test_uncommitted_edits_are_not_tested(self):
         with open(os.path.join(self.repo, "f"), "w") as f:
             f.write("dirty")
+        open(os.path.join(self.repo, "untracked"), "w").close()
         dest = os.path.join(self.d, "clone")
         ci_local.checkout(self.repo, self.head, self.base, dest)
         with open(os.path.join(dest, "f")) as f:
             self.assertEqual(f.read(), "change")
+        self.assertFalse(os.path.exists(os.path.join(dest, "untracked")))
         self.assertEqual(git(dest, "rev-parse", "origin/main"), self.base)
 
     def test_every_branch_commit_message_is_checked(self):
@@ -82,7 +84,7 @@ class TestRunChecks(RepoCase):
             return int(bad), "TOTAL 10 1 90%" if "report" in cmd else "output"
         said = []
         with mock.patch.object(ci_local, "run", fake):
-            res, total = ci_local.run_checks(self.repo, "/v/bin/python3", self.base, 2, said.append)
+            res, total = ci_local.run_checks(self.repo, "/v/bin/python3", self.d, self.base, 2, said.append)
         return res, total, "\n".join(said)
 
     def test_all_green(self):
@@ -107,29 +109,75 @@ class TestRunChecks(RepoCase):
 class TestEnv(unittest.TestCase):
     def test_tokens_and_session_variables_are_dropped(self):
         with mock.patch.dict(os.environ, {"GH_TOKEN": "x", "CLAUDE_SESSION_ID": "y"}):
-            env = ci_local.clean_env("/v/bin/python3", {"A": "1"})
+            env = ci_local.clean_env("/v/bin/python3", "/empty", {"A": "1"})
         self.assertNotIn("GH_TOKEN", env)
         self.assertNotIn("CLAUDE_SESSION_ID", env)
         self.assertEqual(env["A"], "1")
+        self.assertEqual(env["HOME"], "/empty")
         self.assertTrue(env["PATH"].startswith("/v/bin" + os.pathsep))
 
 
+class TestVenv(unittest.TestCase):
+    def setUp(self):
+        self.d = tempfile.mkdtemp(prefix="worklog-ci-venv-")
+        self.addCleanup(shutil.rmtree, self.d, ignore_errors=True)
+
+    def test_failed_setup_is_not_reused(self):
+        bad = mock.Mock(returncode=1, stderr="no network", stdout="")
+        for _ in range(2):
+            with mock.patch.object(ci_local.subprocess, "run", return_value=bad) as run:
+                with self.assertRaisesRegex(ci_local.CannotRun, "no network"):
+                    ci_local.coverage_python(self.d)
+                run.assert_called()
+
+    def test_finished_setup_is_reused_and_hooks_subprocesses(self):
+        ok = mock.Mock(returncode=0, stderr="", stdout=self.d + "\n")
+
+        def fake(cmd, **_kw):
+            if "venv" in cmd:
+                os.makedirs(cmd[-1])
+            return ok
+        with mock.patch.object(ci_local.subprocess, "run", side_effect=fake):
+            py = ci_local.coverage_python(self.d)
+        with open(os.path.join(self.d, "worklog_cov.pth")) as f:
+            self.assertIn("process_startup", f.read())
+        with mock.patch.object(ci_local.subprocess, "run") as run:
+            self.assertEqual(ci_local.coverage_python(self.d), py)
+            run.assert_not_called()
+
+
 class TestMain(RepoCase):
-    def main(self, results, *argv, gh_exit=0):
+    def setUp(self):
+        super().setUp()
+        # main() fetches origin and compares its own file with the commit's.
+        os.makedirs(os.path.join(self.repo, "bin", "wiki-ticket"))
+        shutil.copy(ci_local.__file__, os.path.join(self.repo, ci_local.SELF))
+        git(self.repo, "add", "bin")
+        self.head = self.commit("with the command")
+        origin = os.path.join(self.d, "origin")
+        subprocess.run(["git", "clone", "-q", "--bare", self.repo, origin], check=True)
+        git(origin, "update-ref", "refs/heads/main", self.base)
+        git(self.repo, "remote", "add", "origin", origin)
+
+    def main(self, results, *argv, gh_fail_on=0):
+        """gh_fail_on: which gh call (from 1) and every later one is refused."""
         stub = os.path.join(self.d, "stub")
         os.makedirs(stub)
         self.calls = os.path.join(self.d, "calls")
         gh = os.path.join(stub, "gh")
         with open(gh, "w") as f:
-            f.write(f'#!/bin/sh\necho "$*" >> "{self.calls}"\nexit {gh_exit}\n')
+            f.write(f'#!/bin/sh\necho "$*" >> "{self.calls}"\n'
+                    f'n=$(wc -l < "{self.calls}")\n'
+                    f'[ {gh_fail_on} -eq 0 ] || [ "$n" -lt {gh_fail_on} ]\n')
         os.chmod(gh, 0o755)
         path = stub + os.pathsep + os.environ["PATH"]
         out = io.StringIO()
         with mock.patch.dict(os.environ, {"PATH": path}), \
                 mock.patch.object(ci_local, "coverage_python", return_value="python3"), \
-                mock.patch.object(ci_local, "run_checks", return_value=(results, "90%")), \
+                mock.patch.object(ci_local, "run_checks", side_effect=results if isinstance(results, BaseException)
+                                  else [(results, "90%")]), \
                 contextlib.redirect_stdout(out), contextlib.redirect_stderr(out):
-            code = ci_local.main(["--base", "refs/remotes/origin/main", *argv], root=self.repo)
+            code = ci_local.main(list(argv), root=self.repo)
         posted = ""
         if os.path.exists(self.calls):
             with open(self.calls) as f:
@@ -151,12 +199,53 @@ class TestMain(RepoCase):
         code, _, posted = self.main({"invariants": False, "coverage": True}, "--post")
         self.assertEqual(code, 1)
         self.assertIn("state=failure -f context=invariants", posted)
+        self.assertLess(posted.index("state=failure"), posted.index("state=success"))
         self.assertIn("state=success -f context=coverage", posted)
 
-    def test_refused_post_is_not_a_pass(self):
-        code, out, _ = self.main({"invariants": True, "coverage": True}, "--post", gh_exit=1)
+    def test_refused_login_stops_before_the_run(self):
+        code, out, posted = self.main(AssertionError("the checks ran"), "--post", gh_fail_on=1)
         self.assertEqual(code, 2)
         self.assertIn("could not post invariants", out)
+        self.assertEqual(len(posted.splitlines()), 1)
+
+    def test_older_pass_does_not_survive_a_refused_failure(self):
+        # Calls 1 and 2 set both to pending; the first result is refused.
+        code, _, posted = self.main({"invariants": True, "coverage": False}, "--post", gh_fail_on=3)
+        lines = posted.splitlines()
+        self.assertEqual(code, 2)
+        self.assertEqual(len(lines), 3)
+        self.assertIn("state=pending -f context=invariants", lines[0])
+        self.assertIn("state=pending -f context=coverage", lines[1])
+        self.assertIn("state=failure -f context=coverage", lines[2])
+
+    def test_partial_post_of_two_passes_is_not_a_pass(self):
+        code, _, posted = self.main({"invariants": True, "coverage": True}, "--post", gh_fail_on=4)
+        self.assertEqual(code, 2)
+        self.assertEqual(posted.count("state=pending"), 2)
+
+    def test_run_that_breaks_off_leaves_both_pending(self):
+        with self.assertRaises(KeyboardInterrupt):
+            self.main(KeyboardInterrupt(), "--post")
+        with open(self.calls) as f:
+            posted = f.read()
+        self.assertEqual(posted.count("state=pending"), 2)
+        self.assertNotIn("success", posted)
+
+    def test_post_refuses_any_other_base(self):
+        for base in ("HEAD", "main", "origin/other"):
+            with self.subTest(base), self.assertRaisesRegex(ci_local.CannotRun, "needs --base"):
+                ci_local.check_postable(self.repo, self.head, base)
+
+    def test_post_refuses_an_edited_command(self):
+        edited = os.path.join(self.d, "edited.py")
+        with open(edited, "w") as f:
+            f.write("FLOOR = 0\n")
+        with self.assertRaisesRegex(ci_local.CannotRun, "differs"):
+            ci_local.check_postable(self.repo, self.head, "origin/main", script=edited)
+
+    def test_post_refuses_a_commit_without_the_command(self):
+        with self.assertRaisesRegex(ci_local.CannotRun, "differs"):
+            ci_local.check_postable(self.repo, self.base, "origin/main")
 
     def test_unknown_commit_posts_nothing(self):
         code, _, posted = self.main({"invariants": True, "coverage": True}, "nope", "--post")

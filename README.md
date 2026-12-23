@@ -246,8 +246,10 @@ Policy that holds because tooling holds it, not because people remember:
   workflow is turned off on GitHub, merge `origin/main` into the branch, push
   it, and run `python3 bin/wiki-ticket/ci_local.py --post`. It tests the
   commit in a clean clone and reports `invariants` and `coverage` to GitHub,
-  which `main` still requires. Every new commit needs its own run. Never post
-  either status by hand. To go back:
+  which `main` still requires. Every new commit needs its own run. Both are
+  pending while it runs and stay so if it exits 2, which means that it could
+  not finish: fix the cause and run it again. If a suite fails only sometimes,
+  run it with `--jobs 1`. Never post either status by hand. To go back:
   `gh api -X PUT repos/SpillwaveSolutions/harness-handoff/actions/workflows/worklog.yml/enable`.
 - **Frozen artifacts.** Plans, roadmap snapshots, and published status
   reports are written once and never regenerated — corrections go in new
