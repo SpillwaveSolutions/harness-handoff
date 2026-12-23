@@ -15,6 +15,7 @@ wiki:
   system: github-wiki          # github-wiki | gitlab-wiki | ado-wiki | confluence | other | none
   # publishing is skill-based (wiki-publish); no adapter binary
   root_url: https://github.com/SpillwaveSolutions/harness-handoff/wiki
+  hand_written: [home, roadmap]  # wiki-plan never replaces these pages
 
 paths:
   plans: docs/plans

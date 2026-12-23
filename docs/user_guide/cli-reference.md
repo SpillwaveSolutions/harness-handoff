@@ -589,6 +589,15 @@ Publish dispatcher: frozen-guard + render-hash skip. Reads
 `{publish, skip, frozen_violations}`. Exit 1 on frozen `source_hash`
 drift — do not publish. wiki-publish runs this instead of hashing files.
 
+To keep a page that people write on the wiki itself, name its wiki key in
+`.work/config.yml`. `wiki-plan` then puts it in `skip` and never offers the
+generated page. It warns about a key that names no page.
+
+```yaml
+wiki:
+  hand_written: [home, roadmap]
+```
+
 ```bash
 bin/wiki-ticket/worklog wiki-plan
 ```

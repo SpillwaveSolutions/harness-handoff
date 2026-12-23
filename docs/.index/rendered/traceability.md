@@ -6,7 +6,7 @@ _The evidence chain: plan → item → ticket → code → release, forward and 
 `01MAG7SY9RW08D8KRVEQA3NPKV` · status: todo
 
 ### Keep a snapshot that a later update is based on
-`01MAG7SY5KH4S5AR36718WSJ5N` · status: in_progress
+`01MAG7SY5KH4S5AR36718WSJ5N` · status: todo
 
 ### Stop done.jsonl from growing for a closed item with an open conflict
 `01MAG6EZFCQMGSFKGNCNVCECG1` · status: in_progress
@@ -54,7 +54,7 @@ _The evidence chain: plan → item → ticket → code → release, forward and 
 `01MAG1JJ2VD3DTZGR5GWQY92Z8` · status: todo
 
 ### Keep wiki publishes from overwriting the hand-written Home and Roadmap
-`01MAG04DDYR8XHY730SSMRW3JV` · status: todo
+`01MAG04DDYR8XHY730SSMRW3JV` · status: in_progress
 
 ### Keep the time an item was last not done in its snapshot
 `01MAG003NDTG8NS68M7JCPACZD` · status: todo

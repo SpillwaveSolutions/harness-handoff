@@ -1,5 +1,5 @@
 {
- "git_hash": "91b9786",
+ "git_hash": "b895ef2",
  "pages": [
   {
    "frozen": false,
@@ -45,7 +45,7 @@
    "frozen": false,
    "page_name": "Index-Traceability",
    "render": "as-is",
-   "render_hash": "7064c362e28d",
+   "render_hash": "9369679058f3",
    "source": "docs/.index/rendered/traceability.md",
    "title": "Traceability Index",
    "truth_state": "current",
@@ -5385,10 +5385,10 @@
    "frozen": false,
    "page_name": "Ticket-01MAG04DDYR8XHY730SSMRW3JV",
    "render": "as-is",
-   "render_hash": "7d6627e2108e",
+   "render_hash": "cb3a2d350c73",
    "source": "docs/.index/rendered/tickets/01MAG04DDYR8XHY730SSMRW3JV.md",
    "title": "Keep wiki publishes from overwriting the hand-written Home and Roadmap",
-   "truth_state": "open",
+   "truth_state": "in-progress",
    "wiki_key": "item/01MAG04DDYR8XHY730SSMRW3JV"
   },
   {
@@ -5545,10 +5545,10 @@
    "frozen": false,
    "page_name": "Ticket-01MAG7SY5KH4S5AR36718WSJ5N",
    "render": "as-is",
-   "render_hash": "b3733aeeea0a",
+   "render_hash": "a2e5724665ac",
    "source": "docs/.index/rendered/tickets/01MAG7SY5KH4S5AR36718WSJ5N.md",
    "title": "Keep a snapshot that a later update is based on",
-   "truth_state": "in-progress",
+   "truth_state": "open",
    "wiki_key": "item/01MAG7SY5KH4S5AR36718WSJ5N"
   },
   {
@@ -5710,9 +5710,9 @@
    "frozen": false,
    "page_name": "CLI-Reference",
    "render": "doc+banner",
-   "render_hash": "36eaf6259f60",
+   "render_hash": "b209b1bf229e",
    "source": "docs/user_guide/cli-reference.md",
-   "source_hash": "54a8124648d3",
+   "source_hash": "185ff9fe1042",
    "title": "WikiTicket SDD \u2014 CLI Reference",
    "truth_state": "current",
    "wiki_key": "cli-reference"
@@ -6546,13 +6546,13 @@
    "wiki_key": "plugin-guide"
   },
   {
-   "banner": "> **Current** : this is the living version; regenerated at 2026-12-23T01:26:08Z. Historical snapshots are linked from [[Index-Releases]].",
+   "banner": "> **Current** : this is the living version; regenerated at 2026-12-23T01:47:43Z. Historical snapshots are linked from [[Index-Releases]].",
    "frozen": false,
    "page_name": "Roadmap",
    "render": "doc+banner",
-   "render_hash": "3b8915ef9889",
+   "render_hash": "bcdf66c78c08",
    "source": "docs/roadmap.md",
-   "source_hash": "e1acc417c166",
+   "source_hash": "3d74fb7c1027",
    "title": "Roadmap",
    "truth_state": "current",
    "wiki_key": "roadmap"
@@ -7054,9 +7054,9 @@
    "frozen": false,
    "page_name": "Worklog-Spec",
    "render": "doc+banner",
-   "render_hash": "641f44de1057",
+   "render_hash": "085fd9960e58",
    "source": "docs/worklog-spec.md",
-   "source_hash": "fc4d08e0ed62",
+   "source_hash": "75d3567219c1",
    "title": "Worklog: Visible-WIP Work Tracking Spec",
    "truth_state": "current",
    "wiki_key": "spec"

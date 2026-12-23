@@ -7,6 +7,7 @@ import io
 import json
 import os
 import shutil
+import subprocess
 import sys
 import tempfile
 import time
@@ -861,7 +862,8 @@ class Audit(tr.Workspace):
     def test_updates_based_on_two_equal_snapshots_still_disagree(self):
         """Two branches that each compacted leave two equal snapshots of a done
         item. A change of its status that names one of them, and another that
-        names the other, stay a conflict after the next compaction."""
+        names the other, stay a conflict after the next compaction. The merge
+        check stops the one case where they would not."""
         paths = [os.path.join(self.dir, ".work", name + ".jsonl")
                  for name in ("todo", "done", "archive")]
         ids = ["01J8X0M2QQ4T7N0B6V5C3D2%dAF" % n for n in range(1, 6)]
@@ -898,9 +900,21 @@ class Audit(tr.Workspace):
                        for n, value in enumerate(values)]
             want = read(updates, None)
             self.assertEqual(len(want[0]["_conflicts"]), 1)
-            for first in range(3):
-                with self.subTest(field=field, first=first):
-                    self.assertEqual(read(updates, first), want)
+            for order, first in itertools.product(
+                    (updates, updates[::-1]), range(3)):
+                with self.subTest(field=field, first=first,
+                                  order=[u["set"] for u in order]):
+                    got = read(order, first)
+                    check = subprocess.run(
+                        [sys.executable, compact.__file__,
+                         "--merge-check", *paths[:2]], capture_output=True)
+                    # The later update opened the item, and a compaction folded
+                    # it. The earlier one is then late, as any change is.
+                    late = first == 1 and order[0]["set"] == {
+                        "status": "blocked"}
+                    self.assertEqual(check.returncode, int(late))
+                    if not late:
+                        self.assertEqual(got, want)
 
     def test_a_mark_has_the_time_of_the_snapshot_that_shows_it(self):
         """Not an earlier one: an audit that starts between the two would

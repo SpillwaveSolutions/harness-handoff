@@ -96,6 +96,32 @@ def configured_system(path=CONFIG):
     return None
 
 
+def hand_written_pages(path=CONFIG):
+    """`wiki.hand_written` from .work/config.yml: the wiki keys of the pages
+    that people write on the wiki itself. A list in either YAML form, or []."""
+    try:
+        with open(path, encoding="utf-8") as fh:
+            lines = [raw.split("#", 1)[0].rstrip() for raw in fh]
+    except OSError:
+        return []
+    keys, in_wiki, in_list = [], False, False
+    for line in lines:
+        if not line:
+            continue
+        if not line[0].isspace():
+            in_wiki, in_list = line.startswith("wiki:"), False
+            continue
+        item = re.match(r"\s+-\s+(.+)", line)
+        if in_list and item:
+            keys.append(item.group(1))
+            continue
+        field = re.match(r"\s+hand_written:\s*(.*)", line)
+        in_list = bool(in_wiki and field)
+        if in_list:
+            keys += field.group(1).strip("[]").split(",")
+    return [key.strip().strip("\"'") for key in keys if key.strip()]
+
+
 def get(system=None, path=CONFIG):
     """The flavor to render with.
 
