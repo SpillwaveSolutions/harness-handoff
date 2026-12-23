@@ -1,6 +1,6 @@
 # Work the next 20 tickets through checkpoints and independent verdicts
 
-`01MAFGZTBG6YN9D345MMKZQXVR` · task/feature · **in-progress**
+`01MAFGZTBG6YN9D345MMKZQXVR` · task/feature · **done**
 
 Work the next 20 tickets through checkpoints and independent verdicts
 

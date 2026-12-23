@@ -1,11 +1,11 @@
 {
- "git_hash": "aaf686b",
+ "git_hash": "e49b849",
  "pages": [
   {
    "frozen": false,
    "page_name": "Home",
    "render": "as-is",
-   "render_hash": "874c899a55d3",
+   "render_hash": "9d2728c1302a",
    "source": "docs/.index/rendered/home.md",
    "title": "Home",
    "truth_state": "current",
@@ -15,7 +15,7 @@
    "frozen": false,
    "page_name": "Index-Decisions",
    "render": "as-is",
-   "render_hash": "8a7590524aaf",
+   "render_hash": "9371ba10d76d",
    "source": "docs/.index/rendered/decisions.md",
    "title": "Decisions Index",
    "truth_state": "current",
@@ -45,7 +45,7 @@
    "frozen": false,
    "page_name": "Index-Traceability",
    "render": "as-is",
-   "render_hash": "fb19c351ea11",
+   "render_hash": "4c19ec2b286b",
    "source": "docs/.index/rendered/traceability.md",
    "title": "Traceability Index",
    "truth_state": "current",
@@ -5185,7 +5185,7 @@
    "frozen": false,
    "page_name": "Ticket-01MAFGZTB5XZJ9YR45126AH2TF",
    "render": "as-is",
-   "render_hash": "f269194d440b",
+   "render_hash": "e1211b517267",
    "source": "docs/.index/rendered/tickets/01MAFGZTB5XZJ9YR45126AH2TF.md",
    "title": "Evidence audit for Release 2",
    "truth_state": "open",
@@ -5215,20 +5215,20 @@
    "frozen": false,
    "page_name": "Ticket-01MAFGZTBG6YN9D345MMKZQXVR",
    "render": "as-is",
-   "render_hash": "4e6bb8f67422",
+   "render_hash": "f7a1471ecc70",
    "source": "docs/.index/rendered/tickets/01MAFGZTBG6YN9D345MMKZQXVR.md",
    "title": "Work the next 20 tickets through checkpoints and independent verdicts",
-   "truth_state": "in-progress",
+   "truth_state": "done",
    "wiki_key": "item/01MAFGZTBG6YN9D345MMKZQXVR"
   },
   {
    "frozen": false,
    "page_name": "Ticket-01MAFGZTBG6YN9D345MMKZQXVT",
    "render": "as-is",
-   "render_hash": "9923e8d3ef74",
+   "render_hash": "e6ff6b007606",
    "source": "docs/.index/rendered/tickets/01MAFGZTBG6YN9D345MMKZQXVT.md",
    "title": "Run the audit after the 20th close and publish every result",
-   "truth_state": "open",
+   "truth_state": "done",
    "wiki_key": "item/01MAFGZTBG6YN9D345MMKZQXVT"
   },
   {
@@ -6436,11 +6436,11 @@
    "wiki_key": "plan/2026-09-19-review-v0-24-10-and-open-tickets"
   },
   {
-   "banner": "> **Current** : plan in flight; plans are frozen once written, a changed design gets a new plan.",
+   "banner": "> **Current** : completed plan; plans are frozen once written, a changed design gets a new plan.",
    "frozen": true,
    "page_name": "Plan-release-2-evidence-audit",
    "render": "doc+banner",
-   "render_hash": "b1ca5adeb927",
+   "render_hash": "cc1ad00e0901",
    "source": "docs/plans/2026-12-22-release-2-evidence-audit.md",
    "source_hash": "aee3fb44bf05",
    "title": "Evidence audit for Release 2",
@@ -6556,13 +6556,13 @@
    "wiki_key": "plugin-guide"
   },
   {
-   "banner": "> **Current** : this is the living version; regenerated at 2026-12-23T02:00:14Z. Historical snapshots are linked from [[Index-Releases]].",
+   "banner": "> **Current** : this is the living version; regenerated at 2026-12-23T14:20:19Z. Historical snapshots are linked from [[Index-Releases]].",
    "frozen": false,
    "page_name": "Roadmap",
    "render": "doc+banner",
-   "render_hash": "3a0113c282b1",
+   "render_hash": "60609a0d3ef2",
    "source": "docs/roadmap.md",
-   "source_hash": "ff677770fb47",
+   "source_hash": "ff473f2d212f",
    "title": "Roadmap",
    "truth_state": "current",
    "wiki_key": "roadmap"
@@ -7133,7 +7133,7 @@
   }
  ],
  "sidebar": {
-  "render_hash": "064593b5557b",
+  "render_hash": "e1abedd5b13d",
   "source": "docs/.index/rendered/_Sidebar.md"
  },
  "version": 1

@@ -118,12 +118,12 @@ _The evidence chain: plan → item → ticket → code → release, forward and 
 - targets: release/v0.25.2
 
 ### Run the audit after the 20th close and publish every result
-`01MAFGZTBG6YN9D345MMKZQXVT` · status: todo
+`01MAFGZTBG6YN9D345MMKZQXVT` · status: done
 - belongs-to: Evidence audit for Release 2
 - produced-by: [[Plan-release-2-evidence-audit]]
 
 ### Work the next 20 tickets through checkpoints and independent verdicts
-`01MAFGZTBG6YN9D345MMKZQXVR` · status: in_progress
+`01MAFGZTBG6YN9D345MMKZQXVR` · status: done
 - belongs-to: Evidence audit for Release 2
 - produced-by: [[Plan-release-2-evidence-audit]]
 
