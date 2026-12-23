@@ -71,9 +71,6 @@ from checkpoint_tracker import (
     strip_resume,
 )
 
-# Deprecated alias for one release (#183): use `latest`. Not in __all__.
-from checkpoint_model import _latest  # noqa: E402,F401
-
 __all__ = [
     "MARKER", "PASSING", "SECRET", "TRACKER_FALLBACK", "UNVERIFIED", "Refused",
     "bare_name", "build", "deps_ready", "handoff_list", "import_drift",

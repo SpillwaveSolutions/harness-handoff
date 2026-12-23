@@ -1,5 +1,5 @@
 {
- "git_hash": "01d7d41",
+ "git_hash": "8c9ca3e",
  "pages": [
   {
    "frozen": false,
@@ -45,7 +45,7 @@
    "frozen": false,
    "page_name": "Index-Traceability",
    "render": "as-is",
-   "render_hash": "51fa6e97f73b",
+   "render_hash": "ac8ffd5c0301",
    "source": "docs/.index/rendered/traceability.md",
    "title": "Traceability Index",
    "truth_state": "current",
@@ -920,6 +920,16 @@
    "title": "Release v0.25.2",
    "truth_state": "shipped",
    "wiki_key": "release/v0.25.2"
+  },
+  {
+   "frozen": false,
+   "page_name": "Release-v0.25.3",
+   "render": "as-is",
+   "render_hash": "b2e471d418f2",
+   "source": "docs/.index/rendered/releases/v0.25.3.md",
+   "title": "Release v0.25.3",
+   "truth_state": "shipped",
+   "wiki_key": "release/v0.25.3"
   },
   {
    "frozen": false,
@@ -5582,6 +5592,16 @@
    "wiki_key": "item/01MAHMZRD9E13DHRZT0V0FQ1Q6"
   },
   {
+   "frozen": false,
+   "page_name": "Ticket-01MAHPNK7ZWZ4CXQHTMXVEGFVJ",
+   "render": "as-is",
+   "render_hash": "ddc8ebeb63c2",
+   "source": "docs/.index/rendered/tickets/01MAHPNK7ZWZ4CXQHTMXVEGFVJ.md",
+   "title": "Cut the v0.25.3 release",
+   "truth_state": "in-progress",
+   "wiki_key": "item/01MAHPNK7ZWZ4CXQHTMXVEGFVJ"
+  },
+  {
    "banner": "> **Current** : this is the living version. Historical snapshots are linked from [[Index-Releases]].",
    "frozen": false,
    "page_name": "ADR-0001-event-log-fold-union-merge",
@@ -6566,13 +6586,13 @@
    "wiki_key": "plugin-guide"
   },
   {
-   "banner": "> **Current** : this is the living version; regenerated at 2026-12-23T14:30:51Z. Historical snapshots are linked from [[Index-Releases]].",
+   "banner": "> **Current** : this is the living version; regenerated at 2026-12-23T15:00:15Z. Historical snapshots are linked from [[Index-Releases]].",
    "frozen": false,
    "page_name": "Roadmap",
    "render": "doc+banner",
-   "render_hash": "e3597e1a835b",
+   "render_hash": "3934b7f536ed",
    "source": "docs/roadmap.md",
-   "source_hash": "fa3043b07c48",
+   "source_hash": "51ea6eef0e42",
    "title": "Roadmap",
    "truth_state": "current",
    "wiki_key": "roadmap"

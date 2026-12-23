@@ -2,6 +2,8 @@
 
 ## 0.25.3 — unreleased
 
+A branch's change to an open item no longer disappears when `main` compacts its log several times before the merge. Every version since 0.19 has this bug, so update every machine. This release also adds `worklog audit`, and a setting that keeps publishes away from hand-written wiki pages.
+
 - **A branch's change to an item is no longer lost after repeated compaction.** Compaction took the time it wrote a snapshot as the time of the item's newest change. When main compacted twice after a branch changed an open item, the change counted as already folded, and the merged log ignored it. The line stays in the log until the next compaction, and in git history. Only `compact.py --merge-check` reported it, in the merge hook and in the `worklog-invariants` workflow. Every version since 0.19 has this.
   - An open item that an older version compacted twice keeps the wrong time in its snapshot. A branch that is open now can still lose a change on it, and the merge check reports that. `worklog merge-rescue` refuses in this case. Take main's `.work` logs in the merge and repeat the branch's changes with `worklog`.
   - Update every machine together. After a merge that brings back the copies of an earlier compaction, an older version shows an open conflict twice.
@@ -17,6 +19,7 @@
 - **An older close reads the same after a second compaction.** The snapshot is written again when only its `not_done_at` has changed, so the report keeps the words "no longer done".
 - **Small fixes found in review.** A sync that asks about one ticket and gets an empty answer says that the ticket was not found, and what to run. An event written by hand can no longer change the recorded close results. The help of `worklog close --force` covers items with acceptance criteria. Messages about ticket sync in CI name the `worklog-compact` job. `init` says so when it keeps a `worklog-compact.yml` from before 0.25.2, which ignores `triggers.pr-merge`.
 - **`worklog audit` checks the evidence behind each close (O-004).** `worklog` now records on the item what each close rested on, or why it falls short, so later evidence, a reopen, or compaction cannot change it. The audit reads those results, names the closes it did not count, and writes nothing. A close with no result, such as one from an older version, keeps the audit from passing: start it after that close with `--since`. An item whose history an older version compacted does the same, open or done, because that can hide a close. `worklog sync` now closes an item whose ticket only the pull found closed, instead of ingesting the status. A close that fails is named and tried again on every sync, and the item is not pushed over the closed ticket until then. Release 2 exits when 20 tickets have closed and every counted close passes.
+- **`checkpoint._latest` is gone (#183).** It was a deprecated alias through 0.25.2. Use `checkpoint.latest`.
 
 ## 0.25.2 — 2026-12-22
 

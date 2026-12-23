@@ -2,6 +2,10 @@
 
 _The evidence chain: plan → item → ticket → code → release, forward and backward. Generated from `docs/.index/_graph.json`; do not edit._
 
+### Cut the v0.25.3 release
+`01MAHPNK7ZWZ4CXQHTMXVEGFVJ` · status: in_progress
+- targets: release/v0.25.3
+
 ### Record the sponsor's approval when a parent is closed with force and approve
 `01MAHMZRD9E13DHRZT0V0FQ1Q6` · status: todo
 
