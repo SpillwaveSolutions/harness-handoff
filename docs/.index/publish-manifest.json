@@ -1,5 +1,5 @@
 {
- "git_hash": "01d7d41",
+ "git_hash": "6890e60",
  "pages": [
   {
    "frozen": false,
@@ -45,7 +45,7 @@
    "frozen": false,
    "page_name": "Index-Traceability",
    "render": "as-is",
-   "render_hash": "461ccf9ae7da",
+   "render_hash": "2f214f42e93d",
    "source": "docs/.index/rendered/traceability.md",
    "title": "Traceability Index",
    "truth_state": "current",
@@ -920,6 +920,16 @@
    "title": "Release v0.25.2",
    "truth_state": "shipped",
    "wiki_key": "release/v0.25.2"
+  },
+  {
+   "frozen": false,
+   "page_name": "Release-v0.25.3",
+   "render": "as-is",
+   "render_hash": "fb80e95a2b42",
+   "source": "docs/.index/rendered/releases/v0.25.3.md",
+   "title": "Release v0.25.3",
+   "truth_state": "shipped",
+   "wiki_key": "release/v0.25.3"
   },
   {
    "frozen": false,
@@ -5582,6 +5592,26 @@
    "wiki_key": "item/01MAHMZRD9E13DHRZT0V0FQ1Q6"
   },
   {
+   "frozen": false,
+   "page_name": "Ticket-01MAHPDN78QDC1F2EE526HAXCB",
+   "render": "as-is",
+   "render_hash": "43a9904e0f0b",
+   "source": "docs/.index/rendered/tickets/01MAHPDN78QDC1F2EE526HAXCB.md",
+   "title": "Run the merge checks locally instead of on GitHub Actions",
+   "truth_state": "done",
+   "wiki_key": "item/01MAHPDN78QDC1F2EE526HAXCB"
+  },
+  {
+   "frozen": false,
+   "page_name": "Ticket-01MAHRC1TF314257HXMT84N2B9",
+   "render": "as-is",
+   "render_hash": "54e37ed6508e",
+   "source": "docs/.index/rendered/tickets/01MAHRC1TF314257HXMT84N2B9.md",
+   "title": "Close the gaps the council found in the local merge checks",
+   "truth_state": "done",
+   "wiki_key": "item/01MAHRC1TF314257HXMT84N2B9"
+  },
+  {
    "banner": "> **Current** : this is the living version. Historical snapshots are linked from [[Index-Releases]].",
    "frozen": false,
    "page_name": "ADR-0001-event-log-fold-union-merge",
@@ -6566,11 +6596,11 @@
    "wiki_key": "plugin-guide"
   },
   {
-   "banner": "> **Current** : this is the living version; regenerated at 2026-12-23T14:30:51Z. Historical snapshots are linked from [[Index-Releases]].",
+   "banner": "> **Current** : this is the living version; regenerated at 2026-12-23T15:30:18Z. Historical snapshots are linked from [[Index-Releases]].",
    "frozen": false,
    "page_name": "Roadmap",
    "render": "doc+banner",
-   "render_hash": "0c679b74a3e5",
+   "render_hash": "aa9efc4251e3",
    "source": "docs/roadmap.md",
    "source_hash": "4f00d73cb4d1",
    "title": "Roadmap",
