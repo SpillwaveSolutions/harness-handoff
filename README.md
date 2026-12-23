@@ -116,7 +116,8 @@ decision. Neither is a living spec.
   show which checks and verdicts cover the current revision. A parent, or an
   item with acceptance criteria, does not close on stale or failing evidence.
   Name `handoff.sponsors` in `.work/config.yml` and missing evidence is refused
-  too, and a parent waits for the sponsor's `close --approve`. See
+  too, and a parent waits for the sponsor's `close --approve`. Each close records
+  what it rested on, and `worklog audit` checks those records. See
   [Closing on current evidence](docs/user_guide/user-guide.md#closing-on-current-evidence).
 - **Living integration guides**, one per SDD tool and ticket/wiki system
   (Superpowers, GSD, SpecKit, OpenSpec, Jira, Confluence, GitHub, GitLab,

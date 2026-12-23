@@ -4,6 +4,7 @@ _What shipped, with the frozen evidence for each release. Generated; do not edit
 
 ## v0.25.3 — 2026-12-23
 
+- Design: [[Design-Freeze-2026-12-23_v0.25.3-release]]
 - Roadmap snapshot: [[Roadmap-2026-12-23_v0.25.3-release]]
 - Shipped: Add a read-only audit of the evidence behind each close
 - Shipped: Tell an empty answer about one ticket from an unreadable one

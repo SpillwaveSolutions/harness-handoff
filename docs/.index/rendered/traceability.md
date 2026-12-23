@@ -9,6 +9,7 @@ _The evidence chain: plan → item → ticket → code → release, forward and 
 
 ### Cut the v0.25.3 release
 `01MAHPNK7ZWZ4CXQHTMXVEGFVJ` · status: in_progress
+- lands-in: pr/259
 - targets: release/v0.25.3
 
 ### Run the merge checks locally instead of on GitHub Actions
