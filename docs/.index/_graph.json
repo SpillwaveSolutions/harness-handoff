@@ -8347,7 +8347,7 @@
   },
   "item/01MAG04DDYR8XHY730SSMRW3JV": {
    "doc_type": "item",
-   "status": "todo",
+   "status": "done",
    "title": "Keep wiki publishes from overwriting the hand-written Home and Roadmap"
   },
   "item/01MAG1JJ2VD3DTZGR5GWQY92Z8": {
@@ -8434,6 +8434,11 @@
    "doc_type": "item",
    "status": "todo",
    "title": "Decide whether the archive needs a size limit per item"
+  },
+  "item/01MAGA1AYMYPWJAQ3987PAZBWY": {
+   "doc_type": "item",
+   "status": "todo",
+   "title": "Say so when the list of hand-written wiki pages cannot be read"
   },
   "plan/2026-07-17_worklog-core_plan": {
    "doc_type": "plan",

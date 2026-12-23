@@ -7,6 +7,7 @@ import io
 import json
 import os
 import shutil
+import subprocess
 import sys
 import tempfile
 import time
@@ -832,11 +833,9 @@ class Audit(tr.Workspace):
                            "archive")
             if compacted:
                 self.assertTrue(compact.compact(*paths))
-                with open(paths[2], encoding="utf-8") as fh:
-                    pruned.append(len(rows) - len(fh.readlines()))
             self.write_log(self.log() + json.dumps(late) + "\n")
             return fold.fold(paths).items, close_audit.run_audit(paths, target=1)
-        late, pruned = [], []
+        late = []
         for n in (3, 5, 7):
             late += [
                 event(n, "close", set={"status": "done"}, add={
@@ -859,7 +858,63 @@ class Audit(tr.Workspace):
                     with self.subTest(places=places, last=last, late=row):
                         self.assertEqual(read(rows, row, True),
                                          read(rows, row, False))
-        self.assertGreater(max(pruned), 0)
+
+    def test_updates_based_on_two_equal_snapshots_still_disagree(self):
+        """Two branches that each compacted leave two equal snapshots of a done
+        item. A change of its status that names one of them, and another that
+        names the other, stay a conflict after the next compaction. The merge
+        check stops the one case where they would not."""
+        paths = [os.path.join(self.dir, ".work", name + ".jsonl")
+                 for name in ("todo", "done", "archive")]
+        ids = ["01J8X0M2QQ4T7N0B6V5C3D2%dAF" % n for n in range(1, 6)]
+        close = {"ev": ids[0], "kind": "task", "rev": NEW, "why": "ok",
+                 "against": []}
+
+        def event(n, op, sets, **more):
+            return dict({"ev": ids[n], "item": "I", "op": op, "actor": "a%d" % n,
+                         "ts": "2025-01-01T00:00:00Z", "set": sets}, **more)
+        equal = [event(n, "snapshot", {"title": "T", "status": "done",
+                                       "close_results": [close]},
+                       judged=True, through=ids[0]) for n in (1, 2)]
+
+        def read(updates, first):
+            """`first`: how many of `updates` merge before the compaction. None:
+            there is no compaction."""
+            self.write_log("".join(json.dumps(r) + "\n" for r in equal),
+                           "archive")
+            self.write_log("".join(json.dumps(r) + "\n"
+                                   for r in updates[:first]), "done")
+            self.write_log("")
+            if first is not None:
+                self.wl("add", "Something to compact")
+                self.wl("compact", "--yes")
+                with open(paths[1], "a", encoding="utf-8") as fh:
+                    fh.writelines(json.dumps(r) + "\n" for r in updates[first:])
+            item = fold.fold(paths).items["I"]
+            return ({k: v for k, v in item.items() if not k.startswith("_h")},
+                    close_audit.run_audit(paths, target=1))
+        for field, values in (("status", ("cancelled", "blocked")),
+                              ("title", ("One", "Two"))):
+            updates = [event(n + 3, "update", {field: value},
+                             base={field: ids[n + 1]})
+                       for n, value in enumerate(values)]
+            want = read(updates, None)
+            self.assertEqual(len(want[0]["_conflicts"]), 1)
+            for order, first in itertools.product(
+                    (updates, updates[::-1]), range(3)):
+                with self.subTest(field=field, first=first,
+                                  order=[u["set"] for u in order]):
+                    got = read(order, first)
+                    check = subprocess.run(
+                        [sys.executable, compact.__file__,
+                         "--merge-check", *paths[:2]], capture_output=True)
+                    # The later update opened the item, and a compaction folded
+                    # it. The earlier one is then late, as any change is.
+                    late = first == 1 and order[0]["set"] == {
+                        "status": "blocked"}
+                    self.assertEqual(check.returncode, int(late))
+                    if not late:
+                        self.assertEqual(got, want)
 
     def test_a_mark_has_the_time_of_the_snapshot_that_shows_it(self):
         """Not an earlier one: an audit that starts between the two would

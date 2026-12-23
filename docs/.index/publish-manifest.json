@@ -1,5 +1,5 @@
 {
- "git_hash": "91b9786",
+ "git_hash": "aaf686b",
  "pages": [
   {
    "frozen": false,
@@ -45,7 +45,7 @@
    "frozen": false,
    "page_name": "Index-Traceability",
    "render": "as-is",
-   "render_hash": "40b2584f48a5",
+   "render_hash": "fb19c351ea11",
    "source": "docs/.index/rendered/traceability.md",
    "title": "Traceability Index",
    "truth_state": "current",
@@ -5385,10 +5385,10 @@
    "frozen": false,
    "page_name": "Ticket-01MAG04DDYR8XHY730SSMRW3JV",
    "render": "as-is",
-   "render_hash": "7d6627e2108e",
+   "render_hash": "2d5591992ecf",
    "source": "docs/.index/rendered/tickets/01MAG04DDYR8XHY730SSMRW3JV.md",
    "title": "Keep wiki publishes from overwriting the hand-written Home and Roadmap",
-   "truth_state": "open",
+   "truth_state": "done",
    "wiki_key": "item/01MAG04DDYR8XHY730SSMRW3JV"
   },
   {
@@ -5545,7 +5545,7 @@
    "frozen": false,
    "page_name": "Ticket-01MAG7SY5KH4S5AR36718WSJ5N",
    "render": "as-is",
-   "render_hash": "15b233c933bc",
+   "render_hash": "a2e5724665ac",
    "source": "docs/.index/rendered/tickets/01MAG7SY5KH4S5AR36718WSJ5N.md",
    "title": "Keep a snapshot that a later update is based on",
    "truth_state": "open",
@@ -5560,6 +5560,16 @@
    "title": "Decide whether the archive needs a size limit per item",
    "truth_state": "open",
    "wiki_key": "item/01MAG7SY9RW08D8KRVEQA3NPKV"
+  },
+  {
+   "frozen": false,
+   "page_name": "Ticket-01MAGA1AYMYPWJAQ3987PAZBWY",
+   "render": "as-is",
+   "render_hash": "51306fb34e2f",
+   "source": "docs/.index/rendered/tickets/01MAGA1AYMYPWJAQ3987PAZBWY.md",
+   "title": "Say so when the list of hand-written wiki pages cannot be read",
+   "truth_state": "open",
+   "wiki_key": "item/01MAGA1AYMYPWJAQ3987PAZBWY"
   },
   {
    "banner": "> **Current** : this is the living version. Historical snapshots are linked from [[Index-Releases]].",
@@ -5710,9 +5720,9 @@
    "frozen": false,
    "page_name": "CLI-Reference",
    "render": "doc+banner",
-   "render_hash": "36eaf6259f60",
+   "render_hash": "b209b1bf229e",
    "source": "docs/user_guide/cli-reference.md",
-   "source_hash": "54a8124648d3",
+   "source_hash": "185ff9fe1042",
    "title": "WikiTicket SDD \u2014 CLI Reference",
    "truth_state": "current",
    "wiki_key": "cli-reference"
@@ -6546,13 +6556,13 @@
    "wiki_key": "plugin-guide"
   },
   {
-   "banner": "> **Current** : this is the living version; regenerated at 2026-12-23T01:40:12Z. Historical snapshots are linked from [[Index-Releases]].",
+   "banner": "> **Current** : this is the living version; regenerated at 2026-12-23T02:00:14Z. Historical snapshots are linked from [[Index-Releases]].",
    "frozen": false,
    "page_name": "Roadmap",
    "render": "doc+banner",
-   "render_hash": "9e92f69100b5",
+   "render_hash": "3a0113c282b1",
    "source": "docs/roadmap.md",
-   "source_hash": "9d22252baf8d",
+   "source_hash": "ff677770fb47",
    "title": "Roadmap",
    "truth_state": "current",
    "wiki_key": "roadmap"
@@ -7054,9 +7064,9 @@
    "frozen": false,
    "page_name": "Worklog-Spec",
    "render": "doc+banner",
-   "render_hash": "4da418b06794",
+   "render_hash": "085fd9960e58",
    "source": "docs/worklog-spec.md",
-   "source_hash": "96df9a8174c7",
+   "source_hash": "75d3567219c1",
    "title": "Worklog: Visible-WIP Work Tracking Spec",
    "truth_state": "current",
    "wiki_key": "spec"

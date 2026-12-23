@@ -21,7 +21,8 @@ re-implement the rules.
 3. If the command exits 1, `frozen_violations` is a frozen-doc **source**
    edit (body hash drifted). Stop and report. Do not publish.
 4. Publish only the pages in `publish`. `skip` is already on the wiki
-   (`render_hash` match). A frozen page whose **banner** moved has a new
+   (`render_hash` match), or people write it there
+   (`wiki.hand_written` in `.work/config.yml`). A frozen page whose **banner** moved has a new
    `render_hash` and a matching `source_hash` — those are in `publish`.
 5. Copy `source_hash` and `render_hash` from the plan entry into
    `worklog wiki-record`. Never hash files yourself.

@@ -2,4 +2,4 @@
 
 `01MAG7SY5KH4S5AR36718WSJ5N` · task/bug · **open**
 
-Compaction drops an archived snapshot that another one repeats.
+Compaction dropped an archived snapshot that another one repeats.

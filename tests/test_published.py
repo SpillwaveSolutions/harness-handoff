@@ -167,6 +167,33 @@ class TestCli(Sandbox):
         self.assertEqual(got["rev"], "deadbeef")
         self.assertEqual(got["source"], "plan.md")  # still there
 
+    def test_wiki_plan_leaves_the_configured_pages_alone(self):
+        with open("m.json", "w", encoding="utf-8") as fh:
+            json.dump({"pages": [{"wiki_key": key, "source": key + ".md",
+                                  "render_hash": "r1"}
+                                 for key in ("home", "roadmap", "guide")]}, fh)
+        for text, offered, warned in (
+                ("wiki:\n  system: github-wiki\n",
+                 ["home", "roadmap", "guide"], False),
+                ("wiki:\n  hand_written: [home, 'roadmap']  # ours\n",
+                 ["guide"], False),
+                ("wiki:\n  hand_written:\n    - home\n    - \"roadmap\"\n"
+                 "  system: github-wiki\n", ["guide"], False),
+                ("wiki:\n  hand_written: home\n",
+                 ["roadmap", "guide"], False),
+                ("wiki:\n  hand_written: [hom]\n",
+                 ["home", "roadmap", "guide"], True),
+                ("other:\n  hand_written: [home]\n",
+                 ["home", "roadmap", "guide"], False)):
+            with open(".work/config.yml", "w", encoding="utf-8") as fh:
+                fh.write(text)
+            p = run(self.dir, "wiki-plan", "--manifest", "m.json")
+            with self.subTest(config=text):
+                self.assertEqual(p.returncode, 0, p.stderr)
+                self.assertEqual([row["wiki_key"] for row in
+                                  json.loads(p.stdout)["publish"]], offered)
+                self.assertEqual("names no page" in p.stderr, warned)
+
     def test_wiki_add_missing_file(self):
         p = run(self.dir, "wiki-add", "nope.md", "--key", "k", "--title", "T")
         self.assertNotEqual(p.returncode, 0)
@@ -198,6 +225,16 @@ class TestPlan(unittest.TestCase):
         )
         self.assertEqual(r["publish"], [])
         self.assertEqual(r["skip"], [{"wiki_key": "a", "reason": "render_hash match"}])
+
+    def test_a_hand_written_page_is_never_published(self):
+        pages = [self.page("home", render_hash="r2"),
+                 self.page("home/more", render_hash="r2")]
+        for ledger in ({}, {"home": {"render_hash": "r1"}}):
+            r = published.plan({"pages": pages}, ledger, ["home"])
+            self.assertEqual([p["wiki_key"] for p in r["publish"]],
+                             ["home/more"])
+            self.assertEqual(r["skip"], [
+                {"wiki_key": "home", "reason": "hand-written on the wiki"}])
 
     def test_banner_change_publishes_frozen_page(self):
         """Frozen source_hash matches; render_hash moved (banner). Publish."""
