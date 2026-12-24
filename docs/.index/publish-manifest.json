@@ -1,5 +1,5 @@
 {
- "git_hash": "08cf9b9",
+ "git_hash": "de04335",
  "pages": [
   {
    "frozen": false,
@@ -45,7 +45,7 @@
    "frozen": false,
    "page_name": "Index-Traceability",
    "render": "as-is",
-   "render_hash": "8af1b8dfdd20",
+   "render_hash": "49a7aa3dcc03",
    "source": "docs/.index/rendered/traceability.md",
    "title": "Traceability Index",
    "truth_state": "current",
@@ -300,6 +300,16 @@
    "title": "PR #261",
    "truth_state": "not tracked",
    "wiki_key": "pr/261"
+  },
+  {
+   "frozen": false,
+   "page_name": "PR-263",
+   "render": "as-is",
+   "render_hash": "e0de87b91308",
+   "source": "docs/.index/rendered/prs/263.md",
+   "title": "PR #263",
+   "truth_state": "not tracked",
+   "wiki_key": "pr/263"
   },
   {
    "frozen": false,
@@ -5732,6 +5742,16 @@
    "wiki_key": "item/01MAJPK53J5JSAV23Z99S62V4Y"
   },
   {
+   "frozen": false,
+   "page_name": "Ticket-01MAMMQS53NMJFSJ8MRKT91T1G",
+   "render": "as-is",
+   "render_hash": "120d0919364a",
+   "source": "docs/.index/rendered/tickets/01MAMMQS53NMJFSJ8MRKT91T1G.md",
+   "title": "Publish the v0.25.3 docs to the wiki",
+   "truth_state": "done",
+   "wiki_key": "item/01MAMMQS53NMJFSJ8MRKT91T1G"
+  },
+  {
    "banner": "> **Current** : this is the living version. Historical snapshots are linked from [[Index-Releases]].",
    "frozen": false,
    "page_name": "ADR-0001-event-log-fold-union-merge",
@@ -6728,11 +6748,11 @@
    "wiki_key": "plugin-guide"
   },
   {
-   "banner": "> **Current** : this is the living version; regenerated at 2026-12-24T15:57:15Z. Historical snapshots are linked from [[Index-Releases]].",
+   "banner": "> **Current** : this is the living version; regenerated at 2026-12-24T18:36:54Z. Historical snapshots are linked from [[Index-Releases]].",
    "frozen": false,
    "page_name": "Roadmap",
    "render": "doc+banner",
-   "render_hash": "59d7b08e29da",
+   "render_hash": "d340e81d79e4",
    "source": "docs/roadmap.md",
    "source_hash": "a42f1f97ff28",
    "title": "Roadmap",

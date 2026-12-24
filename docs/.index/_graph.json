@@ -4186,6 +4186,11 @@
    "type": "lands-in"
   },
   {
+   "from": "item/01MAMMQS53NMJFSJ8MRKT91T1G",
+   "to": "pr/263",
+   "type": "lands-in"
+  },
+  {
    "from": "plan/2026-07-18-claude-plugin",
    "to": "item/01KXSFEWNCJMXPZDNT7RNYTG8X",
    "type": "produces"
@@ -8726,6 +8731,11 @@
    "status": "done",
    "title": "ci_local: test files that run at once clash over __pycache__"
   },
+  "item/01MAMMQS53NMJFSJ8MRKT91T1G": {
+   "doc_type": "item",
+   "status": "done",
+   "title": "Publish the v0.25.3 docs to the wiki"
+  },
   "plan/2026-07-17_worklog-core_plan": {
    "doc_type": "plan",
    "source": "docs/plans/2026-07-17_worklog-core_plan.md",
@@ -8973,6 +8983,9 @@
    "doc_type": "pr"
   },
   "pr/261": {
+   "doc_type": "pr"
+  },
+  "pr/263": {
    "doc_type": "pr"
   },
   "pr/268": {
