@@ -54,7 +54,9 @@ the plugin, everything data-shaped is left alone. It records the installed
 plugin version in `.work/config.yml` and **never touches existing
 `.work/*.jsonl` logs**. Commit the scaffolding in one commit. An existing CI
 workflow is never overwritten either, so a fix to one needs a step by hand: see
-[Upgrading from 0.25.1](user-guide.md#upgrading-from-0251).
+[Upgrading from 0.25.1](user-guide.md#upgrading-from-0251). 0.25.3 fixes a data
+loss bug and needs this step in every repository: see
+[Upgrading from 0.25.2](user-guide.md#upgrading-from-0252).
 
 On first install it also detects which systems the repo uses — from `git
 remote -v` hostnames, installed CLIs (`gh`, `glab`, `az`, `jira`), and any

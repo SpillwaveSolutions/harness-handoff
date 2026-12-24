@@ -351,6 +351,12 @@ it is given, so this is a rule to follow and not a lock. List only accounts
 that a person uses. A parent closed in the tracker is still closed here, and
 the sync report names what was not ready.
 
+*(0.25.3)* `worklog` also records on the item what each close rested on.
+`bin/wiki-ticket/worklog audit --since <date>` reads those records and says
+whether every counted close cites current evidence. It changes nothing. It asks
+for more than the close does: a task needs a verdict from somebody who did not do
+the work. See [audit](cli-reference.md#audit).
+
 The sponsor also has the last word on a combine conflict that is already
 resolved: `worklog resolve <ulid> --field <f> --value <v> --reason "..."`
 replaces the earlier choice and records which one it replaced. The full rules
@@ -710,6 +716,18 @@ that page's **own** banner text changes, so the 0.20.0 plan-banner fix
 republished 18 pages here, not the whole site. If you upgraded and saw a
 small publish, nothing failed.
 
+*(0.25.3)* Some pages belong to the people who write them on the wiki, such as a
+Home page. Name their wiki keys, and `wiki-plan` never offers the generated page:
+
+```yaml
+wiki:
+  system: github-wiki
+  hand_written: [home, roadmap]
+```
+
+`wiki-plan` warns about a key that names no page. When it cannot read this
+setting, it stops and prints no plan, because a guess could replace the page.
+
 Since 0.21.0 both hashes in the manifest are taken **below the front
 matter**. Publishing strips front matter for Gollum-style wikis, so two files
 differing only there produce byte-identical pages; hashing the whole file
@@ -791,7 +809,8 @@ cannot see (#385):
   child worktrees add via `worklog` or they file nothing.
 - **Closed on remote, still open in the log.** Sync closes the log item
   and does not push the open state back. `--dry-run` names
-  `worklog close <id>` instead of writing.
+  `worklog close <id>` instead of writing. When that close fails, the report
+  names it, and every later sync tries it again (0.25.3).
 - **Ticket exists, clone has no link memory** (#412). The same listing is
   kept as a marker-to-key map, so a fresh clone updates the ticket that
   carries the item's marker and records the missing link event instead of
@@ -851,9 +870,51 @@ can sweep conversations: it is propose-only, staging suggestions to
 becomes real only when promoted — `bin/wiki-ticket/worklog promote <suggestion-id>`
 creates exactly one item and marks the suggestion consumed.
 
+## Upgrading from 0.25.2
+
+0.25.3 fixes a bug that could lose work: when `main` compacted its log twice
+before a branch merged, the branch's change to an open item could disappear.
+Every version since 0.19 has the bug. The fix works only where the new code
+runs, and compaction runs from the copy in each repository. Updating the plugin
+on your machine is not enough.
+
+1. Update the plugin on every machine.
+2. In each repository, run `/worklog:init` and commit what it changes.
+3. Merge that commit to `main`. From then on, `main` and its CI compact with
+   0.25.3.
+4. Take each branch that changed the work log before step 3, and merge `main`
+   into it on your machine before it lands. The merge hook runs the check. To run
+   it by hand:
+
+   ```bash
+   git merge --no-commit main
+   python3 bin/wiki-ticket/compact.py --merge-check
+   ```
+
+   If the check reports a problem, run `bin/wiki-ticket/worklog merge-rescue`
+   while the merge is still open. If that refuses, take `main`'s `.work` logs,
+   repeat the branch's changes with `worklog`, and commit.
+5. To look for a change that was lost before the upgrade, read
+   `git log -p -- .work/todo.jsonl`. Look for a branch's `update` or `close` line
+   whose value `worklog show` does not show, and that no later line replaced.
+   Repeat the change with `worklog`.
+
+Then check these points:
+
+- **Do not mix versions.** An older version can show an open conflict twice, and
+  it records no close result, which keeps `worklog audit` from finishing.
+- **Start an audit after the upgrade.** Pass `--since` with a date after every
+  machine and repository has 0.25.3.
+- **`worklog ingest --set status=done` no longer closes an item by hand.** Use
+  `worklog close`. A script that needs the old behavior passes `--allow-done`.
+- **`archive.jsonl` may hold more lines.** Compaction now keeps every snapshot of
+  a closed item, because a branch may still need an older one.
+
 ## Upgrading from 0.25.1
 
-Run `/worklog:init` and commit what it changes. Then check these points:
+If you come from 0.25.1 or earlier, first follow the numbered steps in
+[Upgrading from 0.25.2](#upgrading-from-0252). They include `/worklog:init`, and
+you run it once. Then check the points there and these:
 
 - **`handoff.sponsors` is new, and it is your choice.** With no sponsors
   named, the new refusals are for stale or failing results: a check on an item

@@ -451,7 +451,8 @@ it the actor is the system. Normally the sync dispatcher runs this, not you.
 `--set status=done` on an item that is not done is left out, and the other fields
 are written. The command says so and still exits 0, also when nothing is left to
 write. Use `worklog close`, which records what the close rests on.
-`--allow-done` writes it anyway, and `worklog audit` then cannot finish until it
+`--allow-done` writes it anyway, except where `worklog close` has checks to make.
+`worklog audit` then cannot finish until it
 starts after that close.
 
 Sync ingests only from the item's own linked ticket. Another ticket that
@@ -1293,7 +1294,8 @@ snapshots in `done.jsonl` older than their level's age move to
 `.work/archive.jsonl` (`merge=union`), then a FIFO cap trims the closed items
 that remain in `done.jsonl`, oldest first. Nothing is deleted: `worklog show`
 and `list --all` fold all three files, and a reopened item leaves the archive
-on the next compaction. An item already in the archive is never aged, counted
+on the next compaction. The archive keeps every snapshot of a closed item
+(0.25.3), because a branch may still need an older one. An item already in the archive is never aged, counted
 against the cap, or copied back into `done.jsonl`. A parent stays while a
 child is still in `done.jsonl` or open. Unparseable `ts` is kept and takes no
 cap slot. Closed items with no `level` age as tasks.
