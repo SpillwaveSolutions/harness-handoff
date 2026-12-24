@@ -7,7 +7,3 @@ The wiki still showed the v0.25.2 docs.
 ## Linked PRs
 
 - [[PR-263]]
-
-## Release
-
-- [[Release-v0.25.3]]

@@ -4191,11 +4191,6 @@
    "type": "lands-in"
   },
   {
-   "from": "item/01MAMMQS53NMJFSJ8MRKT91T1G",
-   "to": "release/v0.25.3",
-   "type": "targets"
-  },
-  {
    "from": "plan/2026-07-18-claude-plugin",
    "to": "item/01KXSFEWNCJMXPZDNT7RNYTG8X",
    "type": "produces"

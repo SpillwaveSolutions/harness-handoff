@@ -5,7 +5,6 @@ _The evidence chain: plan → item → ticket → code → release, forward and 
 ### Publish the v0.25.3 docs to the wiki
 `01MAMMQS53NMJFSJ8MRKT91T1G` · status: done
 - lands-in: pr/263
-- targets: release/v0.25.3
 
 ### ci_local: test files that run at once clash over __pycache__
 `01MAJPK53J5JSAV23Z99S62V4Y` · status: done
