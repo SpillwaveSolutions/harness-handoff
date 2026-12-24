@@ -4187,6 +4187,11 @@
   },
   {
    "from": "item/01MAMMQS53NMJFSJ8MRKT91T1G",
+   "to": "pr/263",
+   "type": "lands-in"
+  },
+  {
+   "from": "item/01MAMMQS53NMJFSJ8MRKT91T1G",
    "to": "release/v0.25.3",
    "type": "targets"
   },
@@ -8983,6 +8988,9 @@
    "doc_type": "pr"
   },
   "pr/261": {
+   "doc_type": "pr"
+  },
+  "pr/263": {
    "doc_type": "pr"
   },
   "pr/268": {
