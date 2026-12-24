@@ -2,6 +2,9 @@
 
 _The evidence chain: plan → item → ticket → code → release, forward and backward. Generated from `docs/.index/_graph.json`; do not edit._
 
+### ci_local: test files that run at once clash over __pycache__
+`01MAJPK53J5JSAV23Z99S62V4Y` · status: in_progress
+
 ### Close the gaps the council found in the local merge checks
 `01MAHRC1TF314257HXMT84N2B9` · status: done
 - lands-in: pr/258

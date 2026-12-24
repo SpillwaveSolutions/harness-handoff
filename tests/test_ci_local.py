@@ -116,6 +116,16 @@ class TestEnv(unittest.TestCase):
         self.assertEqual(env["HOME"], "/empty")
         self.assertTrue(env["PATH"].startswith("/v/bin" + os.pathsep))
 
+    def test_python_leaves_no_bytecode_behind(self):
+        """Suites that run at once copy bin/ while others import from it. A
+        .pyc that is renamed during the copy failed the copy."""
+        with tempfile.TemporaryDirectory() as d:
+            open(os.path.join(d, "mod.py"), "w").close()
+            code, out = ci_local.run([sys.executable, "-c", "import mod"], d,
+                                     ci_local.clean_env(sys.executable, d))
+            self.assertEqual((code, out), (0, ""))
+            self.assertEqual(os.listdir(d), ["mod.py"])
+
 
 class TestVenv(unittest.TestCase):
     def setUp(self):
