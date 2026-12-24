@@ -29,6 +29,7 @@ _What shipped, with the frozen evidence for each release. Generated; do not edit
 - Shipped: Run the merge checks locally instead of on GitHub Actions
 - Shipped: Cut the v0.25.3 release
 - Shipped: Close the gaps the council found in the local merge checks
+- Shipped: Publish the v0.25.3 docs to the wiki
 
 ## v0.25.2 — 2026-12-22
 

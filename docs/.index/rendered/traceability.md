@@ -2,6 +2,10 @@
 
 _The evidence chain: plan → item → ticket → code → release, forward and backward. Generated from `docs/.index/_graph.json`; do not edit._
 
+### Publish the v0.25.3 docs to the wiki
+`01MAMMQS53NMJFSJ8MRKT91T1G` · status: done
+- targets: release/v0.25.3
+
 ### ci_local: test files that run at once clash over __pycache__
 `01MAJPK53J5JSAV23Z99S62V4Y` · status: done
 - lands-in: pr/261
