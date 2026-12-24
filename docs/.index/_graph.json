@@ -4181,6 +4181,11 @@
    "type": "targets"
   },
   {
+   "from": "item/01MAJPK53J5JSAV23Z99S62V4Y",
+   "to": "pr/261",
+   "type": "lands-in"
+  },
+  {
    "from": "plan/2026-07-18-claude-plugin",
    "to": "item/01KXSFEWNCJMXPZDNT7RNYTG8X",
    "type": "produces"
@@ -8708,7 +8713,7 @@
   },
   "item/01MAHPNK7ZWZ4CXQHTMXVEGFVJ": {
    "doc_type": "item",
-   "status": "in_progress",
+   "status": "done",
    "title": "Cut the v0.25.3 release"
   },
   "item/01MAHRC1TF314257HXMT84N2B9": {
@@ -8718,7 +8723,7 @@
   },
   "item/01MAJPK53J5JSAV23Z99S62V4Y": {
    "doc_type": "item",
-   "status": "in_progress",
+   "status": "done",
    "title": "ci_local: test files that run at once clash over __pycache__"
   },
   "plan/2026-07-17_worklog-core_plan": {
@@ -8965,6 +8970,9 @@
    "doc_type": "pr"
   },
   "pr/259": {
+   "doc_type": "pr"
+  },
+  "pr/261": {
    "doc_type": "pr"
   },
   "pr/268": {

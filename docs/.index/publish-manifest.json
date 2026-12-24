@@ -1,5 +1,5 @@
 {
- "git_hash": "a8689c8",
+ "git_hash": "08cf9b9",
  "pages": [
   {
    "frozen": false,
@@ -25,7 +25,7 @@
    "frozen": false,
    "page_name": "Index-Releases",
    "render": "as-is",
-   "render_hash": "971476a46513",
+   "render_hash": "924334fbbbdf",
    "source": "docs/.index/rendered/releases.md",
    "title": "Releases Index",
    "truth_state": "current",
@@ -45,7 +45,7 @@
    "frozen": false,
    "page_name": "Index-Traceability",
    "render": "as-is",
-   "render_hash": "4d908f787feb",
+   "render_hash": "8af1b8dfdd20",
    "source": "docs/.index/rendered/traceability.md",
    "title": "Traceability Index",
    "truth_state": "current",
@@ -290,6 +290,16 @@
    "title": "PR #259",
    "truth_state": "not tracked",
    "wiki_key": "pr/259"
+  },
+  {
+   "frozen": false,
+   "page_name": "PR-261",
+   "render": "as-is",
+   "render_hash": "8d6efa461cb3",
+   "source": "docs/.index/rendered/prs/261.md",
+   "title": "PR #261",
+   "truth_state": "not tracked",
+   "wiki_key": "pr/261"
   },
   {
    "frozen": false,
@@ -1015,7 +1025,7 @@
    "frozen": false,
    "page_name": "Release-v0.25.3",
    "render": "as-is",
-   "render_hash": "86e975d8baad",
+   "render_hash": "ab4b38f3ff5b",
    "source": "docs/.index/rendered/releases/v0.25.3.md",
    "title": "Release v0.25.3",
    "truth_state": "shipped",
@@ -5695,10 +5705,10 @@
    "frozen": false,
    "page_name": "Ticket-01MAHPNK7ZWZ4CXQHTMXVEGFVJ",
    "render": "as-is",
-   "render_hash": "1914b2915c0f",
+   "render_hash": "542e7c2594fa",
    "source": "docs/.index/rendered/tickets/01MAHPNK7ZWZ4CXQHTMXVEGFVJ.md",
    "title": "Cut the v0.25.3 release",
-   "truth_state": "in-progress",
+   "truth_state": "done",
    "wiki_key": "item/01MAHPNK7ZWZ4CXQHTMXVEGFVJ"
   },
   {
@@ -5715,10 +5725,10 @@
    "frozen": false,
    "page_name": "Ticket-01MAJPK53J5JSAV23Z99S62V4Y",
    "render": "as-is",
-   "render_hash": "89d6e4403cec",
+   "render_hash": "2c2353bba939",
    "source": "docs/.index/rendered/tickets/01MAJPK53J5JSAV23Z99S62V4Y.md",
    "title": "ci_local: test files that run at once clash over __pycache__",
-   "truth_state": "in-progress",
+   "truth_state": "done",
    "wiki_key": "item/01MAJPK53J5JSAV23Z99S62V4Y"
   },
   {
@@ -6718,13 +6728,13 @@
    "wiki_key": "plugin-guide"
   },
   {
-   "banner": "> **Current** : this is the living version; regenerated at 2026-12-24T00:18:35Z. Historical snapshots are linked from [[Index-Releases]].",
+   "banner": "> **Current** : this is the living version; regenerated at 2026-12-24T15:57:15Z. Historical snapshots are linked from [[Index-Releases]].",
    "frozen": false,
    "page_name": "Roadmap",
    "render": "doc+banner",
-   "render_hash": "0eaad0b2768d",
+   "render_hash": "59d7b08e29da",
    "source": "docs/roadmap.md",
-   "source_hash": "2928ca04d0b3",
+   "source_hash": "a42f1f97ff28",
    "title": "Roadmap",
    "truth_state": "current",
    "wiki_key": "roadmap"
