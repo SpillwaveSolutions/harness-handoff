@@ -3,7 +3,7 @@
 _The evidence chain: plan → item → ticket → code → release, forward and backward. Generated from `docs/.index/_graph.json`; do not edit._
 
 ### ci_local: test files that run at once clash over __pycache__
-`01MAJPK53J5JSAV23Z99S62V4Y` · status: in_progress
+`01MAJPK53J5JSAV23Z99S62V4Y` · status: done
 
 ### Close the gaps the council found in the local merge checks
 `01MAHRC1TF314257HXMT84N2B9` · status: done
@@ -11,7 +11,7 @@ _The evidence chain: plan → item → ticket → code → release, forward and 
 - targets: release/v0.25.3
 
 ### Cut the v0.25.3 release
-`01MAHPNK7ZWZ4CXQHTMXVEGFVJ` · status: in_progress
+`01MAHPNK7ZWZ4CXQHTMXVEGFVJ` · status: done
 - lands-in: pr/259
 - targets: release/v0.25.3
 
