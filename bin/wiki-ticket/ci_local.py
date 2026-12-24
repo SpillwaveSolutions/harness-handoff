@@ -112,6 +112,9 @@ def clean_env(py, home, extra=None):
     env = {k: os.environ[k] for k in KEEP_ENV if k in os.environ}
     env["HOME"] = home
     env["PATH"] = os.path.dirname(py) + os.pathsep + env.get("PATH", os.defpath)
+    # The suites run at once in one checkout, and most copy bin/. A .pyc that
+    # another suite is writing there can vanish in the middle of the copy.
+    env["PYTHONDONTWRITEBYTECODE"] = "1"
     env.update(extra or {})
     return env
 

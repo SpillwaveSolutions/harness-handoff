@@ -1,5 +1,5 @@
 {
- "git_hash": "8458474",
+ "git_hash": "a8689c8",
  "pages": [
   {
    "frozen": false,
@@ -45,7 +45,7 @@
    "frozen": false,
    "page_name": "Index-Traceability",
    "render": "as-is",
-   "render_hash": "1b7baaf47dbe",
+   "render_hash": "4d908f787feb",
    "source": "docs/.index/rendered/traceability.md",
    "title": "Traceability Index",
    "truth_state": "current",
@@ -5712,6 +5712,16 @@
    "wiki_key": "item/01MAHRC1TF314257HXMT84N2B9"
   },
   {
+   "frozen": false,
+   "page_name": "Ticket-01MAJPK53J5JSAV23Z99S62V4Y",
+   "render": "as-is",
+   "render_hash": "89d6e4403cec",
+   "source": "docs/.index/rendered/tickets/01MAJPK53J5JSAV23Z99S62V4Y.md",
+   "title": "ci_local: test files that run at once clash over __pycache__",
+   "truth_state": "in-progress",
+   "wiki_key": "item/01MAJPK53J5JSAV23Z99S62V4Y"
+  },
+  {
    "banner": "> **Current** : this is the living version. Historical snapshots are linked from [[Index-Releases]].",
    "frozen": false,
    "page_name": "ADR-0001-event-log-fold-union-merge",
@@ -6708,13 +6718,13 @@
    "wiki_key": "plugin-guide"
   },
   {
-   "banner": "> **Current** : this is the living version; regenerated at 2026-12-23T17:29:42Z. Historical snapshots are linked from [[Index-Releases]].",
+   "banner": "> **Current** : this is the living version; regenerated at 2026-12-24T00:18:35Z. Historical snapshots are linked from [[Index-Releases]].",
    "frozen": false,
    "page_name": "Roadmap",
    "render": "doc+banner",
-   "render_hash": "013e3590735a",
+   "render_hash": "0eaad0b2768d",
    "source": "docs/roadmap.md",
-   "source_hash": "f6fa725f9e84",
+   "source_hash": "2928ca04d0b3",
    "title": "Roadmap",
    "truth_state": "current",
    "wiki_key": "roadmap"

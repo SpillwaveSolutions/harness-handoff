@@ -8716,6 +8716,11 @@
    "status": "done",
    "title": "Close the gaps the council found in the local merge checks"
   },
+  "item/01MAJPK53J5JSAV23Z99S62V4Y": {
+   "doc_type": "item",
+   "status": "in_progress",
+   "title": "ci_local: test files that run at once clash over __pycache__"
+  },
   "plan/2026-07-17_worklog-core_plan": {
    "doc_type": "plan",
    "source": "docs/plans/2026-07-17_worklog-core_plan.md",
