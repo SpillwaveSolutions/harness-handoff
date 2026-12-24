@@ -4,6 +4,7 @@ _The evidence chain: plan → item → ticket → code → release, forward and 
 
 ### ci_local: test files that run at once clash over __pycache__
 `01MAJPK53J5JSAV23Z99S62V4Y` · status: done
+- lands-in: pr/261
 
 ### Close the gaps the council found in the local merge checks
 `01MAHRC1TF314257HXMT84N2B9` · status: done

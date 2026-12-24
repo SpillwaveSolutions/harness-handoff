@@ -4181,6 +4181,11 @@
    "type": "targets"
   },
   {
+   "from": "item/01MAJPK53J5JSAV23Z99S62V4Y",
+   "to": "pr/261",
+   "type": "lands-in"
+  },
+  {
    "from": "plan/2026-07-18-claude-plugin",
    "to": "item/01KXSFEWNCJMXPZDNT7RNYTG8X",
    "type": "produces"
@@ -8965,6 +8970,9 @@
    "doc_type": "pr"
   },
   "pr/259": {
+   "doc_type": "pr"
+  },
+  "pr/261": {
    "doc_type": "pr"
   },
   "pr/268": {

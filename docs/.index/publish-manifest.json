@@ -45,7 +45,7 @@
    "frozen": false,
    "page_name": "Index-Traceability",
    "render": "as-is",
-   "render_hash": "84efa70f54e5",
+   "render_hash": "8af1b8dfdd20",
    "source": "docs/.index/rendered/traceability.md",
    "title": "Traceability Index",
    "truth_state": "current",
@@ -290,6 +290,16 @@
    "title": "PR #259",
    "truth_state": "not tracked",
    "wiki_key": "pr/259"
+  },
+  {
+   "frozen": false,
+   "page_name": "PR-261",
+   "render": "as-is",
+   "render_hash": "8d6efa461cb3",
+   "source": "docs/.index/rendered/prs/261.md",
+   "title": "PR #261",
+   "truth_state": "not tracked",
+   "wiki_key": "pr/261"
   },
   {
    "frozen": false,
@@ -5715,7 +5725,7 @@
    "frozen": false,
    "page_name": "Ticket-01MAJPK53J5JSAV23Z99S62V4Y",
    "render": "as-is",
-   "render_hash": "d2439be7aad5",
+   "render_hash": "2c2353bba939",
    "source": "docs/.index/rendered/tickets/01MAJPK53J5JSAV23Z99S62V4Y.md",
    "title": "ci_local: test files that run at once clash over __pycache__",
    "truth_state": "done",
