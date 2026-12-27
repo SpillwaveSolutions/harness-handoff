@@ -45,6 +45,10 @@ def from_0_25_3(rows):
             for row in rows]
 
 
+def dumps(value):
+    return json.dumps(value, sort_keys=True)
+
+
 def read_rows(path):
     with open(path, encoding="utf-8") as fh:
         return [json.loads(line) for line in fh]
@@ -128,6 +132,18 @@ class TestTheOldestCopies(Logs):
             self.assertEqual(self.conflicts(again), [TITLE])
             again = self.compacted(again, 500)
             self.assertEqual(self.conflicts(again, [copy]), [TITLE])
+
+    def test_counted_copies_are_hidden_one_by_one(self):
+        """One of two equal conflicts was cleared here. The other is new."""
+        rows = self.compacted([self.create, event(5, "conflict", **TITLE)], 20)
+        rows = self.compacted(rows + [event(50, "update", title="c")], 100)
+        copies = [oldest(60000 + n, TITLE, equal_before=n % 2) for n in range(4)]
+        self.assertEqual(self.conflicts(rows, copies[:1]), [])
+        self.assertEqual(self.conflicts(rows, copies[:2]), [TITLE])
+        self.assertEqual(self.conflicts(rows, copies), [TITLE])
+        rows = self.compacted(rows + copies, 200)
+        self.assertEqual(self.conflicts(rows), [TITLE])
+        self.assertEqual(self.conflicts(rows, copies), [TITLE])
 
     def test_a_copy_with_no_newer_one_beside_it_counts(self):
         rows = from_0_25_3(self.compacted([self.create], 20))
@@ -310,6 +326,48 @@ class TestTwoWritesThatDisagree(Logs):
                 self.assertEqual(self.item(rows), want)
                 self.assertEqual(self.item(rows, mine), want)
 
+    def test_an_older_copy_joins_the_open_conflict_without_replaced_sides(self):
+        """0.25.1 and 0.25.2 wrote combine copies that name no place. One comes
+        back with a side that was replaced since, and one that is new here."""
+        old = self.compacted([self.create, self.ann, self.bob], 100)
+        again = self.write_of(110, "ann's second", "ann", self.ann["ev"])
+        rows = self.compacted(old + [again], 200)
+        open_now = self.conflicts(rows)[0]
+
+        def copy(*sides, **more):
+            return oldest(60000, dict(open_now, values=list(sides)), **more)
+        ann, cid = ({"value": w["set"]["title"], "by": w["actor"], "at": w["ts"],
+                     "ev": w["ev"]} for w in (self.ann, self.cid))
+        late = copy(ann, cid)
+        want = ["bob's", "ann's second", "cid's"]
+        for ms in (1000, 1100):
+            self.assertEqual(self.values(rows, [late]), want)
+            rows = self.compacted(rows + [late], ms)
+            self.assertEqual(self.values(rows), want)
+        # Resolved, only a side that nobody has seen is open.
+        choice = dict(event(1200, "update", title="c"), resolves={"title": "ok"})
+        rows = self.compacted(rows + [choice], 1300)
+        self.assertEqual(self.values(rows, [late]), [])
+        new = dict(cid, ev=at(21), value="new")
+        self.assertEqual(self.values(rows, [copy(ann, new)]), ["new"])
+        self.assertEqual(self.values(self.compacted(rows + [copy(ann, new)], 1400)),
+                         ["new"])
+
+    def test_two_older_copies_of_one_field_become_one_conflict(self):
+        """Also with no newer snapshot, and with a side that has no id."""
+        def copy(ms, *sides):
+            return oldest(ms, {"field": "title", "kind": "combine", "base": "I",
+                               "base_ev": self.create["ev"], "values": list(sides)})
+        a, b = ({"value": v, "ev": at(n)} for v, n in (("a", 3), ("b", 4)))
+        rows = [self.create, copy(5, a, None), copy(6, b, {"value": "x"})]
+        want = [a, None, b, {"value": "x"}]
+        for ms in (100, 200):
+            self.assertEqual(
+                sorted(map(dumps, self.conflicts(rows)[0]["values"])),
+                sorted(map(dumps, want)))
+            self.assertEqual(len(self.conflicts(rows)), 1)
+            rows = self.compacted(rows, ms)
+
     def test_a_side_that_is_not_an_object_does_not_stop_the_fold(self):
         for values in ([None], [None, {"ev": at(3), "value": "x"}], None, "x"):
             odd = event(5, "conflict", field="title", kind="combine", values=values)
@@ -332,6 +390,16 @@ class TestWhatACompactionWrites(Logs):
             rows = self.compacted(rows, ms)
             self.assertEqual([row["conflict_id"] for row in rows
                               if row["op"] == "conflict"], [raw["ev"]])
+
+    def test_a_conflict_with_no_id_stops_the_compaction(self):
+        rows = [self.create, event(5, "conflict", **TITLE)]
+        self.write(rows)
+        with mock.patch("fold.FoldResult.conflict_ids", lambda *a: []), \
+                mock.patch("sys.stderr") as err, self.assertRaises(SystemExit):
+            compact(self.todo, self.done)
+        self.assertIn("has no id", "".join(
+            call.args[0] for call in err.write.call_args_list))
+        self.assertEqual(self.read(), rows)
 
     def test_a_compaction_that_would_lose_what_is_settled_stops(self):
         rows = [self.create, event(5, "conflict", **TITLE),

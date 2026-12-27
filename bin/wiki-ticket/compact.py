@@ -87,7 +87,12 @@ def _item_events(result, item, through=None, not_done_at=""):
     events[0]["settled"] = sorted(result.settled.get(iid, ()))
     for c in item.get("_conflicts") or []:
         copy = _conflict_event(item, c)
-        copy["conflict_id"] = (result.conflict_ids(iid, c) or [copy["ev"]])[0]
+        ids = result.conflict_ids(iid, c)
+        if not ids:     # a new id would lose track of the conflict in a merge
+            print(f"compact: an open conflict of {iid} has no id; "
+                  "aborted; logs untouched", file=sys.stderr)
+            raise SystemExit(1)
+        copy["conflict_id"] = ids[0]
         if through:
             copy["through"] = through   # its place in the fold (fold.position)
         events.append(copy)

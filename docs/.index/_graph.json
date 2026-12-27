@@ -8756,6 +8756,11 @@
    "status": "todo",
    "title": "Keep both branches' field changes when each compacted the same item"
   },
+  "item/01MAWH4KTZ6JT39SQ04DRXX7RB": {
+   "doc_type": "item",
+   "status": "todo",
+   "title": "Decide whether the list of closed conflicts in a snapshot needs a limit"
+  },
   "plan/2026-07-17_worklog-core_plan": {
    "doc_type": "plan",
    "source": "docs/plans/2026-07-17_worklog-core_plan.md",

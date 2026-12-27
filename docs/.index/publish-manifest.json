@@ -1,5 +1,5 @@
 {
- "git_hash": "bd63394",
+ "git_hash": "92354af",
  "pages": [
   {
    "frozen": false,
@@ -45,7 +45,7 @@
    "frozen": false,
    "page_name": "Index-Traceability",
    "render": "as-is",
-   "render_hash": "3e890a43e42c",
+   "render_hash": "c9ef53e404db",
    "source": "docs/.index/rendered/traceability.md",
    "title": "Traceability Index",
    "truth_state": "current",
@@ -5792,6 +5792,16 @@
    "wiki_key": "item/01MAWF2TD57G5TD5BSA8ZF9ZY3"
   },
   {
+   "frozen": false,
+   "page_name": "Ticket-01MAWH4KTZ6JT39SQ04DRXX7RB",
+   "render": "as-is",
+   "render_hash": "ac2ec618d226",
+   "source": "docs/.index/rendered/tickets/01MAWH4KTZ6JT39SQ04DRXX7RB.md",
+   "title": "Decide whether the list of closed conflicts in a snapshot needs a limit",
+   "truth_state": "open",
+   "wiki_key": "item/01MAWH4KTZ6JT39SQ04DRXX7RB"
+  },
+  {
    "banner": "> **Current** : this is the living version. Historical snapshots are linked from [[Index-Releases]].",
    "frozen": false,
    "page_name": "ADR-0001-event-log-fold-union-merge",
@@ -6788,13 +6798,13 @@
    "wiki_key": "plugin-guide"
   },
   {
-   "banner": "> **Current** : this is the living version; regenerated at 2026-12-27T19:19:18Z. Historical snapshots are linked from [[Index-Releases]].",
+   "banner": "> **Current** : this is the living version; regenerated at 2026-12-27T19:55:14Z. Historical snapshots are linked from [[Index-Releases]].",
    "frozen": false,
    "page_name": "Roadmap",
    "render": "doc+banner",
-   "render_hash": "7848fbcfa06b",
+   "render_hash": "ef44e0b917e1",
    "source": "docs/roadmap.md",
-   "source_hash": "0fa59de1f61b",
+   "source_hash": "575e87bcc56c",
    "title": "Roadmap",
    "truth_state": "current",
    "wiki_key": "roadmap"
@@ -7308,9 +7318,9 @@
    "frozen": false,
    "page_name": "Worklog-Spec",
    "render": "doc+banner",
-   "render_hash": "c5e5ec2a97fd",
+   "render_hash": "13535eb94d56",
    "source": "docs/worklog-spec.md",
-   "source_hash": "e59f2cb2b13b",
+   "source_hash": "de4e63326e50",
    "title": "Worklog: Visible-WIP Work Tracking Spec",
    "truth_state": "current",
    "wiki_key": "spec"
