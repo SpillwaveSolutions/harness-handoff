@@ -16,6 +16,7 @@ from unittest import mock
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "bin", "wiki-ticket"))
 import ulid  # noqa: E402
+import compact as compact_module  # noqa: E402
 from compact import check_resurrection, compact, merge_rescue  # noqa: E402
 from fold import fold  # noqa: E402
 
@@ -44,6 +45,11 @@ def from_0_25_3(rows):
             for row in rows]
 
 
+def read_rows(path):
+    with open(path, encoding="utf-8") as fh:
+        return [json.loads(line) for line in fh]
+
+
 class Logs(unittest.TestCase):
     def setUp(self):
         tmp = tempfile.TemporaryDirectory()
@@ -59,11 +65,7 @@ class Logs(unittest.TestCase):
                 fh.writelines(json.dumps(row) + "\n" for row in lines)
 
     def read(self):
-        rows = []
-        for path in (self.todo, self.done):
-            with open(path, encoding="utf-8") as fh:
-                rows += [json.loads(line) for line in fh]
-        return rows
+        return read_rows(self.todo) + read_rows(self.done)
 
     def compacted(self, rows, ms):
         """The lines after a compaction at `ms`. Another item changes just
@@ -110,6 +112,22 @@ class TestTheOldestCopies(Logs):
                 with self.subTest(copy=name, before_compaction=ms):
                     self.assertEqual(self.conflicts(rows, [copy]), [])
                 rows = self.compacted(rows + [copy], ms)
+
+    def test_a_copy_that_no_compaction_saw_does_not_reopen_the_conflict(self):
+        """It comes back for the first time after later compactions."""
+        rows = [self.create, event(5, "conflict", **TITLE)]
+        rows = self.compacted(rows, 20) + [event(50, "update", title="c")]
+        for copy in (oldest(60000, TITLE), oldest(60000, TITLE, equal_before=0)):
+            now = rows
+            for ms in (100, 200, 300):
+                with self.subTest(copy=copy.get("equal_before"), before=ms):
+                    self.assertEqual(self.conflicts(now, [copy]), [])
+                now = self.compacted(now, ms)
+            # The same conflict can be recorded again, and compacted.
+            again = now + [event(400, "conflict", **TITLE)]
+            self.assertEqual(self.conflicts(again), [TITLE])
+            again = self.compacted(again, 500)
+            self.assertEqual(self.conflicts(again, [copy]), [TITLE])
 
     def test_a_copy_with_no_newer_one_beside_it_counts(self):
         rows = from_0_25_3(self.compacted([self.create], 20))
@@ -272,6 +290,101 @@ class TestTwoWritesThatDisagree(Logs):
         rows = self.compacted(rows + [choice], 300)
         self.assertEqual(self.values(rows, old), [])
         self.assertEqual(self.item(rows, old)["title"], "chosen")
+
+
+    def test_one_update_can_disagree_on_two_fields(self):
+        """Resolving one field closes that conflict and leaves the other."""
+        base = {"title": self.create["ev"], "priority": self.create["ev"]}
+        both = [dict(event(ms, "update", actor=who, title=who, priority=p), base=base)
+                for ms, who, p in ((10, "ann", "P1"), (11, "bob", "P2"))]
+        choice = dict(event(20, "update", title="c"), resolves={"title": "ok"})
+        for open_at, resolved_at in ((100, 200), (200, 100)):
+            with self.subTest(open_compacts_at=open_at):
+                mine = self.compacted([self.create] + both, open_at)
+                theirs = self.compacted([self.create] + both + [choice], resolved_at)
+                self.assertEqual(self.fields(mine, theirs), ["priority"])
+                self.assertEqual(self.fields(theirs, mine), ["priority"])
+                want = self.item(mine, theirs)
+                self.assertEqual(want["title"], "c")
+                rows = self.compacted(mine + theirs, 1000)
+                self.assertEqual(self.item(rows), want)
+                self.assertEqual(self.item(rows, mine), want)
+
+    def test_a_side_that_is_not_an_object_does_not_stop_the_fold(self):
+        for values in ([None], [None, {"ev": at(3), "value": "x"}], None, "x"):
+            odd = event(5, "conflict", field="title", kind="combine", values=values)
+            rows = [self.create, odd, event(6, "update", status="blocked")]
+            with self.subTest(values=values):
+                self.assertEqual(self.item(rows)["status"], "blocked")
+                want = self.conflicts(rows)
+                self.assertEqual(len(want), 1)
+                rows = self.compacted(rows, 100)
+                self.assertEqual(self.conflicts(rows), want)
+                self.assertEqual(
+                    len(self.conflicts(rows, self.compacted(rows, 200))), 1)
+
+
+class TestWhatACompactionWrites(Logs):
+    def test_a_conflict_keeps_its_id_through_every_compaction(self):
+        raw = event(5, "conflict", **TITLE)
+        rows = [self.create, raw]
+        for ms in (100, 200, 300):
+            rows = self.compacted(rows, ms)
+            self.assertEqual([row["conflict_id"] for row in rows
+                              if row["op"] == "conflict"], [raw["ev"]])
+
+    def test_a_compaction_that_would_lose_what_is_settled_stops(self):
+        rows = [self.create, event(5, "conflict", **TITLE),
+                event(6, "update", title="c")]
+        self.write(rows)
+        real = compact_module._snapshot
+        with mock.patch.object(compact_module, "_item_events",
+                               lambda result, item, *a: [real(item, *a)]), \
+                mock.patch("sys.stderr") as err, self.assertRaises(SystemExit):
+            compact(self.todo, self.done)
+        self.assertIn("settled conflicts were not preserved",
+                      "".join(call.args[0] for call in err.write.call_args_list))
+        self.assertEqual(self.read(), rows)
+
+    def settled_apart(self, status):
+        """Two snapshots of the item that say the same but for `settled`. The
+        one that names the closed conflict is in done.jsonl or the archive."""
+        shared = event(5, "conflict", **TITLE)
+        rows = self.compacted([self.create, shared, event(6, "update", title="I"),
+                               event(7, "update", status=status)], 100)
+        knows = next(row for row in rows
+                     if row["op"] == "snapshot" and row["item"] == "I")
+        self.assertIn(shared["ev"], knows["settled"])
+        return shared, knows, dict(knows, ev=at(101), settled=[])
+
+    def test_an_idle_log_is_written_again_to_keep_what_is_settled(self):
+        """Step 6 drops the lines of an open item from done.jsonl."""
+        shared, knows, bare = self.settled_apart("blocked")
+        self.write([bare])
+        with open(self.done, "w", encoding="utf-8") as fh:
+            fh.write(json.dumps(knows) + "\n")
+        compact(self.todo, self.done)
+        self.assertNotIn("I", [row.get("item") for row in read_rows(self.done)])
+        self.assertIn(shared["ev"], fold([self.todo]).settled["I"])
+
+    def test_a_closed_item_is_written_again_when_only_settled_changed(self):
+        shared, knows, bare = self.settled_apart("cancelled")
+        # The line that knows is in todo.jsonl, which is rewritten.
+        self.write([knows, event(900, "create", item="O", status="todo")])
+        with open(self.done, "w", encoding="utf-8") as fh:
+            fh.write(json.dumps(bare) + "\n")
+        compact(self.todo, self.done)
+        self.assertIn(shared["ev"], fold([self.done]).settled["I"])
+        size = len(read_rows(self.done))
+        self.write_more(event(950, "create", item="P", status="todo"))
+        compact(self.todo, self.done)
+        self.assertEqual(
+            len([r for r in read_rows(self.done) if r.get("item") == "I"]), 2)
+        self.assertEqual(len(read_rows(self.done)), size + 1)   # the watermark
+
+    def write_more(self, row):
+        with open(self.todo, "a", encoding="utf-8") as fh:
+            fh.write(json.dumps(row) + "\n")
 
 
 class TestTheMergeCommands(Logs):
