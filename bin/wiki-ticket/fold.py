@@ -58,13 +58,27 @@ Close results (O-004). `close_results` holds what each close rested on, and
 With 1 and 5 a stamped snapshot adds nothing, so compaction does not change
 what the audit reads.
 
+Open conflicts across compactions. A compaction writes each open conflict of
+an item again, as a copy beside the item's snapshot.
+  1. A conflict keeps one id through every copy: the `ev` of the event that
+     recorded it, which a copy carries as `conflict_id`. The sides of a combine
+     conflict have ids of their own, the `ev` of each write.
+  2. A snapshot lists in `settled` the ids that its history has closed. When it
+     replaces an earlier snapshot, a conflict of that one that is not in
+     `settled` came from a branch it never saw, and stays open. Two branches
+     can each compact an item, and neither loses its conflict.
+  3. A snapshot from 0.25.3 or before has no `settled`. It cannot say what it
+     has closed, so between it and another snapshot nothing is carried over.
+  4. A later snapshot that has a conflict open wins over an earlier one that
+     settled it: the write that closed it is not in the state that stands.
+
 Every branch of the fold that can change a status calls `_update_close_entries`
 and `_note_not_done`. A new op that can change one must call them too.
 """
 
 import json
 import sys
-from typing import Any, Dict, Iterable, List, Optional, Tuple
+from typing import Any, Dict, Iterable, Iterator, List, Optional, Set, Tuple
 
 SET_VALUED = ("labels", "depends_on")
 OPEN_STATUSES = ("todo", "in_progress", "blocked")
@@ -122,6 +136,26 @@ class FoldResult:
         self.origin: Dict[str, str] = {}
         # item -> where the last event stood that left it not done.
         self.not_done_at: Dict[str, str] = {}
+        # Open conflicts (top of this file). item -> (conflict, its id) for each
+        # conflict recorded; item -> the ids that are closed; item -> what its
+        # latest snapshot has open; the items whose latest snapshot says what
+        # it settled.
+        self.recorded: Dict[str, List[Tuple[Dict[str, Any], str]]] = {}
+        self.settled: Dict[str, Set[str]] = {}
+        self.placed: Dict[str, List[Dict[str, Any]]] = {}
+        self.says_settled: Set[str] = set()
+
+    def conflict_ids(self, iid: str, conflict: Dict[str, Any]) -> List[str]:
+        """The ids of one open conflict of the item: one for each side of a
+        combine conflict, else one."""
+        if conflict.get("kind") == COMBINE:
+            return _side_ids(conflict)
+        return [cid for known, cid in self.recorded.get(iid, ())
+                if known is conflict]
+
+    def open_conflict_ids(self, iid: str) -> Set[str]:
+        return {cid for c in (self.items.get(iid) or {}).get("_conflicts") or ()
+                for cid in self.conflict_ids(iid, c)}
 
     def head(self, iid: str, field: str) -> Optional[str]:
         """The `ev` a write of this field should name as its base.
@@ -265,10 +299,19 @@ def position(ev: Dict[str, Any]) -> Tuple[str, int]:
     return (ev["ev"], 1)
 
 
+def is_placed_copy(ev: Dict[str, Any]) -> bool:
+    """True for a copy of an open conflict that names its conflict and its
+    place. It belongs to its snapshot, so the watermark spares both: a branch
+    that compacted earlier than the other side's last event wrote it."""
+    return ev.get("op") == "conflict" and bool(ev.get("through")) \
+        and isinstance(ev.get("conflict_id"), str)
+
+
 def apply_watermark(events: List[Dict[str, Any]], result: FoldResult) -> List[Dict[str, Any]]:
     """Step 4: drop everything the compactor already folded into a snapshot.
 
-    Snapshots are exempt -- they carry the state those events produced.
+    Snapshots are exempt -- they carry the state those events produced. So are
+    the copies of open conflicts that belong to them (is_placed_copy).
 
     The rule is PER ITEM, and that is the whole point (#284). The global
     watermark this used to apply was `max_ev` over the log the compaction
@@ -311,7 +354,7 @@ def apply_watermark(events: List[Dict[str, Any]], result: FoldResult) -> List[Di
     for e in events:
         if e["op"] == "compact":
             continue
-        if e["op"] == "snapshot":
+        if e["op"] == "snapshot" or is_placed_copy(e):
             kept.append(e)
             continue
         iid = e.get("item")
@@ -658,6 +701,101 @@ def _combine_update(result: "FoldResult", item: Dict[str, Any],
     return out
 
 
+def _side_ids(conflict: Dict[str, Any]) -> List[str]:
+    return [side["ev"] for side in conflict.get("values") or []
+            if isinstance(side.get("ev"), str)]
+
+
+def _noting_settled(events: Iterable[Dict[str, Any]],
+                    result: FoldResult) -> Iterator[Dict[str, Any]]:
+    """Each event, and after the fold applied it, note the conflicts that it
+    closed. This sees every way to close one. A snapshot closes none: it says
+    itself what is settled."""
+    for ev in events:
+        was_open = result.open_conflict_ids(ev["item"])
+        yield ev
+        if was_open and ev["op"] != "snapshot":
+            gone = was_open - result.open_conflict_ids(ev["item"])
+            result.settled.setdefault(ev["item"], set()).update(gone)
+
+
+def _carry_conflicts(result: FoldResult, item: Dict[str, Any],
+                     ev: Dict[str, Any], before: Dict[str, Any]) -> None:
+    """Keep the conflicts of `before` that the snapshot `ev` never saw (rule 2
+    of open conflicts, top of this file)."""
+    iid = item["id"]
+    settled = result.settled.setdefault(iid, set())
+    said = ev.get("settled")
+    knows = isinstance(said, list)
+    if knows:
+        settled.update(cid for cid in said if isinstance(cid, str))
+    carried = []
+    if knows and iid in result.says_settled:
+        for conflict in before.get("_conflicts") or []:
+            if conflict.get("kind") == COMBINE:
+                sides = [side for side in conflict.get("values") or []
+                         if side.get("ev") not in settled]
+                if sides:
+                    carried.append(dict(conflict, values=sides))
+            elif not settled.intersection(result.conflict_ids(iid, conflict)):
+                carried.append(conflict)
+    if carried:
+        item["_conflicts"] = carried
+    result.placed[iid] = list(carried)
+    (result.says_settled.add if knows else result.says_settled.discard)(iid)
+
+
+def _record_conflict(result: FoldResult, item: Dict[str, Any],
+                     ev: Dict[str, Any]) -> None:
+    """Apply a `conflict` event: a new conflict, or a compaction's copy of one."""
+    iid, conflict = item["id"], ev.get("set") or {}
+    cid = ev["conflict_id"] if isinstance(ev.get("conflict_id"), str) else ev["ev"]
+    recorded = item.get("_conflicts") or []
+    if ev.get("actor") == "compactor":
+        settled = result.settled.setdefault(iid, set())
+        is_open = result.open_conflict_ids(iid)
+        combine = conflict.get("kind") == COMBINE
+        ids = set(_side_ids(conflict) if combine else [cid])
+        if ev.get("through"):
+            # Its snapshot has it open, so nothing that stands has settled it.
+            settled.difference_update(ids)
+            result.placed.setdefault(iid, []).append(conflict)
+            # The same conflict, carried over from an earlier snapshot. This
+            # copy takes its place, last, so that the latest snapshot decides
+            # the order. One combine conflict per field: when both sides of a
+            # merge had writes that disagree, it lists them all.
+            others = [c for c in recorded if (
+                c.get("kind") == COMBINE and c.get("field") == conflict.get("field")
+                if combine else cid in result.conflict_ids(iid, c))]
+            if combine and others:
+                conflict = dict(conflict, values=(conflict.get("values") or []) + [
+                    side for c in others for side in c.get("values") or []
+                    if side.get("ev") not in ids])
+            item["_conflicts"] = [c for c in recorded
+                                  if not any(c is other for other in others)]
+        else:
+            # A copy from 0.25.2 or before does not name its place, so a merge
+            # can bring it back beside the copies of a later compaction. Those
+            # hold every equal conflict, so it adds none, also when a write
+            # has cleared them since. With no such copy it is the only record,
+            # and each one counts. `equal_before`, which main wrote for a
+            # while, says how many equal conflicts stood before it.
+            before = ev.get("equal_before")
+            placed = result.placed.get(iid, []).count(conflict)
+            if "equal_before" in ev:
+                known = max(placed, recorded.count(conflict)) > (
+                    before if isinstance(before, int) else 0)
+            else:
+                known = placed > 0
+            if ids and ids <= is_open | settled:
+                return
+            if known:
+                settled.add(cid)    # the same line can come back once more
+                return
+    item.setdefault("_conflicts", []).append(conflict)
+    result.recorded.setdefault(iid, []).append((conflict, cid))
+
+
 def fold(paths: Iterable[str] = ("todo.jsonl", "done.jsonl")) -> FoldResult:
     result = FoldResult()
     return fold_events(read_lines(paths, result), result)
@@ -667,7 +805,8 @@ def fold_events(events: Iterable[Dict[str, Any]],
                 result: Optional[FoldResult] = None) -> FoldResult:
     """The fold of events already read, in any order."""
     result = result or FoldResult()
-    for ev in apply_watermark(dedupe_and_sort(events, result), result):
+    kept = apply_watermark(dedupe_and_sort(events, result), result)
+    for ev in _noting_settled(kept, result):
         iid, op = ev["item"], ev["op"]
         known = iid in result.items
         if op != "snapshot":
@@ -676,12 +815,14 @@ def fold_events(events: Iterable[Dict[str, Any]],
         if op == "snapshot":
             # Replaces state entirely -- it IS the fold of everything below the
             # watermark. Never merge into what's already there, except the
-            # results of closes, which are a record and not state.
+            # results of closes, which are a record and not state, and the
+            # open conflicts of a branch that this snapshot never saw.
             # A snapshot of a done item says when it was last not done.
             result.not_done_at[iid] = max(result.not_done_at.get(iid, ""),
                                           last_not_done(ev))
-            item = _from_snapshot(ev, result.items.get(iid) or {},
-                                  result.not_done_at[iid])
+            before = result.items.get(iid) or {}
+            item = _from_snapshot(ev, before, result.not_done_at[iid])
+            _carry_conflicts(result, item, ev, before)
             result.items[iid] = item
             _note_not_done(result, item, ev)
             result.origin[iid] = ev["ev"]
@@ -715,17 +856,7 @@ def fold_events(events: Iterable[Dict[str, Any]],
         item = result.items[iid]
 
         if op == "conflict":
-            recorded = item.setdefault("_conflicts", [])
-            conflict = ev.get("set") or {}
-            # An older copy does not name its place, so a merge can bring it
-            # back beside the copy of a later compaction. `equal_before` says
-            # how many equal conflicts stood before it. The oldest lack that.
-            if ev.get("actor") == "compactor" and not ev.get("through"):
-                before = ev.get("equal_before")
-                if recorded.count(conflict) > (
-                        before if isinstance(before, int) else 0):
-                    continue
-            recorded.append(conflict)
+            _record_conflict(result, item, ev)
             continue  # records disagreement; changes no state
 
         if op == "close":

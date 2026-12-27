@@ -1,5 +1,5 @@
 {
- "git_hash": "de04335",
+ "git_hash": "bd63394",
  "pages": [
   {
    "frozen": false,
@@ -45,7 +45,7 @@
    "frozen": false,
    "page_name": "Index-Traceability",
    "render": "as-is",
-   "render_hash": "49a7aa3dcc03",
+   "render_hash": "7adb92fe0f30",
    "source": "docs/.index/rendered/traceability.md",
    "title": "Traceability Index",
    "truth_state": "current",
@@ -5752,6 +5752,36 @@
    "wiki_key": "item/01MAMMQS53NMJFSJ8MRKT91T1G"
   },
   {
+   "frozen": false,
+   "page_name": "Ticket-01MAWDEFFRKP7K3ZADWF8G2S4V",
+   "render": "as-is",
+   "render_hash": "406d956b362b",
+   "source": "docs/.index/rendered/tickets/01MAWDEFFRKP7K3ZADWF8G2S4V.md",
+   "title": "Keep both of two equal conflicts from the oldest log copies",
+   "truth_state": "in-progress",
+   "wiki_key": "item/01MAWDEFFRKP7K3ZADWF8G2S4V"
+  },
+  {
+   "frozen": false,
+   "page_name": "Ticket-01MAWDEFM276BMH06G1MRA3HBB",
+   "render": "as-is",
+   "render_hash": "e16fb74e1c38",
+   "source": "docs/.index/rendered/tickets/01MAWDEFM276BMH06G1MRA3HBB.md",
+   "title": "Keep a cleared conflict closed when a merge brings old lines back",
+   "truth_state": "in-progress",
+   "wiki_key": "item/01MAWDEFM276BMH06G1MRA3HBB"
+  },
+  {
+   "frozen": false,
+   "page_name": "Ticket-01MAWDEFPWFVACRRK6R6H8CFRP",
+   "render": "as-is",
+   "render_hash": "8baded945556",
+   "source": "docs/.index/rendered/tickets/01MAWDEFPWFVACRRK6R6H8CFRP.md",
+   "title": "Keep both branches' conflicts when each compacted the same item",
+   "truth_state": "in-progress",
+   "wiki_key": "item/01MAWDEFPWFVACRRK6R6H8CFRP"
+  },
+  {
    "banner": "> **Current** : this is the living version. Historical snapshots are linked from [[Index-Releases]].",
    "frozen": false,
    "page_name": "ADR-0001-event-log-fold-union-merge",
@@ -6748,13 +6778,13 @@
    "wiki_key": "plugin-guide"
   },
   {
-   "banner": "> **Current** : this is the living version; regenerated at 2026-12-24T18:36:54Z. Historical snapshots are linked from [[Index-Releases]].",
+   "banner": "> **Current** : this is the living version; regenerated at 2026-12-27T18:50:44Z. Historical snapshots are linked from [[Index-Releases]].",
    "frozen": false,
    "page_name": "Roadmap",
    "render": "doc+banner",
-   "render_hash": "d340e81d79e4",
+   "render_hash": "eb5ef82e1152",
    "source": "docs/roadmap.md",
-   "source_hash": "a42f1f97ff28",
+   "source_hash": "c20fd0b56953",
    "title": "Roadmap",
    "truth_state": "current",
    "wiki_key": "roadmap"
@@ -7268,9 +7298,9 @@
    "frozen": false,
    "page_name": "Worklog-Spec",
    "render": "doc+banner",
-   "render_hash": "293e724947eb",
+   "render_hash": "fb96e3bbf9c8",
    "source": "docs/worklog-spec.md",
-   "source_hash": "4e6f5add225f",
+   "source_hash": "a23670794840",
    "title": "Worklog: Visible-WIP Work Tracking Spec",
    "truth_state": "current",
    "wiki_key": "spec"

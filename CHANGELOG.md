@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased
+
+Three fixes to how the work log tracks open conflicts. The new lines carry two extra fields, `settled` and `conflict_id`, which older versions ignore. Do not mix versions: a compaction by an older version drops them, and then these fixes do not apply to what it wrote.
+
+- **Two branches that each compact the same item keep both conflicts.** After the merge, the later snapshot replaced the earlier one, and the conflict that only the other branch had was gone. A snapshot now lists the conflicts that its history has closed, so one that it never saw stays open. When both branches had updates that disagree on one field, the merged conflict lists every value. Both compactions must be from this version. If one branch cleared a conflict and the other branch's snapshot stands after the merge, the conflict is open again, because the value that cleared it is not in that snapshot. (01MAWDEFPWFVACRRK6R6H8CFRP)
+- **A cleared conflict stays cleared when a merge brings old log lines back.** A copy from 0.25.2 or before opened it again. (01MAWDEFM276BMH06G1MRA3HBB)
+- **Two equal open conflicts from the oldest logs stay two.** The fold dropped the second copy, which does not say how many equal ones stood before it. (01MAWDEFFRKP7K3ZADWF8G2S4V)
+- **The merge check and `merge-rescue` leave the copies of open conflicts alone.** The check reported a copy as a line that came back, and the rescue gave it a new id with no place. (01MAWDEFPWFVACRRK6R6H8CFRP)
+
 ## 0.25.3 — 2026-12-23
 
 A branch's change to an open item no longer disappears when `main` compacts its log several times before the merge. Every version since 0.19 has this bug. This release also adds `worklog audit`, and a setting that keeps publishes away from hand-written wiki pages.
