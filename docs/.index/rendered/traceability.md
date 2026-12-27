@@ -2,6 +2,9 @@
 
 _The evidence chain: plan → item → ticket → code → release, forward and backward. Generated from `docs/.index/_graph.json`; do not edit._
 
+### Keep both branches' field changes when each compacted the same item
+`01MAWF2TD57G5TD5BSA8ZF9ZY3` · status: todo
+
 ### Keep both branches' conflicts when each compacted the same item
 `01MAWDEFPWFVACRRK6R6H8CFRP` · status: in_progress
 

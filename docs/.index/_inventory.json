@@ -1701,11 +1701,11 @@
   {
    "canonical_key": "roadmap",
    "doc_type": "roadmap",
-   "generated_at": "2026-12-27T18:50:44Z",
+   "generated_at": "2026-12-27T19:19:18Z",
    "git_hash": "bd63394",
    "slug": "roadmap",
    "source": "docs/roadmap.md",
-   "source_hash": "9ecb21a9",
+   "source_hash": "7e25ff0b",
    "title": "Roadmap",
    "truth_state": "current",
    "wiki": "https://github.com/SpillwaveSolutions/wiki_ticket_sdd/wiki/Roadmap",
