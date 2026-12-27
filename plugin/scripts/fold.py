@@ -143,15 +143,18 @@ class FoldResult:
         self.origin: Dict[str, str] = {}
         # item -> where the last event stood that left it not done.
         self.not_done_at: Dict[str, str] = {}
-        # Open conflicts (top of this file). item -> id() of a conflict -> (the
-        # conflict, its own id), which also keeps the object alive; item -> the
-        # ids that are closed; item -> what its latest snapshot has open; the
-        # items whose latest snapshot says what it settled; item -> the counted
-        # copies since that snapshot, as (what it says, its number).
+        # The rest is for open conflicts (top of this file).
+        # item -> id() of a conflict -> (the conflict, its own id). Holding the
+        # conflict keeps its id() from being used again.
         self.recorded: Dict[str, Dict[int, Tuple[Dict[str, Any], str]]] = {}
+        # item -> the ids and marks of the conflicts that are closed.
         self.settled: Dict[str, Set[str]] = {}
+        # item -> the conflicts its latest snapshot has open, each one once.
         self.placed: Dict[str, List[Dict[str, Any]]] = {}
+        # The items whose latest snapshot says what it settled.
         self.says_settled: Set[str] = set()
+        # item -> the counted copies since its latest snapshot, as (what the
+        # copy says, its number).
         self.counted: Dict[str, Set[Tuple[str, int]]] = {}
 
     def conflict_ids(self, iid: str, conflict: Dict[str, Any]) -> List[str]:
@@ -712,12 +715,12 @@ def _is_combine(conflict: Any) -> bool:
     return isinstance(conflict, dict) and conflict.get("kind") == COMBINE
 
 
-def _side_id(conflict: Dict[str, Any], side: Any) -> Optional[str]:
-    """The id of one side of a combine conflict, None if it has none (a line
-    written by hand)."""
-    if isinstance(side, dict) and isinstance(side.get("ev"), str):
-        return "%s:%s" % (conflict.get("field"), side["ev"])
-    return None
+def _side_id(conflict: Dict[str, Any], side: Any) -> str:
+    """The id of one side of a combine conflict. A side with no `ev`, which
+    only a line written by hand has, goes by what it says."""
+    ev = side.get("ev") if isinstance(side, dict) else None
+    return "%s:%s" % (conflict.get("field"),
+                      ev if isinstance(ev, str) else _content_mark(side))
 
 
 def _sides(conflict: Any) -> List[Any]:
@@ -726,8 +729,7 @@ def _sides(conflict: Any) -> List[Any]:
 
 
 def _side_ids(conflict: Any) -> List[str]:
-    ids = (_side_id(conflict, side) for side in _sides(conflict))
-    return [sid for sid in ids if sid]
+    return [_side_id(conflict, side) for side in _sides(conflict)]
 
 
 def _content_mark(conflict: Any, number: int = 0) -> str:
@@ -745,10 +747,9 @@ def _with_sides_of(first: Dict[str, Any], others: List[Any]) -> Dict[str, Any]:
     for other in others:
         for side in _sides(other):
             sid = _side_id(other, side)
-            if sid in ids if sid else side in values:
-                continue
-            values.append(side)
-            ids.add(sid or "")
+            if sid not in ids:
+                values.append(side)
+                ids.add(sid)
     return dict(first, values=values)
 
 
@@ -756,7 +757,11 @@ def _noting_settled(events: Iterable[Dict[str, Any]],
                     result: FoldResult) -> Iterator[Dict[str, Any]]:
     """Each event, and after the fold applied it, note the conflicts that it
     closed. This sees every way to close one. A snapshot closes none: it says
-    itself what is settled. Nor does a `conflict` event."""
+    itself what is settled. Nor does a `conflict` event.
+
+    This works only while the fold applies each event before it asks for the
+    next one: the code after a `yield` reads what that event left. Do not put
+    these events in a list first."""
     for ev in events:
         if ev["op"] in ("snapshot", "conflict"):
             yield ev
@@ -794,7 +799,7 @@ def _carry_conflicts(result: FoldResult, item: Dict[str, Any],
             if _side_ids(conflict):
                 sides = [side for side in _sides(conflict)
                          if _side_id(conflict, side) not in settled]
-                if _side_ids(dict(conflict, values=sides)):
+                if sides:
                     carried.append(dict(conflict, values=sides))
             elif not settled.intersection(result.conflict_ids(iid, conflict)):
                 carried.append(conflict)
@@ -818,7 +823,6 @@ def _place_copy(result: FoldResult, item: Dict[str, Any],
     # Its snapshot has it open, so nothing that stands has settled it.
     result.settled.setdefault(iid, set()).difference_update(
         _side_ids(conflict) or [cid])
-    result.placed.setdefault(iid, []).append(conflict)
     recorded = item.get("_conflicts") or []
     if _is_combine(conflict):
         # When both sides of a merge had writes that disagree, list them all.
@@ -828,6 +832,8 @@ def _place_copy(result: FoldResult, item: Dict[str, Any],
     else:
         replaced = [other for other in recorded
                     if cid in result.conflict_ids(iid, other)]
+    if not replaced:    # else it was carried over, and is in there
+        result.placed.setdefault(iid, []).append(conflict)
     item["_conflicts"] = [other for other in recorded
                           if not any(other is gone for gone in replaced)]
     return conflict

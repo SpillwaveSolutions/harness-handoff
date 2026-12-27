@@ -145,6 +145,17 @@ class TestTheOldestCopies(Logs):
         self.assertEqual(self.conflicts(rows), [TITLE])
         self.assertEqual(self.conflicts(rows, copies), [TITLE])
 
+    def test_one_conflict_in_two_snapshots_hides_one_counted_copy(self):
+        """The second of two equal copies is a conflict of its own."""
+        shared = event(5, "conflict", **TITLE)
+        rows = (self.compacted([self.create, shared], 100)
+                + self.compacted([self.create, shared], 200))
+        copies = [oldest(60000 + n, TITLE, equal_before=n) for n in range(2)]
+        self.assertEqual(self.conflicts(rows), [TITLE])
+        self.assertEqual(self.conflicts(rows, copies[:1]), [TITLE])
+        self.assertEqual(self.conflicts(rows, copies[1:]), [TITLE] * 2)
+        self.assertEqual(self.conflicts(rows, copies), [TITLE] * 2)
+
     def test_a_copy_with_no_newer_one_beside_it_counts(self):
         rows = from_0_25_3(self.compacted([self.create], 20))
         self.assertEqual(self.conflicts(rows, [oldest(60, TITLE)]), [TITLE])
@@ -367,6 +378,24 @@ class TestTwoWritesThatDisagree(Logs):
                 sorted(map(dumps, want)))
             self.assertEqual(len(self.conflicts(rows)), 1)
             rows = self.compacted(rows, ms)
+
+    def test_a_side_with_no_id_joins_and_closes_like_the_others(self):
+        """Only a line edited by hand has one."""
+        rows = self.compacted([self.create, self.ann, self.bob], 100)
+        open_now = self.conflicts(rows)[0]
+        odd = {"value": "z"}
+        copy = oldest(60000, dict(open_now, values=open_now["values"] + [odd]))
+        want = ["ann's", "bob's", "z"]
+        self.assertEqual(self.values(rows, [copy]), want)
+        self.assertEqual(self.values(rows, [copy, dict(copy, ev=at(60001))]), want)
+        joined = self.compacted(rows + [copy], 200)
+        self.assertEqual(self.values(joined, [copy]), want)
+        # A branch that never saw the conflict keeps every side of it.
+        other = self.compacted([self.create, event(20, "conflict", **PRIORITY)], 300)
+        self.assertEqual(self.values(joined, other), want)
+        choice = dict(event(70000, "update", title="c"), resolves={"title": "ok"})
+        closed = self.compacted(joined + [choice], 80000)
+        self.assertEqual(self.values(closed, [copy], joined), [])
 
     def test_a_side_that_is_not_an_object_does_not_stop_the_fold(self):
         for values in ([None], [None, {"ev": at(3), "value": "x"}], None, "x"):
