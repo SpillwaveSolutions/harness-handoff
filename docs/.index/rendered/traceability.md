@@ -2,6 +2,9 @@
 
 _The evidence chain: plan → item → ticket → code → release, forward and backward. Generated from `docs/.index/_graph.json`; do not edit._
 
+### Summarize older archived checkpoints on demand
+`01MAZFNT5J8JR2PJ341D6Q9MJJ` · status: done
+
 ### Publish the v0.25.3 docs to the wiki
 `01MAMMQS53NMJFSJ8MRKT91T1G` · status: done
 - lands-in: pr/263
