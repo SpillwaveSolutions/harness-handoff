@@ -24,6 +24,10 @@ mode in this system.
 """
 import json
 import os
+from datetime import datetime, timezone
+from pathlib import Path
+import tempfile
+import html
 import calendar
 import fcntl
 import re
@@ -319,6 +323,85 @@ def _prune_archive_text(text, drop_ids, path, arriving=""):
     return "".join(kept)
 
 
+def _replace_text(path, content):
+    with tempfile.NamedTemporaryFile(dir=path.parent, delete=False, mode="w",
+                                     encoding="utf-8", newline="") as temp:
+        try:
+            if path.exists():
+                os.fchmod(temp.fileno(), path.stat().st_mode & 0o777)
+            temp.write(content)
+            temp.flush()
+            os.fsync(temp.fileno())
+            os.replace(temp.name, path)
+            directory = os.open(path.parent, os.O_RDONLY)
+            try:
+                os.fsync(directory)
+            finally:
+                os.close(directory)
+        finally:
+            Path(temp.name).unlink(missing_ok=True)
+
+
+def summarize_archive(archive_path=".work/archive.jsonl", now=None, months=2):
+    """Move old events under the compactor's lock. Publish the summary first."""
+    archive = Path(archive_path)
+    if not archive.exists():
+        return 0
+    now = now or datetime.now(timezone.utc)
+    if not 1 <= months < (now.year - 1) * 12 + now.month:
+        raise ValueError("retention months must be positive and give a valid cutoff")
+    year, month = divmod(now.year * 12 + now.month - 1 - months, 12)
+    cutoff = now.replace(year=year, month=month + 1,
+                         day=min(now.day, calendar.monthrange(year, month + 1)[1]))
+    lock = _lock_logs(archive)
+    try:
+        moved, kept = [], []
+        for line in archive.read_bytes().splitlines(keepends=True):
+            line = line.decode("utf-8")
+            if not line.strip():
+                kept.append(line)
+                continue
+            event = json.loads(line)
+            stamp = datetime.fromisoformat(event["ts"].replace("Z", "+00:00"))
+            if stamp < cutoff:
+                moved.append((event, line.strip()))
+            else:
+                kept.append(line)
+        if not moved:
+            return 0
+        summary = Path(_summary_path(archive))
+        heading = "# Worklog archive summary\n"
+        previous = summary.read_text(encoding="utf-8") if summary.exists() else heading
+        if not previous.startswith(heading):
+            raise ValueError(f"Unrecognized summary format in {summary}")
+        # A retry after the first replace sees both copies of each moved event.
+        saved = {line.strip() for line in previous.splitlines() if line.startswith("    ")}
+        additions = []
+        for event, line in moved:
+            if line in saved:
+                continue
+            saved.add(line)
+            fields = event.get("set", {})
+            label = " ".join(str(v) for v in (event.get("item", ""), fields.get("title", ""),
+                                               fields.get("status", ""), event["ts"]) if v)
+            label = html.escape(" ".join(label.splitlines()))
+            external = fields.get("external") or {}
+            tracker = external.get("url") or " ".join(str(external.get(k, "")) for k in ("system", "key")).strip()
+            if tracker:
+                label += " · " + html.escape(" ".join(tracker.splitlines()))
+            additions.append(f"\n## {label}\n\n    {line}\n")
+        if additions:
+            _replace_text(summary, previous + "".join(additions))
+        _replace_text(archive, "".join(kept))
+        return len(moved)
+    finally:
+        os.close(lock)
+
+
+def _summary_path(archive_path):
+    return os.path.join(os.path.dirname(archive_path), "archive-summary.md")
+
+
 def _raw_lines(path):
     """[(line, parsed_or_None)] for every non-blank line. Missing file = []."""
     out = []
@@ -389,7 +472,7 @@ def _verify(before, *paths):
                   file=sys.stderr)
             raise SystemExit(1)
         for line in data.decode("utf-8").splitlines():
-            if line.strip():
+            if line.strip() and not (os.path.basename(path) == "archive-summary.md" and line.startswith("#")):
                 json.loads(line)  # unparseable output -> exception -> abort
 
 
@@ -399,7 +482,7 @@ def compact(todo_path=".work/todo.jsonl", done_path=".work/done.jsonl",
     Raises SystemExit(1) on refusal or failed verification."""
     if archive_path is None:
         archive_path = _archive_path(todo_path)
-    if _git_refuses([todo_path, done_path, archive_path]):
+    if _git_refuses([todo_path, done_path, archive_path, _summary_path(archive_path)]):
         print("compact: uncommitted changes to the logs; commit first "
               "(compaction must be its own commit, spec 7)", file=sys.stderr)
         raise SystemExit(1)
@@ -412,12 +495,14 @@ def compact(todo_path=".work/todo.jsonl", done_path=".work/done.jsonl",
 
 
 def _compact_locked(todo_path, done_path, archive_path):
-    watermark = max_ev([todo_path, done_path, archive_path])  # step 2
+    summary_path = _summary_path(archive_path)
+    paths = [todo_path, done_path, archive_path, summary_path]
+    watermark = max_ev(paths)  # step 2
     if watermark is None:
         return None
-    prov = provenance_event([todo_path, done_path, archive_path])
+    prov = provenance_event(paths)
 
-    before = fold([todo_path, done_path, archive_path])      # step 1
+    before = fold(paths)      # step 1
     raw_todo = _raw_lines(todo_path)
     idle_ops = ("snapshot", "compact", "conflict")
     todo_idle = all(e is not None and e.get("op") in idle_ops
@@ -427,7 +512,7 @@ def _compact_locked(todo_path, done_path, archive_path):
     # input lines, not from the fold, because it must describe what was read
     # rather than what survived.
     per_item = {}
-    for path in (todo_path, done_path, archive_path):
+    for path in paths:
         for _line, e in _raw_lines(path):
             if e is None or e.get("op") == "compact":
                 continue
@@ -468,7 +553,7 @@ def _compact_locked(todo_path, done_path, archive_path):
     # newly-closed items not already there with identical state, plus watermark.
     # done+archive: an archived item with identical state is not "fresh", or
     # every archived item would come back into done.jsonl each active night.
-    done_before = fold([done_path, archive_path])
+    done_before = fold([done_path, archive_path, summary_path])
     done_state = {iid: _public(i) for iid, i in done_before.items.items()}
     done_conflicts = {iid: i.get("_conflicts")
                       for iid, i in done_before.items.items()}
@@ -533,7 +618,7 @@ def _compact_locked(todo_path, done_path, archive_path):
             verify_archive = tmp_archive if archive_text else None
         else:
             verify_archive = archive_path if original_archive else None
-        _verify(before, tmp_todo or todo_path, tmp_done, verify_archive)
+        _verify(before, tmp_todo or todo_path, tmp_done, verify_archive, summary_path)
     except BaseException:
         for p in (tmp_todo, tmp_done, tmp_archive):
             if p and os.path.exists(p):
@@ -582,7 +667,7 @@ def check_resurrection(todo_path, done_path, archive_path=None):
     if wm is None:
         return []  # never compacted -- nothing to resurrect
     archive_path = archive_path or _archive_path(todo_path)
-    archived = _raw_lines(archive_path) if os.path.exists(archive_path) else []
+    archived = _raw_lines(archive_path) + _raw_lines(_summary_path(archive_path))
 
     covered = {}
     for lines in list(raw.values()) + [archived]:
@@ -624,6 +709,8 @@ def check_duplicate_ownership(todo_path, done_path, archive_path=None):
     paths = [todo_path, done_path]
     if archive_path and os.path.exists(archive_path):
         paths.append(archive_path)  # an archived owner still owns its ticket
+    if archive_path:
+        paths.append(_summary_path(archive_path))
     r = fold(paths)
     problems = []
     for (system, key), owners in external_owners(r.items.values()).items():
@@ -729,7 +816,7 @@ def _closed_items(event_lists, archive_path):
             paths.append(path)
         if os.path.exists(archive_path):
             paths.append(archive_path)
-        r = fold(paths)
+        r = fold([*paths, _summary_path(archive_path)])
     finally:
         for path in paths:
             if path != archive_path:

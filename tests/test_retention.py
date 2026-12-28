@@ -4,12 +4,15 @@
 Plan: docs/plans/2026-08-30-retention.md
 Story: 01M19XRRZ2894K7XE59RX1EAY1
 """
+from datetime import datetime, timezone
+from pathlib import Path
 import contextlib
 import io
 import json
 import os
 import shutil
 import sys
+import subprocess
 import tempfile
 import time
 import unittest
@@ -73,6 +76,73 @@ class RetentionBase(unittest.TestCase):
 
     def compact(self):
         return compact(self.todo, self.done, self.archive)
+
+
+class TestManualSummary(RetentionBase):
+    now = datetime(2028, 4, 30, 12, tzinfo=timezone.utc)
+
+    def test_calendar_cutoff_retry_and_last_checkpoint(self):
+        old = self.seed_closed_snapshot("OLD", "2028-02-29T11:59:59Z")
+        old["set"]["checkpoint_history"] = [{"next": "Check archived fixture"}]
+        boundary = self.seed_closed_snapshot("BOUNDARY", "2028-02-29T12:00:00Z")
+        write_log(self.archive, [old, boundary])
+        original = Path(self.archive).read_bytes()
+        before = snap(self.paths)
+        summary = Path(self.work, "archive-summary.md")
+        self.assertEqual(compact_module.summarize_archive(self.archive, self.now), 1)
+        self.assertEqual(read_events(self.archive), [boundary])
+        self.assertEqual(snap(self.paths + [str(summary)]), before)
+        content = summary.read_bytes()
+        self.assertIn(b"Check archived fixture", content)
+        # Interrupted between publishing the summary and replacing the archive.
+        Path(self.archive).write_bytes(original)
+        self.assertEqual(compact_module.summarize_archive(self.archive, self.now), 1)
+        self.assertEqual(compact_module.summarize_archive(self.archive, self.now), 0)
+        self.assertEqual(summary.read_bytes(), content)
+        write_log(self.todo, [self.seed_open()])
+        self.compact()
+        self.assertEqual(before["OLD"], snap(self.paths + [str(summary)])["OLD"])
+
+    def test_summary_save_failure_preserves_archive(self):
+        write_log(self.archive, [self.seed_closed_snapshot("OLD", "2000-01-01T00:00:00Z")])
+        original = Path(self.archive).read_bytes()
+        with mock.patch.object(os, "replace", side_effect=OSError("disk full")):
+            with self.assertRaisesRegex(OSError, "disk full"):
+                compact_module.summarize_archive(self.archive, self.now)
+        self.assertEqual(Path(self.archive).read_bytes(), original)
+        self.assertFalse(Path(self.work, "archive-summary.md").exists())
+
+    def test_cli_serializes_with_archive_writer(self):
+        old = self.seed_closed_snapshot("OLD", iso_days_ago(45))
+        old["set"]["external"] = {"system": "jira", "key": "PROJ-4", "url": "https://tracker.example/browse/PROJ-4"}
+        recent = self.seed_closed_snapshot("RECENT", iso_days_ago(0))
+        write_log(self.archive, [old])
+        root = Path(__file__).resolve().parents[1]
+        cli = str(root / "bin/wiki-ticket/worklog")
+        lock = compact_module._lock_logs(self.todo)
+        try:
+            worker = subprocess.Popen([cli, "summarize-archive", "--months", "1"],
+                                      cwd=Path(self.work).parent, stdout=subprocess.PIPE)
+            with self.assertRaises(subprocess.TimeoutExpired):
+                worker.wait(timeout=0.2)
+            write_log(self.archive, [old, recent])
+        finally:
+            os.close(lock)
+        output, _ = worker.communicate(timeout=10)
+        self.assertEqual(worker.returncode, 0, output)
+        self.assertEqual(read_events(self.archive), [recent])
+        show = subprocess.check_output([cli, "show", "OLD"], cwd=Path(self.work).parent)
+        self.assertEqual(json.loads(show)["external"], old["set"]["external"])
+        self.assertIn("https://tracker.example/browse/PROJ-4", Path(self.work, "archive-summary.md").read_text())
+
+    def test_invalid_archive_preserved(self):
+        write_log(self.archive, [self.seed_closed_snapshot("OLD", "2000-01-01T00:00:00Z"),
+                                 self.seed_closed_snapshot("BAD", "invalid")])
+        original = Path(self.archive).read_bytes()
+        with self.assertRaises(ValueError):
+            compact_module.summarize_archive(self.archive, self.now)
+        self.assertEqual(Path(self.archive).read_bytes(), original)
+        self.assertFalse(Path(self.work, "archive-summary.md").exists())
 
 
 class TestAgeEviction(RetentionBase):

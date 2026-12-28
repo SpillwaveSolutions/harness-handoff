@@ -56,7 +56,7 @@ $(echo "$conflicted" | sed 's/^/  /')
 Resolve them, re-stage, and commit again."
 fi
 
-for f in .work/todo.jsonl .work/done.jsonl .work/archive.jsonl; do
+for f in .work/todo.jsonl .work/done.jsonl .work/archive.jsonl .work/archive-summary.md; do
   [ -f "$f" ] || continue
 
   # The trailing-newline invariant. Without it, union merge fuses the last line
@@ -68,7 +68,7 @@ for f in .work/todo.jsonl .work/done.jsonl .work/archive.jsonl; do
 import json, sys
 ok = True
 for n, line in enumerate(open(sys.argv[1]), 1):
-    if not line.strip():
+    if not line.strip() or (sys.argv[1].endswith("/archive-summary.md") and line.startswith("#")):
         continue
     try:
         ev = json.loads(line)

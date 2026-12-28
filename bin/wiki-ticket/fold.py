@@ -63,6 +63,7 @@ and `_note_not_done`. A new op that can change one must call them too.
 """
 
 import json
+import os
 import sys
 from typing import Any, Dict, Iterable, List, Optional, Tuple
 
@@ -190,7 +191,7 @@ def read_lines(paths: Iterable[str], result: FoldResult) -> List[Dict[str, Any]]
             continue
         with fh:
             for lineno, line in enumerate(fh, 1):
-                if not line.strip():
+                if not line.strip() or (os.path.basename(path) == "archive-summary.md" and line.startswith("#")):
                     continue
                 try:
                     ev = json.loads(line)
