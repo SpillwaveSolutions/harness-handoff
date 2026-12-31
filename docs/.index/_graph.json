@@ -8811,6 +8811,11 @@
    "status": "done",
    "title": "Give safe recovery steps when a compaction is not committed yet"
   },
+  "item/01MB73R4AXA37VAPJHS6TFBXZC": {
+   "doc_type": "item",
+   "status": "in_progress",
+   "title": "Make the summary recovery steps finish in every state"
+  },
   "plan/2026-07-17_worklog-core_plan": {
    "doc_type": "plan",
    "source": "docs/plans/2026-07-17_worklog-core_plan.md",

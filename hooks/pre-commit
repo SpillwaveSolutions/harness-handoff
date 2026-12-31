@@ -71,23 +71,28 @@ summary_gone() {
   fi
   # An uncommitted compaction moved entries from done.jsonl to the archive, so
   # the archive of the last commit lacks them. Then all four go back together.
-  files="$archive $summary"; before=""; after=""
+  # tests/test_retention.py runs these steps, as printed, in every state.
+  files="$archive $summary"; after=""; restore=""
   if [ -n "$(git status --porcelain -- .work/done.jsonl)" ]; then
     files=".work/todo.jsonl .work/done.jsonl $files"
-    before="
-A compaction also ran since the last commit, so all the logs must go back. Copy them first:
-  cp -R .work ../work-log-copy"
     after="
-Then record again, from the copy, each change made to the log after that compaction."
+A compaction ran since the last commit, and these steps undo it. Record again, from the copy, each change made to the log after it."
   fi
-  restore=""
   for f in $files; do
     if git cat-file -e "HEAD:$f" 2>/dev/null; then restore="$restore $f"; fi
   done
-  fail "$summary is deleted or missing. It holds the entries that left the archive.$before
-Put the files back together, then move the entries again:
-  git restore --source=HEAD --staged --worktree$restore
-  bin/wiki-ticket/worklog summarize-archive$after"
+  if [ -n "$restore" ]; then
+    restore="
+  git restore --source=HEAD --staged --worktree$restore"
+  else
+    after="
+The last commit has neither file, so nothing is restored from it. If items are missing, restore .work/done.jsonl from an earlier commit: git log -- .work/done.jsonl"
+  fi
+  # `git add -A` also drops a staged summary that no longer exists.
+  fail "$summary is deleted or missing. It holds the entries that left the archive. Copy the logs, put them back together, and move the entries again:
+  cp -R .work \"\$(mktemp -d ../work-log-copy.XXXXXX)\"$restore
+  bin/wiki-ticket/worklog summarize-archive
+  git add -A .work$after"
 }
 # --no-renames: a summary that was moved away is deleted too.
 [ -z "$(git diff --cached --no-renames --name-only --diff-filter=D -- "$summary")" ] || summary_gone

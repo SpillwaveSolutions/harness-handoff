@@ -1354,25 +1354,39 @@ git add -f .work/archive.jsonl .work/archive-summary.md
 the moved entries. The pre-commit hook refuses that commit. (`-f` is there in
 case your `.gitignore` covers the file.)
 
-If the summary gets lost before you commit, do not restore it alone: the
-committed one lacks what the last run moved. Restore both files from the last
-commit, and run the command again. The hook prints these commands when it
-finds that the summary is gone.
+#### Recover a lost summary
 
-**If a compaction also ran since the last commit** (`git status` lists
-`.work/done.jsonl`), restoring those two files drops what the compaction moved.
-Restore all the logs instead:
+**Before the commit.** The hook refuses the commit and prints the commands for
+your case. Do not restore the summary alone: the committed one lacks what the
+last run moved. The steps are:
 
-1. Copy them: `cp -R .work ../work-log-copy`.
-2. Run
-   `git restore --source=HEAD --staged --worktree .work/todo.jsonl .work/done.jsonl .work/archive.jsonl .work/archive-summary.md`.
-   Leave out a file that the last commit does not have.
-3. Run `summarize-archive` again.
-4. Record again, from the copy, each change made to the log after the
-   compaction.
+1. Copy the logs to a new folder:
+   `cp -R .work "$(mktemp -d ../work-log-copy.XXXXXX)"`.
+2. Restore `.work/archive.jsonl` and `.work/archive-summary.md` together with
+   `git restore --source=HEAD --staged --worktree`. If `git status` lists
+   `.work/done.jsonl`, a compaction also ran since the last commit. Then restore
+   `.work/todo.jsonl` and `.work/done.jsonl` in the same command. Leave out a
+   file that the last commit does not have.
+3. Run `summarize-archive` again, then `git add -A .work`.
+4. If you undid a compaction in step 2, record again, from the copy, each change
+   made to the log after it.
 
-The hook cannot detect a first summary that is gone from both the index and the
-working tree before its first commit, even if it was staged earlier. The same steps bring its entries back.
+**After the commit.** The hook cannot detect a first summary that is gone from
+both the index and the working tree before its first commit, even if it was
+staged earlier. The last commit then lacks the entries, so the steps above do
+not bring them back. Restore from the commit **before** the bad one:
+
+1. Find the commit that made the archive shorter:
+   `git log --stat -- .work/archive.jsonl .work/done.jsonl`.
+2. Copy the logs, as in step 1 above.
+3. Restore the files from its parent, `<sha>^`:
+   `git restore --source=<sha>^ --staged --worktree .work/todo.jsonl .work/done.jsonl .work/archive.jsonl`.
+   Add `.work/archive-summary.md` if that commit has it.
+4. Run `summarize-archive` again, then `git add -A .work`.
+5. Record again, from the copy, each change made to the log since `<sha>^`.
+
+In both cases, compare `worklog list --all` with the number of items you expect
+before you commit.
 
 To undo a committed `summarize-archive` on purpose, use
 `git revert --no-edit <sha>`. With `git revert --no-commit` and then

@@ -2,6 +2,9 @@
 
 _The evidence chain: plan → item → ticket → code → release, forward and backward. Generated from `docs/.index/_graph.json`; do not edit._
 
+### Make the summary recovery steps finish in every state
+`01MB73R4AXA37VAPJHS6TFBXZC` · status: in_progress
+
 ### Give safe recovery steps when a compaction is not committed yet
 `01MB72FQCPQ3RRV16PGB5P03VP` · status: done
 
