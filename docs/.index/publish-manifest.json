@@ -1,5 +1,5 @@
 {
- "git_hash": "46d2189",
+ "git_hash": "0779dcf",
  "pages": [
   {
    "frozen": false,
@@ -45,7 +45,7 @@
    "frozen": false,
    "page_name": "Index-Traceability",
    "render": "as-is",
-   "render_hash": "a9eab7dbf579",
+   "render_hash": "da26d854a5bd",
    "source": "docs/.index/rendered/traceability.md",
    "title": "Traceability Index",
    "truth_state": "current",
@@ -5895,10 +5895,10 @@
    "frozen": false,
    "page_name": "Ticket-01MB72FQCPQ3RRV16PGB5P03VP",
    "render": "as-is",
-   "render_hash": "a55abbd0bd75",
+   "render_hash": "93c7702f9195",
    "source": "docs/.index/rendered/tickets/01MB72FQCPQ3RRV16PGB5P03VP.md",
    "title": "Give safe recovery steps when a compaction is not committed yet",
-   "truth_state": "in-progress",
+   "truth_state": "done",
    "wiki_key": "item/01MB72FQCPQ3RRV16PGB5P03VP"
   },
   {
@@ -6898,13 +6898,13 @@
    "wiki_key": "plugin-guide"
   },
   {
-   "banner": "> **Current** : this is the living version; regenerated at 2026-12-31T22:10:48Z. Historical snapshots are linked from [[Index-Releases]].",
+   "banner": "> **Current** : this is the living version; regenerated at 2026-12-31T22:11:32Z. Historical snapshots are linked from [[Index-Releases]].",
    "frozen": false,
    "page_name": "Roadmap",
    "render": "doc+banner",
-   "render_hash": "6edbf7b27358",
+   "render_hash": "77e172bfeeea",
    "source": "docs/roadmap.md",
-   "source_hash": "67c3afede884",
+   "source_hash": "ad051b1de90a",
    "title": "Roadmap",
    "truth_state": "current",
    "wiki_key": "roadmap"

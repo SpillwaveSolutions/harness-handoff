@@ -8808,7 +8808,7 @@
   },
   "item/01MB72FQCPQ3RRV16PGB5P03VP": {
    "doc_type": "item",
-   "status": "in_progress",
+   "status": "done",
    "title": "Give safe recovery steps when a compaction is not committed yet"
   },
   "plan/2026-07-17_worklog-core_plan": {
