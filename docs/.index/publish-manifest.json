@@ -1,5 +1,5 @@
 {
- "git_hash": "bd63394",
+ "git_hash": "fd779e9",
  "pages": [
   {
    "frozen": false,
@@ -45,7 +45,7 @@
    "frozen": false,
    "page_name": "Index-Traceability",
    "render": "as-is",
-   "render_hash": "844ad10ddd0d",
+   "render_hash": "76036caf6db6",
    "source": "docs/.index/rendered/traceability.md",
    "title": "Traceability Index",
    "truth_state": "current",
@@ -5753,6 +5753,56 @@
   },
   {
    "frozen": false,
+   "page_name": "Ticket-01MAWDEFFRKP7K3ZADWF8G2S4V",
+   "render": "as-is",
+   "render_hash": "a135da48735e",
+   "source": "docs/.index/rendered/tickets/01MAWDEFFRKP7K3ZADWF8G2S4V.md",
+   "title": "Keep both of two equal conflicts from the oldest log copies",
+   "truth_state": "done",
+   "wiki_key": "item/01MAWDEFFRKP7K3ZADWF8G2S4V"
+  },
+  {
+   "frozen": false,
+   "page_name": "Ticket-01MAWDEFM276BMH06G1MRA3HBB",
+   "render": "as-is",
+   "render_hash": "268fcbf9c0a2",
+   "source": "docs/.index/rendered/tickets/01MAWDEFM276BMH06G1MRA3HBB.md",
+   "title": "Keep a cleared conflict closed when a merge brings old lines back",
+   "truth_state": "done",
+   "wiki_key": "item/01MAWDEFM276BMH06G1MRA3HBB"
+  },
+  {
+   "frozen": false,
+   "page_name": "Ticket-01MAWDEFPWFVACRRK6R6H8CFRP",
+   "render": "as-is",
+   "render_hash": "143f436f5ee2",
+   "source": "docs/.index/rendered/tickets/01MAWDEFPWFVACRRK6R6H8CFRP.md",
+   "title": "Keep both branches' conflicts when each compacted the same item",
+   "truth_state": "done",
+   "wiki_key": "item/01MAWDEFPWFVACRRK6R6H8CFRP"
+  },
+  {
+   "frozen": false,
+   "page_name": "Ticket-01MAWF2TD57G5TD5BSA8ZF9ZY3",
+   "render": "as-is",
+   "render_hash": "fc58cb1a4591",
+   "source": "docs/.index/rendered/tickets/01MAWF2TD57G5TD5BSA8ZF9ZY3.md",
+   "title": "Keep both branches' field changes when each compacted the same item",
+   "truth_state": "open",
+   "wiki_key": "item/01MAWF2TD57G5TD5BSA8ZF9ZY3"
+  },
+  {
+   "frozen": false,
+   "page_name": "Ticket-01MAWH4KTZ6JT39SQ04DRXX7RB",
+   "render": "as-is",
+   "render_hash": "ac2ec618d226",
+   "source": "docs/.index/rendered/tickets/01MAWH4KTZ6JT39SQ04DRXX7RB.md",
+   "title": "Decide whether the list of closed conflicts in a snapshot needs a limit",
+   "truth_state": "open",
+   "wiki_key": "item/01MAWH4KTZ6JT39SQ04DRXX7RB"
+  },
+  {
+   "frozen": false,
    "page_name": "Ticket-01MAZFNT5J8JR2PJ341D6Q9MJJ",
    "render": "as-is",
    "render_hash": "c03da8f58891",
@@ -5760,6 +5810,16 @@
    "title": "Summarize older archived checkpoints on demand",
    "truth_state": "done",
    "wiki_key": "item/01MAZFNT5J8JR2PJ341D6Q9MJJ"
+  },
+  {
+   "frozen": false,
+   "page_name": "Ticket-01MB6PY7CCD8CXZE0004VHVF5V",
+   "render": "as-is",
+   "render_hash": "bbf4cc6230ed",
+   "source": "docs/.index/rendered/tickets/01MB6PY7CCD8CXZE0004VHVF5V.md",
+   "title": "Merge the archive summary like the work logs",
+   "truth_state": "done",
+   "wiki_key": "item/01MB6PY7CCD8CXZE0004VHVF5V"
   },
   {
    "banner": "> **Current** : this is the living version. Historical snapshots are linked from [[Index-Releases]].",
@@ -6758,13 +6818,13 @@
    "wiki_key": "plugin-guide"
   },
   {
-   "banner": "> **Current** : this is the living version; regenerated at 2026-12-28T23:54:42Z. Historical snapshots are linked from [[Index-Releases]].",
+   "banner": "> **Current** : this is the living version; regenerated at 2026-12-31T18:49:22Z. Historical snapshots are linked from [[Index-Releases]].",
    "frozen": false,
    "page_name": "Roadmap",
    "render": "doc+banner",
-   "render_hash": "c4b111e793a3",
+   "render_hash": "d96fd7417224",
    "source": "docs/roadmap.md",
-   "source_hash": "a42f1f97ff28",
+   "source_hash": "dbfdcd7b22c4",
    "title": "Roadmap",
    "truth_state": "current",
    "wiki_key": "roadmap"
@@ -7278,9 +7338,9 @@
    "frozen": false,
    "page_name": "Worklog-Spec",
    "render": "doc+banner",
-   "render_hash": "293e724947eb",
+   "render_hash": "b4068d4ddb85",
    "source": "docs/worklog-spec.md",
-   "source_hash": "4e6f5add225f",
+   "source_hash": "4b406352072b",
    "title": "Worklog: Visible-WIP Work Tracking Spec",
    "truth_state": "current",
    "wiki_key": "spec"
