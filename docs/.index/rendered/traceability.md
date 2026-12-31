@@ -2,6 +2,9 @@
 
 _The evidence chain: plan → item → ticket → code → release, forward and backward. Generated from `docs/.index/_graph.json`; do not edit._
 
+### Refuse a commit that deletes the archive summary
+`01MB718YM05Y6B60JKJHE2G79P` · status: in_progress
+
 ### Name the bad line when summarize-archive cannot read the archive
 `01MB6ZA5H646CN4MN517KXMWJE` · status: todo
 

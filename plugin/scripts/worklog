@@ -2137,7 +2137,7 @@ def cmd_summarize_archive(a):
     print(f"Moved {count} archive entries to .work/archive-summary.md")
     if count:
         print("Commit both files together:\n"
-              "  git add .work/archive.jsonl .work/archive-summary.md")
+              "  git add -f .work/archive.jsonl .work/archive-summary.md")
 
 
 def cmd_compact(a):

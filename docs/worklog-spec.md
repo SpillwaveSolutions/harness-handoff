@@ -403,7 +403,7 @@ Two operations rewrite a file: compaction, and `worklog summarize-archive` (belo
 2. The summary is written first, then the archive. If the run stops in between, both files have the entry, the fold dedupes it by `ev`, and the next run adds nothing twice.
 3. Each entry is a heading and the unchanged event, indented by four spaces. The fold result does not change.
 4. A line that cannot be read, or an entry with no valid `ts`, stops the run with both files unchanged.
-5. **Commit both files together.** The pre-commit hook refuses a commit that stages `archive.jsonl` while the summary is untracked, has unstaged changes, or is missing.
+5. **Commit both files together.** The pre-commit hook refuses a commit that stages `archive.jsonl` while the summary is untracked or has unstaged changes, and any commit that deletes a summary that git already has. It cannot detect a first summary that was deleted before it was ever staged or committed: then restore `archive.jsonl` from the last commit and run the command again.
 6. **Upgrade every copy first**: each machine, each clone and open branch, and the copy CI runs. Version 0.25.3 and older do not read the summary. If one compacts after a late change to a summarized item, the item loses its status, parent and kind.
 
 Compaction reads the summary and never writes it. The entries of a reopened item stay there, and the newer snapshot replaces them in the fold.

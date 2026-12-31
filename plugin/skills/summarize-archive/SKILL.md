@@ -13,7 +13,7 @@ The age counts from the entry's own `ts`, which is when compaction recorded the 
 
 Read the moved tickets in `.work/archive-summary.md`. Each heading identifies a dated record and its linked tracker when available. The indented event beneath it preserves the complete checkpoint for worklog readers. Commit both files together, and name a work item in the message:
 
-    git add .work/archive.jsonl .work/archive-summary.md
+    git add -f .work/archive.jsonl .work/archive-summary.md
 
 `git add -u` leaves out a new summary file. The pre-commit hook refuses that commit, because the moved entries would be missing for everyone else.
 

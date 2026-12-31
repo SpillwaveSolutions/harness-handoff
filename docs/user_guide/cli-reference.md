@@ -1347,11 +1347,18 @@ the file by hand.
 Commit both files together. The command prints the line to run:
 
 ```bash
-git add .work/archive.jsonl .work/archive-summary.md
+git add -f .work/archive.jsonl .work/archive-summary.md
 ```
 
 `git add -u` leaves out a new summary file, and everyone else would then miss
-the moved entries. The pre-commit hook refuses that commit.
+the moved entries. The pre-commit hook refuses that commit. (`-f` is there in
+case your `.gitignore` covers the file.)
+
+If the summary gets lost before you commit, do not restore it alone: the
+committed one lacks what the last run moved. Restore both files from the last
+commit, and run the command again. The hook prints these commands when git
+already has a summary. It cannot detect a first summary that was deleted before
+it was ever staged or committed.
 
 ### merge-rescue
 
@@ -1705,7 +1712,8 @@ worktree's own root. The session doctor accepts either form.
      that keeps union merge safe).
      A commit that stages `.work/archive.jsonl` must also have the current
      `.work/archive-summary.md`: the hook refuses it while the summary is
-     untracked, has unstaged changes, or is missing. See
+     untracked or has unstaged changes. It also refuses any commit that
+     deletes a summary that git already has. See
      [`summarize-archive`](#summarize-archive).
   2. Every log line parses as JSON and carries the required event fields
      (`ev`, `ts`, `actor`, `op`, and `item` except on `compact` events).

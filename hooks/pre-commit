@@ -63,14 +63,28 @@ fi
 # archive: compaction takes reopened items out of the archive on purpose.
 archive=.work/archive.jsonl
 summary=.work/archive-summary.md
+summary_gone() {
+  # Never advise restoring the summary alone: the committed one can be older
+  # than the staged archive, and then lacks what the last run moved.
+  if [ -n "${WORKLOG_MERGE_COMMIT:-}" ] || [ -f "$(git rev-parse --git-path MERGE_HEAD)" ]; then
+    fail "this merge would land without $summary, which holds the entries that left the archive. Run: git merge --abort, bring the file back on the branch that deleted it, then merge again"
+  fi
+  both="$archive"
+  if git cat-file -e "HEAD:$summary" 2>/dev/null; then both="$archive $summary"; fi
+  fail "$summary is deleted or missing. It holds the entries that left the archive. Put the files back together, then move the entries again:
+  git restore --source=HEAD --staged --worktree $both
+  bin/wiki-ticket/worklog summarize-archive
+If a compaction also ran since the last commit, copy .work first, and restore .work/todo.jsonl and .work/done.jsonl too."
+}
+# --no-renames: a summary that was moved away is deleted too.
+[ -z "$(git diff --cached --no-renames --name-only --diff-filter=D -- "$summary")" ] || summary_gone
 if ! git diff --cached --quiet -- "$archive"; then
   if git ls-files --error-unmatch -- "$summary" >/dev/null 2>&1; then
-    [ -f "$summary" ] || \
-      fail "$archive is staged, but $summary is missing from the working tree. It holds the entries that left the archive. Run: git restore $summary"
+    [ -f "$summary" ] || summary_gone
     git diff --quiet -- "$summary" || \
-      fail "$archive is staged, but the changes to $summary are not. Entries that left the archive would be missing from this commit. Run: git add $archive $summary"
+      fail "$archive is staged, but the changes to $summary are not. Entries that left the archive would be missing from this commit. Run: git add -f $archive $summary"
   elif [ -f "$summary" ]; then
-    fail "$archive is staged, but the new file $summary is not. Entries that left the archive would be missing from this commit. Run: git add $archive $summary"
+    fail "$archive is staged, but the new file $summary is not. Entries that left the archive would be missing from this commit. Run: git add -f $archive $summary"
   fi
 fi
 

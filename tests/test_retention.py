@@ -187,7 +187,7 @@ class TestManualSummary(RetentionBase):
 class TestTheCommitThatFollowsASummary(RetentionBase):
     """hooks/pre-commit: the archive never lands without the lines that left it."""
 
-    ADD = "git add .work/archive.jsonl .work/archive-summary.md"
+    ADD = "git add -f .work/archive.jsonl .work/archive-summary.md"
 
     def setUp(self):
         super().setUp()
@@ -246,7 +246,10 @@ class TestTheCommitThatFollowsASummary(RetentionBase):
         (self.repo / ".gitignore").write_text(".work/*.md\n")
         self.summarize()
         self.git("add", "-A")
-        self.assertIn("archive-summary.md", self.refused())
+        self.assertIn(self.ADD, self.refused())
+        self.git(*self.ADD.split()[1:])
+        self.git("commit", "-m", "x")
+        self.assertEqual(self.committed_items(), {"FIRST", "NEW"})
 
     def test_a_later_summary_cannot_be_left_out(self):
         self.summarize()
@@ -262,28 +265,87 @@ class TestTheCommitThatFollowsASummary(RetentionBase):
         self.git("commit", "-m", "x")
         self.assertEqual(self.committed_items(), {"FIRST", "SECOND", "NEW"})
 
-    def test_a_lost_summary_is_restored_and_not_staged(self):
+    def lose_the_second_summary(self):
+        """The committed summary lacks what the second run moved."""
         self.summarize()
         self.git("add", "-A")
         self.git("commit", "-m", "x")
         self.seed("SECOND")
         self.git("add", "-A")
+        self.git("commit", "-m", "compacted")
+        self.summarize()
         self.summary.unlink()
-        error = self.refused()
-        self.assertIn("git restore .work/archive-summary.md", error)
-        self.assertNotIn("git add", error)
 
-    def test_other_commits_pass(self):
-        """A compaction takes a reopened item out of the archive on purpose."""
+    def follow_the_advice(self, error):
+        self.assertNotIn("git add", error)
+        command = next(line for line in error.splitlines() if line.startswith("  git restore"))
+        self.git(*command.split()[1:])
+        self.summarize()
+        self.git(*self.ADD.split()[1:])
+        self.git("commit", "-m", "x")
+
+    def test_a_missing_summary_comes_back_with_every_entry(self):
+        self.lose_the_second_summary()
+        self.git("add", ".work/archive.jsonl")
+        self.follow_the_advice(self.refused())
+        self.assertEqual(self.committed_items(), {"FIRST", "SECOND", "NEW"})
+
+    def test_a_deleted_summary_comes_back_with_every_entry(self):
+        self.lose_the_second_summary()
+        self.git("add", "-u")
+        self.follow_the_advice(self.refused())
+        self.assertEqual(self.committed_items(), {"FIRST", "SECOND", "NEW"})
+
+    def test_a_staged_first_summary_that_is_lost_comes_back(self):
+        self.summarize()
+        self.git("add", "-A")
+        self.summary.unlink()
+        self.follow_the_advice(self.refused())
+        self.assertEqual(self.committed_items(), {"FIRST", "NEW"})
+
+    def test_the_summary_alone_cannot_be_deleted_or_moved(self):
+        self.summarize()
+        self.git("add", "-A")
+        self.git("commit", "-m", "x")
+        self.git("mv", ".work/archive-summary.md", "history.md")
+        self.assertIn("git restore", self.refused())
+        self.git("reset", "-q", "--hard")
+        self.git("rm", "-q", ".work/archive-summary.md")
+        self.assertIn("git restore", self.refused())
+
+    def test_a_merge_cannot_bring_in_the_deletion(self):
+        self.summarize()
+        self.git("add", "-A")
+        self.git("commit", "-m", "x")
+        self.git("checkout", "-qb", "other")
+        self.git("rm", "-q", ".work/archive-summary.md")
+        self.git("commit", "--no-verify", "-m", "deleted")
+        self.git("checkout", "-q", "work")
+        (self.repo / "note.txt").write_text("x")
+        self.git("add", "note.txt")
+        self.git("commit", "-m", "x")
+        merged = self.git("merge", "--no-edit", "other", check=False)
+        self.assertNotEqual(merged.returncode, 0)
+        self.assertIn("git merge --abort", merged.stderr)
+
+    def test_a_commit_without_the_archive_passes(self):
         self.summarize()
         (self.repo / "note.txt").write_text("x")
         self.git("add", "note.txt")
-        self.git("commit", "-m", "the archive is not in this commit")
-        self.git("add", ".work")
-        self.git("commit", "-m", "both files")
-        write_log(self.archive, [])
+        self.git("commit", "-m", "x")
+
+    def test_a_compaction_that_prunes_a_reopened_item_passes(self):
+        self.summarize()
+        write_log(self.todo, [{"ev": ulid.new(), "ts": iso_days_ago(0), "actor": "r",
+                               "item": "NEW", "op": "reopen", "set": {"status": "todo"}}])
+        self.git("add", "-A")
+        self.git("commit", "-m", "x")
+        self.compact()
+        self.assertEqual(read_events(self.archive), [])
         self.git("add", "-u")
-        self.git("commit", "-m", "pruned")
+        self.git("commit", "-m", "x")
+        self.assertIn(".work/archive.jsonl", self.git("show", "--stat", "HEAD").stdout)
+        self.assertEqual(snap(self.paths)["NEW"]["status"], "todo")
 
     def test_nothing_to_stage_when_nothing_moved(self):
         self.summarize()
