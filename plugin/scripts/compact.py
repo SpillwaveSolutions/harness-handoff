@@ -34,7 +34,7 @@ import time
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import ulid  # noqa: E402
 from fold import (fold, CLOSED_STATUSES, external_owners,  # noqa: E402
-                  position)
+                  is_placed_copy, position)
 from render_roadmap import max_ev, provenance_event  # noqa: E402
 
 
@@ -60,6 +60,11 @@ def _conflicts_map(result):
     return out
 
 
+def _settled(result, iid):
+    """The closed conflicts of an item. Missing and empty are the same."""
+    return result.settled.get(iid) or set()
+
+
 def _conflict_event(item, conflict):
     """Re-emit one open conflict above a snapshot so the fold restores it."""
     ev = {"ev": ulid.new(), "ts": _now(), "actor": "compactor",
@@ -70,11 +75,24 @@ def _conflict_event(item, conflict):
     return ev
 
 
-def _item_events(item, through=None, not_done_at=""):
-    """Snapshot plus any open conflicts, in fold order (snapshot, then conflicts)."""
+def _item_events(result, item, through=None, not_done_at=""):
+    """Snapshot plus any open conflicts, in fold order (snapshot, then conflicts).
+
+    The snapshot lists the conflicts that are `settled`, and each copy names
+    its conflict, so that a merge with a branch that also compacted can tell a
+    conflict that was closed from one that this side never saw (fold, open
+    conflicts)."""
+    iid = item["id"]
     events = [_snapshot(item, through, not_done_at)]
+    events[0]["settled"] = sorted(result.settled.get(iid, ()))
     for c in item.get("_conflicts") or []:
         copy = _conflict_event(item, c)
+        ids = result.conflict_ids(iid, c)
+        if not ids:     # a new id would lose track of the conflict in a merge
+            print(f"compact: an open conflict of {iid} has no id; "
+                  "aborted; logs untouched", file=sys.stderr)
+            raise SystemExit(1)
+        copy["conflict_id"] = ids[0]
         if through:
             copy["through"] = through   # its place in the fold (fold.position)
         events.append(copy)
@@ -379,6 +397,13 @@ def _verify(before, *paths):
               file=sys.stderr)
         print("compact: aborted; logs untouched", file=sys.stderr)
         raise SystemExit(1)
+    lost = sorted(iid for iid in before.items
+                  if _settled(before, iid) != _settled(after, iid))
+    if lost:
+        print("compact: VERIFY FAILED: settled conflicts were not preserved "
+              f"for {', '.join(lost)}\ncompact: aborted; logs untouched",
+              file=sys.stderr)
+        raise SystemExit(1)
     for path in paths:
         if not path or not os.path.exists(path):
             continue
@@ -451,8 +476,11 @@ def _compact_locked(todo_path, done_path, archive_path):
     # Step 6 drops an open item's lines from the other logs. After a merge of
     # two compactions they can hold a close result that todo.jsonl lacks.
     if todo_idle:
-        alone = fold([todo_path]).items
-        todo_idle = all(alone.get(i["id"]) == i for i in open_items)
+        alone = fold([todo_path])
+        todo_idle = all(
+            alone.items.get(i["id"]) == i
+            and _settled(alone, i["id"]) == _settled(before, i["id"])
+            for i in open_items)
 
     if todo_idle:
         todo_text = None  # leave todo.jsonl bytes alone
@@ -460,7 +488,7 @@ def _compact_locked(todo_path, done_path, archive_path):
         # step 4: new todo = open snapshots + open conflicts + watermark
         todo_events = []
         for i in open_items:
-            todo_events.extend(_item_events(i, per_item.get(i["id"])))
+            todo_events.extend(_item_events(before, i, per_item.get(i["id"])))
         todo_text = _dump(_stamp_provenance(
             todo_events + [_compact_line(watermark)], prov))
 
@@ -493,9 +521,10 @@ def _compact_locked(todo_path, done_path, archive_path):
             # that merges in after this run still needs it.
             if done_state.get(i["id"]) != _public(i) \
                     or done_conflicts.get(i["id"]) != i.get("_conflicts") \
+                    or _settled(done_before, i["id"]) != _settled(before, i["id"]) \
                     or (before.not_done_at.get(i["id"], "")
                         > done_before.not_done_at.get(i["id"], "")):
-                fresh.extend(_item_events(i, per_item.get(i["id"]),
+                fresh.extend(_item_events(before, i, per_item.get(i["id"]),
                                           before.not_done_at.get(i["id"])))
     done_text = "".join(kept) + _dump(_stamp_provenance(
         fresh + ([_compact_line(watermark)] if not todo_idle else []), prov))
@@ -597,6 +626,7 @@ def check_resurrection(todo_path, done_path, archive_path=None):
     for path, lines in raw.items():
         bad = [line for line, e in lines
                if e is not None and e.get("op") not in ("compact", "snapshot")
+               and not is_placed_copy(e)    # the fold reads it, as a snapshot
                and e.get("item") in covered
                and e.get("ev", "") <= covered[e.get("item")]]
         if bad:
@@ -840,8 +870,10 @@ def merge_rescue(todo_path=".work/todo.jsonl", done_path=".work/done.jsonl"):
         moved = set()
         for n, e in enumerate(sorted(carried, key=lambda x: x.get("ev", ""))):
             late = e.get("item") in closed and e.get("op") in HELD_OPS
-            above = e.get("op") == "snapshot" or e.get("ev", "") > (
-                wm if late else folded_up_to.get(e.get("item"), wm))
+            # A snapshot, and a copy that belongs to one, name their own place.
+            above = e.get("op") == "snapshot" or is_placed_copy(e) \
+                or e.get("ev", "") > (
+                    wm if late else folded_up_to.get(e.get("item"), wm))
             if above and e.get("item") not in moved:
                 lines.append(json.dumps(e, separators=(",", ":"), sort_keys=True))
                 continue

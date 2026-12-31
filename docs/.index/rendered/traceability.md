@@ -2,6 +2,21 @@
 
 _The evidence chain: plan → item → ticket → code → release, forward and backward. Generated from `docs/.index/_graph.json`; do not edit._
 
+### Decide whether the list of closed conflicts in a snapshot needs a limit
+`01MAWH4KTZ6JT39SQ04DRXX7RB` · status: todo
+
+### Keep both branches' field changes when each compacted the same item
+`01MAWF2TD57G5TD5BSA8ZF9ZY3` · status: todo
+
+### Keep both branches' conflicts when each compacted the same item
+`01MAWDEFPWFVACRRK6R6H8CFRP` · status: done
+
+### Keep a cleared conflict closed when a merge brings old lines back
+`01MAWDEFM276BMH06G1MRA3HBB` · status: done
+
+### Keep both of two equal conflicts from the oldest log copies
+`01MAWDEFFRKP7K3ZADWF8G2S4V` · status: done
+
 ### Publish the v0.25.3 docs to the wiki
 `01MAMMQS53NMJFSJ8MRKT91T1G` · status: done
 - lands-in: pr/263

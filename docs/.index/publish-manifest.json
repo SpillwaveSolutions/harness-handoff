@@ -1,5 +1,5 @@
 {
- "git_hash": "de04335",
+ "git_hash": "9f3abab",
  "pages": [
   {
    "frozen": false,
@@ -45,7 +45,7 @@
    "frozen": false,
    "page_name": "Index-Traceability",
    "render": "as-is",
-   "render_hash": "49a7aa3dcc03",
+   "render_hash": "a858f1536cd8",
    "source": "docs/.index/rendered/traceability.md",
    "title": "Traceability Index",
    "truth_state": "current",
@@ -5752,6 +5752,56 @@
    "wiki_key": "item/01MAMMQS53NMJFSJ8MRKT91T1G"
   },
   {
+   "frozen": false,
+   "page_name": "Ticket-01MAWDEFFRKP7K3ZADWF8G2S4V",
+   "render": "as-is",
+   "render_hash": "a135da48735e",
+   "source": "docs/.index/rendered/tickets/01MAWDEFFRKP7K3ZADWF8G2S4V.md",
+   "title": "Keep both of two equal conflicts from the oldest log copies",
+   "truth_state": "done",
+   "wiki_key": "item/01MAWDEFFRKP7K3ZADWF8G2S4V"
+  },
+  {
+   "frozen": false,
+   "page_name": "Ticket-01MAWDEFM276BMH06G1MRA3HBB",
+   "render": "as-is",
+   "render_hash": "268fcbf9c0a2",
+   "source": "docs/.index/rendered/tickets/01MAWDEFM276BMH06G1MRA3HBB.md",
+   "title": "Keep a cleared conflict closed when a merge brings old lines back",
+   "truth_state": "done",
+   "wiki_key": "item/01MAWDEFM276BMH06G1MRA3HBB"
+  },
+  {
+   "frozen": false,
+   "page_name": "Ticket-01MAWDEFPWFVACRRK6R6H8CFRP",
+   "render": "as-is",
+   "render_hash": "143f436f5ee2",
+   "source": "docs/.index/rendered/tickets/01MAWDEFPWFVACRRK6R6H8CFRP.md",
+   "title": "Keep both branches' conflicts when each compacted the same item",
+   "truth_state": "done",
+   "wiki_key": "item/01MAWDEFPWFVACRRK6R6H8CFRP"
+  },
+  {
+   "frozen": false,
+   "page_name": "Ticket-01MAWF2TD57G5TD5BSA8ZF9ZY3",
+   "render": "as-is",
+   "render_hash": "fc58cb1a4591",
+   "source": "docs/.index/rendered/tickets/01MAWF2TD57G5TD5BSA8ZF9ZY3.md",
+   "title": "Keep both branches' field changes when each compacted the same item",
+   "truth_state": "open",
+   "wiki_key": "item/01MAWF2TD57G5TD5BSA8ZF9ZY3"
+  },
+  {
+   "frozen": false,
+   "page_name": "Ticket-01MAWH4KTZ6JT39SQ04DRXX7RB",
+   "render": "as-is",
+   "render_hash": "ac2ec618d226",
+   "source": "docs/.index/rendered/tickets/01MAWH4KTZ6JT39SQ04DRXX7RB.md",
+   "title": "Decide whether the list of closed conflicts in a snapshot needs a limit",
+   "truth_state": "open",
+   "wiki_key": "item/01MAWH4KTZ6JT39SQ04DRXX7RB"
+  },
+  {
    "banner": "> **Current** : this is the living version. Historical snapshots are linked from [[Index-Releases]].",
    "frozen": false,
    "page_name": "ADR-0001-event-log-fold-union-merge",
@@ -6748,13 +6798,13 @@
    "wiki_key": "plugin-guide"
   },
   {
-   "banner": "> **Current** : this is the living version; regenerated at 2026-12-24T18:36:54Z. Historical snapshots are linked from [[Index-Releases]].",
+   "banner": "> **Current** : this is the living version; regenerated at 2026-12-27T20:18:55Z. Historical snapshots are linked from [[Index-Releases]].",
    "frozen": false,
    "page_name": "Roadmap",
    "render": "doc+banner",
-   "render_hash": "d340e81d79e4",
+   "render_hash": "01c3227e8d54",
    "source": "docs/roadmap.md",
-   "source_hash": "a42f1f97ff28",
+   "source_hash": "dbfdcd7b22c4",
    "title": "Roadmap",
    "truth_state": "current",
    "wiki_key": "roadmap"
@@ -7268,9 +7318,9 @@
    "frozen": false,
    "page_name": "Worklog-Spec",
    "render": "doc+banner",
-   "render_hash": "293e724947eb",
+   "render_hash": "13535eb94d56",
    "source": "docs/worklog-spec.md",
-   "source_hash": "4e6f5add225f",
+   "source_hash": "de4e63326e50",
    "title": "Worklog: Visible-WIP Work Tracking Spec",
    "truth_state": "current",
    "wiki_key": "spec"
