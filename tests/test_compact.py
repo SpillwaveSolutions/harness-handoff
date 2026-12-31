@@ -245,7 +245,7 @@ class TestReopen(CompactBase):
         old = [dict(e, ev=ulid.new()) for e in rows if e["op"] == "conflict"]
         self.assertEqual(len(old), 1)
         self.assertIn("through", old[0])
-        del old[0]["through"]
+        del old[0]["through"], old[0]["conflict_id"]
         write_log(self.todo, rows + old)
         self.assertEqual(fold([self.todo]).items["I"]["_conflicts"], [conflict])
 

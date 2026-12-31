@@ -329,7 +329,9 @@ fold(lines) -> {item_id: item_state}
    with `_orphan: true`. Report; do not crash. This happens legitimately mid-rebase.
 ```
 
-**Ordering is by `ev` (ULID), not `ts`, with one exception:** a snapshot applies at its `through`. ULIDs are wall-clock derived, so a dev with a fast clock wins LWW ties. Accepted for v1 (see §16). `actor` and `ts` are on every event precisely so "why did my priority flip back?" is answerable by reading the log.
+**Ordering is by `ev` (ULID), not `ts`, with one exception:** a snapshot applies at its `through`, and so does the copy of an open conflict that a compaction writes with it. ULIDs are wall-clock derived, so a dev with a fast clock wins LWW ties. Accepted for v1 (see §16). `actor` and `ts` are on every event precisely so "why did my priority flip back?" is answerable by reading the log.
+
+**Open conflicts keep one id through every compaction.** A copy names its conflict in `conflict_id`: the `ev` of the event that recorded it. The sides of a combine conflict are known by the field and the `ev` of each write, because one update can disagree on two fields. A snapshot lists in `settled` the ids that its history has closed, and a mark of what each closed conflict said. The list grows with each conflict closed on the item, and nothing is taken out unless it is open again. When a snapshot replaces an earlier one, a conflict of the earlier one that is not in `settled` came from a branch that this snapshot never saw, and it stays open. One that is in `settled` stays closed, also when a merge brings its old copy back. A snapshot from 0.25.3 or before has no `settled`, so nothing is carried over between it and another one. A copy from 0.25.2 or before has no `through`. It applies at its own `ev`, and counts unless the item's latest snapshot has a copy of an equal conflict, or its history has closed this one or an equal one. A field has at most one combine conflict: a second one, also from an old copy, adds the sides that are new to it, and leaves out those that are closed.
 
 **todo + done + archive fold together.** `fold(todo.jsonl + done.jsonl + archive.jsonl)` is the full history. Most commands that show an item (`worklog show`, `list --all`) use all three. The roadmap folds `todo.jsonl + done.jsonl` only (the working set). Most write-path commands only need `todo.jsonl`.
 
@@ -352,7 +354,10 @@ Compaction is the only operation that rewrites a file, and therefore the only on
 2. watermark = max(ev) across all input lines.
 3. Partition items: open (status in todo/in_progress/blocked) vs closed (done/cancelled).
 4. Write todo.jsonl:
-     - one {"op":"snapshot", "item": id, "set": <full state>} per OPEN item
+     - one {"op":"snapshot", "item": id, "set": <full state>, "through": <last ev
+       folded>, "settled": [<closed conflict ids>]} per OPEN item
+     - after it, one {"op":"conflict", "through": <the same>, "conflict_id": <id>}
+       per open conflict of that item
      - one {"op":"compact","through": watermark} line
 5. APPEND to done.jsonl:
      - one snapshot per newly-CLOSED item
