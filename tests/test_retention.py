@@ -230,7 +230,8 @@ class TestTheCommitThatFollowsASummary(RetentionBase):
         with tempfile.TemporaryDirectory() as clone:
             self.git("clone", "-q", str(self.repo), clone)
             return set(snap([os.path.join(clone, ".work", name) for name in
-                             ("archive.jsonl", "archive-summary.md")]))
+                             ("todo.jsonl", "done.jsonl", "archive.jsonl",
+                              "archive-summary.md")]))
 
     def test_the_first_summary_cannot_be_left_out(self):
         self.assertIn(self.ADD, self.summarize())
@@ -277,15 +278,18 @@ class TestTheCommitThatFollowsASummary(RetentionBase):
         self.summary.unlink()
 
     def follow_the_advice(self, error):
+        """Everything but the copy, which only later changes need."""
         self.assertNotIn("git add", error)
         command = next(line for line in error.splitlines() if line.startswith("  git restore"))
         self.git(*command.split()[1:])
         self.summarize()
         self.git(*self.ADD.split()[1:])
-        self.git("commit", "-m", "x")
+        # After a compaction is put back, nothing may be left to commit.
+        self.git("commit", "--allow-empty", "-m", "x")
 
     def test_a_missing_summary_comes_back_with_every_entry(self):
         self.lose_the_second_summary()
+        self.assertIn("git restore", self.refused("-a"))
         self.git("add", ".work/archive.jsonl")
         self.follow_the_advice(self.refused())
         self.assertEqual(self.committed_items(), {"FIRST", "SECOND", "NEW"})
@@ -295,6 +299,42 @@ class TestTheCommitThatFollowsASummary(RetentionBase):
         self.git("add", "-u")
         self.follow_the_advice(self.refused())
         self.assertEqual(self.committed_items(), {"FIRST", "SECOND", "NEW"})
+
+    def lose_a_summary_after_a_compaction(self):
+        """The compaction moves CLOSED from done.jsonl to the archive. It is
+        not committed when the summary is lost."""
+        self.compact()
+        self.assertIn("CLOSED", {e.get("item") for e in read_events(self.archive)})
+        self.summarize()
+        self.assertNotIn("CLOSED", snap([self.todo, self.done, self.archive]))
+        self.summary.unlink()
+        self.git("add", "-u")
+        error = self.refused()
+        self.assertLess(error.index("cp -R .work"), error.index("git restore"))
+        self.follow_the_advice(error)
+
+    def seed_done(self):
+        write_log(self.done, [self.seed_closed_snapshot("CLOSED", iso_days_ago(400))])
+        write_log(self.todo, [self.seed_open()])
+        self.git("add", "-A")
+        self.git("commit", "-m", "x")
+
+    def test_an_uncommitted_compaction_is_put_back_too(self):
+        self.summarize()
+        self.seed_done()
+        self.lose_a_summary_after_a_compaction()
+        self.assertEqual(self.committed_items(), {"FIRST", "NEW", "CLOSED", "OPEN"})
+
+    def test_an_uncommitted_first_archive_is_put_back_too(self):
+        """The last commit has no archive and no summary to restore."""
+        os.unlink(self.archive)
+        self.seed_done()
+        self.compact()
+        self.summarize()
+        self.git("add", "-A")
+        self.summary.unlink()
+        self.follow_the_advice(self.refused())
+        self.assertEqual(self.committed_items(), {"CLOSED", "OPEN"})
 
     def test_a_staged_first_summary_that_is_lost_comes_back(self):
         self.summarize()

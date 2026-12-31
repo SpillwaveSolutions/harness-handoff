@@ -69,12 +69,25 @@ summary_gone() {
   if [ -n "${WORKLOG_MERGE_COMMIT:-}" ] || [ -f "$(git rev-parse --git-path MERGE_HEAD)" ]; then
     fail "this merge would land without $summary, which holds the entries that left the archive. Run: git merge --abort, bring the file back on the branch that deleted it, then merge again"
   fi
-  both="$archive"
-  if git cat-file -e "HEAD:$summary" 2>/dev/null; then both="$archive $summary"; fi
-  fail "$summary is deleted or missing. It holds the entries that left the archive. Put the files back together, then move the entries again:
-  git restore --source=HEAD --staged --worktree $both
-  bin/wiki-ticket/worklog summarize-archive
-If a compaction also ran since the last commit, copy .work first, and restore .work/todo.jsonl and .work/done.jsonl too."
+  # An uncommitted compaction moved entries from done.jsonl to the archive, so
+  # the archive of the last commit lacks them. Then all four go back together.
+  files="$archive $summary"; before=""; after=""
+  if [ -n "$(git status --porcelain -- .work/done.jsonl)" ]; then
+    files=".work/todo.jsonl .work/done.jsonl $files"
+    before="
+A compaction also ran since the last commit, so all the logs must go back. Copy them first:
+  cp -R .work ../work-log-copy"
+    after="
+Then record again, from the copy, each change made to the log after that compaction."
+  fi
+  restore=""
+  for f in $files; do
+    if git cat-file -e "HEAD:$f" 2>/dev/null; then restore="$restore $f"; fi
+  done
+  fail "$summary is deleted or missing. It holds the entries that left the archive.$before
+Put the files back together, then move the entries again:
+  git restore --source=HEAD --staged --worktree$restore
+  bin/wiki-ticket/worklog summarize-archive$after"
 }
 # --no-renames: a summary that was moved away is deleted too.
 [ -z "$(git diff --cached --no-renames --name-only --diff-filter=D -- "$summary")" ] || summary_gone

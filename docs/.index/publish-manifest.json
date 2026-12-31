@@ -1,5 +1,5 @@
 {
- "git_hash": "5ff19ec",
+ "git_hash": "46d2189",
  "pages": [
   {
    "frozen": false,
@@ -45,7 +45,7 @@
    "frozen": false,
    "page_name": "Index-Traceability",
    "render": "as-is",
-   "render_hash": "ce86da8195f8",
+   "render_hash": "a9eab7dbf579",
    "source": "docs/.index/rendered/traceability.md",
    "title": "Traceability Index",
    "truth_state": "current",
@@ -5892,6 +5892,16 @@
    "wiki_key": "item/01MB718YM05Y6B60JKJHE2G79P"
   },
   {
+   "frozen": false,
+   "page_name": "Ticket-01MB72FQCPQ3RRV16PGB5P03VP",
+   "render": "as-is",
+   "render_hash": "a55abbd0bd75",
+   "source": "docs/.index/rendered/tickets/01MB72FQCPQ3RRV16PGB5P03VP.md",
+   "title": "Give safe recovery steps when a compaction is not committed yet",
+   "truth_state": "in-progress",
+   "wiki_key": "item/01MB72FQCPQ3RRV16PGB5P03VP"
+  },
+  {
    "banner": "> **Current** : this is the living version. Historical snapshots are linked from [[Index-Releases]].",
    "frozen": false,
    "page_name": "ADR-0001-event-log-fold-union-merge",
@@ -6040,9 +6050,9 @@
    "frozen": false,
    "page_name": "CLI-Reference",
    "render": "doc+banner",
-   "render_hash": "5bd5b20050fc",
+   "render_hash": "38ec12c11abf",
    "source": "docs/user_guide/cli-reference.md",
-   "source_hash": "af8d06ef1a9f",
+   "source_hash": "83e33f556f51",
    "title": "WikiTicket SDD \u2014 CLI Reference",
    "truth_state": "current",
    "wiki_key": "cli-reference"
@@ -6888,13 +6898,13 @@
    "wiki_key": "plugin-guide"
   },
   {
-   "banner": "> **Current** : this is the living version; regenerated at 2026-12-31T21:50:09Z. Historical snapshots are linked from [[Index-Releases]].",
+   "banner": "> **Current** : this is the living version; regenerated at 2026-12-31T22:10:48Z. Historical snapshots are linked from [[Index-Releases]].",
    "frozen": false,
    "page_name": "Roadmap",
    "render": "doc+banner",
-   "render_hash": "1c0399369ddc",
+   "render_hash": "6edbf7b27358",
    "source": "docs/roadmap.md",
-   "source_hash": "ad051b1de90a",
+   "source_hash": "67c3afede884",
    "title": "Roadmap",
    "truth_state": "current",
    "wiki_key": "roadmap"
@@ -7408,9 +7418,9 @@
    "frozen": false,
    "page_name": "Worklog-Spec",
    "render": "doc+banner",
-   "render_hash": "a69a8fc6d733",
+   "render_hash": "21b93a31f254",
    "source": "docs/worklog-spec.md",
-   "source_hash": "6422f04328a2",
+   "source_hash": "66994b66512c",
    "title": "Worklog: Visible-WIP Work Tracking Spec",
    "truth_state": "current",
    "wiki_key": "spec"

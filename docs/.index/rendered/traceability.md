@@ -2,6 +2,9 @@
 
 _The evidence chain: plan → item → ticket → code → release, forward and backward. Generated from `docs/.index/_graph.json`; do not edit._
 
+### Give safe recovery steps when a compaction is not committed yet
+`01MB72FQCPQ3RRV16PGB5P03VP` · status: in_progress
+
 ### Refuse a commit that deletes the archive summary
 `01MB718YM05Y6B60JKJHE2G79P` · status: done
 
