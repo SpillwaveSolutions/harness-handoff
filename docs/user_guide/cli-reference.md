@@ -1358,32 +1358,54 @@ case your `.gitignore` covers the file.)
 
 **Before the commit.** The hook refuses the commit and prints the commands for
 your case. Do not restore the summary alone: the committed one lacks what the
-last run moved. The steps are:
+last run moved. The hook prints one command joined by `&&`, so nothing is
+restored when the copy fails. The steps are:
 
 1. Copy the logs to a new folder:
-   `cp -R .work "$(mktemp -d ../work-log-copy.XXXXXX)"`.
-2. Restore `.work/archive.jsonl` and `.work/archive-summary.md` together with
-   `git restore --source=HEAD --staged --worktree`. If `git status` lists
-   `.work/done.jsonl`, a compaction also ran since the last commit. Then restore
-   `.work/todo.jsonl` and `.work/done.jsonl` in the same command. Leave out a
-   file that the last commit does not have.
+   `copy=$(mktemp -d ../work-log-copy.XXXXXX) && cp -R .work "$copy"`. If this
+   fails, stop, and use another folder.
+2. Restore the archive and the summary together:
+
+   ```bash
+   git restore --source=HEAD --staged --worktree .work/archive.jsonl .work/archive-summary.md
+   ```
+
+   If `git status` lists `.work/done.jsonl`, a compaction also ran since the last
+   commit. Then add `.work/todo.jsonl .work/done.jsonl` to the same command.
+   Leave out a file that the last commit does not have.
 3. Run `summarize-archive` again, then `git add -A .work`.
 4. If you undid a compaction in step 2, record again, from the copy, each change
-   made to the log after it.
+   made to the log after it, and run `git add -A .work` again.
 
 **After the commit.** The hook cannot detect a first summary that is gone from
 both the index and the working tree before its first commit, even if it was
 staged earlier. The last commit then lacks the entries, so the steps above do
 not bring them back. Restore from the commit **before** the bad one:
 
-1. Find the commit that made the archive shorter:
-   `git log --stat -- .work/archive.jsonl .work/done.jsonl`.
-2. Copy the logs, as in step 1 above.
-3. Restore the files from its parent, `<sha>^`:
-   `git restore --source=<sha>^ --staged --worktree .work/todo.jsonl .work/done.jsonl .work/archive.jsonl`.
-   Add `.work/archive-summary.md` if that commit has it.
+1. Find the commit that made the archive or `done.jsonl` shorter:
+   `git log --stat -- .work/archive.jsonl .work/done.jsonl`. Below, `<sha>` is
+   that commit and `<sha>^` is the one before it.
+2. Copy the logs, as in step 1 above. If the copy fails, stop.
+3. Check whether a compaction ran since then:
+   `git diff --stat <sha>^ -- .work/done.jsonl`.
+   - It prints nothing: restore only the archive. Your later changes stay.
+
+     ```bash
+     git restore --source=<sha>^ --staged --worktree .work/archive.jsonl
+     ```
+
+   - It lists the file: restore all the logs.
+
+     ```bash
+     git restore --source=<sha>^ --staged --worktree .work/todo.jsonl .work/done.jsonl .work/archive.jsonl
+     ```
+
+   Leave out a file that `<sha>^` does not have, because git stops on it:
+   `git ls-tree --name-only <sha>^ .work/` lists what it has. Add
+   `.work/archive-summary.md` if it is in that list.
 4. Run `summarize-archive` again, then `git add -A .work`.
-5. Record again, from the copy, each change made to the log since `<sha>^`.
+5. If you restored all the logs, record again, from the copy, each change made to
+   the log since `<sha>^`, and run `git add -A .work` again.
 
 In both cases, compare `worklog list --all` with the number of items you expect
 before you commit.

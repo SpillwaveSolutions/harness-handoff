@@ -8816,6 +8816,11 @@
    "status": "done",
    "title": "Make the summary recovery steps finish in every state"
   },
+  "item/01MB757DZ6XDWYCWSJJRHWQ2MZ": {
+   "doc_type": "item",
+   "status": "in_progress",
+   "title": "Stop the summary recovery when the backup copy fails"
+  },
   "plan/2026-07-17_worklog-core_plan": {
    "doc_type": "plan",
    "source": "docs/plans/2026-07-17_worklog-core_plan.md",

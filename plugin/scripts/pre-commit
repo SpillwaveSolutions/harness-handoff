@@ -76,22 +76,25 @@ summary_gone() {
   if [ -n "$(git status --porcelain -- .work/done.jsonl)" ]; then
     files=".work/todo.jsonl .work/done.jsonl $files"
     after="
-A compaction ran since the last commit, and these steps undo it. Record again, from the copy, each change made to the log after it."
+A compaction ran since the last commit, and these steps undo it. Record again, from the copy, each change made to the log after it. Then run git add -A .work again."
   fi
   for f in $files; do
     if git cat-file -e "HEAD:$f" 2>/dev/null; then restore="$restore $f"; fi
   done
   if [ -n "$restore" ]; then
     restore="
-  git restore --source=HEAD --staged --worktree$restore"
+  git restore --source=HEAD --staged --worktree$restore && \\"
   else
     after="
 The last commit has neither file, so nothing is restored from it. If items are missing, restore .work/done.jsonl from an earlier commit: git log -- .work/done.jsonl"
   fi
+  # One command joined by &&: when the copy fails, nothing may be restored.
+  # mktemp is a step of its own, because `cp -R .work ""` succeeds.
   # `git add -A` also drops a staged summary that no longer exists.
-  fail "$summary is deleted or missing. It holds the entries that left the archive. Copy the logs, put them back together, and move the entries again:
-  cp -R .work \"\$(mktemp -d ../work-log-copy.XXXXXX)\"$restore
-  bin/wiki-ticket/worklog summarize-archive
+  fail "$summary is deleted or missing. It holds the entries that left the archive. Copy the logs, put them back together, and move the entries again. Run this as one command. If the copy fails, nothing changes: use another folder for it.
+  copy=\$(mktemp -d ../work-log-copy.XXXXXX) && \\
+  cp -R .work \"\$copy\" && \\$restore
+  bin/wiki-ticket/worklog summarize-archive && \\
   git add -A .work$after"
 }
 # --no-renames: a summary that was moved away is deleted too.
