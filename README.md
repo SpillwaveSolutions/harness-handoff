@@ -75,7 +75,8 @@ decision. Neither is a living spec.
   merge cleanly, state is derived by folding events. Compaction after
   every merge to main (and nightly, for age-based eviction) snapshots
   closed items into `done.jsonl` and ages them into `archive.jsonl` per
-  level; `show` and `list --all` fold all three files.
+  level; `summarize-archive` moves the oldest ones into a Markdown summary, and
+  `show` and `list --all` fold them all.
   See [The work log](#the-work-log) below.
 - **A four-axis work taxonomy.** Every item sits on `level`
   (epic/story/task/subtask), `kind` (feature/bug/ops/triage), `milestone`
@@ -157,13 +158,12 @@ software factory), not to the todo files. The files are tool-agnostic and do
 not know a factory exists; a person can drive them with the CLI just as well.
 
 Compaction runs on every merge to main. The roadmap is regenerated only on
-demand and at release. An archive cleanup command, on demand by default and
-schedulable, summarizes history older than a set window (90 days, 6 months)
-into markdown and trims the archive to that window.
+demand and at release. `worklog summarize-archive`, run by hand, moves archive
+entries older than a set window (two months by default) into
+`.work/archive-summary.md`.
 
 [docs/work-log-design.md](docs/work-log-design.md) has the full design,
-what is built today, and the open gaps (the `related` field and archive
-cleanup).
+what is built today, and the open gap (the `related` field).
 
 ## System-agnostic edges, deliberately
 
@@ -372,7 +372,7 @@ in [docs/work-log-design.md](docs/work-log-design.md). Task-oriented guides
 
 | Path | What |
 |---|---|
-| `.work/` | Append-only event log (`todo.jsonl`, `done.jsonl`, `archive.jsonl`), `config.yml`, publish ledger |
+| `.work/` | Append-only event log (`todo.jsonl`, `done.jsonl`, `archive.jsonl`, `archive-summary.md`), `config.yml`, publish ledger |
 | `adapters/` | Ticket-sync adapters: shipped `fake` (CI double) and `github` (worked example), plus authoring rules |
 | `schema/` | JSON Schemas: adapter contract, ADR, document IA (`doc.schema.json`), entity/item |
 | `bin/` | `worklog` CLI plus its Python modules (fold, sync, roadmap, plan capture, IA, …) |

@@ -163,6 +163,17 @@ class TestManualSummary(RetentionBase):
         summary = str(Path(self.work, "archive-summary.md"))
         self.assertEqual(set(snap([summary])), {"SHARED", "FIRST", "SECOND"})
 
+    def test_a_new_summary_has_the_mode_of_the_archive(self):
+        summary = Path(self.work, "archive-summary.md")
+        for mode in (0o644, 0o664, 0o600):
+            with self.subTest(mode=oct(mode)):
+                summary.unlink(missing_ok=True)
+                write_log(self.archive, [self.seed_closed_snapshot("OLD", "2000-01-01T00:00:00Z")])
+                os.chmod(self.archive, mode)
+                compact_module.summarize_archive(self.archive, self.now)
+                self.assertEqual(summary.stat().st_mode & 0o777, mode)
+                self.assertEqual(Path(self.archive).stat().st_mode & 0o777, mode)
+
     def test_invalid_archive_preserved(self):
         write_log(self.archive, [self.seed_closed_snapshot("OLD", "2000-01-01T00:00:00Z"),
                                  self.seed_closed_snapshot("BAD", "invalid")])
@@ -171,6 +182,112 @@ class TestManualSummary(RetentionBase):
             compact_module.summarize_archive(self.archive, self.now)
         self.assertEqual(Path(self.archive).read_bytes(), original)
         self.assertFalse(Path(self.work, "archive-summary.md").exists())
+
+
+class TestTheCommitThatFollowsASummary(RetentionBase):
+    """hooks/pre-commit: the archive never lands without the lines that left it."""
+
+    ADD = "git add .work/archive.jsonl .work/archive-summary.md"
+
+    def setUp(self):
+        super().setUp()
+        self.repo = Path(self.work).parent
+        self.summary = Path(self.work, "archive-summary.md")
+        root = Path(__file__).resolve().parents[1]
+        shutil.copytree(root / "hooks", self.repo / "hooks")
+        self.cli = str(root / "bin/wiki-ticket/worklog")
+        self.git("init", "-qb", "work")
+        self.seed("FIRST")
+        self.git("add", "-A")
+        self.git("commit", "-qm", "seed")
+        self.git("config", "core.hooksPath", "hooks")
+        os.unlink(self.repo / "hooks/commit-msg")  # wants a work item; not under test
+
+    def seed(self, name):
+        """The archive: one old entry, and one that is too new to move."""
+        write_log(self.archive, [self.seed_closed_snapshot(name, "2000-01-01T00:00:00Z"),
+                                 self.seed_closed_snapshot("NEW", iso_days_ago(0))])
+
+    def git(self, *args, check=True):
+        result = subprocess.run(
+            ["git", "-c", "user.name=t", "-c", "user.email=t@t", *args],
+            cwd=self.repo, capture_output=True, text=True)
+        if check:
+            self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        return result
+
+    def summarize(self):
+        return subprocess.check_output([self.cli, "summarize-archive"],
+                                       cwd=self.repo, text=True)
+
+    def refused(self, *args):
+        result = self.git("commit", "-m", "x", *args, check=False)
+        self.assertNotEqual(result.returncode, 0)
+        return result.stderr
+
+    def committed_items(self):
+        """What a fresh clone reads."""
+        with tempfile.TemporaryDirectory() as clone:
+            self.git("clone", "-q", str(self.repo), clone)
+            return set(snap([os.path.join(clone, ".work", name) for name in
+                             ("archive.jsonl", "archive-summary.md")]))
+
+    def test_the_first_summary_cannot_be_left_out(self):
+        self.assertIn(self.ADD, self.summarize())
+        self.git("add", "-u")
+        self.assertIn(self.ADD, self.refused())
+        self.assertIn(self.ADD, self.refused("-a"))
+        self.assertIn(self.ADD, self.refused(".work/archive.jsonl"))
+        self.git(*self.ADD.split()[1:])
+        self.git("commit", "-m", "x")
+        self.assertEqual(self.committed_items(), {"FIRST", "NEW"})
+
+    def test_an_ignored_summary_cannot_be_left_out(self):
+        (self.repo / ".gitignore").write_text(".work/*.md\n")
+        self.summarize()
+        self.git("add", "-A")
+        self.assertIn("archive-summary.md", self.refused())
+
+    def test_a_later_summary_cannot_be_left_out(self):
+        self.summarize()
+        self.git("add", "-A")
+        self.git("commit", "-m", "x")
+        self.seed("SECOND")
+        self.git("add", ".work/archive.jsonl")
+        self.git("commit", "-m", "compacted")
+        self.summarize()
+        self.git("add", ".work/archive.jsonl")
+        self.assertIn(self.ADD, self.refused())
+        self.git("add", "-u")
+        self.git("commit", "-m", "x")
+        self.assertEqual(self.committed_items(), {"FIRST", "SECOND", "NEW"})
+
+    def test_a_lost_summary_is_restored_and_not_staged(self):
+        self.summarize()
+        self.git("add", "-A")
+        self.git("commit", "-m", "x")
+        self.seed("SECOND")
+        self.git("add", "-A")
+        self.summary.unlink()
+        error = self.refused()
+        self.assertIn("git restore .work/archive-summary.md", error)
+        self.assertNotIn("git add", error)
+
+    def test_other_commits_pass(self):
+        """A compaction takes a reopened item out of the archive on purpose."""
+        self.summarize()
+        (self.repo / "note.txt").write_text("x")
+        self.git("add", "note.txt")
+        self.git("commit", "-m", "the archive is not in this commit")
+        self.git("add", ".work")
+        self.git("commit", "-m", "both files")
+        write_log(self.archive, [])
+        self.git("add", "-u")
+        self.git("commit", "-m", "pruned")
+
+    def test_nothing_to_stage_when_nothing_moved(self):
+        self.summarize()
+        self.assertNotIn("git add", self.summarize())
 
 
 class TestAgeEviction(RetentionBase):

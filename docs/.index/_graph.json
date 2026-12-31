@@ -8771,6 +8771,36 @@
    "status": "done",
    "title": "Merge the archive summary like the work logs"
   },
+  "item/01MB6ZA52KYFMME2J1PEYAD87K": {
+   "doc_type": "item",
+   "status": "in_progress",
+   "title": "Stop a commit that leaves out the new archive summary"
+  },
+  "item/01MB6ZA56PJQ6S1HJJJSK77F6N": {
+   "doc_type": "item",
+   "status": "in_progress",
+   "title": "Give a new archive summary the same permissions as the archive"
+  },
+  "item/01MB6ZA59CXY1X0RQRJNV3AN4H": {
+   "doc_type": "item",
+   "status": "in_progress",
+   "title": "Test the archive summary together with settled and open conflicts"
+  },
+  "item/01MB6ZA5BWRQHPTYS46GG39KPE": {
+   "doc_type": "item",
+   "status": "in_progress",
+   "title": "Correct the docs and the changelog for summarize-archive"
+  },
+  "item/01MB6ZA5EJ8T60Y262GV9P0DT3": {
+   "doc_type": "item",
+   "status": "todo",
+   "title": "Stop merge-rescue from reopening an archived item"
+  },
+  "item/01MB6ZA5H646CN4MN517KXMWJE": {
+   "doc_type": "item",
+   "status": "todo",
+   "title": "Name the bad line when summarize-archive cannot read the archive"
+  },
   "plan/2026-07-17_worklog-core_plan": {
    "doc_type": "plan",
    "source": "docs/plans/2026-07-17_worklog-core_plan.md",

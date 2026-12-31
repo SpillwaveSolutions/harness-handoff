@@ -759,7 +759,7 @@ handoff:
 
 Print one item's full folded state as JSON, including `checkpoint_words`
 from the latest checkpoint. The read uses the local log (`todo.jsonl`,
-`done.jsonl`, and `archive.jsonl`). It does not start the adapter, and it
+`done.jsonl`, `archive.jsonl`, and `archive-summary.md`). It does not start the adapter, and it
 does not change who holds the claim. A checkpoint recorded earlier is shown
 unchanged after a tracker round trip and after compaction.
 
@@ -978,8 +978,8 @@ are never rewritten; pick a new slug to supersede.
 
 Regenerate `docs/roadmap.md` from the log. Run it after any item change and
 commit the roadmap together with the log. The render reads `todo.jsonl`,
-`done.jsonl`, and `archive.jsonl`, so archiving a closed item does not change
-it. An open epic whose members are all
+`done.jsonl`, `archive.jsonl`, and `archive-summary.md`, so archiving or
+summarizing a closed item does not change it. An open epic whose members are all
 done stays in its section as N of N done, with an empty item table.
 
 ```bash
@@ -1293,8 +1293,9 @@ Compaction also **archives** old closed items. After the rewrite, closed
 snapshots in `done.jsonl` older than their level's age move to
 `.work/archive.jsonl` (`merge=union`), then a FIFO cap trims the closed items
 that remain in `done.jsonl`, oldest first. Nothing is deleted: `worklog show`
-and `list --all` fold all three files, and a reopened item leaves the archive
-on the next compaction. The archive keeps every snapshot of a closed item
+and `list --all` fold all three files and the
+[archive summary](#summarize-archive), and a reopened item leaves the archive
+on the next compaction (an entry in the summary stays there). The archive keeps every snapshot of a closed item
 (0.25.3), because a branch may still need an older one. An item already in the archive is never aged, counted
 against the cap, or copied back into `done.jsonl`. A parent stays while a
 child is still in `done.jsonl` or open. Unparseable `ts` is kept and takes no
@@ -1312,6 +1313,45 @@ retention:
 
 A negative, non-integer, or unknown value prints a warning and keeps the
 default.
+
+### summarize-archive
+
+*(Unreleased)* Move old archive entries into a Markdown summary, so that
+`.work/archive.jsonl` stays short. Run it by hand; nothing runs it for you.
+
+```bash
+bin/wiki-ticket/worklog summarize-archive
+bin/wiki-ticket/worklog summarize-archive --months 6
+```
+
+| Flag | Meaning |
+|---|---|
+| `--months <n>` | calendar months to keep in the archive (default: 2) |
+
+**Upgrade every copy before the first run:** the plugin on every machine,
+`/worklog:init` in every clone and open branch, and the copy that CI runs from
+`main`. Version 0.25.3 and older cannot see the entries in the summary. If one
+of them compacts the log after a late change to such an item, the item loses
+its status, parent and kind.
+
+The age counts from the date on the entry, which is when compaction recorded
+the closed item, not from when it moved to the archive. By default a task
+reaches the archive after 90 days, so the next run moves it right away. To keep
+entries in the archive longer, pass a larger `--months`.
+
+Nothing is deleted. Each entry in `.work/archive-summary.md` has a heading with
+the item, its title, status, date, and ticket, and below it the full event.
+`show`, `list --all`, the roadmap, and compaction still read it. Do not edit
+the file by hand.
+
+Commit both files together. The command prints the line to run:
+
+```bash
+git add .work/archive.jsonl .work/archive-summary.md
+```
+
+`git add -u` leaves out a new summary file, and everyone else would then miss
+the moved entries. The pre-commit hook refuses that commit.
 
 ### merge-rescue
 
@@ -1352,8 +1392,13 @@ still in the log, so re-closing the item is a complete repair.
 
 Run it **from the blocked merge**, before `git merge --abort`; the merge state
 is what makes the repair precise. It exits 1 with an explanation if no merge
-is in progress, or if neither side has ever been compacted. It prints what it
-did, then:
+is in progress, or if neither side has ever been compacted.
+
+**Known gap:** if your branch compacted the log by hand and also has a late
+change to an item that `main` closed and archived, the rescue can reopen the
+item and lose the held change. Compact only on `main`, and this cannot happen.
+
+The rescue prints what it did, then:
 
 ```bash
 bin/wiki-ticket/worklog roadmap-render
@@ -1658,6 +1703,10 @@ worktree's own root. The session doctor accepts either form.
 - **`hooks/pre-commit`** — on every commit:
   1. Every `.work/*.jsonl` file ends with a trailing newline (the invariant
      that keeps union merge safe).
+     A commit that stages `.work/archive.jsonl` must also have the current
+     `.work/archive-summary.md`: the hook refuses it while the summary is
+     untracked, has unstaged changes, or is missing. See
+     [`summarize-archive`](#summarize-archive).
   2. Every log line parses as JSON and carries the required event fields
      (`ev`, `ts`, `actor`, `op`, and `item` except on `compact` events).
   3. **Conflict-marker guard**: no staged file may contain `<<<<<<<`,
