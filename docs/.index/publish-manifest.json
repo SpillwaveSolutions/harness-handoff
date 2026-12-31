@@ -1,5 +1,5 @@
 {
- "git_hash": "41e517c",
+ "git_hash": "7c6a1d4",
  "pages": [
   {
    "frozen": false,
@@ -45,7 +45,7 @@
    "frozen": false,
    "page_name": "Index-Traceability",
    "render": "as-is",
-   "render_hash": "99de0f4f6ae0",
+   "render_hash": "af7576b5b520",
    "source": "docs/.index/rendered/traceability.md",
    "title": "Traceability Index",
    "truth_state": "current",
@@ -5905,10 +5905,10 @@
    "frozen": false,
    "page_name": "Ticket-01MB73R4AXA37VAPJHS6TFBXZC",
    "render": "as-is",
-   "render_hash": "6097c1358d39",
+   "render_hash": "2a1a53aaa956",
    "source": "docs/.index/rendered/tickets/01MB73R4AXA37VAPJHS6TFBXZC.md",
    "title": "Make the summary recovery steps finish in every state",
-   "truth_state": "in-progress",
+   "truth_state": "done",
    "wiki_key": "item/01MB73R4AXA37VAPJHS6TFBXZC"
   },
   {
@@ -6908,13 +6908,13 @@
    "wiki_key": "plugin-guide"
   },
   {
-   "banner": "> **Current** : this is the living version; regenerated at 2026-12-31T22:32:52Z. Historical snapshots are linked from [[Index-Releases]].",
+   "banner": "> **Current** : this is the living version; regenerated at 2026-12-31T22:34:42Z. Historical snapshots are linked from [[Index-Releases]].",
    "frozen": false,
    "page_name": "Roadmap",
    "render": "doc+banner",
-   "render_hash": "a5a13ac4062b",
+   "render_hash": "ecd1cbdf4bcc",
    "source": "docs/roadmap.md",
-   "source_hash": "1e6b2d2f24c8",
+   "source_hash": "ad051b1de90a",
    "title": "Roadmap",
    "truth_state": "current",
    "wiki_key": "roadmap"
