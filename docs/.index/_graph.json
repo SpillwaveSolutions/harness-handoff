@@ -8818,7 +8818,7 @@
   },
   "item/01MB757DZ6XDWYCWSJJRHWQ2MZ": {
    "doc_type": "item",
-   "status": "in_progress",
+   "status": "done",
    "title": "Stop the summary recovery when the backup copy fails"
   },
   "plan/2026-07-17_worklog-core_plan": {

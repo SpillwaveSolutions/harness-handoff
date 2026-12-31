@@ -3,7 +3,7 @@
 _The evidence chain: plan → item → ticket → code → release, forward and backward. Generated from `docs/.index/_graph.json`; do not edit._
 
 ### Stop the summary recovery when the backup copy fails
-`01MB757DZ6XDWYCWSJJRHWQ2MZ` · status: in_progress
+`01MB757DZ6XDWYCWSJJRHWQ2MZ` · status: done
 
 ### Make the summary recovery steps finish in every state
 `01MB73R4AXA37VAPJHS6TFBXZC` · status: done

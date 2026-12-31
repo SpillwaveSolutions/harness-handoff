@@ -1,5 +1,5 @@
 {
- "git_hash": "1806cbc",
+ "git_hash": "38c551a",
  "pages": [
   {
    "frozen": false,
@@ -45,7 +45,7 @@
    "frozen": false,
    "page_name": "Index-Traceability",
    "render": "as-is",
-   "render_hash": "9d08e69ea8c7",
+   "render_hash": "d9a735fd3479",
    "source": "docs/.index/rendered/traceability.md",
    "title": "Traceability Index",
    "truth_state": "current",
@@ -5915,10 +5915,10 @@
    "frozen": false,
    "page_name": "Ticket-01MB757DZ6XDWYCWSJJRHWQ2MZ",
    "render": "as-is",
-   "render_hash": "02e903ed91d7",
+   "render_hash": "78d0c8a68295",
    "source": "docs/.index/rendered/tickets/01MB757DZ6XDWYCWSJJRHWQ2MZ.md",
    "title": "Stop the summary recovery when the backup copy fails",
-   "truth_state": "in-progress",
+   "truth_state": "done",
    "wiki_key": "item/01MB757DZ6XDWYCWSJJRHWQ2MZ"
   },
   {
@@ -6918,13 +6918,13 @@
    "wiki_key": "plugin-guide"
   },
   {
-   "banner": "> **Current** : this is the living version; regenerated at 2026-12-31T22:58:42Z. Historical snapshots are linked from [[Index-Releases]].",
+   "banner": "> **Current** : this is the living version; regenerated at 2026-12-31T23:01:06Z. Historical snapshots are linked from [[Index-Releases]].",
    "frozen": false,
    "page_name": "Roadmap",
    "render": "doc+banner",
-   "render_hash": "257d6eef1c01",
+   "render_hash": "9f9db2b06e74",
    "source": "docs/roadmap.md",
-   "source_hash": "2bf16ff97963",
+   "source_hash": "ad051b1de90a",
    "title": "Roadmap",
    "truth_state": "current",
    "wiki_key": "roadmap"
