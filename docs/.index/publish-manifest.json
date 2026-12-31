@@ -1,5 +1,5 @@
 {
- "git_hash": "74348bb",
+ "git_hash": "4f26a0b",
  "pages": [
   {
    "frozen": false,
@@ -45,7 +45,7 @@
    "frozen": false,
    "page_name": "Index-Traceability",
    "render": "as-is",
-   "render_hash": "64b56fda69cd",
+   "render_hash": "b59613ef6c20",
    "source": "docs/.index/rendered/traceability.md",
    "title": "Traceability Index",
    "truth_state": "current",
@@ -5825,40 +5825,40 @@
    "frozen": false,
    "page_name": "Ticket-01MB6ZA52KYFMME2J1PEYAD87K",
    "render": "as-is",
-   "render_hash": "aa66005198b8",
+   "render_hash": "35107f35c6bc",
    "source": "docs/.index/rendered/tickets/01MB6ZA52KYFMME2J1PEYAD87K.md",
    "title": "Stop a commit that leaves out the new archive summary",
-   "truth_state": "in-progress",
+   "truth_state": "done",
    "wiki_key": "item/01MB6ZA52KYFMME2J1PEYAD87K"
   },
   {
    "frozen": false,
    "page_name": "Ticket-01MB6ZA56PJQ6S1HJJJSK77F6N",
    "render": "as-is",
-   "render_hash": "56cc96783f25",
+   "render_hash": "1cd2cacf5dce",
    "source": "docs/.index/rendered/tickets/01MB6ZA56PJQ6S1HJJJSK77F6N.md",
    "title": "Give a new archive summary the same permissions as the archive",
-   "truth_state": "in-progress",
+   "truth_state": "done",
    "wiki_key": "item/01MB6ZA56PJQ6S1HJJJSK77F6N"
   },
   {
    "frozen": false,
    "page_name": "Ticket-01MB6ZA59CXY1X0RQRJNV3AN4H",
    "render": "as-is",
-   "render_hash": "f2b3ce287755",
+   "render_hash": "147a5db982df",
    "source": "docs/.index/rendered/tickets/01MB6ZA59CXY1X0RQRJNV3AN4H.md",
    "title": "Test the archive summary together with settled and open conflicts",
-   "truth_state": "in-progress",
+   "truth_state": "done",
    "wiki_key": "item/01MB6ZA59CXY1X0RQRJNV3AN4H"
   },
   {
    "frozen": false,
    "page_name": "Ticket-01MB6ZA5BWRQHPTYS46GG39KPE",
    "render": "as-is",
-   "render_hash": "35a43f8c7ea9",
+   "render_hash": "7f5225851412",
    "source": "docs/.index/rendered/tickets/01MB6ZA5BWRQHPTYS46GG39KPE.md",
    "title": "Correct the docs and the changelog for summarize-archive",
-   "truth_state": "in-progress",
+   "truth_state": "done",
    "wiki_key": "item/01MB6ZA5BWRQHPTYS46GG39KPE"
   },
   {
@@ -6878,13 +6878,13 @@
    "wiki_key": "plugin-guide"
   },
   {
-   "banner": "> **Current** : this is the living version; regenerated at 2026-12-31T21:17:49Z. Historical snapshots are linked from [[Index-Releases]].",
+   "banner": "> **Current** : this is the living version; regenerated at 2026-12-31T21:29:20Z. Historical snapshots are linked from [[Index-Releases]].",
    "frozen": false,
    "page_name": "Roadmap",
    "render": "doc+banner",
-   "render_hash": "174c5fc466c1",
+   "render_hash": "88a236596c63",
    "source": "docs/roadmap.md",
-   "source_hash": "739709d8e474",
+   "source_hash": "ad051b1de90a",
    "title": "Roadmap",
    "truth_state": "current",
    "wiki_key": "roadmap"

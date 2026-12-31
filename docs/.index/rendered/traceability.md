@@ -9,16 +9,16 @@ _The evidence chain: plan → item → ticket → code → release, forward and 
 `01MB6ZA5EJ8T60Y262GV9P0DT3` · status: todo
 
 ### Correct the docs and the changelog for summarize-archive
-`01MB6ZA5BWRQHPTYS46GG39KPE` · status: in_progress
+`01MB6ZA5BWRQHPTYS46GG39KPE` · status: done
 
 ### Test the archive summary together with settled and open conflicts
-`01MB6ZA59CXY1X0RQRJNV3AN4H` · status: in_progress
+`01MB6ZA59CXY1X0RQRJNV3AN4H` · status: done
 
 ### Give a new archive summary the same permissions as the archive
-`01MB6ZA56PJQ6S1HJJJSK77F6N` · status: in_progress
+`01MB6ZA56PJQ6S1HJJJSK77F6N` · status: done
 
 ### Stop a commit that leaves out the new archive summary
-`01MB6ZA52KYFMME2J1PEYAD87K` · status: in_progress
+`01MB6ZA52KYFMME2J1PEYAD87K` · status: done
 
 ### Merge the archive summary like the work logs
 `01MB6PY7CCD8CXZE0004VHVF5V` · status: done

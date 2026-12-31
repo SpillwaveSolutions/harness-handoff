@@ -8773,22 +8773,22 @@
   },
   "item/01MB6ZA52KYFMME2J1PEYAD87K": {
    "doc_type": "item",
-   "status": "in_progress",
+   "status": "done",
    "title": "Stop a commit that leaves out the new archive summary"
   },
   "item/01MB6ZA56PJQ6S1HJJJSK77F6N": {
    "doc_type": "item",
-   "status": "in_progress",
+   "status": "done",
    "title": "Give a new archive summary the same permissions as the archive"
   },
   "item/01MB6ZA59CXY1X0RQRJNV3AN4H": {
    "doc_type": "item",
-   "status": "in_progress",
+   "status": "done",
    "title": "Test the archive summary together with settled and open conflicts"
   },
   "item/01MB6ZA5BWRQHPTYS46GG39KPE": {
    "doc_type": "item",
-   "status": "in_progress",
+   "status": "done",
    "title": "Correct the docs and the changelog for summarize-archive"
   },
   "item/01MB6ZA5EJ8T60Y262GV9P0DT3": {
