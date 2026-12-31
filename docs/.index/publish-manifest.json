@@ -1,5 +1,5 @@
 {
- "git_hash": "9f3abab",
+ "git_hash": "fd779e9",
  "pages": [
   {
    "frozen": false,
@@ -45,7 +45,7 @@
    "frozen": false,
    "page_name": "Index-Traceability",
    "render": "as-is",
-   "render_hash": "a858f1536cd8",
+   "render_hash": "76036caf6db6",
    "source": "docs/.index/rendered/traceability.md",
    "title": "Traceability Index",
    "truth_state": "current",
@@ -5802,6 +5802,26 @@
    "wiki_key": "item/01MAWH4KTZ6JT39SQ04DRXX7RB"
   },
   {
+   "frozen": false,
+   "page_name": "Ticket-01MAZFNT5J8JR2PJ341D6Q9MJJ",
+   "render": "as-is",
+   "render_hash": "c03da8f58891",
+   "source": "docs/.index/rendered/tickets/01MAZFNT5J8JR2PJ341D6Q9MJJ.md",
+   "title": "Summarize older archived checkpoints on demand",
+   "truth_state": "done",
+   "wiki_key": "item/01MAZFNT5J8JR2PJ341D6Q9MJJ"
+  },
+  {
+   "frozen": false,
+   "page_name": "Ticket-01MB6PY7CCD8CXZE0004VHVF5V",
+   "render": "as-is",
+   "render_hash": "bbf4cc6230ed",
+   "source": "docs/.index/rendered/tickets/01MB6PY7CCD8CXZE0004VHVF5V.md",
+   "title": "Merge the archive summary like the work logs",
+   "truth_state": "done",
+   "wiki_key": "item/01MB6PY7CCD8CXZE0004VHVF5V"
+  },
+  {
    "banner": "> **Current** : this is the living version. Historical snapshots are linked from [[Index-Releases]].",
    "frozen": false,
    "page_name": "ADR-0001-event-log-fold-union-merge",
@@ -6798,11 +6818,11 @@
    "wiki_key": "plugin-guide"
   },
   {
-   "banner": "> **Current** : this is the living version; regenerated at 2026-12-27T20:18:55Z. Historical snapshots are linked from [[Index-Releases]].",
+   "banner": "> **Current** : this is the living version; regenerated at 2026-12-31T18:49:22Z. Historical snapshots are linked from [[Index-Releases]].",
    "frozen": false,
    "page_name": "Roadmap",
    "render": "doc+banner",
-   "render_hash": "01c3227e8d54",
+   "render_hash": "d96fd7417224",
    "source": "docs/roadmap.md",
    "source_hash": "dbfdcd7b22c4",
    "title": "Roadmap",
@@ -7318,9 +7338,9 @@
    "frozen": false,
    "page_name": "Worklog-Spec",
    "render": "doc+banner",
-   "render_hash": "13535eb94d56",
+   "render_hash": "b4068d4ddb85",
    "source": "docs/worklog-spec.md",
-   "source_hash": "de4e63326e50",
+   "source_hash": "4b406352072b",
    "title": "Worklog: Visible-WIP Work Tracking Spec",
    "truth_state": "current",
    "wiki_key": "spec"

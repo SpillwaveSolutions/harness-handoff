@@ -409,6 +409,7 @@ Scheduled (nightly) or when `todo.jsonl` exceeds a line threshold (default 5000)
 .work/todo.jsonl merge=union
 .work/done.jsonl merge=union
 .work/archive.jsonl merge=union
+.work/archive-summary.md merge=union
 .work/published.jsonl merge=union
 ```
 

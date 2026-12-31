@@ -8761,6 +8761,16 @@
    "status": "todo",
    "title": "Decide whether the list of closed conflicts in a snapshot needs a limit"
   },
+  "item/01MAZFNT5J8JR2PJ341D6Q9MJJ": {
+   "doc_type": "item",
+   "status": "done",
+   "title": "Summarize older archived checkpoints on demand"
+  },
+  "item/01MB6PY7CCD8CXZE0004VHVF5V": {
+   "doc_type": "item",
+   "status": "done",
+   "title": "Merge the archive summary like the work logs"
+  },
   "plan/2026-07-17_worklog-core_plan": {
    "doc_type": "plan",
    "source": "docs/plans/2026-07-17_worklog-core_plan.md",

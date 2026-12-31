@@ -166,6 +166,7 @@ for line in \
     ".work/todo.jsonl merge=union" \
     ".work/done.jsonl merge=union" \
     ".work/archive.jsonl merge=union" \
+    ".work/archive-summary.md merge=union" \
     ".work/published.jsonl merge=union" \
     "docs/roadmap.md merge=ours" \
     "docs/.index/** merge=ours"

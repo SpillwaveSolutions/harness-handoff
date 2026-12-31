@@ -2,6 +2,12 @@
 
 _The evidence chain: plan → item → ticket → code → release, forward and backward. Generated from `docs/.index/_graph.json`; do not edit._
 
+### Merge the archive summary like the work logs
+`01MB6PY7CCD8CXZE0004VHVF5V` · status: done
+
+### Summarize older archived checkpoints on demand
+`01MAZFNT5J8JR2PJ341D6Q9MJJ` · status: done
+
 ### Decide whether the list of closed conflicts in a snapshot needs a limit
 `01MAWH4KTZ6JT39SQ04DRXX7RB` · status: todo
 
