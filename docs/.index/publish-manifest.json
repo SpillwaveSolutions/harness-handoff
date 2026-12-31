@@ -1,5 +1,5 @@
 {
- "git_hash": "658ce96",
+ "git_hash": "5ff19ec",
  "pages": [
   {
    "frozen": false,
@@ -45,7 +45,7 @@
    "frozen": false,
    "page_name": "Index-Traceability",
    "render": "as-is",
-   "render_hash": "6a7cd5f78a85",
+   "render_hash": "ce86da8195f8",
    "source": "docs/.index/rendered/traceability.md",
    "title": "Traceability Index",
    "truth_state": "current",
@@ -5885,10 +5885,10 @@
    "frozen": false,
    "page_name": "Ticket-01MB718YM05Y6B60JKJHE2G79P",
    "render": "as-is",
-   "render_hash": "b161e0af5966",
+   "render_hash": "3f0e8bca8a64",
    "source": "docs/.index/rendered/tickets/01MB718YM05Y6B60JKJHE2G79P.md",
    "title": "Refuse a commit that deletes the archive summary",
-   "truth_state": "in-progress",
+   "truth_state": "done",
    "wiki_key": "item/01MB718YM05Y6B60JKJHE2G79P"
   },
   {
@@ -6888,13 +6888,13 @@
    "wiki_key": "plugin-guide"
   },
   {
-   "banner": "> **Current** : this is the living version; regenerated at 2026-12-31T21:49:38Z. Historical snapshots are linked from [[Index-Releases]].",
+   "banner": "> **Current** : this is the living version; regenerated at 2026-12-31T21:50:09Z. Historical snapshots are linked from [[Index-Releases]].",
    "frozen": false,
    "page_name": "Roadmap",
    "render": "doc+banner",
-   "render_hash": "fe0b57cb2f16",
+   "render_hash": "1c0399369ddc",
    "source": "docs/roadmap.md",
-   "source_hash": "d0034b32228d",
+   "source_hash": "ad051b1de90a",
    "title": "Roadmap",
    "truth_state": "current",
    "wiki_key": "roadmap"

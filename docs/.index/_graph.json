@@ -8803,7 +8803,7 @@
   },
   "item/01MB718YM05Y6B60JKJHE2G79P": {
    "doc_type": "item",
-   "status": "in_progress",
+   "status": "done",
    "title": "Refuse a commit that deletes the archive summary"
   },
   "plan/2026-07-17_worklog-core_plan": {
