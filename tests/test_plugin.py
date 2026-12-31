@@ -414,6 +414,7 @@ class TestInit(unittest.TestCase):
         self.assertIn(".work/todo.jsonl merge=union", ga)
         self.assertIn(".work/done.jsonl merge=union", ga)
         self.assertIn(".work/archive.jsonl merge=union", ga)
+        self.assertIn(".work/archive-summary.md merge=union", ga)
         self.assertIn(".work/published.jsonl merge=union", ga)
         self.assertIn(f"installed: {plugin_version()}", read(d, ".work/config.yml"))
         hookspath = sh(d, "git", "config", "core.hooksPath").stdout.strip()

@@ -135,6 +135,34 @@ class TestManualSummary(RetentionBase):
         self.assertEqual(json.loads(show)["external"], old["set"]["external"])
         self.assertIn("https://tracker.example/browse/PROJ-4", Path(self.work, "archive-summary.md").read_text())
 
+    def test_two_branches_that_each_summarize_merge_without_a_conflict(self):
+        """The repository's own merge rules keep the entries of both sides."""
+        repo = Path(self.work).parent
+        attributes = Path(__file__).resolve().parents[1] / ".gitattributes"
+        shutil.copy(attributes, repo / ".gitattributes")
+
+        def git(*args):
+            result = subprocess.run(
+                ["git", "-c", "user.name=t", "-c", "user.email=t@t", *args],
+                cwd=repo, capture_output=True, text=True)
+            self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        shared, first, second = (
+            self.seed_closed_snapshot(name, "2028-01-0%dT00:00:00Z" % day)
+            for day, name in enumerate(("SHARED", "FIRST", "SECOND"), 1))
+        git("init", "-qb", "main")
+        write_log(self.archive, [shared])
+        git("add", "-A")
+        git("commit", "-qm", "seed")
+        for branch, extra in (("one", first), ("two", second)):
+            git("checkout", "-qb", branch, "main")
+            write_log(self.archive, [shared, extra])
+            compact_module.summarize_archive(self.archive, self.now)
+            git("add", "-A")
+            git("commit", "-qm", branch)
+        git("merge", "-q", "--no-edit", "one")
+        summary = str(Path(self.work, "archive-summary.md"))
+        self.assertEqual(set(snap([summary])), {"SHARED", "FIRST", "SECOND"})
+
     def test_invalid_archive_preserved(self):
         write_log(self.archive, [self.seed_closed_snapshot("OLD", "2000-01-01T00:00:00Z"),
                                  self.seed_closed_snapshot("BAD", "invalid")])
