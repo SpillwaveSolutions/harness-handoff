@@ -4191,6 +4191,141 @@
    "type": "lands-in"
   },
   {
+   "from": "item/01MAWDEFFRKP7K3ZADWF8G2S4V",
+   "to": "pr/264",
+   "type": "lands-in"
+  },
+  {
+   "from": "item/01MAWDEFFRKP7K3ZADWF8G2S4V",
+   "to": "release/v0.25.4",
+   "type": "targets"
+  },
+  {
+   "from": "item/01MAWDEFM276BMH06G1MRA3HBB",
+   "to": "pr/264",
+   "type": "lands-in"
+  },
+  {
+   "from": "item/01MAWDEFM276BMH06G1MRA3HBB",
+   "to": "release/v0.25.4",
+   "type": "targets"
+  },
+  {
+   "from": "item/01MAWDEFPWFVACRRK6R6H8CFRP",
+   "to": "pr/264",
+   "type": "lands-in"
+  },
+  {
+   "from": "item/01MAWDEFPWFVACRRK6R6H8CFRP",
+   "to": "release/v0.25.4",
+   "type": "targets"
+  },
+  {
+   "from": "item/01MAZFNT5J8JR2PJ341D6Q9MJJ",
+   "to": "pr/265",
+   "type": "lands-in"
+  },
+  {
+   "from": "item/01MAZFNT5J8JR2PJ341D6Q9MJJ",
+   "to": "release/v0.25.4",
+   "type": "targets"
+  },
+  {
+   "from": "item/01MB6PY7CCD8CXZE0004VHVF5V",
+   "to": "pr/265",
+   "type": "lands-in"
+  },
+  {
+   "from": "item/01MB6PY7CCD8CXZE0004VHVF5V",
+   "to": "release/v0.25.4",
+   "type": "targets"
+  },
+  {
+   "from": "item/01MB6ZA52KYFMME2J1PEYAD87K",
+   "to": "pr/269",
+   "type": "lands-in"
+  },
+  {
+   "from": "item/01MB6ZA52KYFMME2J1PEYAD87K",
+   "to": "release/v0.25.4",
+   "type": "targets"
+  },
+  {
+   "from": "item/01MB6ZA56PJQ6S1HJJJSK77F6N",
+   "to": "pr/269",
+   "type": "lands-in"
+  },
+  {
+   "from": "item/01MB6ZA56PJQ6S1HJJJSK77F6N",
+   "to": "release/v0.25.4",
+   "type": "targets"
+  },
+  {
+   "from": "item/01MB6ZA59CXY1X0RQRJNV3AN4H",
+   "to": "pr/269",
+   "type": "lands-in"
+  },
+  {
+   "from": "item/01MB6ZA59CXY1X0RQRJNV3AN4H",
+   "to": "release/v0.25.4",
+   "type": "targets"
+  },
+  {
+   "from": "item/01MB6ZA5BWRQHPTYS46GG39KPE",
+   "to": "pr/269",
+   "type": "lands-in"
+  },
+  {
+   "from": "item/01MB6ZA5BWRQHPTYS46GG39KPE",
+   "to": "release/v0.25.4",
+   "type": "targets"
+  },
+  {
+   "from": "item/01MB718YM05Y6B60JKJHE2G79P",
+   "to": "pr/269",
+   "type": "lands-in"
+  },
+  {
+   "from": "item/01MB718YM05Y6B60JKJHE2G79P",
+   "to": "release/v0.25.4",
+   "type": "targets"
+  },
+  {
+   "from": "item/01MB72FQCPQ3RRV16PGB5P03VP",
+   "to": "pr/269",
+   "type": "lands-in"
+  },
+  {
+   "from": "item/01MB72FQCPQ3RRV16PGB5P03VP",
+   "to": "release/v0.25.4",
+   "type": "targets"
+  },
+  {
+   "from": "item/01MB73R4AXA37VAPJHS6TFBXZC",
+   "to": "pr/269",
+   "type": "lands-in"
+  },
+  {
+   "from": "item/01MB73R4AXA37VAPJHS6TFBXZC",
+   "to": "release/v0.25.4",
+   "type": "targets"
+  },
+  {
+   "from": "item/01MB757DZ6XDWYCWSJJRHWQ2MZ",
+   "to": "pr/269",
+   "type": "lands-in"
+  },
+  {
+   "from": "item/01MB757DZ6XDWYCWSJJRHWQ2MZ",
+   "to": "release/v0.25.4",
+   "type": "targets"
+  },
+  {
+   "from": "item/01MB8R97P6E3YJYEHVTYR6NET7",
+   "to": "release/v0.25.4",
+   "type": "targets"
+  },
+  {
    "from": "plan/2026-07-18-claude-plugin",
    "to": "item/01KXSFEWNCJMXPZDNT7RNYTG8X",
    "type": "produces"
@@ -5953,6 +6088,21 @@
   {
    "from": "roadmap-snapshot/2026-12-23_v0.25.3-release",
    "to": "release/v0.25.3",
+   "type": "targets"
+  },
+  {
+   "from": "roadmap-snapshot/2027-01-01_v0.25.4-release",
+   "to": "roadmap",
+   "type": "snapshot-of"
+  },
+  {
+   "from": "roadmap-snapshot/2027-01-01_v0.25.4-release",
+   "to": "roadmap-snapshot/2026-12-23_v0.25.3-release",
+   "type": "supersedes"
+  },
+  {
+   "from": "roadmap-snapshot/2027-01-01_v0.25.4-release",
+   "to": "release/v0.25.4",
    "type": "targets"
   },
   {
@@ -8821,6 +8971,11 @@
    "status": "done",
    "title": "Stop the summary recovery when the backup copy fails"
   },
+  "item/01MB8R97P6E3YJYEHVTYR6NET7": {
+   "doc_type": "item",
+   "status": "in_progress",
+   "title": "Cut the v0.25.4 release"
+  },
   "plan/2026-07-17_worklog-core_plan": {
    "doc_type": "plan",
    "source": "docs/plans/2026-07-17_worklog-core_plan.md",
@@ -9073,7 +9228,16 @@
   "pr/263": {
    "doc_type": "pr"
   },
+  "pr/264": {
+   "doc_type": "pr"
+  },
+  "pr/265": {
+   "doc_type": "pr"
+  },
   "pr/268": {
+   "doc_type": "pr"
+  },
+  "pr/269": {
    "doc_type": "pr"
   },
   "pr/277": {
@@ -9290,6 +9454,9 @@
    "doc_type": "release"
   },
   "release/v0.25.3": {
+   "doc_type": "release"
+  },
+  "release/v0.25.4": {
    "doc_type": "release"
   },
   "release/v0.5.0": {
@@ -9520,6 +9687,12 @@
   "roadmap-snapshot/2026-12-23_v0.25.3-release": {
    "doc_type": "roadmap-snapshot",
    "source": "docs/roadmap/2026-12-23_v0.25.3-release.md",
+   "title": "Roadmap",
+   "truth_state": "snapshot"
+  },
+  "roadmap-snapshot/2027-01-01_v0.25.4-release": {
+   "doc_type": "roadmap-snapshot",
+   "source": "docs/roadmap/2027-01-01_v0.25.4-release.md",
    "title": "Roadmap",
    "truth_state": "snapshot"
   },

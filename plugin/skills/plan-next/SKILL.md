@@ -1,7 +1,7 @@
 ---
 name: plan-next
 metadata:
-  version: "0.25.3"
+  version: "0.25.4"
 description: Decide what to work on next — use when asked "what should we do next", "what's most important", or when planning a new work session.
 ---
 

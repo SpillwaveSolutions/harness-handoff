@@ -2,6 +2,23 @@
 
 _What shipped, with the frozen evidence for each release. Generated; do not edit._
 
+## v0.25.4 — 2027-01-01
+
+- Roadmap snapshot: [[Roadmap-2027-01-01_v0.25.4-release]]
+- Shipped: Keep both of two equal conflicts from the oldest log copies
+- Shipped: Keep a cleared conflict closed when a merge brings old lines back
+- Shipped: Keep both branches' conflicts when each compacted the same item
+- Shipped: Summarize older archived checkpoints on demand
+- Shipped: Merge the archive summary like the work logs
+- Shipped: Stop a commit that leaves out the new archive summary
+- Shipped: Give a new archive summary the same permissions as the archive
+- Shipped: Test the archive summary together with settled and open conflicts
+- Shipped: Correct the docs and the changelog for summarize-archive
+- Shipped: Refuse a commit that deletes the archive summary
+- Shipped: Give safe recovery steps when a compaction is not committed yet
+- Shipped: Make the summary recovery steps finish in every state
+- Shipped: Stop the summary recovery when the backup copy fails
+
 ## v0.25.3 — 2026-12-23
 
 - Design: [[Design-Freeze-2026-12-23_v0.25.3-release]]
