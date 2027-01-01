@@ -4,6 +4,7 @@ _What shipped, with the frozen evidence for each release. Generated; do not edit
 
 ## v0.25.4 — 2027-01-01
 
+- Design: [[Design-Freeze-2027-01-01_v0.25.4-release]]
 - Roadmap snapshot: [[Roadmap-2027-01-01_v0.25.4-release]]
 - Shipped: Keep both of two equal conflicts from the oldest log copies
 - Shipped: Keep a cleared conflict closed when a merge brings old lines back
@@ -18,6 +19,7 @@ _What shipped, with the frozen evidence for each release. Generated; do not edit
 - Shipped: Give safe recovery steps when a compaction is not committed yet
 - Shipped: Make the summary recovery steps finish in every state
 - Shipped: Stop the summary recovery when the backup copy fails
+- Shipped: Cut the v0.25.4 release
 
 ## v0.25.3 — 2026-12-23
 

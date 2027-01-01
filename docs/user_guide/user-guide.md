@@ -870,6 +870,44 @@ can sweep conversations: it is propose-only, staging suggestions to
 becomes real only when promoted — `bin/wiki-ticket/worklog promote <suggestion-id>`
 creates exactly one item and marks the suggestion consumed.
 
+## Upgrading from 0.25.3
+
+0.25.4 fixes three ways the work log could lose or reopen an open conflict when
+branches and compactions mix, and adds
+[summarize-archive](cli-reference.md#summarize-archive). Updating the plugin on
+your machine is not enough, because compaction runs from the copy in each
+repository.
+
+1. Update the plugin on every machine.
+2. In each repository, run `/worklog:init` and commit what it changes.
+3. Merge that commit to `main`. From then on, `main` and its CI compact with
+   0.25.4.
+4. Merge `main` into each open branch, so that it gets the new copy too.
+5. Pull `main` in every other clone and worktree.
+
+Then check these points:
+
+- **Do not run `summarize-archive` before all five steps are done everywhere.**
+  Version 0.25.3 and older cannot see the entries it moves. If somebody then
+  changes such an item and an older version compacts the log, every field that the
+  change did not set is lost: the title, body, kind, level, status, parent, and
+  the rest. Upgrading later does not bring them back.
+- **If that happened, part of the item can be repaired.** The full entry is still
+  in `.work/archive-summary.md`. Copy the values from there. `worklog update` sets
+  the title, body, kind, priority, milestone, labels, and dependencies again, and
+  `worklog close` sets the status to done. No command sets the parent or the level
+  of an existing item. Do not edit the log files by hand to add them.
+- **The conflict fixes need the new version on both sides.** When one of two
+  compactions comes from an older version, the merge can still drop a conflict.
+- **Commit the archive and its summary together.** Commit any compaction before
+  you run `summarize-archive`, and always run the `git add -f` line that it prints.
+  The pre-commit hook refuses most commits that leave the summary out, but not
+  all: it passes when the last commit has an empty archive and the new one is
+  empty too.
+
+If you come from 0.25.2 or earlier, also follow steps 4 and 5 and the points in
+the next section.
+
 ## Upgrading from 0.25.2
 
 0.25.3 fixes a bug that could lose work: when `main` compacted its log twice

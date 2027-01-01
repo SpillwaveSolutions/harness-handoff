@@ -1131,7 +1131,7 @@ event used to mint a second ticket (#382); the remembered key updates the
 original and `record_link` restores the folded pointer. `worklog unlink`
 clears `last_pushed_*` so a deliberate unlink still files fresh.
 
-*(Unreleased, #385)* `--push-only` still does not ingest remote title/body
+*(0.24.9, #385)* `--push-only` still does not ingest remote title/body
 edits, but it **does** observe the tracker for two gaps a log-as-source-of-truth
 run otherwise cannot see:
 
@@ -1316,7 +1316,7 @@ default.
 
 ### summarize-archive
 
-*(Unreleased)* Move old archive entries into a Markdown summary, so that
+*(0.25.4)* Move old archive entries into a Markdown summary, so that
 `.work/archive.jsonl` stays short. Run it by hand; nothing runs it for you.
 
 ```bash
@@ -1331,8 +1331,13 @@ bin/wiki-ticket/worklog summarize-archive --months 6
 **Upgrade every copy before the first run:** the plugin on every machine,
 `/worklog:init` in every clone and open branch, and the copy that CI runs from
 `main`. Version 0.25.3 and older cannot see the entries in the summary. If one
-of them compacts the log after a late change to such an item, the item loses
-its status, parent and kind.
+of them compacts the log after a late change to such an item, every field that
+the change did not set is lost: the title, body, kind, level, status, parent,
+and the rest. [Upgrading from 0.25.3](user-guide.md#upgrading-from-0253) says
+what can be set again.
+
+**Commit first.** If a compaction ran and is not committed, commit it before you
+run this command.
 
 The age counts from the date on the entry, which is when compaction recorded
 the closed item, not from when it moved to the archive. By default a task
@@ -1351,8 +1356,12 @@ git add -f .work/archive.jsonl .work/archive-summary.md
 ```
 
 `git add -u` leaves out a new summary file, and everyone else would then miss
-the moved entries. The pre-commit hook refuses that commit. (`-f` is there in
-case your `.gitignore` covers the file.)
+the moved entries. (`-f` is there in case your `.gitignore` covers the file.)
+The pre-commit hook refuses that commit in most cases, but do not rely on it. It
+looks for a new summary only when the staged archive differs from the last
+commit. If the last commit has an empty archive, a compaction fills it, and this
+command empties it again, the archive looks unchanged and the hook passes.
+Always run the printed line.
 
 #### Recover a lost summary
 
@@ -1363,7 +1372,9 @@ restored when the copy fails. The steps are:
 
 1. Copy the logs to a new folder:
    `copy=$(mktemp -d ../work-log-copy.XXXXXX) && cp -R .work "$copy"`. If this
-   fails, stop, and use another folder.
+   fails, stop, and use another folder. Also run `git diff -- .work`. A line that
+   it shows as removed is staged but no longer in the file, so the copy lacks it.
+   Save that output too.
 2. Restore the archive and the summary together:
 
    ```bash
@@ -1373,28 +1384,58 @@ restored when the copy fails. The steps are:
    If `git status` lists `.work/done.jsonl`, a compaction also ran since the last
    commit. Then add `.work/todo.jsonl .work/done.jsonl` to the same command.
    Leave out a file that the last commit does not have.
-3. Run `summarize-archive` again, then `git add -A .work`.
+3. Run `summarize-archive` again, then `git add -A .work`, then
+   `git add -f .work/archive.jsonl .work/archive-summary.md`. The last command is
+   needed when your `.gitignore` covers the summary, because `git add -A` skips it.
 4. If you undid a compaction in step 2, record again, from the copy, each change
-   made to the log after it, and run `git add -A .work` again.
+   made to the log after it, and run the two `git add` commands again.
 
-**After the commit.** The hook cannot detect a first summary that is gone from
-both the index and the working tree before its first commit, even if it was
+**After the commit.** The hook misses two cases: a new summary that was left out
+while the archive looked unchanged (see above), and a first summary that is gone
+from both the index and the working tree before its first commit, even if it was
 staged earlier. The last commit then lacks the entries, so the steps above do
-not bring them back. Restore from the commit **before** the bad one:
+not bring them back.
 
-1. Find the commit that made the archive or `done.jsonl` shorter:
-   `git log --stat -- .work/archive.jsonl .work/done.jsonl`. Below, `<sha>` is
-   that commit and `<sha>^` is the one before it.
-2. Copy the logs, as in step 1 above. If the copy fails, stop.
+If the summary is still in the folder of the person who ran the command, and
+`worklog list --all` shows every item there, that person only has to run
+`git add -f .work/archive.jsonl .work/archive-summary.md` and commit.
+Otherwise, restore from the commit **before** the bad one:
+
+1. Pick one missing item and use its full id. If you do not know one, compare
+   `worklog list --all` here with the same list in an older checkout. Then trace
+   the item:
+
+   ```bash
+   git log --oneline -S'"item":"<id>"' -- .work/todo.jsonl .work/done.jsonl .work/archive.jsonl .work/archive-summary.md
+   ```
+
+   The list has every commit that added or moved the item, newest first. For each
+   one, from the top, run these two commands:
+
+   ```bash
+   git grep -c '"item":"<id>"' <sha>^ -- .work/
+   git grep -c '"item":"<id>"' <sha> -- .work/
+   ```
+
+   The commit you want is the one where the first command names a file and the
+   second prints nothing. Below, `<sha>` is that commit and `<sha>^` is the one
+   before it. Do not go by which file got shorter: a normal `summarize-archive`
+   shortens the archive, and a compaction after a reopen does too.
+2. Copy the logs, and check `git diff -- .work`, as in step 1 above. If the copy
+   fails, stop.
 3. Check whether a compaction ran since then:
-   `git diff --stat <sha>^ -- .work/done.jsonl`.
-   - It prints nothing: restore only the archive. Your later changes stay.
+   `git diff --stat <sha>^ -- .work/done.jsonl`. That command does not list a file
+   that git does not track yet. If `<sha>^` has no `done.jsonl` and your folder has
+   one, a compaction ran: restore all the logs, as in the second case. Leave that
+   file in place, because it can hold items that were closed later.
+   - It prints nothing, and that exception does not apply: restore only the
+     archive. Your later changes stay.
 
      ```bash
      git restore --source=<sha>^ --staged --worktree .work/archive.jsonl
      ```
 
-   - It lists the file: restore all the logs.
+   - It lists the file, or the exception applies: restore all the logs.
 
      ```bash
      git restore --source=<sha>^ --staged --worktree .work/todo.jsonl .work/done.jsonl .work/archive.jsonl
@@ -1403,12 +1444,19 @@ not bring them back. Restore from the commit **before** the bad one:
    Leave out a file that `<sha>^` does not have, because git stops on it:
    `git ls-tree --name-only <sha>^ .work/` lists what it has. Add
    `.work/archive-summary.md` if it is in that list.
-4. Run `summarize-archive` again, then `git add -A .work`.
+4. Run `summarize-archive` again, then `git add -A .work`, then
+   `git add -f .work/archive.jsonl .work/archive-summary.md`. If it moves 0
+   entries and the folder has no summary, leave out the last command. The items
+   are then in the logs you restored.
 5. If you restored all the logs, record again, from the copy, each change made to
-   the log since `<sha>^`, and run `git add -A .work` again.
+   the log since `<sha>^` that `worklog list --all` and `worklog show` do not show
+   yet. Then run the two `git add` commands again.
 
-In both cases, compare `worklog list --all` with the number of items you expect
-before you commit.
+In both cases, check two things before you commit. `worklog list --all` shows the
+number of items you expect, and the item you traced is one of them.
+If the folder has `.work/archive-summary.md`, `git ls-files .work/archive-summary.md`
+prints it. If that prints nothing, the commit leaves the summary out, and everyone
+else still misses the items.
 
 To undo a committed `summarize-archive` on purpose, use
 `git revert --no-edit <sha>`. With `git revert --no-commit` and then
