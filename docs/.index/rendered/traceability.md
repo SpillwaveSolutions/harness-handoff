@@ -7,6 +7,7 @@ _The evidence chain: plan → item → ticket → code → release, forward and 
 
 ### Correct the recovery steps for a summary lost after the commit
 `01MB8TV8GT0EAXH2WAH7BSWQE9` · status: done
+- lands-in: pr/273
 
 ### Cut the v0.25.4 release
 `01MB8R97P6E3YJYEHVTYR6NET7` · status: done

@@ -45,7 +45,7 @@
    "frozen": false,
    "page_name": "Index-Traceability",
    "render": "as-is",
-   "render_hash": "7d9227c4ccc4",
+   "render_hash": "47b2bf4e2539",
    "source": "docs/.index/rendered/traceability.md",
    "title": "Traceability Index",
    "truth_state": "current",
@@ -360,6 +360,16 @@
    "title": "PR #271",
    "truth_state": "not tracked",
    "wiki_key": "pr/271"
+  },
+  {
+   "frozen": false,
+   "page_name": "PR-273",
+   "render": "as-is",
+   "render_hash": "b2ad6a0d2718",
+   "source": "docs/.index/rendered/prs/273.md",
+   "title": "PR #273",
+   "truth_state": "not tracked",
+   "wiki_key": "pr/273"
   },
   {
    "frozen": false,
@@ -5985,7 +5995,7 @@
    "frozen": false,
    "page_name": "Ticket-01MB8TV8GT0EAXH2WAH7BSWQE9",
    "render": "as-is",
-   "render_hash": "75d161643d12",
+   "render_hash": "f61aadfaac4f",
    "source": "docs/.index/rendered/tickets/01MB8TV8GT0EAXH2WAH7BSWQE9.md",
    "title": "Correct the recovery steps for a summary lost after the commit",
    "truth_state": "done",
