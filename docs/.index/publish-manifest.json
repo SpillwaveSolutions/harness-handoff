@@ -1,5 +1,5 @@
 {
- "git_hash": "29a675b",
+ "git_hash": "fbed4d7",
  "pages": [
   {
    "frozen": false,
@@ -45,7 +45,7 @@
    "frozen": false,
    "page_name": "Index-Traceability",
    "render": "as-is",
-   "render_hash": "eb5dbba6dd98",
+   "render_hash": "f365f220c279",
    "source": "docs/.index/rendered/traceability.md",
    "title": "Traceability Index",
    "truth_state": "current",
@@ -5925,7 +5925,7 @@
    "frozen": false,
    "page_name": "Ticket-01MB6ZA5EJ8T60Y262GV9P0DT3",
    "render": "as-is",
-   "render_hash": "5407db591107",
+   "render_hash": "a64519a67312",
    "source": "docs/.index/rendered/tickets/01MB6ZA5EJ8T60Y262GV9P0DT3.md",
    "title": "Stop merge-rescue from reopening an archived item",
    "truth_state": "open",
@@ -6060,6 +6060,96 @@
    "title": "Finish three small corrections in the v0.25.4 docs",
    "truth_state": "open",
    "wiki_key": "item/01MB8X0WQ3HCJFGTX3MKMX736W"
+  },
+  {
+   "frozen": false,
+   "page_name": "Ticket-01MB9E80H2C084MKHT2BBHCDEE",
+   "render": "as-is",
+   "render_hash": "fa23883f1398",
+   "source": "docs/.index/rendered/tickets/01MB9E80H2C084MKHT2BBHCDEE.md",
+   "title": "Turn the merge checks back on and confirm that compaction lands",
+   "truth_state": "open",
+   "wiki_key": "item/01MB9E80H2C084MKHT2BBHCDEE"
+  },
+  {
+   "frozen": false,
+   "page_name": "Ticket-01MB9E80KT7FADPVRSGKBQYFXQ",
+   "render": "as-is",
+   "render_hash": "0533c979901a",
+   "source": "docs/.index/rendered/tickets/01MB9E80KT7FADPVRSGKBQYFXQ.md",
+   "title": "Refuse text that looks like a credential in keep-next, resolve and conflict",
+   "truth_state": "open",
+   "wiki_key": "item/01MB9E80KT7FADPVRSGKBQYFXQ"
+  },
+  {
+   "frozen": false,
+   "page_name": "Ticket-01MB9E80PJ06JD4A4XJG1TBX8T",
+   "render": "as-is",
+   "render_hash": "1911254521cc",
+   "source": "docs/.index/rendered/tickets/01MB9E80PJ06JD4A4XJG1TBX8T.md",
+   "title": "Make summarize-archive ask whether every copy is upgraded before it runs",
+   "truth_state": "open",
+   "wiki_key": "item/01MB9E80PJ06JD4A4XJG1TBX8T"
+  },
+  {
+   "frozen": false,
+   "page_name": "Ticket-01MB9E80SWTA715A08VR2H7QJZ",
+   "render": "as-is",
+   "render_hash": "e4ec00b95e6a",
+   "source": "docs/.index/rendered/tickets/01MB9E80SWTA715A08VR2H7QJZ.md",
+   "title": "Upgrade or remove the old copies, then allow summarize-archive",
+   "truth_state": "open",
+   "wiki_key": "item/01MB9E80SWTA715A08VR2H7QJZ"
+  },
+  {
+   "frozen": false,
+   "page_name": "Ticket-01MB9E80X0H2MBVZ64CB01QX0M",
+   "render": "as-is",
+   "render_hash": "5e6811edfacc",
+   "source": "docs/.index/rendered/tickets/01MB9E80X0H2MBVZ64CB01QX0M.md",
+   "title": "Count the main worklog script in the coverage check",
+   "truth_state": "open",
+   "wiki_key": "item/01MB9E80X0H2MBVZ64CB01QX0M"
+  },
+  {
+   "frozen": false,
+   "page_name": "Ticket-01MB9E80ZV9QNDYHC5VJS2RX2N",
+   "render": "as-is",
+   "render_hash": "cf0036e95939",
+   "source": "docs/.index/rendered/tickets/01MB9E80ZV9QNDYHC5VJS2RX2N.md",
+   "title": "Fix the install instructions and say where the ticket adapter comes from",
+   "truth_state": "open",
+   "wiki_key": "item/01MB9E80ZV9QNDYHC5VJS2RX2N"
+  },
+  {
+   "frozen": false,
+   "page_name": "Ticket-01MB9E812E7GWFFMT6GDE565HW",
+   "render": "as-is",
+   "render_hash": "f4532977cbe3",
+   "source": "docs/.index/rendered/tickets/01MB9E812E7GWFFMT6GDE565HW.md",
+   "title": "Correct the old planning pages and write down the accepted limits",
+   "truth_state": "open",
+   "wiki_key": "item/01MB9E812E7GWFFMT6GDE565HW"
+  },
+  {
+   "frozen": false,
+   "page_name": "Ticket-01MB9E8151R5GJ1NRD7RPQ98V0",
+   "render": "as-is",
+   "render_hash": "40c5c4bd3790",
+   "source": "docs/.index/rendered/tickets/01MB9E8151R5GJ1NRD7RPQ98V0.md",
+   "title": "Release the assessment fixes as the next version",
+   "truth_state": "open",
+   "wiki_key": "item/01MB9E8151R5GJ1NRD7RPQ98V0"
+  },
+  {
+   "frozen": false,
+   "page_name": "Ticket-01MB9EA8MNC6Y1TCBY8B55886T",
+   "render": "as-is",
+   "render_hash": "8d104c68f0d5",
+   "source": "docs/.index/rendered/tickets/01MB9EA8MNC6Y1TCBY8B55886T.md",
+   "title": "Keep ticket numbers from the old repository apart from harness-handoff numbers",
+   "truth_state": "open",
+   "wiki_key": "item/01MB9EA8MNC6Y1TCBY8B55886T"
   },
   {
    "banner": "> **Current** : this is the living version. Historical snapshots are linked from [[Index-Releases]].",
@@ -7070,13 +7160,13 @@
    "wiki_key": "plugin-guide"
   },
   {
-   "banner": "> **Current** : this is the living version; regenerated at 2027-01-01T15:19:59Z. Historical snapshots are linked from [[Index-Releases]].",
+   "banner": "> **Current** : this is the living version; regenerated at 2027-01-01T20:16:01Z. Historical snapshots are linked from [[Index-Releases]].",
    "frozen": false,
    "page_name": "Roadmap",
    "render": "doc+banner",
-   "render_hash": "5ae1468518a9",
+   "render_hash": "d97bec8ca5e0",
    "source": "docs/roadmap.md",
-   "source_hash": "9ad06cc38a62",
+   "source_hash": "b5106e5fe1cb",
    "title": "Roadmap",
    "truth_state": "current",
    "wiki_key": "roadmap"
