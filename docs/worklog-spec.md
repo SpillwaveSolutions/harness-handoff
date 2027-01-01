@@ -71,7 +71,8 @@ AGENTS.md -> CLAUDE.md           # symlink; see §4.1
   config.yml                     # machine-readable settings (committed)
   todo.jsonl                     # append-only event log, open items
   done.jsonl                     # recent closed items (written by compactor only)
-  archive.jsonl                  # closed items past retention (compactor only, never deleted)
+  archive.jsonl                  # closed items past retention (written by the compactor; summarize-archive moves old entries out)
+  archive-summary.md             # old archive entries as Markdown, each with its full event (summarize-archive only)
   published.jsonl                # append-only wiki ledger (committed, merge=union)
   sync-state.json                # per-clone sync bookkeeping (GITIGNORED)
   changeset.json                 # sync phase-1 output (GITIGNORED)
@@ -333,13 +334,13 @@ fold(lines) -> {item_id: item_state}
 
 **Open conflicts keep one id through every compaction.** A copy names its conflict in `conflict_id`: the `ev` of the event that recorded it. The sides of a combine conflict are known by the field and the `ev` of each write, because one update can disagree on two fields. A snapshot lists in `settled` the ids that its history has closed, and a mark of what each closed conflict said. The list grows with each conflict closed on the item, and nothing is taken out unless it is open again. When a snapshot replaces an earlier one, a conflict of the earlier one that is not in `settled` came from a branch that this snapshot never saw, and it stays open. One that is in `settled` stays closed, also when a merge brings its old copy back. A snapshot from 0.25.3 or before has no `settled`, so nothing is carried over between it and another one. A copy from 0.25.2 or before has no `through`. It applies at its own `ev`, and counts unless the item's latest snapshot has a copy of an equal conflict, or its history has closed this one or an equal one. A field has at most one combine conflict: a second one, also from an old copy, adds the sides that are new to it, and leaves out those that are closed.
 
-**todo + done + archive fold together.** `fold(todo.jsonl + done.jsonl + archive.jsonl)` is the full history. Most commands that show an item (`worklog show`, `list --all`) use all three. The roadmap folds `todo.jsonl + done.jsonl` only (the working set). Most write-path commands only need `todo.jsonl`.
+**todo + done + archive + summary fold together.** `fold(todo.jsonl + done.jsonl + archive.jsonl + archive-summary.md)` is the full history. In the summary, the fold skips lines that start with `#` and reads every other line as an event. Commands that show an item (`worklog show`, `list --all`) and the roadmap use all four. Most write-path commands only need `todo.jsonl`.
 
 ---
 
 ## 7. Compaction
 
-Compaction is the only operation that rewrites a file, and therefore the only one that can truly conflict.
+Two operations rewrite a file: compaction, and `worklog summarize-archive` (below), which a person runs by hand. Both take the same lock.
 
 ### Rules
 
@@ -377,7 +378,7 @@ Compaction is the only operation that rewrites a file, and therefore the only on
    `done.jsonl`. Unparseable `ts` is not evicted and takes no cap slot. A parent is
    not evicted while a child is still in `done.jsonl` or open; an archived child
    does not hold its parent back. The "already snapshotted" check in step 5 folds
-   `done.jsonl + archive.jsonl`, so an archived item is not re-snapshotted into
+   `done.jsonl + archive.jsonl + archive-summary.md`, so an archived item is not re-snapshotted into
    `done.jsonl`. The archive is pruned of currently-open items, and of a line
    that is there twice. Every snapshot stays, also an equal one: a line that a
    branch brings later can name it as its base, or need a close result or the time
@@ -387,16 +388,29 @@ Compaction is the only operation that rewrites a file, and therefore the only on
    a missing block uses the defaults, and an ignored value (negative, non-integer,
    unknown key) prints a warning. `cap: 0` archives every closed item that has a
    parseable `ts` and no live child.
-8. Verify: fold(todo+done+archive) after == before, for all items. Abort and leave every file untouched
+8. Verify: fold(todo+done+archive+summary) after == before, for all items. Abort and leave every file untouched
    if not. Compaction that loses state is the worst failure mode in this system.
 9. Verify trailing newline. Verify every line parses.
 ```
 
 **Closing an item does not move a file at runtime.** `close` is just an event. The compactor is what physically relocates state into `done.jsonl`. This is deliberate: it means no runtime command ever writes two files, which removes the write-conflict from the parallel-subagent phase (§11).
 
+### Archive summary
+
+`worklog summarize-archive [--months N]` moves old entries from `archive.jsonl` to `archive-summary.md`. It never runs by itself.
+
+1. An entry moves when its own `ts` is before the cutoff: N calendar months ago (default 2), in UTC, to the second. `ts` is when compaction recorded the closed item, not when the item was evicted. Eviction by age starts at 90 days by default, so with the default window an entry evicted by age moves on the next run.
+2. The summary is written first, then the archive. If the run stops in between, both files have the entry, the fold dedupes it by `ev`, and the next run adds nothing twice.
+3. Each entry is a heading and the unchanged event, indented by four spaces. The fold result does not change.
+4. A line that cannot be read, or an entry with no valid `ts`, stops the run with both files unchanged.
+5. **Commit both files together.** The pre-commit hook refuses a commit that stages `archive.jsonl` while the summary is untracked or has unstaged changes, and any commit that deletes a summary that git already has. It cannot detect a first summary that is gone from both the index and the working tree before its first commit, even if it was staged earlier. To recover a lost summary before the commit, copy `.work` (stop if the copy fails), restore the summary and `archive.jsonl` together from the last commit, run the command again, and stage `.work`. If `done.jsonl` also differs from the last commit, a compaction ran since then, and the committed archive lacks what it moved: restore `todo.jsonl` and `done.jsonl` too, record later changes again from the copy, and stage `.work` once more. Once a commit without the entries has landed, the last commit lacks them: restore from the commit before that one.
+6. **Upgrade every copy first**: each machine, each clone and open branch, and the copy CI runs. Version 0.25.3 and older do not read the summary. If one compacts after a late change to a summarized item, the item loses its status, parent and kind.
+
+Compaction reads the summary and never writes it. The entries of a reopened item stay there, and the newer snapshot replaces them in the fold.
+
 ### Trigger
 
-Scheduled (nightly) or when `todo.jsonl` exceeds a line threshold (default 5000). Never automatic on a dev's machine.
+Compaction: scheduled (nightly) or when `todo.jsonl` exceeds a line threshold (default 5000). Never automatic on a dev's machine.
 
 ---
 

@@ -2135,6 +2135,9 @@ def cmd_summarize_archive(a):
     except (ValueError, OSError, KeyError, TypeError) as error:
         sys.exit(f"worklog: summarize-archive: {error}")
     print(f"Moved {count} archive entries to .work/archive-summary.md")
+    if count:
+        print("Commit both files together:\n"
+              "  git add -f .work/archive.jsonl .work/archive-summary.md")
 
 
 def cmd_compact(a):

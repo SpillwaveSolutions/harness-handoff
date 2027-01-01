@@ -484,6 +484,73 @@ class TestWhatACompactionWrites(Logs):
             fh.write(json.dumps(row) + "\n")
 
 
+class TestTheArchiveSummary(Logs):
+    """`summarize-archive` moves an item with the conflict fields of its
+    snapshot. The state stays the same, also after what comes later."""
+
+    def setUp(self):
+        super().setUp()
+        self.archive = os.path.join(self.dir, "archive.jsonl")
+        self.summary = os.path.join(self.dir, "archive-summary.md")
+        # One conflict is cleared before the close, and one is still open.
+        self.old = [self.create, event(5, "conflict", **TITLE)]
+        self.other = [row for row in self.compacted(self.old, 50)
+                      if row.get("item") == "I"]
+        rows = self.old + [event(10, "conflict", **PRIORITY),
+                           event(20, "update", title="c"),
+                           event(30, "close", status="done")]
+        self.compacted(rows, 100)
+        moved = [row for row in read_rows(self.done) if row.get("item") == "I"]
+        self.assertTrue(any(row.get("settled") for row in moved))
+        self.assertTrue(any(row.get("conflict_id") for row in moved))
+        for row in moved:
+            row["ts"] = "2000-01-01T00:00:00Z"
+        with open(self.archive, "w", encoding="utf-8") as fh:
+            fh.writelines(json.dumps(row) + "\n" for row in moved)
+        self.write([])
+        self.before = self.state()
+        self.assertEqual(compact_module.summarize_archive(self.archive), len(moved))
+        self.assertEqual(read_rows(self.archive), [])
+
+    def state(self):
+        result = fold([self.todo, self.done, self.archive, self.summary])
+        self.assertEqual(result.errors, [])
+        return result.items["I"]
+
+    def assert_open(self, *fields):
+        self.assertEqual([c["field"] for c in self.state().get("_conflicts") or []],
+                         list(fields))
+
+    def test_the_move_keeps_open_and_cleared_conflicts(self):
+        self.assertEqual(self.state(), self.before)
+        self.assertEqual(self.before["title"], "c")
+        self.assert_open("priority")
+
+    def test_a_late_merge_does_not_reopen_the_cleared_conflict(self):
+        """A branch brings back the lines from before the compaction, and the
+        copy that another compaction made of them."""
+        self.assertTrue(any(row["op"] == "conflict" for row in self.other))
+        self.write(self.old + self.other)
+        self.assertEqual(self.state(), self.before)
+
+    def test_a_reopened_item_keeps_its_state_through_compactions(self):
+        rows = [event(200, "reopen", status="todo")]
+        self.write(rows)
+        self.assertEqual(self.state()["status"], "todo")
+        self.assert_open("priority")
+        rows = self.compacted(rows, 300)
+        self.assertEqual((self.state()["status"], self.state()["title"]), ("todo", "c"))
+        self.assert_open("priority")
+        # The open conflict is cleared, and the summary's copy stays behind.
+        rows = self.compacted(rows + [event(400, "update", priority="P0")], 500)
+        self.assert_open()
+        # The item closes again and moves to the archive beside the summary.
+        self.compacted(rows + [event(600, "close", status="done")], 700)
+        self.assertEqual(self.state()["status"], "done")
+        self.assertEqual(self.state()["priority"], "P0")
+        self.assert_open()
+
+
 class TestTheMergeCommands(Logs):
     def git(self, *args):
         return subprocess.run(

@@ -341,12 +341,15 @@ def _prune_archive_text(text, drop_ids, path, arriving=""):
     return "".join(kept)
 
 
-def _replace_text(path, content):
+def _replace_text(path, content, mode_from=None):
+    """Write `path` in one step. It keeps its mode; a new file takes the mode
+    of `mode_from`, because a temporary file is readable by its owner only."""
     with tempfile.NamedTemporaryFile(dir=path.parent, delete=False, mode="w",
                                      encoding="utf-8", newline="") as temp:
         try:
-            if path.exists():
-                os.fchmod(temp.fileno(), path.stat().st_mode & 0o777)
+            source = path if path.exists() else mode_from
+            if source is not None:
+                os.fchmod(temp.fileno(), source.stat().st_mode & 0o777)
             temp.write(content)
             temp.flush()
             os.fsync(temp.fileno())
@@ -409,7 +412,7 @@ def summarize_archive(archive_path=".work/archive.jsonl", now=None, months=2):
                 label += " · " + html.escape(" ".join(tracker.splitlines()))
             additions.append(f"\n## {label}\n\n    {line}\n")
         if additions:
-            _replace_text(summary, previous + "".join(additions))
+            _replace_text(summary, previous + "".join(additions), archive)
         _replace_text(archive, "".join(kept))
         return len(moved)
     finally:

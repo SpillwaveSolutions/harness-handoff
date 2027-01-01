@@ -1,5 +1,5 @@
 {
- "git_hash": "fd779e9",
+ "git_hash": "38c551a",
  "pages": [
   {
    "frozen": false,
@@ -45,7 +45,7 @@
    "frozen": false,
    "page_name": "Index-Traceability",
    "render": "as-is",
-   "render_hash": "76036caf6db6",
+   "render_hash": "d9a735fd3479",
    "source": "docs/.index/rendered/traceability.md",
    "title": "Traceability Index",
    "truth_state": "current",
@@ -5822,6 +5822,106 @@
    "wiki_key": "item/01MB6PY7CCD8CXZE0004VHVF5V"
   },
   {
+   "frozen": false,
+   "page_name": "Ticket-01MB6ZA52KYFMME2J1PEYAD87K",
+   "render": "as-is",
+   "render_hash": "35107f35c6bc",
+   "source": "docs/.index/rendered/tickets/01MB6ZA52KYFMME2J1PEYAD87K.md",
+   "title": "Stop a commit that leaves out the new archive summary",
+   "truth_state": "done",
+   "wiki_key": "item/01MB6ZA52KYFMME2J1PEYAD87K"
+  },
+  {
+   "frozen": false,
+   "page_name": "Ticket-01MB6ZA56PJQ6S1HJJJSK77F6N",
+   "render": "as-is",
+   "render_hash": "1cd2cacf5dce",
+   "source": "docs/.index/rendered/tickets/01MB6ZA56PJQ6S1HJJJSK77F6N.md",
+   "title": "Give a new archive summary the same permissions as the archive",
+   "truth_state": "done",
+   "wiki_key": "item/01MB6ZA56PJQ6S1HJJJSK77F6N"
+  },
+  {
+   "frozen": false,
+   "page_name": "Ticket-01MB6ZA59CXY1X0RQRJNV3AN4H",
+   "render": "as-is",
+   "render_hash": "147a5db982df",
+   "source": "docs/.index/rendered/tickets/01MB6ZA59CXY1X0RQRJNV3AN4H.md",
+   "title": "Test the archive summary together with settled and open conflicts",
+   "truth_state": "done",
+   "wiki_key": "item/01MB6ZA59CXY1X0RQRJNV3AN4H"
+  },
+  {
+   "frozen": false,
+   "page_name": "Ticket-01MB6ZA5BWRQHPTYS46GG39KPE",
+   "render": "as-is",
+   "render_hash": "7f5225851412",
+   "source": "docs/.index/rendered/tickets/01MB6ZA5BWRQHPTYS46GG39KPE.md",
+   "title": "Correct the docs and the changelog for summarize-archive",
+   "truth_state": "done",
+   "wiki_key": "item/01MB6ZA5BWRQHPTYS46GG39KPE"
+  },
+  {
+   "frozen": false,
+   "page_name": "Ticket-01MB6ZA5EJ8T60Y262GV9P0DT3",
+   "render": "as-is",
+   "render_hash": "5407db591107",
+   "source": "docs/.index/rendered/tickets/01MB6ZA5EJ8T60Y262GV9P0DT3.md",
+   "title": "Stop merge-rescue from reopening an archived item",
+   "truth_state": "open",
+   "wiki_key": "item/01MB6ZA5EJ8T60Y262GV9P0DT3"
+  },
+  {
+   "frozen": false,
+   "page_name": "Ticket-01MB6ZA5H646CN4MN517KXMWJE",
+   "render": "as-is",
+   "render_hash": "a37307ce9e37",
+   "source": "docs/.index/rendered/tickets/01MB6ZA5H646CN4MN517KXMWJE.md",
+   "title": "Name the bad line when summarize-archive cannot read the archive",
+   "truth_state": "open",
+   "wiki_key": "item/01MB6ZA5H646CN4MN517KXMWJE"
+  },
+  {
+   "frozen": false,
+   "page_name": "Ticket-01MB718YM05Y6B60JKJHE2G79P",
+   "render": "as-is",
+   "render_hash": "3f0e8bca8a64",
+   "source": "docs/.index/rendered/tickets/01MB718YM05Y6B60JKJHE2G79P.md",
+   "title": "Refuse a commit that deletes the archive summary",
+   "truth_state": "done",
+   "wiki_key": "item/01MB718YM05Y6B60JKJHE2G79P"
+  },
+  {
+   "frozen": false,
+   "page_name": "Ticket-01MB72FQCPQ3RRV16PGB5P03VP",
+   "render": "as-is",
+   "render_hash": "93c7702f9195",
+   "source": "docs/.index/rendered/tickets/01MB72FQCPQ3RRV16PGB5P03VP.md",
+   "title": "Give safe recovery steps when a compaction is not committed yet",
+   "truth_state": "done",
+   "wiki_key": "item/01MB72FQCPQ3RRV16PGB5P03VP"
+  },
+  {
+   "frozen": false,
+   "page_name": "Ticket-01MB73R4AXA37VAPJHS6TFBXZC",
+   "render": "as-is",
+   "render_hash": "2a1a53aaa956",
+   "source": "docs/.index/rendered/tickets/01MB73R4AXA37VAPJHS6TFBXZC.md",
+   "title": "Make the summary recovery steps finish in every state",
+   "truth_state": "done",
+   "wiki_key": "item/01MB73R4AXA37VAPJHS6TFBXZC"
+  },
+  {
+   "frozen": false,
+   "page_name": "Ticket-01MB757DZ6XDWYCWSJJRHWQ2MZ",
+   "render": "as-is",
+   "render_hash": "78d0c8a68295",
+   "source": "docs/.index/rendered/tickets/01MB757DZ6XDWYCWSJJRHWQ2MZ.md",
+   "title": "Stop the summary recovery when the backup copy fails",
+   "truth_state": "done",
+   "wiki_key": "item/01MB757DZ6XDWYCWSJJRHWQ2MZ"
+  },
+  {
    "banner": "> **Current** : this is the living version. Historical snapshots are linked from [[Index-Releases]].",
    "frozen": false,
    "page_name": "ADR-0001-event-log-fold-union-merge",
@@ -5970,9 +6070,9 @@
    "frozen": false,
    "page_name": "CLI-Reference",
    "render": "doc+banner",
-   "render_hash": "707e924db371",
+   "render_hash": "cca1815044c6",
    "source": "docs/user_guide/cli-reference.md",
-   "source_hash": "4e0f6280d8fe",
+   "source_hash": "3f97e9883f64",
    "title": "WikiTicket SDD \u2014 CLI Reference",
    "truth_state": "current",
    "wiki_key": "cli-reference"
@@ -6818,13 +6918,13 @@
    "wiki_key": "plugin-guide"
   },
   {
-   "banner": "> **Current** : this is the living version; regenerated at 2026-12-31T18:49:22Z. Historical snapshots are linked from [[Index-Releases]].",
+   "banner": "> **Current** : this is the living version; regenerated at 2026-12-31T23:01:06Z. Historical snapshots are linked from [[Index-Releases]].",
    "frozen": false,
    "page_name": "Roadmap",
    "render": "doc+banner",
-   "render_hash": "d96fd7417224",
+   "render_hash": "9f9db2b06e74",
    "source": "docs/roadmap.md",
-   "source_hash": "dbfdcd7b22c4",
+   "source_hash": "ad051b1de90a",
    "title": "Roadmap",
    "truth_state": "current",
    "wiki_key": "roadmap"
@@ -7338,9 +7438,9 @@
    "frozen": false,
    "page_name": "Worklog-Spec",
    "render": "doc+banner",
-   "render_hash": "b4068d4ddb85",
+   "render_hash": "9cc00e0f3d7f",
    "source": "docs/worklog-spec.md",
-   "source_hash": "4b406352072b",
+   "source_hash": "4fb1e6a0b9c5",
    "title": "Worklog: Visible-WIP Work Tracking Spec",
    "truth_state": "current",
    "wiki_key": "spec"

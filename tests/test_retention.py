@@ -8,6 +8,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 import contextlib
 import io
+import itertools
 import json
 import os
 import shutil
@@ -163,6 +164,17 @@ class TestManualSummary(RetentionBase):
         summary = str(Path(self.work, "archive-summary.md"))
         self.assertEqual(set(snap([summary])), {"SHARED", "FIRST", "SECOND"})
 
+    def test_a_new_summary_has_the_mode_of_the_archive(self):
+        summary = Path(self.work, "archive-summary.md")
+        for mode in (0o644, 0o664, 0o600):
+            with self.subTest(mode=oct(mode)):
+                summary.unlink(missing_ok=True)
+                write_log(self.archive, [self.seed_closed_snapshot("OLD", "2000-01-01T00:00:00Z")])
+                os.chmod(self.archive, mode)
+                compact_module.summarize_archive(self.archive, self.now)
+                self.assertEqual(summary.stat().st_mode & 0o777, mode)
+                self.assertEqual(Path(self.archive).stat().st_mode & 0o777, mode)
+
     def test_invalid_archive_preserved(self):
         write_log(self.archive, [self.seed_closed_snapshot("OLD", "2000-01-01T00:00:00Z"),
                                  self.seed_closed_snapshot("BAD", "invalid")])
@@ -171,6 +183,352 @@ class TestManualSummary(RetentionBase):
             compact_module.summarize_archive(self.archive, self.now)
         self.assertEqual(Path(self.archive).read_bytes(), original)
         self.assertFalse(Path(self.work, "archive-summary.md").exists())
+
+
+class TestTheCommitThatFollowsASummary(RetentionBase):
+    """hooks/pre-commit: the archive never lands without the lines that left it."""
+
+    ADD = "git add -f .work/archive.jsonl .work/archive-summary.md"
+
+    def setUp(self):
+        super().setUp()
+        # One level down, because the recovery steps copy the logs beside it.
+        self.repo = Path(self.work).parent / "repo"
+        self.repo.mkdir()
+        self.work = str(self.repo / ".work")
+        self.todo, self.done, self.archive = self.paths = [
+            os.path.join(self.work, name)
+            for name in ("todo.jsonl", "done.jsonl", "archive.jsonl")]
+        self.summary = Path(self.work, "archive-summary.md")
+        root = Path(__file__).resolve().parents[1]
+        shutil.copytree(root / "hooks", self.repo / "hooks")
+        os.symlink(root / "bin", self.repo / "bin")  # the printed steps run it
+        self.cli = str(root / "bin/wiki-ticket/worklog")
+        self.git("init", "-qb", "work")
+        self.seed("FIRST")
+        self.git("add", "-A")
+        self.git("commit", "-qm", "seed")
+        self.git("config", "core.hooksPath", "hooks")
+        os.unlink(self.repo / "hooks/commit-msg")  # wants a work item; not under test
+
+    def seed(self, name):
+        """The archive: one old entry, and one that is too new to move."""
+        write_log(self.archive, [self.seed_closed_snapshot(name, "2000-01-01T00:00:00Z"),
+                                 self.seed_closed_snapshot("NEW", iso_days_ago(0))])
+
+    def git(self, *args, check=True):
+        result = subprocess.run(
+            ["git", "-c", "user.name=t", "-c", "user.email=t@t", *args],
+            cwd=self.repo, capture_output=True, text=True)
+        if check:
+            self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        return result
+
+    def summarize(self):
+        return subprocess.check_output([self.cli, "summarize-archive"],
+                                       cwd=self.repo, text=True)
+
+    def refused(self, *args):
+        result = self.git("commit", "-m", "x", *args, check=False)
+        self.assertNotEqual(result.returncode, 0)
+        return result.stderr
+
+    def committed_items(self):
+        return set(self.committed_state())
+
+    def state_of(self, work):
+        return {iid: (item.get("title"), item.get("status")) for iid, item in snap(
+            [os.path.join(work, name) for name in
+             ("todo.jsonl", "done.jsonl", "archive.jsonl", "archive-summary.md")]).items()}
+
+    def committed_state(self):
+        """What a fresh clone reads."""
+        with tempfile.TemporaryDirectory() as clone:
+            self.git("clone", "-q", str(self.repo), clone)
+            return self.state_of(os.path.join(clone, ".work"))
+
+    def test_the_first_summary_cannot_be_left_out(self):
+        self.assertIn(self.ADD, self.summarize())
+        self.git("add", "-u")
+        self.assertIn(self.ADD, self.refused())
+        self.assertIn(self.ADD, self.refused("-a"))
+        self.assertIn(self.ADD, self.refused(".work/archive.jsonl"))
+        self.git(*self.ADD.split()[1:])
+        self.git("commit", "-m", "x")
+        self.assertEqual(self.committed_items(), {"FIRST", "NEW"})
+
+    def test_an_ignored_summary_cannot_be_left_out(self):
+        (self.repo / ".gitignore").write_text(".work/*.md\n")
+        self.summarize()
+        self.git("add", "-A")
+        self.assertIn(self.ADD, self.refused())
+        self.git(*self.ADD.split()[1:])
+        self.git("commit", "-m", "x")
+        self.assertEqual(self.committed_items(), {"FIRST", "NEW"})
+
+    def test_a_later_summary_cannot_be_left_out(self):
+        self.summarize()
+        self.git("add", "-A")
+        self.git("commit", "-m", "x")
+        self.seed("SECOND")
+        self.git("add", ".work/archive.jsonl")
+        self.git("commit", "-m", "compacted")
+        self.summarize()
+        self.git("add", ".work/archive.jsonl")
+        self.assertIn(self.ADD, self.refused())
+        self.git("add", "-u")
+        self.git("commit", "-m", "x")
+        self.assertEqual(self.committed_items(), {"FIRST", "SECOND", "NEW"})
+
+    def lose_the_second_summary(self):
+        """The committed summary lacks what the second run moved."""
+        self.summarize()
+        self.git("add", "-A")
+        self.git("commit", "-m", "x")
+        self.seed("SECOND")
+        self.git("add", "-A")
+        self.git("commit", "-m", "compacted")
+        self.summarize()
+        self.summary.unlink()
+
+    def copies(self):
+        return sorted(self.repo.parent.glob("work-log-copy.*"))
+
+    def paste(self, error, **env):
+        """Run every printed command in one go, and nothing else."""
+        steps = [line for line in error.splitlines() if line.startswith("  ")]
+        self.assertTrue(steps, error)
+        return subprocess.run("\n".join(steps), shell=True, cwd=self.repo,
+                              env=dict(os.environ, **env), capture_output=True, text=True)
+
+    def run_as_printed(self, error):
+        result = self.paste(error)
+        self.assertEqual(result.returncode, 0, error + "\n" + result.stderr)
+
+    def follow_the_advice(self, error):
+        self.run_as_printed(error)
+        # When everything is back as committed, nothing is left to commit.
+        self.git("commit", "--allow-empty", "-m", "x")
+
+    def test_a_missing_summary_comes_back_with_every_entry(self):
+        self.lose_the_second_summary()
+        self.assertIn("git restore", self.refused("-a"))
+        self.git("add", ".work/archive.jsonl")
+        self.follow_the_advice(self.refused())
+        self.assertEqual(self.committed_items(), {"FIRST", "SECOND", "NEW"})
+
+    def test_a_deleted_summary_comes_back_with_every_entry(self):
+        self.lose_the_second_summary()
+        self.git("add", "-u")
+        self.follow_the_advice(self.refused())
+        self.assertEqual(self.committed_items(), {"FIRST", "SECOND", "NEW"})
+
+    def write_logs(self, committed):
+        """OPEN in the todo log, and one closed item in each other log."""
+        for path in (*self.paths, self.summary):
+            Path(path).unlink(missing_ok=True)
+        write_log(self.todo, [self.seed_open()])
+        if "summary" in committed:
+            write_log(self.archive, [self.seed_closed_snapshot("SUMMED", "2000-01-01T00:00:00Z")])
+            self.summarize()
+            os.unlink(self.archive)
+        if "archive" in committed:
+            self.seed("FIRST")
+        if "done" in committed:
+            write_log(self.done, [self.seed_closed_snapshot("CLOSED", iso_days_ago(400))])
+        else:       # closed since the last compaction: only in the todo log
+            write_log(self.todo, [self.seed_open(), dict(
+                self.seed_closed_snapshot("CLOSED", iso_days_ago(400)), actor="r")])
+        self.git("add", "-fA", ".work")
+        self.git("commit", "--no-verify", "--allow-empty", "-m", "state")
+
+    def test_the_printed_steps_work_in_every_state(self):
+        """Every mix of files in the last commit, with and without a compaction
+        since, and each way to lose the summary."""
+        lost = {"staged, then deleted": ["add -fA .work", "RM"],
+                "deleted, archive staged": ["RM", "add -f .work/archive.jsonl"],
+                "deleted, all staged": ["RM", "add -fA .work"],
+                "staged, deleted, staged": ["add -fA .work", "RM", "add -u"]}
+        undetected, checked = [], 0
+        for committed in itertools.product(*[("", name) for name in ("done", "archive", "summary")]):
+            for compacted in (False, True):
+                for how, steps in lost.items():
+                    state = (committed, compacted, how)
+                    self.write_logs(committed)
+                    if compacted:
+                        self.compact()
+                    if not os.path.exists(self.archive) and not how.endswith("all staged"):
+                        continue    # no archive to stage; one way to lose the summary is left
+                    want = self.state_of(self.work)
+                    self.summarize()
+                    if not self.summary.exists():
+                        continue
+                    for step in steps:
+                        if step == "RM":
+                            self.summary.unlink()
+                        else:
+                            self.git(*step.split())
+                    with self.subTest(state=state):
+                        checked += 1
+                        copies = len(self.copies())
+                        result = self.git("commit", "-m", "x", check=False)
+                        if result.returncode == 0:
+                            undetected.append(state)
+                            continue
+                        self.follow_the_advice(result.stderr)
+                        self.assertEqual(self.committed_state(), want)
+                        self.assertEqual(len(self.copies()), copies + 1)
+        # Only a first summary that is gone from the index too, as documented.
+        for committed, _compacted, how in undetected:
+            self.assertNotIn("summary", committed)
+            self.assertNotEqual(how, "staged, then deleted")
+        self.assertEqual((checked, len(undetected)), (43, 15))
+
+    def test_a_failed_copy_stops_the_steps(self):
+        """The copy is the only place that keeps LATE, which was recorded after
+        the compaction that the steps undo."""
+        self.write_logs(["done", "archive"])
+        self.compact()
+        late = dict(self.seed_open("LATE"), ev=ulid.new())
+        with open(self.todo, "a", encoding="utf-8") as fh:
+            fh.write(json.dumps(late) + "\n")
+        self.summarize()
+        self.git("add", "-A")
+        self.summary.unlink()
+        error = self.refused()
+
+        def files():
+            return {p.name: p.read_bytes() for p in Path(self.work).iterdir()}
+        before, index = files(), self.git("diff", "--cached").stdout
+        broken = self.repo.parent / "broken"
+        broken.mkdir()
+        for name in ("mktemp", "cp"):
+            tool = broken / name
+            tool.write_text("#!/bin/sh\nexit 1\n")
+            tool.chmod(0o755)
+            failed = self.paste(error, PATH=f"{broken}{os.pathsep}{os.environ['PATH']}")
+            self.assertNotEqual(failed.returncode, 0, name)
+            self.assertEqual((files(), self.git("diff", "--cached").stdout),
+                             (before, index), name)
+            tool.unlink()
+        for empty in self.copies():
+            empty.rmdir()       # made before the copy failed
+        # A retry works. LATE is in the copy, and is recorded and staged again.
+        self.run_as_printed(error)
+        self.assertIn("git add -A .work again", error)
+        copy, = self.copies()
+        self.assertIn("LATE", self.state_of(copy / ".work"))
+        with open(self.todo, "a", encoding="utf-8") as fh:
+            fh.write(json.dumps(late) + "\n")
+        self.git("add", "-A", ".work")
+        self.git("commit", "-m", "x")
+        self.assertEqual(self.committed_items(), {"FIRST", "NEW", "CLOSED", "OPEN", "LATE"})
+
+    def test_steps_that_stop_halfway_can_be_finished(self):
+        """The restore ran and nothing was staged. The next message has no
+        file to restore, and prints no such command."""
+        self.write_logs(["done"])
+        self.compact()
+        self.summarize()
+        self.git("add", "-fA", ".work")
+        self.summary.unlink()
+        self.git("restore", "--source=HEAD", "--staged", "--worktree",
+                 ".work/todo.jsonl", ".work/done.jsonl")
+        error = self.refused()
+        self.assertNotIn("git restore", error)
+        self.follow_the_advice(error)
+        self.assertEqual(self.committed_items(), {"CLOSED", "OPEN"})
+
+    def test_a_loss_that_is_committed_comes_back_from_the_commit_before(self):
+        """The steps in the CLI guide, "After the commit"."""
+        logs = [".work/todo.jsonl", ".work/done.jsonl", ".work/archive.jsonl"]
+        for committed, compacted in ((["done", "archive"], True),
+                                     (["done", "archive"], False),
+                                     (["archive"], False), (["done"], True)):
+            with self.subTest(committed=committed, compacted=compacted):
+                self.write_logs(committed)
+                if compacted:
+                    self.compact()
+                want = self.state_of(self.work)
+                self.summarize()
+                self.summary.unlink()
+                self.git("add", "-u")
+                self.git("add", *[log for log in logs if (self.repo / log).exists()])
+                self.git("commit", "-m", "bad")
+                bad = self.git("rev-parse", "HEAD").stdout.strip()
+                self.assertNotEqual(self.committed_state(), want)
+                with open(self.todo, "a", encoding="utf-8") as fh:
+                    fh.write(json.dumps(dict(self.seed_open("LATER"), ev=ulid.new())) + "\n")
+                self.git("commit", "-am", "later work")
+                found = self.git("log", "--format=%H", "--", *logs[1:]).stdout.split()
+                self.assertEqual(found[0], bad)
+                changed = self.git("diff", "--stat", bad + "^", "--", logs[1]).stdout
+                self.assertEqual(bool(changed), compacted)
+                has = self.git("ls-tree", "--name-only", bad + "^", ".work/").stdout.split()
+                restore = [log for log in (logs if changed else logs[2:]) if log in has]
+                self.git("restore", "--source=" + bad + "^", "--staged", "--worktree", *restore)
+                self.summarize()
+                self.git("add", "-A", ".work")
+                self.git("commit", "-m", "x")
+                state = self.committed_state()
+                self.assertEqual("LATER" in state, not compacted)
+                state.pop("LATER", None)
+                self.assertEqual(state, want)
+
+    def test_a_staged_first_summary_that_is_lost_comes_back(self):
+        self.summarize()
+        self.git("add", "-A")
+        self.summary.unlink()
+        self.follow_the_advice(self.refused())
+        self.assertEqual(self.committed_items(), {"FIRST", "NEW"})
+
+    def test_the_summary_alone_cannot_be_deleted_or_moved(self):
+        self.summarize()
+        self.git("add", "-A")
+        self.git("commit", "-m", "x")
+        self.git("mv", ".work/archive-summary.md", "history.md")
+        self.assertIn("git restore", self.refused())
+        self.git("reset", "-q", "--hard")
+        self.git("rm", "-q", ".work/archive-summary.md")
+        self.assertIn("git restore", self.refused())
+
+    def test_a_merge_cannot_bring_in_the_deletion(self):
+        self.summarize()
+        self.git("add", "-A")
+        self.git("commit", "-m", "x")
+        self.git("checkout", "-qb", "other")
+        self.git("rm", "-q", ".work/archive-summary.md")
+        self.git("commit", "--no-verify", "-m", "deleted")
+        self.git("checkout", "-q", "work")
+        (self.repo / "note.txt").write_text("x")
+        self.git("add", "note.txt")
+        self.git("commit", "-m", "x")
+        merged = self.git("merge", "--no-edit", "other", check=False)
+        self.assertNotEqual(merged.returncode, 0)
+        self.assertIn("git merge --abort", merged.stderr)
+
+    def test_a_commit_without_the_archive_passes(self):
+        self.summarize()
+        (self.repo / "note.txt").write_text("x")
+        self.git("add", "note.txt")
+        self.git("commit", "-m", "x")
+
+    def test_a_compaction_that_prunes_a_reopened_item_passes(self):
+        self.summarize()
+        write_log(self.todo, [{"ev": ulid.new(), "ts": iso_days_ago(0), "actor": "r",
+                               "item": "NEW", "op": "reopen", "set": {"status": "todo"}}])
+        self.git("add", "-A")
+        self.git("commit", "-m", "x")
+        self.compact()
+        self.assertEqual(read_events(self.archive), [])
+        self.git("add", "-u")
+        self.git("commit", "-m", "x")
+        self.assertIn(".work/archive.jsonl", self.git("show", "--stat", "HEAD").stdout)
+        self.assertEqual(snap(self.paths)["NEW"]["status"], "todo")
+
+    def test_nothing_to_stage_when_nothing_moved(self):
+        self.summarize()
+        self.assertNotIn("git add", self.summarize())
 
 
 class TestAgeEviction(RetentionBase):

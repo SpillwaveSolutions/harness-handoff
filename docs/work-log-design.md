@@ -28,20 +28,21 @@ The work log takes that idea and makes it safe for many agents and people at
 once: the file is an append-only event log, git merges it with a union
 driver, and state is derived by folding the events.
 
-## The three files
+## The files
 
 | File | Holds | Who writes it |
 |---|---|---|
 | `.work/todo.jsonl` | Every current task for a release or sprint, with links to its tickets. This is the list an agent works through. | `worklog` commands, agents, people |
 | `.work/done.jsonl` | The work log: what was finished, as closed-item snapshots. | The compactor only |
-| `.work/archive.jsonl` | Older closed history, kept for reference. The target window is roughly the last 90 days. | The compactor only |
+| `.work/archive.jsonl` | Older closed history, kept for reference. The target window is roughly the last 90 days. | The compactor; `summarize-archive` moves old entries out |
+| `.work/archive-summary.md` | The oldest history, in Markdown, with the full event of each entry. | `worklog summarize-archive` only |
 
 Closing an item is just an event in `todo.jsonl`. Nothing moves at runtime;
-compaction is the only step that relocates state between files (spec §7).
-`worklog show` and `list --all` fold all three files; the roadmap folds
-`todo.jsonl + done.jsonl`.
+compaction and `summarize-archive` are the only steps that relocate state
+between files (spec §7). `worklog show`, `list --all` and the roadmap fold all
+four files.
 
-**Built today:** all three files, union merge, fold, per-level aging from
+**Built today:** all four files, union merge, fold, per-level aging from
 `done.jsonl` into `archive.jsonl` (task and subtask 90 days, story 180,
 epic 730, FIFO cap 1000; overridable in `.work/config.yml` `retention:`).
 See [plans/2026-08-30-retention.md](plans/2026-08-30-retention.md).
@@ -128,23 +129,14 @@ claim mismatch, never own the claim.
 
 ## Archive cleanup
 
-The archive should not grow forever. An archive cleanup command:
+The archive should not grow forever. `worklog summarize-archive` moves the
+entries older than a window (two calendar months, or `--months N`) from
+`archive.jsonl` to `.work/archive-summary.md`, so the history stays readable
+and searchable in the repo.
 
-1. Takes a retention window (90 days, 6 months, or any set value).
-2. Summarizes every archived item older than the window into a markdown file,
-   so the history stays readable and searchable in the repo.
-3. Trims `archive.jsonl` to the window.
-
-It runs on demand by default and can be scheduled.
-
-**Gap:** not built. Today the archive is never trimmed ("archive, never
-delete" in the retention plan). The cleanup command changes that rule: the
-markdown summary becomes the long-term record, and the JSONL archive keeps
-only the window. It must keep the spec's safety rule, verify before it
-writes and abort with every file untouched if anything would be lost that the
-summary does not record. Decide where summaries live (for example
-`docs/worklog-history/<date>.md`) and what each entry keeps (ULID, title,
-level, kind, milestone, close date, resolution, ticket link).
+**Built:** it runs on demand. Each entry in the summary keeps its full event,
+and every reader folds the summary with the logs, so no item changes and
+nothing is deleted. The rules are in spec §7. There is no schedule for it.
 
 ## When things run
 
@@ -170,4 +162,3 @@ compact lines count as themselves, so that run re-renders the roadmap once.
 | Gap | Where it would land |
 |---|---|
 | `related` field on items | spec §5.4, `worklog add/update`, fold |
-| Archive cleanup command with markdown summary | `bin/wiki-ticket/compact.py` or a new `worklog archive-clean`, spec §7 |

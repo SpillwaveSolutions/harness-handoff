@@ -759,7 +759,7 @@ handoff:
 
 Print one item's full folded state as JSON, including `checkpoint_words`
 from the latest checkpoint. The read uses the local log (`todo.jsonl`,
-`done.jsonl`, and `archive.jsonl`). It does not start the adapter, and it
+`done.jsonl`, `archive.jsonl`, and `archive-summary.md`). It does not start the adapter, and it
 does not change who holds the claim. A checkpoint recorded earlier is shown
 unchanged after a tracker round trip and after compaction.
 
@@ -978,8 +978,8 @@ are never rewritten; pick a new slug to supersede.
 
 Regenerate `docs/roadmap.md` from the log. Run it after any item change and
 commit the roadmap together with the log. The render reads `todo.jsonl`,
-`done.jsonl`, and `archive.jsonl`, so archiving a closed item does not change
-it. An open epic whose members are all
+`done.jsonl`, `archive.jsonl`, and `archive-summary.md`, so archiving or
+summarizing a closed item does not change it. An open epic whose members are all
 done stays in its section as N of N done, with an empty item table.
 
 ```bash
@@ -1293,8 +1293,9 @@ Compaction also **archives** old closed items. After the rewrite, closed
 snapshots in `done.jsonl` older than their level's age move to
 `.work/archive.jsonl` (`merge=union`), then a FIFO cap trims the closed items
 that remain in `done.jsonl`, oldest first. Nothing is deleted: `worklog show`
-and `list --all` fold all three files, and a reopened item leaves the archive
-on the next compaction. The archive keeps every snapshot of a closed item
+and `list --all` fold all three files and the
+[archive summary](#summarize-archive), and a reopened item leaves the archive
+on the next compaction (an entry in the summary stays there). The archive keeps every snapshot of a closed item
 (0.25.3), because a branch may still need an older one. An item already in the archive is never aged, counted
 against the cap, or copied back into `done.jsonl`. A parent stays while a
 child is still in `done.jsonl` or open. Unparseable `ts` is kept and takes no
@@ -1312,6 +1313,106 @@ retention:
 
 A negative, non-integer, or unknown value prints a warning and keeps the
 default.
+
+### summarize-archive
+
+*(Unreleased)* Move old archive entries into a Markdown summary, so that
+`.work/archive.jsonl` stays short. Run it by hand; nothing runs it for you.
+
+```bash
+bin/wiki-ticket/worklog summarize-archive
+bin/wiki-ticket/worklog summarize-archive --months 6
+```
+
+| Flag | Meaning |
+|---|---|
+| `--months <n>` | calendar months to keep in the archive (default: 2) |
+
+**Upgrade every copy before the first run:** the plugin on every machine,
+`/worklog:init` in every clone and open branch, and the copy that CI runs from
+`main`. Version 0.25.3 and older cannot see the entries in the summary. If one
+of them compacts the log after a late change to such an item, the item loses
+its status, parent and kind.
+
+The age counts from the date on the entry, which is when compaction recorded
+the closed item, not from when it moved to the archive. By default a task
+reaches the archive after 90 days, so the next run moves it right away. To keep
+entries in the archive longer, pass a larger `--months`.
+
+Nothing is deleted. Each entry in `.work/archive-summary.md` has a heading with
+the item, its title, status, date, and ticket, and below it the full event.
+`show`, `list --all`, the roadmap, and compaction still read it. Do not edit
+the file by hand.
+
+Commit both files together. The command prints the line to run:
+
+```bash
+git add -f .work/archive.jsonl .work/archive-summary.md
+```
+
+`git add -u` leaves out a new summary file, and everyone else would then miss
+the moved entries. The pre-commit hook refuses that commit. (`-f` is there in
+case your `.gitignore` covers the file.)
+
+#### Recover a lost summary
+
+**Before the commit.** The hook refuses the commit and prints the commands for
+your case. Do not restore the summary alone: the committed one lacks what the
+last run moved. The hook prints one command joined by `&&`, so nothing is
+restored when the copy fails. The steps are:
+
+1. Copy the logs to a new folder:
+   `copy=$(mktemp -d ../work-log-copy.XXXXXX) && cp -R .work "$copy"`. If this
+   fails, stop, and use another folder.
+2. Restore the archive and the summary together:
+
+   ```bash
+   git restore --source=HEAD --staged --worktree .work/archive.jsonl .work/archive-summary.md
+   ```
+
+   If `git status` lists `.work/done.jsonl`, a compaction also ran since the last
+   commit. Then add `.work/todo.jsonl .work/done.jsonl` to the same command.
+   Leave out a file that the last commit does not have.
+3. Run `summarize-archive` again, then `git add -A .work`.
+4. If you undid a compaction in step 2, record again, from the copy, each change
+   made to the log after it, and run `git add -A .work` again.
+
+**After the commit.** The hook cannot detect a first summary that is gone from
+both the index and the working tree before its first commit, even if it was
+staged earlier. The last commit then lacks the entries, so the steps above do
+not bring them back. Restore from the commit **before** the bad one:
+
+1. Find the commit that made the archive or `done.jsonl` shorter:
+   `git log --stat -- .work/archive.jsonl .work/done.jsonl`. Below, `<sha>` is
+   that commit and `<sha>^` is the one before it.
+2. Copy the logs, as in step 1 above. If the copy fails, stop.
+3. Check whether a compaction ran since then:
+   `git diff --stat <sha>^ -- .work/done.jsonl`.
+   - It prints nothing: restore only the archive. Your later changes stay.
+
+     ```bash
+     git restore --source=<sha>^ --staged --worktree .work/archive.jsonl
+     ```
+
+   - It lists the file: restore all the logs.
+
+     ```bash
+     git restore --source=<sha>^ --staged --worktree .work/todo.jsonl .work/done.jsonl .work/archive.jsonl
+     ```
+
+   Leave out a file that `<sha>^` does not have, because git stops on it:
+   `git ls-tree --name-only <sha>^ .work/` lists what it has. Add
+   `.work/archive-summary.md` if it is in that list.
+4. Run `summarize-archive` again, then `git add -A .work`.
+5. If you restored all the logs, record again, from the copy, each change made to
+   the log since `<sha>^`, and run `git add -A .work` again.
+
+In both cases, compare `worklog list --all` with the number of items you expect
+before you commit.
+
+To undo a committed `summarize-archive` on purpose, use
+`git revert --no-edit <sha>`. With `git revert --no-commit` and then
+`git commit`, the hook refuses the deletion, although nothing is lost.
 
 ### merge-rescue
 
@@ -1352,8 +1453,13 @@ still in the log, so re-closing the item is a complete repair.
 
 Run it **from the blocked merge**, before `git merge --abort`; the merge state
 is what makes the repair precise. It exits 1 with an explanation if no merge
-is in progress, or if neither side has ever been compacted. It prints what it
-did, then:
+is in progress, or if neither side has ever been compacted.
+
+**Known gap:** if your branch compacted the log by hand and also has a late
+change to an item that `main` closed and archived, the rescue can reopen the
+item and lose the held change. Compact only on `main`, and this cannot happen.
+
+The rescue prints what it did, then:
 
 ```bash
 bin/wiki-ticket/worklog roadmap-render
@@ -1658,6 +1764,11 @@ worktree's own root. The session doctor accepts either form.
 - **`hooks/pre-commit`** — on every commit:
   1. Every `.work/*.jsonl` file ends with a trailing newline (the invariant
      that keeps union merge safe).
+     A commit that stages `.work/archive.jsonl` must also have the current
+     `.work/archive-summary.md`: the hook refuses it while the summary is
+     untracked or has unstaged changes. It also refuses any commit that
+     deletes a summary that git already has. See
+     [`summarize-archive`](#summarize-archive).
   2. Every log line parses as JSON and carries the required event fields
      (`ev`, `ts`, `actor`, `op`, and `item` except on `compact` events).
   3. **Conflict-marker guard**: no staged file may contain `<<<<<<<`,
