@@ -14,7 +14,10 @@ directory, so uncommitted edits can neither break the result nor pass it.
   invariants  the log, the plugin copies, merge integrity, commit messages
   coverage    every test file, once, under coverage, and the coverage floor
 
-A failing suite fails `coverage`. main requires both checks.
+A failing suite fails `coverage`. main requires both checks. (The commit hook
+also runs tests/test_fold.py, so `invariants` does too.)
+
+The commit must contain the base, so this refuses a branch that is behind main.
 
 --post writes the commit statuses `invariants` and `coverage`, the two names
 the ruleset on main requires. The commit must already be on GitHub, and `gh`
@@ -46,6 +49,8 @@ EXTRA_TESTS = ["plugin/tests/test_three_host_hooks.py"]
 # suites must not see them either. HOME is an empty directory for the same
 # reason: ~/.gitconfig and the stored gh login stay out of reach.
 KEEP_ENV = ("PATH", "USER", "LOGNAME", "LANG", "LC_ALL", "TMPDIR", "SHELL")
+# Three suites parse the workflow files and skip that part without PyYAML.
+PACKAGES = ("coverage", "pyyaml")
 COVERAGE_HOOK = "import coverage; coverage.process_startup()\n"
 
 
@@ -93,15 +98,16 @@ def checkout(root, sha, base_sha, dest):
 
 
 def coverage_python(cache):
-    """Python of a private venv that has coverage and its subprocess hook."""
-    venv = os.path.join(cache, "venv-%d.%d" % sys.version_info[:2])
+    """Python of a private venv that has PACKAGES and coverage's subprocess
+    hook. Its name lists the packages, so a change to them builds a new one."""
+    venv = os.path.join(cache, "-".join(["venv", "%d.%d" % sys.version_info[:2], *PACKAGES]))
     py = os.path.join(venv, "bin", "python3")
     ready = os.path.join(venv, "ready")
     if os.path.exists(ready):
         return py
     shutil.rmtree(venv, ignore_errors=True)
     for cmd in ([sys.executable, "-m", "venv", venv],
-                [py, "-m", "pip", "install", "-q", "coverage"]):
+                [py, "-m", "pip", "install", "-q", *PACKAGES]):
         p = subprocess.run(cmd, capture_output=True, text=True)
         if p.returncode:
             raise CannotRun("cannot set up coverage: " + (p.stderr or p.stdout).strip())
@@ -188,7 +194,7 @@ def run_coverage(work, py, home, jobs, say=print):
     code, out = run([py, "-m", "coverage", "combine", "-q"], work, env)
     if code == 0:
         code, out = run([py, "-m", "coverage", "report", f"--include=*/{HERE}/*.py",
-                         f"--fail-under={FLOOR}"], work, env)
+                         f"--fail-under={FLOOR}", "-m"], work, env)
     say(out.rstrip())
     total = next((ln.split()[-1] for ln in out.splitlines() if ln.startswith("TOTAL")), "unknown")
     return code == 0 and tests_ok, total

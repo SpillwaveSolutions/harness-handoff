@@ -11,6 +11,10 @@ permissions:
 # open pull request would run everything twice, and a push to main would test
 # what the pull request has just tested. The ruleset takes only an up-to-date
 # branch, so the merge result tested here is what main holds after the merge.
+# ADR-0013 names the rules this rests on.
+#
+# Two limits. A manual run refuses a branch that is behind main. Changing the
+# base branch of a pull request starts no run: push a commit for that.
 #
 # Bot pull requests (compaction, derived docs) need nothing special. They are
 # opened with a maintainer PAT (ADR-0011), so `pull_request` fires for them.
@@ -24,9 +28,10 @@ concurrency:
   cancel-in-progress: true
 
 # ci_local.py holds the steps of both checks, so a run here and a run on a
-# developer's machine are the same. Both jobs are required, and each suite
-# runs in one of them only: `invariants` checks the log, the copies and the
-# commit messages, `coverage` runs every suite and holds the floor.
+# developer's machine are the same. The one exception is the remote dedupe
+# check below, which is off. Both jobs are required: `invariants` checks the
+# log, the copies and the commit messages, `coverage` runs every suite once
+# and holds the floor. Only test_fold.py runs in both, through the commit hook.
 env:
   BASE: ${{ github.event.pull_request.base.sha || 'origin/main' }}
 

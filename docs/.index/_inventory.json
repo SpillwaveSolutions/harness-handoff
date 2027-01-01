@@ -251,6 +251,19 @@
    "wiki_key": "adr/0012-harness-handoff-replaces-wiki-ticket-sdd"
   },
   {
+   "canonical_key": "adr/0013-required-checks-run-on-pull-requests-onl",
+   "date": "2027-01-01",
+   "doc_type": "adr",
+   "git_hash": "3503609437b440dfbeeb6c1ae778bf8de60ce018",
+   "id": 13,
+   "slug": "required-checks-run-on-pull-requests-onl",
+   "source": "docs/adr/0013-required-checks-run-on-pull-requests-onl.md",
+   "status": "accepted",
+   "title": "Required checks run on pull requests only",
+   "truth_state": "current",
+   "wiki_key": "adr/0013-required-checks-run-on-pull-requests-onl"
+  },
+  {
    "aliases": [
     "cli-reference"
    ],
@@ -1721,11 +1734,11 @@
   {
    "canonical_key": "roadmap",
    "doc_type": "roadmap",
-   "generated_at": "2027-01-01T20:09:38Z",
-   "git_hash": "fbed4d7",
+   "generated_at": "2027-01-01T20:48:56Z",
+   "git_hash": "3503609",
    "slug": "roadmap",
    "source": "docs/roadmap.md",
-   "source_hash": "0f2be320",
+   "source_hash": "3e4b8855",
    "title": "Roadmap",
    "truth_state": "current",
    "wiki": "https://github.com/SpillwaveSolutions/wiki_ticket_sdd/wiki/Roadmap",

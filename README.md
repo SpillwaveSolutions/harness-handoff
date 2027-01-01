@@ -247,6 +247,8 @@ Policy that holds because tooling holds it, not because people remember:
   on pull requests only, compaction PRs included. A push without a pull
   request, and the merge itself, start no check. `invariants` covers the log,
   the plugin copies and the commit messages; `coverage` runs every suite.
+  Watch for a red compaction PR: the next one fails the same way until the
+  cause is fixed.
 - **The same checks, on your machine.** The workflow runs
   `bin/wiki-ticket/ci_local.py`, and so can you, before you push. While the
   workflow is turned off on GitHub, merge `origin/main` into the branch, push

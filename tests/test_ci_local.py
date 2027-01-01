@@ -66,6 +66,21 @@ class TestCommit(RepoCase):
         self.assertFalse(os.path.exists(os.path.join(dest, "untracked")))
         self.assertEqual(git(dest, "rev-parse", "origin/main"), self.base)
 
+    def test_detached_merge_commit_as_github_checks_it_out(self):
+        """A pull_request job has no branch, only a merge of the PR into main."""
+        git(self.repo, "checkout", "-q", "--detach", self.base)
+        git(self.repo, "-c", "core.hooksPath=/dev/null", "merge", "-q", "--no-ff",
+            "-m", "merge", self.head)
+        git(self.repo, "branch", "-D", "main")
+        merge = git(self.repo, "rev-parse", "HEAD")
+        self.assertEqual(ci_local.resolve(self.repo, "HEAD", self.base), (merge, self.base))
+        dest = os.path.join(self.d, "clone")
+        ci_local.checkout(self.repo, merge, self.base, dest)
+        self.assertEqual(git(dest, "rev-parse", "HEAD"), merge)
+        names = [c[0] for c in ci_local.log_checks(dest, "python3", self.base)]
+        self.assertIn(f"commit message {self.head[:12]}", names)
+        self.assertNotIn(f"commit message {merge[:12]}", names)
+
     def test_every_branch_commit_message_is_checked(self):
         names = [c[0] for c in ci_local.log_checks(self.repo, "python3", self.base)]
         self.assertIn(f"commit message {self.head[:12]}", names)
@@ -143,6 +158,16 @@ class TestVenv(unittest.TestCase):
                 with self.assertRaisesRegex(ci_local.CannotRun, "no network"):
                     ci_local.coverage_python(self.d)
                 run.assert_called()
+
+    def test_packages_name_the_venv_so_an_older_one_is_not_reused(self):
+        old = os.path.join(self.d, "venv-%d.%d" % sys.version_info[:2])
+        os.makedirs(old)
+        open(os.path.join(old, "ready"), "w").close()
+        bad = mock.Mock(returncode=1, stderr="rebuilt", stdout="")
+        with mock.patch.object(ci_local.subprocess, "run", return_value=bad):
+            with self.assertRaisesRegex(ci_local.CannotRun, "rebuilt"):
+                ci_local.coverage_python(self.d)
+        self.assertIn("pyyaml", ci_local.PACKAGES)
 
     def test_finished_setup_is_reused_and_hooks_subprocesses(self):
         ok = mock.Mock(returncode=0, stderr="", stdout=self.d + "\n")
@@ -273,8 +298,8 @@ class TestMain(RepoCase):
 
 
 class TestWorkflow(unittest.TestCase):
-    """The workflow holds no steps of its own, so it cannot drift from this
-    command. What it must do is call it once for each required check."""
+    """The workflow calls this command once for each required check. The one
+    step of its own is the remote dedupe check, which is off here."""
 
     def setUp(self):
         with open(WORKFLOW) as f:
@@ -298,6 +323,20 @@ class TestWorkflow(unittest.TestCase):
     def test_a_new_commit_cancels_the_older_run_of_its_own_pr_only(self):
         self.assertIn("group: worklog-invariants-${{ github.event.pull_request.number || github.ref }}\n"
                       "  cancel-in-progress: true", self.text)
+
+    def test_the_workflow_has_no_other_step_of_its_own(self):
+        self.assertEqual(re.findall(r"- name: (.+)", self.text), [
+            "log, plugin copies, merge integrity, commit messages",
+            "remote dedupe check",
+            "every suite, with the coverage floor (>=80%, target 95%)",
+        ])
+
+    def test_dedupe_step_that_a_local_run_lacks_is_off(self):
+        """Turning it on means adding it to ci_local.py first."""
+        import sync_dispatch
+        config = sync_dispatch.ticketing_config(os.path.join(ROOT, ".work", "config.yml"))
+        self.assertTrue(config)
+        self.assertNotEqual(config.get("ci_dedupe_check", "false").lower(), "true")
 
     def test_every_suite_in_the_repo_is_run(self):
         found = set(ci_local.test_files(ROOT))
