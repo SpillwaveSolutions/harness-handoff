@@ -1,8 +1,8 @@
 ---
-generated_at: 2026-12-22T20:10:56Z
-git_hash: "2c1b369cdfe50f5f5e32c16c73559b528b1c449f"
-branch: claude/project-thread-5j66ug
-tag: v0.25.3
+generated_at: 2027-01-01T14:45:00Z
+git_hash: "a0eb4fc5f5b7162cf8d4169f7ead86feda4118cb"
+branch: claude/project-thread-0epupu
+tag: v0.25.4
 roadmap: docs/roadmap.md
 wiki_key: design/current-code-walkthrough
 truth_state: current
@@ -23,14 +23,14 @@ it back: each `path - symbol(), lines N–M` in this file is checked with
 `bin/wiki-ticket/worklog doc-verify`, and this document should report zero fabrications.
 See §2.21 for how that works and §9.11 of the design doc for why it had to.
 
-Line citations were resolved on 2026-12-23 against tag v0.25.3. The commit is `2c1b369cdfe50f5f5e32c16c73559b528b1c449f`. Section 2.31 is the delta from the v0.25.2 freeze. Sections 2.30, 2.29, and 2.28 are the v0.25.2, v0.25.1, and v0.25.0 deltas it builds on. Earlier sections describe behavior this tree still contains.
+Line citations were resolved on 2027-01-01 against tag v0.25.4. The commit is `a0eb4fc5f5b7162cf8d4169f7ead86feda4118cb`. Section 2.32 is the delta from the v0.25.3 freeze. Sections 2.31, 2.30, 2.29, and 2.28 are the v0.25.3, v0.25.2, v0.25.1, and v0.25.0 deltas it builds on. Earlier sections describe behavior this tree still contains.
 
 ## 1. Orientation
 
 Three sentences: **Worklog tracks work as an append-only JSONL event log inside
 the git repo; item state is a fold over the events, and git's union merge makes
 concurrent writes compose instead of conflict.** This edition is generated
-against tag v0.25.3. Section 2.31 is the delta from the v0.25.2 freeze. Earlier
+against tag v0.25.4. Section 2.32 is the delta from the v0.25.3 freeze. Earlier
 sections still describe the core through v0.24.12. Everything human-readable is
 generated from the log and committed docs: the roadmap, status reports, Mermaid
 diagrams, and (since v0.13.0) the IA reader plane under `docs/.index/`.
@@ -42,12 +42,12 @@ Directory map:
 
 | Path | What lives there and why |
 |---|---|
-| `bin/wiki-ticket/worklog` | The CLI and the **only** writer of `.work/todo.jsonl` (3197 lines). Since v0.24.10 it folds three files (`PATHS`, line 38), holds `.work/.lock` while it writes, and caps the whole encoded event at `MAX_LINE` (§2.1). |
-| `bin/wiki-ticket/fold.py` | The only code allowed to decide what the log *means* (804 lines). Holds `external_owners()` (v0.18.0) and, since v0.19.0, `position()` plus the per-item `apply_watermark()`: the two halves of the #284 fix. Since v0.25.3 also the rules for `close_results` (§2.31). |
+| `bin/wiki-ticket/worklog` | The CLI and the **only** writer of `.work/todo.jsonl` (3212 lines). It folds every log file in `PATHS` (line 38): three since v0.24.10, and the archive summary since v0.25.4, holds `.work/.lock` while it writes, and caps the whole encoded event at `MAX_LINE` (§2.1). |
+| `bin/wiki-ticket/fold.py` | The only code allowed to decide what the log *means* (1044 lines). Holds `external_owners()` (v0.18.0) and, since v0.19.0, `position()` plus the per-item `apply_watermark()`: the two halves of the #284 fix. Since v0.25.3 also the rules for `close_results` (§2.31), and since v0.25.4 the ids of open conflicts (§2.32). |
 | `bin/wiki-ticket/ulid.py` | IDs (170 lines; monotonic within a millisecond since v0.24.10). The deterministic form that makes ingest idempotent across clones, (v0.19.1) `git_commit()`, provenance for the event, deliberately *not* for the id, and (v0.21.0) `git_commit_full()`, the 40-hex stamp a *document* carries. |
 | `bin/wiki-ticket/canonical.py` | THE canonical hash (sync change detection). 34 lines, high blast radius. |
 | `bin/wiki-ticket/sync_dispatch.py` | Every ticket-sync invariant, in one place (2269 lines). Since v0.24.8 also the memory of where a ticket went, three sources deep (`remembered_key()`, §2.24), and the `adopt` / `dedupe` / `explain` companions. Since v0.25.2 it also reports duplicate tickets (`check_duplicates()`, §2.30). |
-| `bin/wiki-ticket/compact.py` | The only file rewriter (954 lines). CI-only for compaction; since v0.24.10 also retention (`_evict_done()`, `_prune_archive_text()`, §2.23) and conflict preservation; also the two merge guards and, since v0.19.0, `merge_rescue()`: the repair an operator runs by hand. |
+| `bin/wiki-ticket/compact.py` | The only file rewriter (1076 lines). CI-only for compaction; since v0.24.10 also retention (`_evict_done()`, `_prune_archive_text()`, §2.23) and conflict preservation; also the two merge guards and, since v0.19.0, `merge_rescue()`: the repair an operator runs by hand. Since v0.25.4 also `summarize_archive()` (§2.32). |
 | `bin/wiki-ticket/published.py` | (v0.24.10) The wiki ledger as an event log: `append()` is the only writer of `.work/published.jsonl`, `fold()` the only reader, `plan()` the publish dispatcher (§2.26). 350 lines. |
 | `bin/wiki-ticket/triggers.py` | (v0.24.10) `worklog triggers <event>`: the `triggers:` block of `.work/config.yml` decides when generation happens; skills and the derived-docs workflow run what comes back (§2.27). 255 lines, imports nothing from `bin/`. |
 | `bin/wiki-ticket/render_roadmap.py`, `bin/wiki-ticket/viz_mermaid.py` | Byte-deterministic roadmap + diagrams. `provenance_event()` (v0.25.2) says which event the generated docs are stamped with (§2.30). |
@@ -67,18 +67,18 @@ Directory map:
 | `bin/wiki-ticket/readiness.py` | (v0.25.2) Which evidence covers a revision, and why a parent or a task may not close (551 lines; §2.30). Never writes. |
 | `bin/wiki-ticket/compact_guard.py` | (v0.25.2) What one CI compaction run does (126 lines; §2.30). |
 | `bin/wiki-ticket/close_audit.py` | (v0.25.3) Judges a close when it happens, and reads those results for `worklog audit` (289 lines; §2.31). |
-| `bin/wiki-ticket/ci_local.py` | (v0.25.3) Runs the two merge checks on your machine while Actions is off (249 lines). This repository only; the plugin does not install it. |
+| `bin/wiki-ticket/ci_local.py` | (v0.25.3) Runs the two merge checks on your machine while Actions is off (252 lines). This repository only; the plugin does not install it. |
 | `bin/wiki-ticket/smoke.py` | (v0.25.0) Re-runs a named check at a revision in a detached worktree (302 lines). Since v0.25.1 it has a time limit and `--record`. |
 | `bin/wiki-ticket/plugin_sync.py` | (v0.25.1) The one list of mirrored plugin files and the command that writes or checks them (118 lines). |
 | `bin/wiki-ticket/wiki_flavor.py` | (v0.19.0) The renderer's one platform seam: `link()` + `sanitize()`, nothing more. |
-| `.work/` | The logs (`todo.jsonl`, `done.jsonl`, and since v0.24.10 `archive.jsonl` for evicted closed snapshots and `published.jsonl` for wiki page identity), `config.yml`, and (gitignored) `.sessions`, `sync-state.json`, `.lock`. |
+| `.work/` | The logs (`todo.jsonl`, `done.jsonl`, and since v0.24.10 `archive.jsonl` for evicted closed snapshots and `published.jsonl` for wiki page identity, and since v0.25.4 `archive-summary.md` for archive entries a person moved), `config.yml`, and (gitignored) `.sessions`, `sync-state.json`, `.lock`. |
 | `docs/.index/` | Generated IA plane (committed, regenerate-and-diff, **hard-gated** since v0.19.0). |
 | `adapters/` | `github` (worked example), `fake` (CI double), authoring rules. |
 | `hooks/` | git pre-commit/pre-merge-commit/commit-msg (v0.15.0) + five harness hooks (`session-end.sh` new in v0.19.0). `pre-merge-commit` regenerates the roadmap and index from the union-merged log before it validates (v0.24.8, #381); `session-doctor.sh` writes the two per-clone git config lines a fresh clone needs (v0.24.10). |
 | `plugin/` | Host packaging, **three manifests over one shared tree**: `.claude-plugin/plugin.json` (Claude Code, Grok Build), `.codex-plugin/plugin.json` (Codex, v0.22.0) and `.cursor-plugin/plugin.json` (Cursor, v0.24.4). `plugin/scripts/` mirrors `bin/` + `hooks/` and is sync-checked; `plugin/hooks/hooks.json` + `codex-hooks.json` + `cursor-hooks.json` are the event maps, and all must wrap their events under a top-level `hooks` key: §2.22 is why. `plugin/scripts/associate-pr-checks.sh`, the interim status bridge for bot PRs, was deleted in v0.24.12 (§2.25). |
 | `.github/` | Three workflows (`worklog.yml`; `compact.yml`, which since v0.25.1 runs on every push to `main` as well as nightly; `derived-docs.yml`, which was `post-merge.yml` until v0.25.2 and runs on demand and at release) and `merge-when-green-ruleset.json`, the mirror of the branch ruleset on `main` (§2.25). |
 | `schema/` | `capabilities`, `adapter-io`, `adr`, `doc`, `entity` JSON schemas. |
-| `tests/` | 82 stdlib-unittest suites, 1377 test functions; the executable spec. Merge safety alone accounts for `test_watermark.py` and `test_bug_merge.py`; `test_dispatch.py` (1763 lines) is the largest file, and `test_close_audit.py` (1675 lines) is next; `test_doc_freshness.py` pins the release gate that checks this file (§4), and the v0.25.2 suites (`test_readiness.py`, `test_duplicates.py`, `test_sponsors.py`, `test_compact_guard.py`, `test_bug_201.py`, `test_rel001_exit.py`, `test_agent_policy.py`) came before the newest two, `test_close_audit.py` and `test_ci_local.py` (v0.25.3). |
+| `tests/` | 83 stdlib-unittest suites, 1434 test functions; the executable spec. Merge safety alone accounts for `test_watermark.py` and `test_bug_merge.py`; `test_dispatch.py` (1763 lines) is the largest file, and `test_close_audit.py` (1675 lines) is next; `test_doc_freshness.py` pins the release gate that checks this file (§4), and the v0.25.2 suites (`test_readiness.py`, `test_duplicates.py`, `test_sponsors.py`, `test_compact_guard.py`, `test_bug_201.py`, `test_rel001_exit.py`, `test_agent_policy.py`) came before `test_close_audit.py` and `test_ci_local.py` (v0.25.3) and the newest, `test_conflict_copies.py` (v0.25.4). |
 | `docs/` | Generated roadmap, frozen plans/status/designs, ADRs 0001–0012, the spec. 68 Markdown documents under `docs/` carry `git_hash` in their front matter and 104 carry `merged_in` at this commit. Since v0.24.10 a release freezes one dated note (`docs/designs/<date>_vX.Y.Z-release.md`) instead of copying this pair. |
 | `docs/integrations/` | Eleven per-system setup guides + index (v0.16.0), prose only, no code. |
 
@@ -234,8 +234,8 @@ encoded line at `PIPE_BUF`, because the body cap protected atomicity only if
 the rest of the event was small. `n != len(raw)` turns a short write into a
 loud exit instead of a fused line. And `.work/.lock` (`LOCK`, line 41) is held across
 the append: `compact.py` takes the same lock (`bin/wiki-ticket/compact.py - _lock_logs(),
-lines 84–90`) around its `os.replace`, so a write can no longer land on an
-inode compaction has just swapped out. `VERSION = "0.25.3"` at `bin/wiki-ticket/worklog:42`. At tag v0.25.3 the constant matches the tag. It is
+lines 106–112`) around its `os.replace`, so a write can no longer land on an
+inode compaction has just swapped out. `VERSION = "0.25.4"` at `bin/wiki-ticket/worklog:42`. At tag v0.25.4 the constant matches the tag. It is
 lockstepped with every host manifest, both skill trees and the README marker by
 `tests/test_plugin.py - TestVersionSync, lines 302–349`. Read that lockstep as
 a live constraint, not trivia: v0.24.2 bumped two of the eight sources that
@@ -273,9 +273,9 @@ prompt an agent reads, invisible is the only honest meaning of "disabled".
 ### 2.2 The read path: `fold()` decides what the log means
 
 Every read command (`list`, `show`, `fold`, roadmap, status, sync scope, IA plan
-lifecycle) calls `fold(...)`. Since v0.24.10 the CLI folds `PATHS`, all three
-files including `archive.jsonl` (`bin/wiki-ticket/worklog:38`). The roadmap
-renderer folded `todo + done` only until v0.25.2. It now folds the archive too,
+lifecycle) calls `fold(...)`. Since v0.24.10 the CLI folds `PATHS`, all four
+files including `archive.jsonl` and, since v0.25.4, `archive-summary.md` (`bin/wiki-ticket/worklog:38`). The roadmap
+renderer folded `todo + done` only until v0.25.2. It now folds the archive and its summary too,
 because an eviction otherwise changed its counts with no change to any item
 (#201). Four stages, each load-bearing:
 
@@ -299,7 +299,7 @@ one invalid one, and that must cost two events, not the entire history."
     # own snapshot.
     return sorted(seen.values(), key=lambda ev: (position(ev), ev["ev"]))
 ```
-Source: `bin/wiki-ticket/fold.py - dedupe_and_sort(), lines 214–236`
+Source: `bin/wiki-ticket/fold.py - dedupe_and_sort(), lines 259–281`
 
 ULIDs sort lexicographically by time, so ordering is a string sort. The second
 element of the key orders two snapshots that share one `through` (v0.25.3), and it
@@ -321,7 +321,7 @@ def position(ev: Dict[str, Any]) -> Tuple[str, int]:
         return (ev["through"], 0)
     return (ev["ev"], 1)
 ```
-Source: `bin/wiki-ticket/fold.py - position(), lines 239–265` (docstring elided)
+Source: `bin/wiki-ticket/fold.py - position(), lines 284–310` (docstring elided)
 
 Identity is still `ev`; this is *only* ordering, and separating the two is the
 whole trick. A snapshot's own `ev` is minted at compaction time, so it sorts
@@ -480,18 +480,18 @@ summary, epic/plan/milestone context, and graph edges
 
 ### 2.6 Compaction: the one rewrite, quadruple-checked
 
-`compact.compact()` (`bin/wiki-ticket/compact.py - compact(), lines 396–411`),
+`compact.compact()` (`bin/wiki-ticket/compact.py - compact(), lines 507–522`),
 on every push to main and nightly via `.github/workflows/compact.yml`. Since
 v0.24.10 `compact()` is a thin shell: refuse on uncommitted changes to any of
-the three logs, an untracked `archive.jsonl` included
-(`_git_refuses(), lines 340–357`); take `.work/.lock`; hand off to
-`_compact_locked(), lines 414–547`. Sequence there: watermark = max raw `ev`
-over all three files; short-circuit the todo rewrite if todo is already only
+the logs, an untracked `archive.jsonl` included
+(`_git_refuses(), lines 444–461`); take `.work/.lock`; hand off to
+`_compact_locked(), lines 525–664`. Sequence there: watermark = max raw `ev`
+over all the files; short-circuit the todo rewrite if todo is already only
 snapshots, conflicts and the compact line; partition open vs closed where
 *orphans count as open*: "never drop data"; build the new done text; **evict**
-(§2.23); write up to three temp files; then gate on `fold(todo+done+archive)`
+(§2.23); write up to three temp files; then gate on `fold(todo+done+archive+summary)`
 before == after, including the private `_conflicts` map, plus trailing newline
-plus every line parses (`_verify(), lines 360–393`). Only after that do the
+plus every line parses (`_verify(), lines 464–504`). Only after that do the
 `os.replace` calls swap the files.
 
 v0.13.0: snapshots write folded state **verbatim** so a closed orphan no longer
@@ -500,7 +500,7 @@ fails verify by diverging from fold (item 01KY5HW7KS / #101).
 v0.24.10: open conflicts survive. `_public()` strips `_conflicts` from the
 snapshot payload, which used to mean the nightly compaction verified the
 stripped form and silently dropped every open conflict. `_item_events()`
-(`bin/wiki-ticket/compact.py - _item_events(), lines 73–81`) now emits the snapshot followed
+(`bin/wiki-ticket/compact.py - _item_events(), lines 82–103`) now emits the snapshot followed
 by one `conflict` event per open conflict, and `_verify()` compares
 `_conflicts_map()` too. Regression: `tests/test_compact.py -
 TestConflictPreservation, lines 221–266`.
@@ -527,12 +527,12 @@ in `main`'s check history; v0.24.12 gave the job its own credential, and that
 gap closed (§2.25).
 
 v0.19.0: between the fold and the partition, `compact()` walks the **raw** input
-lines of the logs a second time (all three since the archive arrived in v0.24.10) to build `per_item = {id: highest ev folded}`, and
+lines of the logs a second time (the archive too since v0.24.10, and its summary since v0.25.4) to build `per_item = {id: highest ev folded}`, and
 `_snapshot(item, per_item.get(id))` writes that as `through`:
 
 ```python
     per_item = {}
-    for path in (todo_path, done_path, archive_path):
+    for path in paths:
         for _line, e in _raw_lines(path):
             if e is None or e.get("op") == "compact":
                 continue
@@ -546,7 +546,7 @@ lines of the logs a second time (all three since the archive arrived in v0.24.10
                 if stands_for > per_item.get(e["item"], ""):
                     per_item[e["item"]] = stands_for
 ```
-Source: `bin/wiki-ticket/compact.py - _compact_locked(), lines 414–547`
+Source: `bin/wiki-ticket/compact.py - _compact_locked(), lines 525–664`
 
 Raw rather than folded, deliberately: the mark must describe what was **read**,
 not what survived. Until v0.25.3 the loop took a snapshot's own `ev`, and that is
@@ -967,7 +967,7 @@ the slower route and were promoted to hard failures in v0.19.0 (§2.8), so the
 two philosophies have converged.
 
 **Which CI file (v0.24.11, #413).** `init.sh` reads the origin remote before it
-writes the CI template (`plugin/scripts/init.sh:281`): `dev.azure.com` or
+writes the CI template (`plugin/scripts/init.sh:282`): `dev.azure.com` or
 `*.visualstudio.com` selects `azure-pipelines.yml`; anything else, including no
 origin, selects `.github/workflows/worklog.yml`. The two heredocs run the same
 two commands, `WORKLOG_SKIP_BRANCH_GUARD=1 hooks/pre-commit` and the
@@ -977,7 +977,7 @@ around them differs (trigger, pool, `condition:` instead of `if:`, and
 existing file is never overwritten, and `uninstall.sh` removes the Azure file
 only when it carries the `worklog-invariants` marker
 (`plugin/scripts/uninstall.sh:130`).
-`tests/test_plugin.py - TestAzurePipelinesTemplate, lines 548–611` asserts the
+`tests/test_plugin.py - TestAzurePipelinesTemplate, lines 549–612` asserts the
 shared commands appear in both heredocs, so a step added to one template fails
 the build until it is added to the other. The tracker adapter is a separate
 axis: this repository ships no ADO adapter, and an ADO-hosted repo can still
@@ -1090,7 +1090,7 @@ def _resolve(item, r=None):
 ```
 Source: `bin/wiki-ticket/worklog - _resolve(), lines 289–308` (docstring elided). The
 optional `r` lets a caller that already folded the log pass that fold in, and
-the fold reads all three logs in `PATHS`, the archive included.
+the fold reads every log in `PATHS`, the archive and its summary included.
 
 What it receives: a full ULID or any prefix of one. What it returns: the folded
 item dict (so callers get `item["id"]`, `item["status"]`, `item["_conflicts"]`
@@ -1169,7 +1169,7 @@ def external_owners(items: Iterable[Dict[str, Any]]) -> Dict[Tuple[Any, str], Li
             owners.setdefault((ext.get("system"), str(ext["key"])), []).append(i["id"])
     return {k: sorted(v) for k, v in owners.items()}
 ```
-Source: `bin/wiki-ticket/fold.py - external_owners(), lines 148–174` (docstring elided)
+Source: `bin/wiki-ticket/fold.py - external_owners(), lines 193–219` (docstring elided)
 
 Three details in six lines, each of which is a bug if you get it wrong.
 `i.get("external") or {}` rather than `.get("external", {})`: a merge or a hand
@@ -1356,7 +1356,7 @@ because the guard blocked and a human re-applied them by hand.
         if limit is None or e["ev"] > limit:
             kept.append(e)
 ```
-Source: `bin/wiki-ticket/fold.py - apply_watermark(), lines 268–324`
+Source: `bin/wiki-ticket/fold.py - apply_watermark(), lines 321–378`
 
 Three things to notice. `covered` takes the **max** across snapshots for one
 item, because a union merge can legitimately leave two and the later
@@ -1378,7 +1378,7 @@ naturally, because `ev` is identity and dedupe is keyed on it, so the snapshot
 would collide with the very event it replaced. Ordering had to be separated from
 identity instead.
 
-**`worklog merge-rescue`** (`bin/wiki-ticket/compact.py - merge_rescue(), lines 740–909`) is
+**`worklog merge-rescue`** (`bin/wiki-ticket/compact.py - merge_rescue(), lines 860–1031`) is
 the operator half. The guard used to print "recompact" as the remedy; ADR-0006
 establishes that this could not be run from the state the guard creates and
 would not have been safe if it could, because compaction verifies
@@ -1396,8 +1396,10 @@ where the watermark comparison was merely a heuristic:
         moved = set()
         for n, e in enumerate(sorted(carried, key=lambda x: x.get("ev", ""))):
             late = e.get("item") in closed and e.get("op") in HELD_OPS
-            above = e.get("op") == "snapshot" or e.get("ev", "") > (
-                wm if late else folded_up_to.get(e.get("item"), wm))
+            # A snapshot, and a copy that belongs to one, name their own place.
+            above = e.get("op") == "snapshot" or is_placed_copy(e) \
+                or e.get("ev", "") > (
+                    wm if late else folded_up_to.get(e.get("item"), wm))
             if above and e.get("item") not in moved:
                 lines.append(json.dumps(e, separators=(",", ":"), sort_keys=True))
                 continue
@@ -1407,7 +1409,7 @@ where the watermark comparison was merely a heuristic:
             rescued.append((e["ev"], fresh["ev"], e["item"], e["op"]))
             lines.append(json.dumps(fresh, separators=(",", ":"), sort_keys=True))
 ```
-Source: `bin/wiki-ticket/compact.py`, the replay loop inside `merge_rescue()`, lines 740–909
+Source: `bin/wiki-ticket/compact.py`, the replay loop inside `merge_rescue()`, lines 860–1031
 
 Compaction ran on a descendant of the base, so everything in the base was folded
 and is safe to drop; anything on the other side but absent from the base was
@@ -1455,7 +1457,7 @@ and the guard below would have nothing left to prove.
                       file=sys.stderr)
                 raise SystemExit(1)
 ```
-Source: `bin/wiki-ticket/compact.py`, the order guard inside `merge_rescue()`, lines 740–909
+Source: `bin/wiki-ticket/compact.py`, the order guard inside `merge_rescue()`, lines 860–1031
 
 Read what it actually asserts. It re-reads the files it is about to install,
 pairs each event's **new** id with its **original** one (`rescued_from` when
@@ -2087,7 +2089,7 @@ execution order inside `_compact_locked()`.
 decides which closed items need a fresh snapshot in `done.jsonl`:
 
 ```python
-    done_before = fold([done_path, archive_path])
+    done_before = fold([done_path, archive_path, summary_path])
     done_state = {iid: _public(i) for iid, i in done_before.items.items()}
     done_conflicts = {iid: i.get("_conflicts")
                       for iid, i in done_before.items.items()}
@@ -2099,12 +2101,13 @@ decides which closed items need a fresh snapshot in `done.jsonl`:
             # that merges in after this run still needs it.
             if done_state.get(i["id"]) != _public(i) \
                     or done_conflicts.get(i["id"]) != i.get("_conflicts") \
+                    or _settled(done_before, i["id"]) != _settled(before, i["id"]) \
                     or (before.not_done_at.get(i["id"], "")
                         > done_before.not_done_at.get(i["id"], "")):
-                fresh.extend(_item_events(i, per_item.get(i["id"]),
+                fresh.extend(_item_events(before, i, per_item.get(i["id"]),
                                           before.not_done_at.get(i["id"])))
 ```
-Source: `bin/wiki-ticket/compact.py - _compact_locked(), lines 414–547` (the `done_state` fold
+Source: `bin/wiki-ticket/compact.py - _compact_locked(), lines 525–664` (the `done_state` fold
 and the `fresh` loop)
 
 As tagged, that fold read `[done_path]` alone. An archived item is, by
@@ -2112,12 +2115,12 @@ construction, absent from `done.jsonl`, so on any night when something else in
 the log changed it looked changed, got a fresh snapshot back in `done.jsonl`,
 and was evicted again a period later beside its old archive line. Verify
 passed every time, because fold equality held; only the files grew. This is
-the whole P0, and it is one list literal. The two conditions after the first came
-in v0.25.3. A closed item with an open conflict used to be written again on every
+the whole P0, and it is one list literal. The `_conflicts` and
+`not_done_at` conditions came in v0.25.3, and the `_settled()` one in v0.25.4 (§2.32). A closed item with an open conflict used to be written again on every
 run, and a snapshot whose only news is `not_done_at` was not written at all.
 
 **Step 7, eviction.** `_evict_done()` (`bin/wiki-ticket/compact.py - _evict_done(), lines
-235–294`) splits the new done text into kept and archived:
+257–316`) splits the new done text into kept and archived:
 
 ```python
     for iid, item in folded_items.items():
@@ -2163,16 +2166,16 @@ the archive does not pin its parent, or nothing would ever leave, and it loops
 because un-evicting a parent can pin the grandparent.
 
 **Then the archive is pruned.** `_prune_archive_text()`
-(`bin/wiki-ticket/compact.py - _prune_archive_text(), lines 297–319`) drops from the
+(`bin/wiki-ticket/compact.py - _prune_archive_text(), lines 319–341`) drops from the
 existing archive every line for a reopened item, every line that is there twice,
 and every line that does not parse, with a warning. Until v0.25.3 it also kept
 only the newest snapshot of each item. A branch may still bring an update that
 names an older snapshot as its `base`, or a close that an older one undoes, and
 the merged log then read differently. Every snapshot stays now (§2.31).
-The early return then fires only when none of the three files would
+The early return then fires only when none of the files it writes would
 change, so an eviction-only night still writes.
 
-**What can fail.** Nothing silently: `_retention_config()` (`lines 168–218`)
+**What can fail.** Nothing silently: `_retention_config()` (`lines 190–240`)
 warns on stderr for a negative, non-integer, unknown or wrongly indented value
 and keeps the default; a garbage archive line warns and is dropped only after
 step 8 confirms fold equality on the result; verify aborts and unlinks all
@@ -2182,7 +2185,7 @@ owns its ticket), and `_git_refuses()` uses `git status --porcelain` because
 `git diff HEAD` ignores an untracked file and the first eviction creates
 `archive.jsonl` untracked.
 
-Regression: `tests/test_retention.py - TestArchiveStability, lines 256–277`
+Regression: `tests/test_retention.py - TestArchiveStability, lines 712–733`
 is the one to read (evict, change something else, compact twice, assert zero
 lines in done and one in the archive with the bytes unchanged); the other
 seven review classes are listed in §9.14 of the design doc.
@@ -2444,7 +2447,7 @@ the config and not the file. This repository's own config carries the block, and
 
 ### 2.28 Safe handoff read-back (v0.25.0)
 
-Read this stop after the fold. It was written for tag v0.25.0 and is checked here against v0.25.3. Sections 2.29, 2.30, and 2.31 cover what v0.25.1, v0.25.2, and v0.25.3 changed.
+Read this stop after the fold. It was written for tag v0.25.0 and is checked here against v0.25.4. Sections 2.29 to 2.32 cover what v0.25.1 to v0.25.4 changed.
 
 `cmd_checkpoint()` validates one record and appends it. A refusal writes nothing. See `bin/wiki-ticket/worklog - cmd_checkpoint(), lines 1448–1509`. The accept rules live in `build()`. See `bin/wiki-ticket/checkpoint_model.py - build(), lines 414–502`.
 
@@ -2465,7 +2468,7 @@ The fold keeps the record. A blocker sets status to `blocked`. The owner is not 
                     item["status"] = "blocked"
 ```
 
-The branch is inside `bin/wiki-ticket/fold.py - fold_events(), lines 666–789`. The test is `tests/test_checkpoint.py - test_a_blocker_sets_status_blocked(), lines 44–61`.
+The branch is inside `bin/wiki-ticket/fold.py - fold_events(), lines 913–1029`. The test is `tests/test_checkpoint.py - test_a_blocker_sets_status_blocked(), lines 44–61`.
 
 `cmd_show()` does not call the adapter and does not call `rerun()`.
 
@@ -2534,7 +2537,7 @@ Source: `bin/wiki-ticket/worklog - cmd_checkpoint(), lines 1448–1509`. The gat
             touched[ev["item"]] = True
 ```
 
-Source: `bin/wiki-ticket/checkpoint_model.py - session_check(), lines 687–707`. The command is `bin/wiki-ticket/worklog - cmd_session_check(), lines 1677–1714`. The fold clears the mark inside `bin/wiki-ticket/fold.py - fold_events(), lines 666–789`, in the `checkpoint` branch.
+Source: `bin/wiki-ticket/checkpoint_model.py - session_check(), lines 687–707`. The command is `bin/wiki-ticket/worklog - cmd_session_check(), lines 1677–1714`. The fold clears the mark inside `bin/wiki-ticket/fold.py - fold_events(), lines 913–1029`, in the `checkpoint` branch.
 
 **Delegate.** `cmd_delegate()` checks every holder before it writes the first child. See `bin/wiki-ticket/worklog - cmd_delegate(), lines 228–269`. The roster comes from `bin/wiki-ticket/checkpoint_model.py - known_workers(), lines 655–670` and `bin/wiki-ticket/checkpoint_model.py - load_workers(), lines 535–542`.
 
@@ -2548,9 +2551,9 @@ def _record_base(ev, r):
         ev["base"] = based
 ```
 
-Source (docstring elided): `bin/wiki-ticket/worklog - _record_base(), lines 348–356`. The reader decides. `_combine_update()` keeps a per-field chain of heads in `FoldResult.heads`. A write whose base is the head, or agreed with it, is an edit. A write whose base is older, with a different value, is a fork: the field returns to the base value and a `combine` conflict lists every side. See `bin/wiki-ticket/fold.py - _combine_update(), lines 559–658`. Every scalar write that is not an update starts a new chain in `bin/wiki-ticket/fold.py - _note_writes(), lines 521–526`. A conflict closes only on a write that `resolves` the field, which `bin/wiki-ticket/worklog - _resolve_combine(), lines 1001–1033` writes.
+Source (docstring elided): `bin/wiki-ticket/worklog - _record_base(), lines 348–356`. The reader decides. `_combine_update()` keeps a per-field chain of heads in `FoldResult.heads`. A write whose base is the head, or agreed with it, is an edit. A write whose base is older, with a different value, is a fork: the field returns to the base value and a `combine` conflict lists every side. See `bin/wiki-ticket/fold.py - _combine_update(), lines 613–712`. Every scalar write that is not an update starts a new chain in `bin/wiki-ticket/fold.py - _note_writes(), lines 575–580`. A conflict closes only on a write that `resolves` the field, which `bin/wiki-ticket/worklog - _resolve_combine(), lines 1001–1033` writes.
 
-**Combine.** `cmd_combine()` reads every worker log, refuses a shallow clone, and then appends what this log lacks in `ev` order across workers. See `bin/wiki-ticket/worklog - cmd_combine(), lines 1210–1338`. An event below its item's compaction is re-issued with `compact._reissue()`, which keeps the author. An update, link, or checkpoint made before its item closed is held with `bin/wiki-ticket/compact.py - late_decision(), lines 671–689`. `bin/wiki-ticket/worklog - _resolve_late(), lines 1070–1100` decides it, and `bin/wiki-ticket/fold.py - _decide_late(), lines 536–556` closes it.
+**Combine.** `cmd_combine()` reads every worker log, refuses a shallow clone, and then appends what this log lacks in `ev` order across workers. See `bin/wiki-ticket/worklog - cmd_combine(), lines 1210–1338`. An event below its item's compaction is re-issued with `compact._reissue()`, which keeps the author. An update, link, or checkpoint made before its item closed is held with `bin/wiki-ticket/compact.py - late_decision(), lines 791–809`. `bin/wiki-ticket/worklog - _resolve_late(), lines 1070–1100` decides it, and `bin/wiki-ticket/fold.py - _decide_late(), lines 590–610` closes it.
 
 **Linked ingest.** Inside `pull()` the marker is only a claim:
 
@@ -2570,7 +2573,7 @@ Source: `bin/wiki-ticket/sync_dispatch.py - pull(), lines 1171–1303`. The key 
 
 ### 2.30 Close gates, duplicate tickets, and compaction provenance (v0.25.2)
 
-Read this stop after §2.29. The git tag was v0.25.2, at commit `52138d3966fdf23710396327dd109785eaf147df`. Section 2.31 covers what v0.25.3 changed, and the line numbers here are those of this commit. Section 8.14 of the design doc has the close-gate diagram and the table of limits. This stop follows the code.
+Read this stop after §2.29. The git tag was v0.25.2, at commit `52138d3966fdf23710396327dd109785eaf147df`. Sections 2.31 and 2.32 cover what v0.25.3 and v0.25.4 changed, and the line numbers here are those of this commit. Section 8.14 of the design doc has the close-gate diagram and the table of limits. This stop follows the code.
 
 **Start with the facts.** `assess()` looks at one item at one revision and returns what covers it. See `bin/wiki-ticket/readiness.py - assess(), lines 184–234`. The evidence state is one of five words:
 
@@ -2599,7 +2602,7 @@ A `current` state becomes `partial` when some check ran only on an older revisio
 
 Source: `bin/wiki-ticket/readiness.py - _subtask_problems(), lines 346–368`. `strict` is true when `.work/config.yml` names sponsors. An item with no subtasks goes to `_task_close()`, which asks only for evidence, and only when the item has acceptance criteria. See `bin/wiki-ticket/worklog - _task_close(), lines 507–530`.
 
-**What a close records.** A sponsor's `--approve` writes `close_approval`. A force past a problem writes `close_forced`. Both are fitted into one log event by `fitting()`, which counts the rows it had to leave out. See `bin/wiki-ticket/readiness.py - fitting(), lines 439–446`. Both carry a digest over the subtasks. When a subtask changes later, `passed_over()` sees another digest and says so. See `bin/wiki-ticket/readiness.py - subtask_digest(), lines 415–431` and `bin/wiki-ticket/readiness.py - passed_over(), lines 459–480`. The fold drops the record when the item opens again. See `bin/wiki-ticket/fold.py - _drop_close_records(), lines 327–330`.
+**What a close records.** A sponsor's `--approve` writes `close_approval`. A force past a problem writes `close_forced`. Both are fitted into one log event by `fitting()`, which counts the rows it had to leave out. See `bin/wiki-ticket/readiness.py - fitting(), lines 439–446`. Both carry a digest over the subtasks. When a subtask changes later, `passed_over()` sees another digest and says so. See `bin/wiki-ticket/readiness.py - subtask_digest(), lines 415–431` and `bin/wiki-ticket/readiness.py - passed_over(), lines 459–480`. The fold drops the record when the item opens again. See `bin/wiki-ticket/fold.py - _drop_close_records(), lines 381–384`.
 
 **The side doors.** `ingest`, `resolve`, and `combine` can also carry a status. The first two ask `_needs_close()` and do not set a guarded item done. See `bin/wiki-ticket/worklog - _needs_close(), lines 483–495`. `combine` applies a close another worker made and reports what it was closed over. See `bin/wiki-ticket/worklog - _report_closes(), lines 1187–1207`. A tracker close comes through `apply_remote_closes()` with `--from-tracker`, and `_tracker_closed()` believes that flag only when the parent process is the sync named in `.work/sync-state.json`. That is a local file, and a person who can write it can forge the flag:
 
@@ -2640,7 +2643,7 @@ Source: `bin/wiki-ticket/sync_dispatch.py - list_after_create(), lines 1614–16
     return events
 ```
 
-Source: `bin/wiki-ticket/compact.py - _stamp_provenance(), lines 132–145`. The reader is one branch in `bin/wiki-ticket/render_roadmap.py - provenance_event(), lines 67–103`:
+Source: `bin/wiki-ticket/compact.py - _stamp_provenance(), lines 154–167`. The reader is one branch in `bin/wiki-ticket/render_roadmap.py - provenance_event(), lines 67–103`:
 
 ```python
                 if ev.get("actor") == "compactor" and _is_ulid(ev.get("prov_ev")):
@@ -2657,7 +2660,7 @@ A compactor line written before this change has no `prov_ev` and counts as itsel
 
 ### 2.31 Repeated compaction, recorded closes, and hand-written pages (v0.25.3)
 
-Read this stop after §2.30, and after §2.6 for the compactor. The git tag is v0.25.3. The commit is `2c1b369cdfe50f5f5e32c16c73559b528b1c449f`. `VERSION` is `0.25.3` at `bin/wiki-ticket/worklog:42`. Section 8.15 of the design doc has the sequence diagram and the tables. This stop follows the code.
+Read this stop after §2.30, and after §2.6 for the compactor. The git tag was v0.25.3, at commit `2c1b369cdfe50f5f5e32c16c73559b528b1c449f`. Section 2.32 covers what v0.25.4 changed, and the line numbers here are those of this commit. Section 8.15 of the design doc has the sequence diagram and the tables. This stop follows the code.
 
 **Start with one line that was wrong.** The compactor walks the raw lines and keeps the highest place it saw for each item. Until v0.25.3 it took every line's own `ev`. A snapshot's `ev` is the time it was written. When `main` compacted twice, the second run read the first snapshot and concluded that everything up to that time was folded. A branch's change from before that time had never been read. After the merge the fold ignored it. The fix is `stands_for`:
 
@@ -2667,17 +2670,19 @@ Read this stop after §2.30, and after §2.6 for the compactor. The git tag is v
                     per_item[e["item"]] = stands_for
 ```
 
-Source: `bin/wiki-ticket/compact.py - _compact_locked(), lines 414–547`. `position()` is the fold's own function, and the two now agree by construction. See `bin/wiki-ticket/fold.py - position(), lines 239–265`. The branch's line stayed in the log until the next compaction, which removed it, and only `compact.py --merge-check` reported the loss. Snapshots that an older version wrote still carry the wrong mark. Section 8.15 of the design doc says how long that risk lasts.
+Source: `bin/wiki-ticket/compact.py - _compact_locked(), lines 525–664`. `position()` is the fold's own function, and the two now agree by construction. See `bin/wiki-ticket/fold.py - position(), lines 284–310`. The branch's line stayed in the log until the next compaction, which removed it, and only `compact.py --merge-check` reported the loss. Snapshots that an older version wrote still carry the wrong mark. Section 8.15 of the design doc says how long that risk lasts.
 
 **The rescue uses the same mark.** `merge_rescue()` used to compare each event of the branch with the global watermark. It now compares with what the item's own snapshot folded:
 
 ```python
             late = e.get("item") in closed and e.get("op") in HELD_OPS
-            above = e.get("op") == "snapshot" or e.get("ev", "") > (
-                wm if late else folded_up_to.get(e.get("item"), wm))
+            # A snapshot, and a copy that belongs to one, name their own place.
+            above = e.get("op") == "snapshot" or is_placed_copy(e) \
+                or e.get("ev", "") > (
+                    wm if late else folded_up_to.get(e.get("item"), wm))
 ```
 
-Source: `bin/wiki-ticket/compact.py - merge_rescue(), lines 740–909`. A change that is already above its item's mark keeps its id. Before, the rescue gave it a new one and then refused its own result, because the order had changed. When `main` has a newer change to the same item, the rescue still refuses. Take `main`'s logs then, and repeat the branch's change with `worklog`.
+Source: `bin/wiki-ticket/compact.py - merge_rescue(), lines 860–1031`. A change that is already above its item's mark keeps its id. Before, the rescue gave it a new one and then refused its own result, because the order had changed. When `main` has a newer change to the same item, the rescue still refuses. Take `main`'s logs then, and repeat the branch's change with `worklog`.
 
 **A close writes down what it rested on.** `cmd_close()` ends in `append(_audited(...))`. See `bin/wiki-ticket/worklog - _audited(), lines 427–434`. It calls `record_result()`:
 
@@ -2695,10 +2700,10 @@ Source: `bin/wiki-ticket/close_audit.py - record_result(), lines 149–159`. The
 
 **The fold guards the record.** Read the "Close results" part of the docstring in `bin/wiki-ticket/fold.py` first. It has five rules. These four functions apply them in the fold, and the `judged` stamp of rule 4 comes from the compactor's `_snapshot()`.
 
-- `_ignore_result_edits()` removes any change to `close_results` that is not the event's own result. See `bin/wiki-ticket/fold.py - _ignore_result_edits(), lines 370–385`.
-- `_join_entries()` merges the entries of two snapshots and loses neither an entry nor a flag. See `bin/wiki-ticket/fold.py - _join_entries(), lines 395–409`.
-- `_update_close_entries()` marks older entries `undone` and adds an `unrecorded` entry for a close with no result. See `bin/wiki-ticket/fold.py - _update_close_entries(), lines 412–446`.
-- `_note_not_done()` remembers where the item was last left not done. A snapshot carries this as `not_done_at`. See `bin/wiki-ticket/fold.py - _note_not_done(), lines 449–455`.
+- `_ignore_result_edits()` removes any change to `close_results` that is not the event's own result. See `bin/wiki-ticket/fold.py - _ignore_result_edits(), lines 424–439`.
+- `_join_entries()` merges the entries of two snapshots and loses neither an entry nor a flag. See `bin/wiki-ticket/fold.py - _join_entries(), lines 449–463`.
+- `_update_close_entries()` marks older entries `undone` and adds an `unrecorded` entry for a close with no result. See `bin/wiki-ticket/fold.py - _update_close_entries(), lines 466–500`.
+- `_note_not_done()` remembers where the item was last left not done. A snapshot carries this as `not_done_at`. See `bin/wiki-ticket/fold.py - _note_not_done(), lines 503–509`.
 
 The goal behind the five rules is one property: the order in which branches merge and compactions run does not change what the audit reads. `tests/test_close_audit.py` builds the orders and compares the results.
 
@@ -2728,6 +2733,51 @@ Source: `bin/wiki-ticket/worklog - cmd_wiki_plan(), lines 1379–1407`. Most oth
 **Tests to read first.** `tests/test_compact.py - test_a_branch_s_change_survives_any_number_of_compactions(), lines 139–179` is the bug. `tests/test_close_audit.py - test_each_gap_fails_and_says_why(), lines 57–83` shows every reason a close can fail. `tests/test_close_audit.py - test_an_event_cannot_change_the_recorded_results(), lines 691–720` shows the guard on the record. `tests/test_wiki_flavor.py - test_what_it_cannot_read_is_an_error(), lines 244–283` lists the forms the setting refuses.
 
 
+### 2.32 Conflicts that keep an id, and the archive summary (v0.25.4)
+
+Read this stop after §2.31, and after §2.23 for the archive. The git tag is v0.25.4. The commit is `a0eb4fc5f5b7162cf8d4169f7ead86feda4118cb`. `VERSION` is `0.25.4` at `bin/wiki-ticket/worklog:42`. Section 8.16 of the design doc has the sequence diagram and the tables. This stop follows the code.
+
+**Start with the docstring.** `bin/wiki-ticket/fold.py` has a part called "Open conflicts across compactions" with four rules. The rest of the change applies them.
+
+**The fold notes what each event closes.** `fold_events()` no longer loops over the events directly. It loops over `_noting_settled()`, a generator that hands out one event, waits for the fold to apply it, and then looks at what is gone:
+
+```python
+        was_open = result.open_conflict_ids(ev["item"])
+        yield ev
+        if not was_open:
+            continue
+        gone = was_open - result.open_conflict_ids(ev["item"])
+```
+
+Source: `bin/wiki-ticket/fold.py - _noting_settled(), lines 757–784`. The code after `yield` runs when the fold asks for the next event. This sees every way to close a conflict without a hook in each of them. It works only while the fold applies an event before it asks for the next one. Do not turn the generator into a list.
+
+**A snapshot carries over what it never saw.** When a snapshot replaces an earlier one, `_carry_conflicts()` keeps each conflict of the earlier one that is not in `settled`. See `bin/wiki-ticket/fold.py - _carry_conflicts(), lines 787–814`. It does so only when both snapshots have a `settled` list. A snapshot from v0.25.3 cannot say what it closed, and a guess could reopen a conflict that somebody had cleared.
+
+**A copy finds its place.** `_record_conflict()` handles three cases: a new conflict, a copy that belongs to a snapshot, and an old copy that names no place. See `bin/wiki-ticket/fold.py - _record_conflict(), lines 875–905`. The second replaces the same conflict if it was carried over, and the order is then that of the latest snapshot. The third goes through `_is_known_copy()`, which decides whether the line adds anything. See `bin/wiki-ticket/fold.py - _is_known_copy(), lines 843–872`.
+
+**The compactor writes both fields.** `_item_events()` puts `settled` on the snapshot and `conflict_id` on each copy:
+
+```python
+    events[0]["settled"] = sorted(result.settled.get(iid, ()))
+```
+
+Source: `bin/wiki-ticket/compact.py - _item_events(), lines 82–103`. A conflict with no id stops the compaction, because a new id would lose track of it in a later merge. `_verify()` then compares the settled conflicts of every item, next to the state and the open conflicts it compared before.
+
+**The archive summary is a fourth log file.** `summarize_archive()` takes the compactor's lock, splits the archive at the cutoff, and writes two files in an order that survives a stop:
+
+```python
+        if additions:
+            _replace_text(summary, previous + "".join(additions), archive)
+        _replace_text(archive, "".join(kept))
+```
+
+Source: `bin/wiki-ticket/compact.py - summarize_archive(), lines 366–419`. The summary comes first. If the process dies between the two lines, both files hold the entry and the fold drops the second copy by its `ev`. The other order would lose it. `read_lines()` in `fold.py` skips the headings of this one file, and reads every other line as an event. Every list of log files had to gain the new name: `PATHS` in `worklog`, `ARCHIVE_PATHS` in `render_roadmap.py`, `LOG_PATHS` in `ia.py`, and `_summary_path()` in `compact.py`.
+
+**The hook guards the commit, not the command.** Nothing is lost when the command runs. The loss happens when somebody commits the shorter archive without the new file. Read `hooks/pre-commit` from the comment that starts with "summarize-archive moves entries". `summary_gone()` builds the recovery command for the case at hand, and it never advises restoring the summary alone, because the committed one can be older than what the last run moved.
+
+**Tests to read first.** `tests/test_conflict_copies.py - test_both_conflicts_stay_open(), lines 177–184` is the main bug. `tests/test_conflict_copies.py - test_a_conflict_that_the_later_side_cleared_stays_cleared(), lines 206–213` is its opposite. `tests/test_retention.py - test_the_printed_steps_work_in_every_state(), lines 345–385` builds the states of the log files, runs exactly what the hook prints, and compares a fresh clone.
+
+
 ## 3. Load-bearing invariants
 
 | # | Invariant | Enforced at | Broken means |
@@ -2750,7 +2800,7 @@ Source: `bin/wiki-ticket/worklog - cmd_wiki_plan(), lines 1379–1407`. Most oth
 | 16 | Artifact-page hierarchy/PR/release links are derived at render time, never stored on the item or a sidecar | `ia_graph.item_links()` reads `graph["edges"]` only | a cached copy would drift from the graph, the exact second-source-of-truth problem sidecars were built to avoid |
 | 17 | Every commit on `main`/`master` is a merge (`MERGE_HEAD`/`WORKLOG_MERGE_COMMIT`), never authored directly (v0.15.0) | `hooks/pre-commit` branch guard | local `main` and `origin/main` diverge silently until a failed merge surfaces it: the actual incident this hook exists for |
 | 18 | Every non-merge commit message references a worklog item ULID or a ticket number (v0.15.0) | `hooks/commit-msg` | work is untraceable to a plan or ticket after the fact |
-| 19 | A given `(external.system, external.key)` belongs to at most one item (v0.18.0) | `fold.external_owners()` behind `cmd_link()`'s refusal and `push_items()`'s pre-loop skip; `docs/worklog-spec.md:283` | every sync overwrites the remote ticket with whichever item changed last, forever: the correct owner is hash-clean and never repairs it (github#226) |
+| 19 | A given `(external.system, external.key)` belongs to at most one item (v0.18.0) | `fold.external_owners()` behind `cmd_link()`'s refusal and `push_items()`'s pre-loop skip; `docs/worklog-spec.md:284` | every sync overwrites the remote ticket with whichever item changed last, forever: the correct owner is hash-clean and never repairs it (github#226) |
 | 20 | Nothing may fail or diverge between mutating remote state and recording it (v0.18.0) | `adapters/github/adapter - create_issue()` (one call returns key+url+rev); `Dispatcher.record_link()` (`--force`, `fatal=False`) | a retryable failure in that window re-runs the mutation: duplicate live tickets, one per retry (github#235) |
 | 21 | Sync scope must notice a changed *link*, not just changed content (v0.18.0) | `Dispatcher.is_dirty()` comparing `last_pushed_key`; `record_push()` writing it | `external` is not in `HASH_FIELDS`, so `unlink` and re-link are silent no-ops at sync time and a damaged ticket is never repaired |
 | 22 | An event is dropped on read only if a snapshot **for that item** claims to have folded it (v0.19.0) | `fold.apply_watermark()`; `compact._snapshot()` writing per-item `through` | branch work created before a compaction on main vanishes silently at merge: no error, no warning (#284, ADR-0006/0007) |
@@ -2775,8 +2825,8 @@ Source: `bin/wiki-ticket/worklog - cmd_wiki_plan(), lines 1379–1407`. Most oth
 | 41 | A missing or unresolvable `base` falls back to `HEAD`, never to "assume recorded" (v0.24.3) | the `[ -z "$base" ] \|\| ! git rev-parse --verify` guard, `hooks/stop-worklog-check.sh:54-57` | a stale registry silently disarms the Stop gate: an enforcement hook that stops enforcing without saying so |
 | 42 | The compaction job runs the gates itself before it opens its PR (v0.24.3, re-homed in v0.24.10) | the `verify working tree` step, `.github/workflows/compact.yml`; `tests/test_bug_361.py - test_compact_still_self_checks_before_push(), lines 45–50` | a red compaction is only caught by the PR's own checks, after the PR is open (§2.25) |
 | 43 | The wiki ledger has one writer and is folded, never loaded as a dict (v0.24.10) | `published.append()` behind `worklog wiki-add` / `wiki-record`; `hooks/pre-commit` lines 101–125; `.gitattributes` `merge=union` | a three-way conflict in a file policy says must never be hand-edited, and page identity lost on the losing side (#392) |
-| 44 | Retention archives and never deletes; verify folds all three files (v0.24.10) | `compact._evict_done()`, `_verify()` over `todo + done + archive`; `tests/test_retention.py - TestNeverDeletes, lines 173–245` | closed history vanishes, and with it `worklog show` for anything older than the rule |
-| 45 | An archived item is never re-snapshotted into `done.jsonl`, and the archive loses no snapshot of a closed item (v0.25.3; it held one per item before) | the `done_state` fold over `[done_path, archive_path]` and `_prune_archive_text()` in `compact._compact_locked()`; `tests/test_retention.py - TestArchiveStability, lines 256–277` | the files grow every active night while verify stays green (§2.23), or a line that a branch brings later reads differently (§2.31) |
+| 44 | Retention archives and never deletes; verify folds every log file (v0.24.10) | `compact._evict_done()`, `_verify()` over `todo + done + archive + summary`; `tests/test_retention.py - TestNeverDeletes, lines 629–701` | closed history vanishes, and with it `worklog show` for anything older than the rule |
+| 45 | An archived item is never re-snapshotted into `done.jsonl`, and the archive loses no snapshot of a closed item (v0.25.3; it held one per item before) | the `done_state` fold over `[done_path, archive_path, summary_path]` and `_prune_archive_text()` in `compact._compact_locked()`; `tests/test_retention.py - TestArchiveStability, lines 712–733` | the files grow every active night while verify stays green (§2.23), or a line that a branch brings later reads differently (§2.31) |
 | 46 | Create-vs-update consults the log, then the per-clone state, then the remote marker map; a deliberate unlink is never undone (v0.24.8 → #412) | `sync_dispatch.remembered_key()`; `unlinked_ids` in `observe_remote()`; `cmd_unlink` clearing `last_pushed_*` | a duplicate ticket per retried create on any clone that lost the link, or a retracted link re-attached by the next sync |
 | 47 | The marker map is built before `owned` (#412) | pass one precedes pass two in `sync_dispatch.observe_remote()` | a closed probe hit is pushed as an update from open local state, the #385 regression |
 | 48 | The whole encoded event fits `PIPE_BUF`, the write count is checked, and append holds `.work/.lock` (v0.24.10) | `bin/wiki-ticket/worklog - append(), lines 68–109`; `compact._lock_logs()`; `published.append()` | a fused line from a partial write, or an append onto an inode compaction has already replaced |
@@ -2784,16 +2834,18 @@ Source: `bin/wiki-ticket/worklog - cmd_wiki_plan(), lines 1379–1407`. Most oth
 | 50 | Nothing lands on `main` except a PR that passed the two required checks, and the invariants workflow can post nothing (ADR-0010, ADR-0011) | `.github/merge-when-green-ruleset.json` (`bypass_actors: []`, merge only); `worklog.yml` `permissions: contents: read` | a direct push, or a workflow with `statuses: write` satisfying the gate for a PR it never checked (§2.25) |
 | 51 | A release freezes ONE dated note, never a copy of this pair (v0.24.10) | `.claude/skills/design-docs/SKILL.md`; `tests/test_hygiene.py - TestFreezeCap, lines 73–84` | 250 KB of byte-identical prose per release, and a frozen record that is really a cache |
 | 52 | A live design doc's `git_hash` descends from the latest tag, and that tag has a freeze record naming it (v0.24.11) | `doc_verify.freshness()`, run by `verify()` on repo-wide runs only; `tests/test_doc_freshness.py - TestFreshness, lines 25–99` | this file describes a tree several releases old while claiming to describe HEAD, and nobody is told (v0.24.4 to v0.24.10) |
-| 53 | The GitHub and Azure CI templates run the same commands (v0.24.11, #413) | `tests/test_plugin.py - TestAzurePipelinesTemplate, lines 548–611` asserts each shared command appears in both heredocs | a hook check enforced on one forge and silently absent on the other |
-| 54 | A blocker appends one checkpoint and sets status blocked. A refusal writes nothing. `show` does not start the adapter or the smoke check. A finished epic stays on its roadmap section (v0.25.0) | `bin/wiki-ticket/fold.py - fold_events(), lines 666–789`; `bin/wiki-ticket/worklog - cmd_show(), lines 1537–1553`; `bin/wiki-ticket/render_roadmap.py - finished_epic_ids(), lines 162–180`; `tests/test_cold_start.py - test_read_names_every_fact_and_skips_the_network(), lines 262–273` | a refused blocker changes status, show calls the tracker, or a finished epic disappears from the roadmap |
-| 55 | A next action that follows a not-permitted read is refused unless `--override-gate` gives a logged reason (the gate does not yet see `--factory-import` data, #212, and passes a checkpoint without pre-action facts unless `depends_on` is unfinished); two writes of one field with the same base and different values apply neither; a change to an item closed since is held, never applied or dropped; only the linked ticket is ingested (v0.25.1) | `bin/wiki-ticket/checkpoint_words.py - gate_permits_write(), lines 364–380`; `bin/wiki-ticket/fold.py - _combine_update(), lines 559–658`; `bin/wiki-ticket/compact.py - late_decision(), lines 671–689`; `bin/wiki-ticket/sync_dispatch.py - linked_key(), lines 360–371` | an agent acts on a stale or red read, a parallel edit silently wins, a closed item changes under its owner, or a forged marker closes an item |
+| 53 | The GitHub and Azure CI templates run the same commands (v0.24.11, #413) | `tests/test_plugin.py - TestAzurePipelinesTemplate, lines 549–612` asserts each shared command appears in both heredocs | a hook check enforced on one forge and silently absent on the other |
+| 54 | A blocker appends one checkpoint and sets status blocked. A refusal writes nothing. `show` does not start the adapter or the smoke check. A finished epic stays on its roadmap section (v0.25.0) | `bin/wiki-ticket/fold.py - fold_events(), lines 913–1029`; `bin/wiki-ticket/worklog - cmd_show(), lines 1537–1553`; `bin/wiki-ticket/render_roadmap.py - finished_epic_ids(), lines 162–180`; `tests/test_cold_start.py - test_read_names_every_fact_and_skips_the_network(), lines 262–273` | a refused blocker changes status, show calls the tracker, or a finished epic disappears from the roadmap |
+| 55 | A next action that follows a not-permitted read is refused unless `--override-gate` gives a logged reason (the gate does not yet see `--factory-import` data, #212, and passes a checkpoint without pre-action facts unless `depends_on` is unfinished); two writes of one field with the same base and different values apply neither; a change to an item closed since is held, never applied or dropped; only the linked ticket is ingested (v0.25.1) | `bin/wiki-ticket/checkpoint_words.py - gate_permits_write(), lines 364–380`; `bin/wiki-ticket/fold.py - _combine_update(), lines 613–712`; `bin/wiki-ticket/compact.py - late_decision(), lines 791–809`; `bin/wiki-ticket/sync_dispatch.py - linked_key(), lines 360–371` | an agent acts on a stale or red read, a parallel edit silently wins, a closed item changes under its owner, or a forged marker closes an item |
 | 56 | A parent, or a task with acceptance criteria, is set done only past the close checks; stale or failing evidence always refuses, and missing evidence refuses where sponsors are named; tracker closes and other workers' closes are applied and reported (v0.25.2) | `_close_checks()`, `_task_close()`, and `_needs_close()` in `bin/wiki-ticket/worklog`; `bin/wiki-ticket/readiness.py - close_problems(), lines 375–388` | a parent reads as finished while its last review covers an older revision |
 | 57 | A sponsor is a configured name that the log or the tracker reports as the author, never a name inside a text; the name itself is not authenticated (v0.25.2) | `bin/wiki-ticket/checkpoint_model.py - is_sponsor(), lines 573–586`; `bin/wiki-ticket/sync_dispatch.py - tracker_editor(), lines 185–193` | anyone can approve by typing a name in a ticket body |
 | 58 | A sync that created a ticket either names every duplicate it can see or says why it could not check; it closes none (v0.25.2) | `bin/wiki-ticket/sync_dispatch.py - check_duplicates(), lines 1664–1726` | two live tickets for one item, and nobody is told |
-| 59 | Every line compaction writes carries the provenance of the log it folded (v0.25.2, #201) | `bin/wiki-ticket/compact.py - _stamp_provenance(), lines 132–145`; `tests/test_bug_201.py - test_every_line_compaction_writes_carries_the_provenance(), lines 168–193` | every compaction moves the roadmap and the manifest, and conflicts with every open branch |
-| 60 | A snapshot that is folded again counts as its `through`, never as the time it was written (v0.25.3, #248) | the `stands_for` line in `bin/wiki-ticket/compact.py - _compact_locked(), lines 414–547`; `tests/test_compact.py - test_a_branch_s_change_survives_any_number_of_compactions(), lines 139–179` | a branch's change to an open item disappears after two compactions on `main` |
-| 61 | Nothing removes a close result or a flag on it, and only an event that sets the item done adds one, its own (v0.25.3) | `bin/wiki-ticket/fold.py - _ignore_result_edits(), lines 370–385` and `_join_entries(), lines 395–409`; `tests/test_close_audit.py - test_a_join_loses_no_entry_and_no_flag(), lines 508–525` | evidence added later, a title change, or the order of two merges changes what an audit says about an old close |
+| 59 | Every line compaction writes carries the provenance of the log it folded (v0.25.2, #201) | `bin/wiki-ticket/compact.py - _stamp_provenance(), lines 154–167`; `tests/test_bug_201.py - test_every_line_compaction_writes_carries_the_provenance(), lines 168–193` | every compaction moves the roadmap and the manifest, and conflicts with every open branch |
+| 60 | A snapshot that is folded again counts as its `through`, never as the time it was written (v0.25.3, #248) | the `stands_for` line in `bin/wiki-ticket/compact.py - _compact_locked(), lines 525–664`; `tests/test_compact.py - test_a_branch_s_change_survives_any_number_of_compactions(), lines 139–179` | a branch's change to an open item disappears after two compactions on `main` |
+| 61 | Nothing removes a close result or a flag on it, and only an event that sets the item done adds one, its own (v0.25.3) | `bin/wiki-ticket/fold.py - _ignore_result_edits(), lines 424–439` and `_join_entries(), lines 449–463`; `tests/test_close_audit.py - test_a_join_loses_no_entry_and_no_flag(), lines 508–525` | evidence added later, a title change, or the order of two merges changes what an audit says about an old close |
 | 62 | `wiki-plan` offers no hand-written page, and prints no plan when it cannot read the list (v0.25.3) | `bin/wiki-ticket/wiki_flavor.py - hand_written_pages(), lines 248–299`; `tests/test_published.py - test_wiki_plan_stops_when_it_cannot_read_the_setting(), lines 202–213` | a publish replaces text that people wrote on the wiki and that has no other copy |
+| 63 | A conflict keeps one id through every compaction, and a snapshot lists what its history closed (v0.25.4) | `bin/wiki-ticket/compact.py - _item_events(), lines 82–103` and `_verify()`; `bin/wiki-ticket/fold.py - _carry_conflicts(), lines 787–814`; `tests/test_conflict_copies.py - test_a_conflict_keeps_its_id_through_every_compaction(), lines 415–421` | a merge of two compactions drops a disagreement that nobody settled, or reopens one that somebody did |
+| 64 | The summary is written before the archive is shortened, and both land in one commit (v0.25.4) | `bin/wiki-ticket/compact.py - summarize_archive(), lines 366–419`; `hooks/pre-commit`; `tests/test_retention.py - test_the_first_summary_cannot_be_left_out(), lines 250–258` | closed items vanish for everyone except the person who ran the command |
 
 ## 4. Tests as executable specification
 
@@ -3131,6 +3183,10 @@ covers what it folded and nothing newer (§2.31).
 compacted, and both fold the same. Rule proved: the compactor may move history,
 and may not decide which part of it a later merge will need.
 
+**`tests/test_conflict_copies.py - test_both_conflicts_stay_open()`
+(v0.25.4).** Two branches each record a conflict on one item and each compact. After
+the merge both are open. Rule proved: a snapshot may close only what it saw (§2.32).
+
 ## 5. Junior engineer orientation
 
 **Five things to internalize:**
@@ -3214,6 +3270,9 @@ and may not decide which part of it a later merge will need.
    looked like one number until something compacted twice. When a field holds an
    id or a time, ask which of the two it means, and whether the next reader will
    ask the same question (§2.31).
+17. (v0.25.4) **Absent is not the same as closed.** When a record lacks something,
+   ask whether its writer removed it or never had it. If the record cannot say,
+   the merge will guess (§2.32).
 
 **Where to start debugging:** `python3 bin/wiki-ticket/fold.py` prints derived
 state with warnings for corrupt lines and orphans. `worklog sync --dry-run`
@@ -3240,7 +3299,9 @@ will not close, `worklog review <item>` says what covers a revision, and the
 `guard` job's log says why a compaction run was skipped (§2.30). New in v0.25.3:
 `worklog audit` says which closes rest on current evidence, and
 `compact.py --merge-check` is the first command to run when a branch's change is
-not in the merged log (§2.31).
+not in the merged log (§2.31). New in v0.25.4: when closed items are missing after a
+`summarize-archive`, run `git log --stat -- .work/archive.jsonl .work/archive-summary.md`
+and look for a commit where only the archive changed (§2.32).
 
 **Where common changes go:** new CLI behavior → `bin/wiki-ticket/worklog` (subcommand + a
 test suite); roadmap presentation → `render_roadmap.py`/`viz_mermaid.py` (keep
@@ -3301,7 +3362,9 @@ between a tag and its doc PR) and the two CI heredocs in
 evidence), and `bin/wiki-ticket/compact_guard.py` (a loosened guard lets a bot
 PR start the next compaction). New in v0.25.3: the close-result rules in
 `bin/wiki-ticket/fold.py`. Every branch of the fold that can change a status calls
-`_update_close_entries()` and `_note_not_done()`, and a new op must too.
+`_update_close_entries()` and `_note_not_done()`, and a new op must too. New in
+v0.25.4: the conflict rules in the same file, and every list of log files. A reader
+that leaves out `archive-summary.md` sees no error and misses items.
 
 **Never break:** invariants table in §3: especially trailing newline,
 `ev`-ordering, deterministic ingest, marker idempotency, fold-equality in
@@ -3311,7 +3374,15 @@ compaction, and frozen-doc immutability (use sidecars).
 
 Confirmed facts unless labeled otherwise.
 
-**Shipped in v0.25.3.** See §2.31. The git tag is v0.25.3. `VERSION` is `0.25.3` at `bin/wiki-ticket/worklog:42`. Known gaps at this tag:
+**Shipped in v0.25.4.** See §2.32. The git tag is v0.25.4. `VERSION` is `0.25.4` at `bin/wiki-ticket/worklog:42`. Known gaps at this tag:
+
+- Version 0.25.3 and older cannot read `archive-summary.md`, and can strip a summarized item that somebody changes late. Upgrade every copy before the first `summarize-archive`.
+- When two branches each compact one item, the merge loses one side's field changes. Conflicts are safe now, other fields are not.
+- `merge-rescue` can still reopen an archived item when a branch compacted by hand and also has a late change to it. Version 0.25.3 does the same.
+- The commit hook cannot see a first summary that was lost before its first commit.
+- The gaps listed for v0.25.3 below still hold.
+
+**Shipped in v0.25.3.** See §2.31. Known gaps from that tag that are still open:
 
 - Snapshots that an older version wrote keep a mark that is too late. A branch made before the upgrade can still lose a change on such an item. The merge check reports it.
 - An audit does not finish over a close that an older version made or compacted. It names each one, and `--since` starts after them.
@@ -3515,7 +3586,7 @@ noted):**
    failure mode invariants 15.8/15.9 exist to prevent. `--strict` tolerates
    frozen drift so the gate stays passable; corrections land by succession.
 2. ~~**`doc-verify --strict` is still not a CI job**~~: **partly addressed
-   since v0.23.0.** `hooks/pre-commit:187` runs
+   since v0.23.0.** `hooks/pre-commit:240` runs
    `doc-verify --staged --strict`, scoped to the documents *this* commit
    touches, and reports at WARNING rather than failing. The scoping is what made
    it usable: a repo-wide run warns about frozen documents the commit never saw.
@@ -3743,8 +3814,8 @@ fixed: filed):** none found and filed.
 filed):** none found this release, because the feature is content plus one
 prose-only skill with no code path to regress.
 
-**README repo-layout drift: still closed (Confirmed).** `README.md:387` reads
-"**v0.25.3**" and matches `VERSION = "0.25.3"` in `bin/wiki-ticket/worklog` at this commit:
+**README repo-layout drift: still closed (Confirmed).** `README.md:388` reads
+"**v0.25.4**" and matches `VERSION = "0.25.4"` in `bin/wiki-ticket/worklog` at this commit:
 the recurring cosmetic gap reported at v0.14.0 through v0.17.1 is still
 closed, and the row was rewritten in v0.22.0 to name all three
 hosts. The underlying cause remains unautomated: `tests/test_plugin.py` locks
@@ -3854,7 +3925,7 @@ doctor` still healthy on `main`) was walked without surfacing new drift.
     see the "New in v0.19.0" list above). Branch protection would close it.
 
 Final check against the code: this edition was checked at commit
-`2c1b369cdfe50f5f5e32c16c73559b528b1c449f`, the commit tag `v0.25.3` names.
+`a0eb4fc5f5b7162cf8d4169f7ead86feda4118cb`, the commit tag `v0.25.4` names.
 `doc-verify --strict` resolved every `path - symbol(), lines N–M` citation in
 this file at that commit and judged each symbol's definition line. A script
 compared each quoted code line with the source at that commit, and the lines this
@@ -3872,5 +3943,5 @@ The lesson of #294 still applies: citations are re-derived for each edition, not
 carried forward. Do not take that on trust: run `bin/wiki-ticket/worklog doc-verify --strict`
 and this file should report zero fabrications, zero drift and, since v0.24.11,
 zero `STALE` findings. The freeze record for this release is the note
-`docs/designs/2026-12-23_v0.25.3-release.md`, which pins the same sha this file is
+`docs/designs/2027-01-01_v0.25.4-release.md`, which pins the same sha this file is
 stamped with; no dated copy of this file was written, per the v0.24.10 freeze cap.

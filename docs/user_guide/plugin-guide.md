@@ -56,7 +56,9 @@ plugin version in `.work/config.yml` and **never touches existing
 workflow is never overwritten either, so a fix to one needs a step by hand: see
 [Upgrading from 0.25.1](user-guide.md#upgrading-from-0251). 0.25.3 fixes a data
 loss bug and needs this step in every repository: see
-[Upgrading from 0.25.2](user-guide.md#upgrading-from-0252).
+[Upgrading from 0.25.2](user-guide.md#upgrading-from-0252). Every copy also needs
+this step before anyone runs `summarize-archive`: see
+[Upgrading from 0.25.3](user-guide.md#upgrading-from-0253).
 
 On first install it also detects which systems the repo uses — from `git
 remote -v` hostnames, installed CLIs (`gh`, `glab`, `az`, `jira`), and any

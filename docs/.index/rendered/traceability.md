@@ -2,8 +2,15 @@
 
 _The evidence chain: plan → item → ticket → code → release, forward and backward. Generated from `docs/.index/_graph.json`; do not edit._
 
+### Close two test gaps in the archive summary recovery
+`01MB8TV8KPY3WF7RS624FMQ18X` · status: todo
+
+### Correct the recovery steps for a summary lost after the commit
+`01MB8TV8GT0EAXH2WAH7BSWQE9` · status: done
+
 ### Cut the v0.25.4 release
-`01MB8R97P6E3YJYEHVTYR6NET7` · status: in_progress
+`01MB8R97P6E3YJYEHVTYR6NET7` · status: done
+- lands-in: pr/271
 - targets: release/v0.25.4
 
 ### Stop the summary recovery when the backup copy fails

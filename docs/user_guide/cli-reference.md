@@ -1131,7 +1131,7 @@ event used to mint a second ticket (#382); the remembered key updates the
 original and `record_link` restores the folded pointer. `worklog unlink`
 clears `last_pushed_*` so a deliberate unlink still files fresh.
 
-*(Unreleased, #385)* `--push-only` still does not ingest remote title/body
+*(0.24.9, #385)* `--push-only` still does not ingest remote title/body
 edits, but it **does** observe the tracker for two gaps a log-as-source-of-truth
 run otherwise cannot see:
 
@@ -1316,7 +1316,7 @@ default.
 
 ### summarize-archive
 
-*(Unreleased)* Move old archive entries into a Markdown summary, so that
+*(0.25.4)* Move old archive entries into a Markdown summary, so that
 `.work/archive.jsonl` stays short. Run it by hand; nothing runs it for you.
 
 ```bash
@@ -1382,19 +1382,24 @@ both the index and the working tree before its first commit, even if it was
 staged earlier. The last commit then lacks the entries, so the steps above do
 not bring them back. Restore from the commit **before** the bad one:
 
-1. Find the commit that made the archive or `done.jsonl` shorter:
-   `git log --stat -- .work/archive.jsonl .work/done.jsonl`. Below, `<sha>` is
-   that commit and `<sha>^` is the one before it.
+1. Find the commit where entries left the archive and the summary did not grow:
+   `git log --stat -- .work/archive.jsonl .work/done.jsonl .work/archive-summary.md`.
+   A normal `summarize-archive` commit shortens the archive too, but its summary
+   grows. A commit that only shortens `done.jsonl` can also be the one. Below,
+   `<sha>` is that commit and `<sha>^` is the one before it.
 2. Copy the logs, as in step 1 above. If the copy fails, stop.
 3. Check whether a compaction ran since then:
-   `git diff --stat <sha>^ -- .work/done.jsonl`.
-   - It prints nothing: restore only the archive. Your later changes stay.
+   `git diff --stat <sha>^ -- .work/done.jsonl`. That command does not list a file
+   that git does not track yet. If `<sha>^` has no `done.jsonl` and your folder has
+   one, a compaction ran: restore all the logs, as in the second case.
+   - It prints nothing, and that exception does not apply: restore only the
+     archive. Your later changes stay.
 
      ```bash
      git restore --source=<sha>^ --staged --worktree .work/archive.jsonl
      ```
 
-   - It lists the file: restore all the logs.
+   - It lists the file, or the exception applies: restore all the logs.
 
      ```bash
      git restore --source=<sha>^ --staged --worktree .work/todo.jsonl .work/done.jsonl .work/archive.jsonl
