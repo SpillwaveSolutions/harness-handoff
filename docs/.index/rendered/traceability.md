@@ -2,6 +2,15 @@
 
 _The evidence chain: plan → item → ticket → code → release, forward and backward. Generated from `docs/.index/_graph.json`; do not edit._
 
+### Finish three small corrections in the v0.25.4 docs
+`01MB8X0WQ3HCJFGTX3MKMX736W` · status: todo
+
+### A deleted worktree turns off the commit hooks of every checkout
+`01MB8X0WMT67T7HN6T0BGQHBAX` · status: todo
+
+### Publish the v0.25.4 docs to the GitHub wiki
+`01MB8X0WJKMCSSMSC9EJWAK62C` · status: done
+
 ### Refuse a commit that leaves out a new archive summary when the archive looks unchanged
 `01MB8W7Z16TSPM45M31PBG4G35` · status: todo
 

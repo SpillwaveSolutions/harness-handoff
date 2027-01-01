@@ -9027,6 +9027,21 @@
    "status": "todo",
    "title": "Refuse a commit that leaves out a new archive summary when the archive looks unchanged"
   },
+  "item/01MB8X0WJKMCSSMSC9EJWAK62C": {
+   "doc_type": "item",
+   "status": "done",
+   "title": "Publish the v0.25.4 docs to the GitHub wiki"
+  },
+  "item/01MB8X0WMT67T7HN6T0BGQHBAX": {
+   "doc_type": "item",
+   "status": "todo",
+   "title": "A deleted worktree turns off the commit hooks of every checkout"
+  },
+  "item/01MB8X0WQ3HCJFGTX3MKMX736W": {
+   "doc_type": "item",
+   "status": "todo",
+   "title": "Finish three small corrections in the v0.25.4 docs"
+  },
   "plan/2026-07-17_worklog-core_plan": {
    "doc_type": "plan",
    "source": "docs/plans/2026-07-17_worklog-core_plan.md",
