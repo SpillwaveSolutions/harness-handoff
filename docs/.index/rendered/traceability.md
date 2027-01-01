@@ -2,6 +2,9 @@
 
 _The evidence chain: plan → item → ticket → code → release, forward and backward. Generated from `docs/.index/_graph.json`; do not edit._
 
+### Run each merge check once per pull request commit
+`01MB9DXFD0G5SWADSGM9EH7J2K` · status: done
+
 ### Finish three small corrections in the v0.25.4 docs
 `01MB8X0WQ3HCJFGTX3MKMX736W` · status: todo
 

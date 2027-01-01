@@ -149,13 +149,12 @@ jobs:
           bin/wiki-ticket/worklog ia-inventory
           bin/wiki-ticket/worklog ia-manifest
 
-      # Fail here before opening a PR that is already red. The PR still
-      # pays invariants + coverage (required checks) on its own
-      # pull_request run.
+      # Fail here before opening a PR that is already red. The suites do not
+      # run here: the PR runs them on its own pull_request run, where they
+      # are required, and a red one stays out of main and is replaced by the
+      # next compaction.
       - name: verify working tree
-        run: |
-          python3 bin/wiki-ticket/compact.py --merge-check .work/todo.jsonl .work/done.jsonl
-          for t in tests/test_*.py; do python3 "$t" >/dev/null || { echo "FAILED: $t"; python3 "$t"; exit 1; }; done
+        run: python3 bin/wiki-ticket/compact.py --merge-check .work/todo.jsonl .work/done.jsonl
 
       - name: commit via PR
         env:

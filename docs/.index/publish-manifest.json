@@ -1,5 +1,5 @@
 {
- "git_hash": "29a675b",
+ "git_hash": "fbed4d7",
  "pages": [
   {
    "frozen": false,
@@ -45,7 +45,7 @@
    "frozen": false,
    "page_name": "Index-Traceability",
    "render": "as-is",
-   "render_hash": "eb5dbba6dd98",
+   "render_hash": "75e15bc72165",
    "source": "docs/.index/rendered/traceability.md",
    "title": "Traceability Index",
    "truth_state": "current",
@@ -6062,6 +6062,16 @@
    "wiki_key": "item/01MB8X0WQ3HCJFGTX3MKMX736W"
   },
   {
+   "frozen": false,
+   "page_name": "Ticket-01MB9DXFD0G5SWADSGM9EH7J2K",
+   "render": "as-is",
+   "render_hash": "b95521714b89",
+   "source": "docs/.index/rendered/tickets/01MB9DXFD0G5SWADSGM9EH7J2K.md",
+   "title": "Run each merge check once per pull request commit",
+   "truth_state": "done",
+   "wiki_key": "item/01MB9DXFD0G5SWADSGM9EH7J2K"
+  },
+  {
    "banner": "> **Current** : this is the living version. Historical snapshots are linked from [[Index-Releases]].",
    "frozen": false,
    "page_name": "ADR-0001-event-log-fold-union-merge",
@@ -7070,11 +7080,11 @@
    "wiki_key": "plugin-guide"
   },
   {
-   "banner": "> **Current** : this is the living version; regenerated at 2027-01-01T15:19:59Z. Historical snapshots are linked from [[Index-Releases]].",
+   "banner": "> **Current** : this is the living version; regenerated at 2027-01-01T20:09:38Z. Historical snapshots are linked from [[Index-Releases]].",
    "frozen": false,
    "page_name": "Roadmap",
    "render": "doc+banner",
-   "render_hash": "5ae1468518a9",
+   "render_hash": "04dca190856f",
    "source": "docs/roadmap.md",
    "source_hash": "9ad06cc38a62",
    "title": "Roadmap",
