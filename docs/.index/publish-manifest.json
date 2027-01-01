@@ -1,5 +1,5 @@
 {
- "git_hash": "7fd97c5",
+ "git_hash": "931681c",
  "pages": [
   {
    "frozen": false,
@@ -45,7 +45,7 @@
    "frozen": false,
    "page_name": "Index-Traceability",
    "render": "as-is",
-   "render_hash": "d43603d4865e",
+   "render_hash": "7b4c928d8ef8",
    "source": "docs/.index/rendered/traceability.md",
    "title": "Traceability Index",
    "truth_state": "current",
@@ -6032,6 +6032,36 @@
    "wiki_key": "item/01MB8W7Z16TSPM45M31PBG4G35"
   },
   {
+   "frozen": false,
+   "page_name": "Ticket-01MB8X0WJKMCSSMSC9EJWAK62C",
+   "render": "as-is",
+   "render_hash": "c89ef2fc70fe",
+   "source": "docs/.index/rendered/tickets/01MB8X0WJKMCSSMSC9EJWAK62C.md",
+   "title": "Publish the v0.25.4 docs to the GitHub wiki",
+   "truth_state": "open",
+   "wiki_key": "item/01MB8X0WJKMCSSMSC9EJWAK62C"
+  },
+  {
+   "frozen": false,
+   "page_name": "Ticket-01MB8X0WMT67T7HN6T0BGQHBAX",
+   "render": "as-is",
+   "render_hash": "beb618e83d2a",
+   "source": "docs/.index/rendered/tickets/01MB8X0WMT67T7HN6T0BGQHBAX.md",
+   "title": "A deleted worktree turns off the commit hooks of every checkout",
+   "truth_state": "open",
+   "wiki_key": "item/01MB8X0WMT67T7HN6T0BGQHBAX"
+  },
+  {
+   "frozen": false,
+   "page_name": "Ticket-01MB8X0WQ3HCJFGTX3MKMX736W",
+   "render": "as-is",
+   "render_hash": "b66d2e9a6698",
+   "source": "docs/.index/rendered/tickets/01MB8X0WQ3HCJFGTX3MKMX736W.md",
+   "title": "Finish three small corrections in the v0.25.4 docs",
+   "truth_state": "open",
+   "wiki_key": "item/01MB8X0WQ3HCJFGTX3MKMX736W"
+  },
+  {
    "banner": "> **Current** : this is the living version. Historical snapshots are linked from [[Index-Releases]].",
    "frozen": false,
    "page_name": "ADR-0001-event-log-fold-union-merge",
@@ -7040,13 +7070,13 @@
    "wiki_key": "plugin-guide"
   },
   {
-   "banner": "> **Current** : this is the living version; regenerated at 2027-01-01T15:03:36Z. Historical snapshots are linked from [[Index-Releases]].",
+   "banner": "> **Current** : this is the living version; regenerated at 2027-01-01T15:13:48Z. Historical snapshots are linked from [[Index-Releases]].",
    "frozen": false,
    "page_name": "Roadmap",
    "render": "doc+banner",
-   "render_hash": "4fc086274deb",
+   "render_hash": "11bb06415f8e",
    "source": "docs/roadmap.md",
-   "source_hash": "8c04c5f1e639",
+   "source_hash": "5df65e840a74",
    "title": "Roadmap",
    "truth_state": "current",
    "wiki_key": "roadmap"
