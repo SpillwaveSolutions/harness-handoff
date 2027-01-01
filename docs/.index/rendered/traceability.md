@@ -2,17 +2,29 @@
 
 _The evidence chain: plan → item → ticket → code → release, forward and backward. Generated from `docs/.index/_graph.json`; do not edit._
 
+### Cut the v0.25.4 release
+`01MB8R97P6E3YJYEHVTYR6NET7` · status: in_progress
+- targets: release/v0.25.4
+
 ### Stop the summary recovery when the backup copy fails
 `01MB757DZ6XDWYCWSJJRHWQ2MZ` · status: done
+- lands-in: pr/269
+- targets: release/v0.25.4
 
 ### Make the summary recovery steps finish in every state
 `01MB73R4AXA37VAPJHS6TFBXZC` · status: done
+- lands-in: pr/269
+- targets: release/v0.25.4
 
 ### Give safe recovery steps when a compaction is not committed yet
 `01MB72FQCPQ3RRV16PGB5P03VP` · status: done
+- lands-in: pr/269
+- targets: release/v0.25.4
 
 ### Refuse a commit that deletes the archive summary
 `01MB718YM05Y6B60JKJHE2G79P` · status: done
+- lands-in: pr/269
+- targets: release/v0.25.4
 
 ### Name the bad line when summarize-archive cannot read the archive
 `01MB6ZA5H646CN4MN517KXMWJE` · status: todo
@@ -22,21 +34,33 @@ _The evidence chain: plan → item → ticket → code → release, forward and 
 
 ### Correct the docs and the changelog for summarize-archive
 `01MB6ZA5BWRQHPTYS46GG39KPE` · status: done
+- lands-in: pr/269
+- targets: release/v0.25.4
 
 ### Test the archive summary together with settled and open conflicts
 `01MB6ZA59CXY1X0RQRJNV3AN4H` · status: done
+- lands-in: pr/269
+- targets: release/v0.25.4
 
 ### Give a new archive summary the same permissions as the archive
 `01MB6ZA56PJQ6S1HJJJSK77F6N` · status: done
+- lands-in: pr/269
+- targets: release/v0.25.4
 
 ### Stop a commit that leaves out the new archive summary
 `01MB6ZA52KYFMME2J1PEYAD87K` · status: done
+- lands-in: pr/269
+- targets: release/v0.25.4
 
 ### Merge the archive summary like the work logs
 `01MB6PY7CCD8CXZE0004VHVF5V` · status: done
+- lands-in: pr/265
+- targets: release/v0.25.4
 
 ### Summarize older archived checkpoints on demand
 `01MAZFNT5J8JR2PJ341D6Q9MJJ` · status: done
+- lands-in: pr/265
+- targets: release/v0.25.4
 
 ### Decide whether the list of closed conflicts in a snapshot needs a limit
 `01MAWH4KTZ6JT39SQ04DRXX7RB` · status: todo
@@ -46,12 +70,18 @@ _The evidence chain: plan → item → ticket → code → release, forward and 
 
 ### Keep both branches' conflicts when each compacted the same item
 `01MAWDEFPWFVACRRK6R6H8CFRP` · status: done
+- lands-in: pr/264
+- targets: release/v0.25.4
 
 ### Keep a cleared conflict closed when a merge brings old lines back
 `01MAWDEFM276BMH06G1MRA3HBB` · status: done
+- lands-in: pr/264
+- targets: release/v0.25.4
 
 ### Keep both of two equal conflicts from the oldest log copies
 `01MAWDEFFRKP7K3ZADWF8G2S4V` · status: done
+- lands-in: pr/264
+- targets: release/v0.25.4
 
 ### Publish the v0.25.3 docs to the wiki
 `01MAMMQS53NMJFSJ8MRKT91T1G` · status: done

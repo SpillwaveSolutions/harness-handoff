@@ -1,7 +1,7 @@
 ---
 name: summarize-archive
 metadata:
-  version: "0.25.3"
+  version: "0.25.4"
 description: Manually roll worklog archive entries older than two calendar months into a Markdown summary.
 ---
 

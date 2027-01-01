@@ -1,5 +1,5 @@
 {
- "git_hash": "38c551a",
+ "git_hash": "839ebae",
  "pages": [
   {
    "frozen": false,
@@ -25,7 +25,7 @@
    "frozen": false,
    "page_name": "Index-Releases",
    "render": "as-is",
-   "render_hash": "924334fbbbdf",
+   "render_hash": "6200d52878ef",
    "source": "docs/.index/rendered/releases.md",
    "title": "Releases Index",
    "truth_state": "current",
@@ -45,7 +45,7 @@
    "frozen": false,
    "page_name": "Index-Traceability",
    "render": "as-is",
-   "render_hash": "d9a735fd3479",
+   "render_hash": "cd41192fed16",
    "source": "docs/.index/rendered/traceability.md",
    "title": "Traceability Index",
    "truth_state": "current",
@@ -313,6 +313,26 @@
   },
   {
    "frozen": false,
+   "page_name": "PR-264",
+   "render": "as-is",
+   "render_hash": "d16ac6828f44",
+   "source": "docs/.index/rendered/prs/264.md",
+   "title": "PR #264",
+   "truth_state": "not tracked",
+   "wiki_key": "pr/264"
+  },
+  {
+   "frozen": false,
+   "page_name": "PR-265",
+   "render": "as-is",
+   "render_hash": "223965dad9e8",
+   "source": "docs/.index/rendered/prs/265.md",
+   "title": "PR #265",
+   "truth_state": "not tracked",
+   "wiki_key": "pr/265"
+  },
+  {
+   "frozen": false,
    "page_name": "PR-268",
    "render": "as-is",
    "render_hash": "8107d862f475",
@@ -320,6 +340,16 @@
    "title": "PR #268",
    "truth_state": "not tracked",
    "wiki_key": "pr/268"
+  },
+  {
+   "frozen": false,
+   "page_name": "PR-269",
+   "render": "as-is",
+   "render_hash": "9b80df8a461c",
+   "source": "docs/.index/rendered/prs/269.md",
+   "title": "PR #269",
+   "truth_state": "not tracked",
+   "wiki_key": "pr/269"
   },
   {
    "frozen": false,
@@ -1040,6 +1070,16 @@
    "title": "Release v0.25.3",
    "truth_state": "shipped",
    "wiki_key": "release/v0.25.3"
+  },
+  {
+   "frozen": false,
+   "page_name": "Release-v0.25.4",
+   "render": "as-is",
+   "render_hash": "e1b8040c9dfb",
+   "source": "docs/.index/rendered/releases/v0.25.4.md",
+   "title": "Release v0.25.4",
+   "truth_state": "shipped",
+   "wiki_key": "release/v0.25.4"
   },
   {
    "frozen": false,
@@ -5755,7 +5795,7 @@
    "frozen": false,
    "page_name": "Ticket-01MAWDEFFRKP7K3ZADWF8G2S4V",
    "render": "as-is",
-   "render_hash": "a135da48735e",
+   "render_hash": "9eb46977c21a",
    "source": "docs/.index/rendered/tickets/01MAWDEFFRKP7K3ZADWF8G2S4V.md",
    "title": "Keep both of two equal conflicts from the oldest log copies",
    "truth_state": "done",
@@ -5765,7 +5805,7 @@
    "frozen": false,
    "page_name": "Ticket-01MAWDEFM276BMH06G1MRA3HBB",
    "render": "as-is",
-   "render_hash": "268fcbf9c0a2",
+   "render_hash": "15f465ae1ec8",
    "source": "docs/.index/rendered/tickets/01MAWDEFM276BMH06G1MRA3HBB.md",
    "title": "Keep a cleared conflict closed when a merge brings old lines back",
    "truth_state": "done",
@@ -5775,7 +5815,7 @@
    "frozen": false,
    "page_name": "Ticket-01MAWDEFPWFVACRRK6R6H8CFRP",
    "render": "as-is",
-   "render_hash": "143f436f5ee2",
+   "render_hash": "f84b8c244fc4",
    "source": "docs/.index/rendered/tickets/01MAWDEFPWFVACRRK6R6H8CFRP.md",
    "title": "Keep both branches' conflicts when each compacted the same item",
    "truth_state": "done",
@@ -5805,7 +5845,7 @@
    "frozen": false,
    "page_name": "Ticket-01MAZFNT5J8JR2PJ341D6Q9MJJ",
    "render": "as-is",
-   "render_hash": "c03da8f58891",
+   "render_hash": "fac96f0095a6",
    "source": "docs/.index/rendered/tickets/01MAZFNT5J8JR2PJ341D6Q9MJJ.md",
    "title": "Summarize older archived checkpoints on demand",
    "truth_state": "done",
@@ -5815,7 +5855,7 @@
    "frozen": false,
    "page_name": "Ticket-01MB6PY7CCD8CXZE0004VHVF5V",
    "render": "as-is",
-   "render_hash": "bbf4cc6230ed",
+   "render_hash": "22ffa155291c",
    "source": "docs/.index/rendered/tickets/01MB6PY7CCD8CXZE0004VHVF5V.md",
    "title": "Merge the archive summary like the work logs",
    "truth_state": "done",
@@ -5825,7 +5865,7 @@
    "frozen": false,
    "page_name": "Ticket-01MB6ZA52KYFMME2J1PEYAD87K",
    "render": "as-is",
-   "render_hash": "35107f35c6bc",
+   "render_hash": "d090735f006d",
    "source": "docs/.index/rendered/tickets/01MB6ZA52KYFMME2J1PEYAD87K.md",
    "title": "Stop a commit that leaves out the new archive summary",
    "truth_state": "done",
@@ -5835,7 +5875,7 @@
    "frozen": false,
    "page_name": "Ticket-01MB6ZA56PJQ6S1HJJJSK77F6N",
    "render": "as-is",
-   "render_hash": "1cd2cacf5dce",
+   "render_hash": "e9236a0ffd28",
    "source": "docs/.index/rendered/tickets/01MB6ZA56PJQ6S1HJJJSK77F6N.md",
    "title": "Give a new archive summary the same permissions as the archive",
    "truth_state": "done",
@@ -5845,7 +5885,7 @@
    "frozen": false,
    "page_name": "Ticket-01MB6ZA59CXY1X0RQRJNV3AN4H",
    "render": "as-is",
-   "render_hash": "147a5db982df",
+   "render_hash": "a7c738015504",
    "source": "docs/.index/rendered/tickets/01MB6ZA59CXY1X0RQRJNV3AN4H.md",
    "title": "Test the archive summary together with settled and open conflicts",
    "truth_state": "done",
@@ -5855,7 +5895,7 @@
    "frozen": false,
    "page_name": "Ticket-01MB6ZA5BWRQHPTYS46GG39KPE",
    "render": "as-is",
-   "render_hash": "7f5225851412",
+   "render_hash": "b8c62b0eb562",
    "source": "docs/.index/rendered/tickets/01MB6ZA5BWRQHPTYS46GG39KPE.md",
    "title": "Correct the docs and the changelog for summarize-archive",
    "truth_state": "done",
@@ -5885,7 +5925,7 @@
    "frozen": false,
    "page_name": "Ticket-01MB718YM05Y6B60JKJHE2G79P",
    "render": "as-is",
-   "render_hash": "3f0e8bca8a64",
+   "render_hash": "162491217602",
    "source": "docs/.index/rendered/tickets/01MB718YM05Y6B60JKJHE2G79P.md",
    "title": "Refuse a commit that deletes the archive summary",
    "truth_state": "done",
@@ -5895,7 +5935,7 @@
    "frozen": false,
    "page_name": "Ticket-01MB72FQCPQ3RRV16PGB5P03VP",
    "render": "as-is",
-   "render_hash": "93c7702f9195",
+   "render_hash": "15e480b901a1",
    "source": "docs/.index/rendered/tickets/01MB72FQCPQ3RRV16PGB5P03VP.md",
    "title": "Give safe recovery steps when a compaction is not committed yet",
    "truth_state": "done",
@@ -5905,7 +5945,7 @@
    "frozen": false,
    "page_name": "Ticket-01MB73R4AXA37VAPJHS6TFBXZC",
    "render": "as-is",
-   "render_hash": "2a1a53aaa956",
+   "render_hash": "4d6646ca2c3d",
    "source": "docs/.index/rendered/tickets/01MB73R4AXA37VAPJHS6TFBXZC.md",
    "title": "Make the summary recovery steps finish in every state",
    "truth_state": "done",
@@ -5915,11 +5955,21 @@
    "frozen": false,
    "page_name": "Ticket-01MB757DZ6XDWYCWSJJRHWQ2MZ",
    "render": "as-is",
-   "render_hash": "78d0c8a68295",
+   "render_hash": "f6479a9a0cd7",
    "source": "docs/.index/rendered/tickets/01MB757DZ6XDWYCWSJJRHWQ2MZ.md",
    "title": "Stop the summary recovery when the backup copy fails",
    "truth_state": "done",
    "wiki_key": "item/01MB757DZ6XDWYCWSJJRHWQ2MZ"
+  },
+  {
+   "frozen": false,
+   "page_name": "Ticket-01MB8R97P6E3YJYEHVTYR6NET7",
+   "render": "as-is",
+   "render_hash": "6c7819b7e210",
+   "source": "docs/.index/rendered/tickets/01MB8R97P6E3YJYEHVTYR6NET7.md",
+   "title": "Cut the v0.25.4 release",
+   "truth_state": "in-progress",
+   "wiki_key": "item/01MB8R97P6E3YJYEHVTYR6NET7"
   },
   {
    "banner": "> **Current** : this is the living version. Historical snapshots are linked from [[Index-Releases]].",
@@ -6918,13 +6968,13 @@
    "wiki_key": "plugin-guide"
   },
   {
-   "banner": "> **Current** : this is the living version; regenerated at 2026-12-31T23:01:06Z. Historical snapshots are linked from [[Index-Releases]].",
+   "banner": "> **Current** : this is the living version; regenerated at 2027-01-01T13:51:13Z. Historical snapshots are linked from [[Index-Releases]].",
    "frozen": false,
    "page_name": "Roadmap",
    "render": "doc+banner",
-   "render_hash": "9f9db2b06e74",
+   "render_hash": "a5adcbd95b55",
    "source": "docs/roadmap.md",
-   "source_hash": "ad051b1de90a",
+   "source_hash": "cd24b0176743",
    "title": "Roadmap",
    "truth_state": "current",
    "wiki_key": "roadmap"
@@ -7350,6 +7400,18 @@
    "wiki_key": "roadmap-snapshot/2026-12-23_v0.25.3-release"
   },
   {
+   "banner": "> **Snapshot** of release v0.25.4 (2027-01-01) : frozen record. The current version is [[Roadmap]].",
+   "frozen": true,
+   "page_name": "Roadmap-2027-01-01_v0.25.4-release",
+   "render": "doc+banner",
+   "render_hash": "e61e6c270f82",
+   "source": "docs/roadmap/2027-01-01_v0.25.4-release.md",
+   "source_hash": "cd24b0176743",
+   "title": "Roadmap",
+   "truth_state": "snapshot",
+   "wiki_key": "roadmap-snapshot/2027-01-01_v0.25.4-release"
+  },
+  {
    "banner": "> **Snapshot** (2026-07-18) : frozen record. The current version is [[Roadmap]].",
    "frozen": true,
    "page_name": "Roadmap-2026-07-18_v0.2-roadmap",
@@ -7507,7 +7569,7 @@
   }
  ],
  "sidebar": {
-  "render_hash": "2da4c3c782d8",
+  "render_hash": "25df9850c321",
   "source": "docs/.index/rendered/_Sidebar.md"
  },
  "version": 1

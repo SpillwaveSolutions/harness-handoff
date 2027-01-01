@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.25.4 — 2027-01-01
 
 One new command, and three fixes to how the work log tracks open conflicts. The lines that a compaction writes now carry two extra fields, `settled` and `conflict_id`, which older versions ignore. Do not mix versions: a compaction by an older version drops them, and then these fixes do not apply to what it wrote.
 
