@@ -4346,6 +4346,11 @@
    "type": "lands-in"
   },
   {
+   "from": "item/01MB8W7YZ1RKNNXSP2XW4WA9KA",
+   "to": "pr/273",
+   "type": "lands-in"
+  },
+  {
    "from": "plan/2026-07-18-claude-plugin",
    "to": "item/01KXSFEWNCJMXPZDNT7RNYTG8X",
    "type": "produces"
@@ -9011,6 +9016,16 @@
    "doc_type": "item",
    "status": "todo",
    "title": "Close two test gaps in the archive summary recovery"
+  },
+  "item/01MB8W7YZ1RKNNXSP2XW4WA9KA": {
+   "doc_type": "item",
+   "status": "done",
+   "title": "Fix what the council found in the v0.25.4 docs"
+  },
+  "item/01MB8W7Z16TSPM45M31PBG4G35": {
+   "doc_type": "item",
+   "status": "todo",
+   "title": "Refuse a commit that leaves out a new archive summary when the archive looks unchanged"
   },
   "plan/2026-07-17_worklog-core_plan": {
    "doc_type": "plan",

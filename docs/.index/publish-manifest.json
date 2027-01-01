@@ -1,5 +1,5 @@
 {
- "git_hash": "a0eb4fc",
+ "git_hash": "7fd97c5",
  "pages": [
   {
    "frozen": false,
@@ -45,7 +45,7 @@
    "frozen": false,
    "page_name": "Index-Traceability",
    "render": "as-is",
-   "render_hash": "47b2bf4e2539",
+   "render_hash": "d43603d4865e",
    "source": "docs/.index/rendered/traceability.md",
    "title": "Traceability Index",
    "truth_state": "current",
@@ -365,7 +365,7 @@
    "frozen": false,
    "page_name": "PR-273",
    "render": "as-is",
-   "render_hash": "b2ad6a0d2718",
+   "render_hash": "2f7836a4c9b0",
    "source": "docs/.index/rendered/prs/273.md",
    "title": "PR #273",
    "truth_state": "not tracked",
@@ -6012,6 +6012,26 @@
    "wiki_key": "item/01MB8TV8KPY3WF7RS624FMQ18X"
   },
   {
+   "frozen": false,
+   "page_name": "Ticket-01MB8W7YZ1RKNNXSP2XW4WA9KA",
+   "render": "as-is",
+   "render_hash": "83bbbf4fb67b",
+   "source": "docs/.index/rendered/tickets/01MB8W7YZ1RKNNXSP2XW4WA9KA.md",
+   "title": "Fix what the council found in the v0.25.4 docs",
+   "truth_state": "done",
+   "wiki_key": "item/01MB8W7YZ1RKNNXSP2XW4WA9KA"
+  },
+  {
+   "frozen": false,
+   "page_name": "Ticket-01MB8W7Z16TSPM45M31PBG4G35",
+   "render": "as-is",
+   "render_hash": "c0df890a8d02",
+   "source": "docs/.index/rendered/tickets/01MB8W7Z16TSPM45M31PBG4G35.md",
+   "title": "Refuse a commit that leaves out a new archive summary when the archive looks unchanged",
+   "truth_state": "open",
+   "wiki_key": "item/01MB8W7Z16TSPM45M31PBG4G35"
+  },
+  {
    "banner": "> **Current** : this is the living version. Historical snapshots are linked from [[Index-Releases]].",
    "frozen": false,
    "page_name": "ADR-0001-event-log-fold-union-merge",
@@ -6160,9 +6180,9 @@
    "frozen": false,
    "page_name": "CLI-Reference",
    "render": "doc+banner",
-   "render_hash": "168fdcdc46c5",
+   "render_hash": "85084bc46772",
    "source": "docs/user_guide/cli-reference.md",
-   "source_hash": "e8fd5c86580c",
+   "source_hash": "dcd58fd70cec",
    "title": "WikiTicket SDD \u2014 CLI Reference",
    "truth_state": "current",
    "wiki_key": "cli-reference"
@@ -6640,9 +6660,9 @@
    "frozen": true,
    "page_name": "Design-Freeze-2027-01-01_v0.25.4-release",
    "render": "doc+banner",
-   "render_hash": "81c1a856a9ea",
+   "render_hash": "16abdfe68487",
    "source": "docs/designs/2027-01-01_v0.25.4-release.md",
-   "source_hash": "d6c182e091f4",
+   "source_hash": "a47264a4b237",
    "title": "Design freeze: v0.25.4",
    "truth_state": "snapshot",
    "wiki_key": "design/2027-01-01_v0.25.4-release"
@@ -6652,9 +6672,9 @@
    "frozen": false,
    "page_name": "Code-Walkthrough",
    "render": "doc+banner",
-   "render_hash": "a904cf789f43",
+   "render_hash": "9222bf45b74f",
    "source": "docs/designs/current_code_walkthrough.md",
-   "source_hash": "1de64a16da88",
+   "source_hash": "772b3d9a2c4c",
    "title": "Worklog: Code Walkthrough",
    "truth_state": "current",
    "wiki_key": "design/current-code-walkthrough"
@@ -6664,9 +6684,9 @@
    "frozen": false,
    "page_name": "Design-Doc",
    "render": "doc+banner",
-   "render_hash": "ea82cb4a2f4b",
+   "render_hash": "f02ceb20fdc4",
    "source": "docs/designs/current_design_doc.md",
-   "source_hash": "4e145cb1942a",
+   "source_hash": "bd50d98d3255",
    "title": "Worklog: Software Design Document",
    "truth_state": "current",
    "wiki_key": "design/current-design-doc"
@@ -7020,13 +7040,13 @@
    "wiki_key": "plugin-guide"
   },
   {
-   "banner": "> **Current** : this is the living version; regenerated at 2027-01-01T14:36:01Z. Historical snapshots are linked from [[Index-Releases]].",
+   "banner": "> **Current** : this is the living version; regenerated at 2027-01-01T15:03:36Z. Historical snapshots are linked from [[Index-Releases]].",
    "frozen": false,
    "page_name": "Roadmap",
    "render": "doc+banner",
-   "render_hash": "ba15d3b13f28",
+   "render_hash": "4fc086274deb",
    "source": "docs/roadmap.md",
-   "source_hash": "9da6c403f344",
+   "source_hash": "8c04c5f1e639",
    "title": "Roadmap",
    "truth_state": "current",
    "wiki_key": "roadmap"
@@ -7612,9 +7632,9 @@
    "frozen": false,
    "page_name": "User-Guide",
    "render": "doc+banner",
-   "render_hash": "3d5378fc666c",
+   "render_hash": "f98efa743067",
    "source": "docs/user_guide/user-guide.md",
-   "source_hash": "652abf966982",
+   "source_hash": "a829e5bb074e",
    "title": "WikiTicket SDD \u2014 User Guide",
    "truth_state": "current",
    "wiki_key": "user-guide"

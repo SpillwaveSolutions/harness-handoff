@@ -298,7 +298,7 @@ Main workflows:
 - **A branch's change survives repeated compaction (v0.25.3, #248)**: a snapshot that is folded again counts as the events it stands for, and no longer as the time it was written. The next snapshot therefore covers only what was read (§8.15).
 - **Each close records what it rested on (v0.25.3, O-004)**: `close_results` on the item holds one entry per close. `worklog audit` reads the entries and says whether every counted close rests on current evidence or a sponsor's approval. It writes nothing (§8.15).
 - **Hand-written wiki pages stay (v0.25.3)**: `wiki.hand_written` names pages that `wiki-plan` never offers. When the setting cannot be read, `wiki-plan` stops (§8.15).
-- **An open conflict survives two compactions that never saw each other (v0.25.4)**: each conflict keeps one id, and each snapshot says which ones its history has closed. After a merge, a conflict that only one branch had stays open, and one that was cleared stays cleared (§8.16).
+- **An open conflict survives two compactions that never saw each other (v0.25.4)**: each conflict keeps one id, and each snapshot says which ones its history has closed. After a merge, a conflict that only one branch had stays open, and one that was cleared stays cleared, unless the snapshot of a branch that did not clear it stands after the merge (§8.16).
 - **Old archive entries can move to a Markdown summary (v0.25.4)**: `worklog summarize-archive`, run by hand, moves them, and every reader of the archive still reads them. The pre-commit hook refuses the commits that would lose the summary, with one known gap (§8.16).
 
 Major components: the `worklog` CLI (the API, 3212 lines), `fold.py` (state
@@ -398,8 +398,8 @@ Functional requirements (Confirmed, from spec §2 and the implementation):
 | R44 | A change that a branch made to an item survives any number of compactions on `main` before the merge (v0.25.3, #248) | `bin/wiki-ticket/compact.py - _compact_locked(), lines 525–664`; `bin/wiki-ticket/fold.py - position(), lines 284–310`; `tests/test_compact.py - test_a_branch_s_change_survives_any_number_of_compactions(), lines 139–179`; §8.15 |
 | R45 | Each close as done records what it rested on. Later evidence, a reopen, a merge, or a compaction does not change the record, and the audit reads it (v0.25.3, O-004) | `bin/wiki-ticket/close_audit.py - judge_close(), lines 84–106`, `run_audit(), lines 278–289`; `bin/wiki-ticket/fold.py - _update_close_entries(), lines 466–500`; §8.15 |
 | R46 | A wiki page that people write by hand is never offered for publish, and a setting that cannot be read stops the plan (v0.25.3) | `bin/wiki-ticket/wiki_flavor.py - hand_written_pages(), lines 248–299`; `bin/wiki-ticket/published.py - plan(), lines 273–350`; `bin/wiki-ticket/worklog - cmd_wiki_plan(), lines 1379–1407`; §8.15 |
-| R47 | After a merge of two branches that each compacted an item, every conflict that either branch had open and the other did not close is open, and a cleared one stays cleared (v0.25.4) | `bin/wiki-ticket/fold.py - _carry_conflicts(), lines 787–814`; `bin/wiki-ticket/compact.py - _item_events(), lines 82–103`; `tests/test_conflict_copies.py - test_both_conflicts_stay_open(), lines 177–184`; §8.16 |
-| R48 | Moving archive entries to the summary changes no item, and a commit that leaves out or deletes the summary is refused, except for a first summary that was lost before its first commit (v0.25.4) | `bin/wiki-ticket/compact.py - summarize_archive(), lines 366–419`; `hooks/pre-commit`; `tests/test_retention.py - TestTheCommitThatFollowsASummary, lines 188–531`; §8.16 |
+| R47 | After a merge of two branches that each compacted an item, every conflict that either branch had open and the other did not close is open, and a cleared one stays cleared, unless the snapshot of a branch that did not clear it stands after the merge (v0.25.4) | `bin/wiki-ticket/fold.py - _carry_conflicts(), lines 787–814`; `bin/wiki-ticket/compact.py - _item_events(), lines 82–103`; `tests/test_conflict_copies.py - test_both_conflicts_stay_open(), lines 177–184`; §8.16 |
+| R48 | Moving archive entries to the summary changes no item, and a commit that leaves out or deletes the summary is refused, except in two known cases: a new summary left out while the staged archive equals the last commit, and a first summary that was lost before its first commit (v0.25.4) | `bin/wiki-ticket/compact.py - summarize_archive(), lines 366–419`; `hooks/pre-commit`; `tests/test_retention.py - TestTheCommitThatFollowsASummary, lines 188–531`; §8.16 |
 
 Non-functional: no runtime dependencies beyond Python 3 + git; appends atomic
 under `PIPE_BUF` (body capped at `MAX_BODY = 2048` bytes and the whole encoded
@@ -922,7 +922,7 @@ platform render adapters, the remaining unshipped half of #98.
 | `bin/wiki-ticket/doc_verify.py` (v0.21.0) | Library (505 lines) | Resolve each document's code citations at the commit it was stamped with; classify `ok`/`fabricated`/`drift`/`unstamped`/`unresolvable`; judge a symbol's definition line, not containment (v0.22.2); `--staged` scoping and the editability predicate (ADR-0009); the live-pair freshness gate and the `stale` verdict (v0.24.11, §8.11) | docs inventory, `git show <sha>:<path>`, the staged file list | findings + summary, exit policy for `--strict` | `ia`, `git` | citation rot goes unmeasured again (#294) |
 | `adapters/github/adapter` | Executable | GitHub translation via `gh` | verb + JSON | JSON/NDJSON, exit codes 0–5 | `gh` CLI | GitHub sync |
 | `adapters/fake/adapter` | Test double | Contract-faithful local tracker | verb + JSON | JSON, state file | stdlib | CI sync tests |
-| `hooks/pre-commit` (242 lines), `pre-merge-commit`, `commit-msg` (v0.15.0) | Git hooks | Newline/schema/taxonomy/roadmap/ADR gates over all the logs, the guard of the archive summary (v0.25.4, §8.16), a separate schema for `published.jsonl` (lines 101–125), branch guard + work-reference gate (v0.15.0), merge integrity guards, conflict-marker guard with no merge exemption + hard IA gates (v0.19.0), `doc-verify --staged --strict` at warn level (lines 187–188), and the idempotent `merge.ours.driver` self-heal (line 15). `pre-merge-commit` regenerates the roadmap and index from the union-merged log before it execs `pre-commit` (v0.24.8, #381) | staged tree, branch name, commit message | pass/fail (+ trace-check warning) | python3 | invariants unenforced locally; commits can drift onto main untraceably; conflict markers land in tests/ and plugin/ |
+| `hooks/pre-commit` (242 lines), `pre-merge-commit`, `commit-msg` (v0.15.0) | Git hooks | Newline/schema/taxonomy/roadmap/ADR gates over all the logs, the guard of the archive summary (v0.25.4, §8.16), a separate schema for `published.jsonl` (lines 154–178), branch guard + work-reference gate (v0.15.0), merge integrity guards, conflict-marker guard with no merge exemption + hard IA gates (v0.19.0), `doc-verify --staged --strict` at warn level (lines 240–241), and the idempotent `merge.ours.driver` self-heal (line 15). `pre-merge-commit` regenerates the roadmap and index from the union-merged log before it execs `pre-commit` (v0.24.8, #381) | staged tree, branch name, commit message | pass/fail (+ trace-check warning) | python3 | invariants unenforced locally; commits can drift onto main untraceably; conflict markers land in tests/ and plugin/ |
 | `hooks/*.sh` (5) | Harness hooks | Session policy: capture, reminder (+ session heartbeat), stop-gate, doctor (which since v0.24.10 also writes `merge.ours.driver` and `core.hooksPath`, absolute in a linked worktree), `session-end.sh` (v0.19.0; reads its payload from stdin since v0.24.7, #344) | hook JSON | hook JSON, `.work/.sessions`, two git config lines | git, python3 | policy drift; a finished session keeps warning the next one for a full hour; a fresh clone runs no hooks until SessionStart or `doctor --fix-wiring` |
 | `plugin/` | Package | Skills, `/worklog:*` commands, hook wiring, script copies; shared verbatim by both host manifests | n/a | n/a | mirrors `bin/`, `hooks/` | plugin installs |
 | `plugin/.claude-plugin/plugin.json` | Host manifest | Claude Code identity + version (locked to `bin/wiki-ticket/worklog VERSION` by `tests/test_plugin.py - TestVersionSync`) | n/a | n/a | `plugin/` tree | Claude Code install |
@@ -1579,7 +1579,7 @@ sequenceDiagram
         CLI->>Log: append checkpoint
         Note over Fold: blocker sets status blocked
         Worker->>CLI: show
-        CLI->>Fold: fold the three logs
+        CLI->>Fold: fold every log in PATHS
         Fold-->>CLI: item
         CLI-->>Worker: checkpoint words
     end
@@ -2148,8 +2148,8 @@ Two fields replace the guess:
 
 | Field | On | Meaning |
 |---|---|---|
-| `conflict_id` | a copy of an open conflict | The `ev` of the event that recorded the conflict. Every later copy keeps it |
-| `settled` | a snapshot | The ids of the conflicts that the item's history has closed, and a short hash of what each one said, for old copies that name no id |
+| `conflict_id` | a copy of an open conflict | The `ev` of the event that recorded the conflict. Every later copy keeps it. A copy of a combine conflict carries the id of its first side |
+| `settled` | a snapshot | The ids of the conflicts that the item's history has closed, and a short hash of what each one said, for old copies that name no id. A combine conflict gets no hash |
 
 The sides of a combine conflict have ids of their own, made of the field and the `ev` of each write, because one update can disagree on two fields. See `bin/wiki-ticket/fold.py - _side_id(), lines 719–724`.
 
@@ -2174,11 +2174,11 @@ The fold does this in four places:
 - `_noting_settled()` passes each event to the fold and compares the open conflicts before and after it. What the event closed goes into `settled`. See `bin/wiki-ticket/fold.py - _noting_settled(), lines 757–784`.
 - `_carry_conflicts()` runs when a snapshot replaces an earlier one, and keeps what the new one never saw. See `bin/wiki-ticket/fold.py - _carry_conflicts(), lines 787–814`.
 - `_record_conflict()` applies a new conflict or a copy. A copy that belongs to a snapshot takes the place of the same conflict carried over from an earlier one. See `bin/wiki-ticket/fold.py - _record_conflict(), lines 875–905` and `bin/wiki-ticket/fold.py - _place_copy(), lines 817–840`.
-- `is_placed_copy()` exempts such a copy from the watermark, as its snapshot is exempt. The merge check and `merge-rescue` use the same test, and leave these copies alone. See `bin/wiki-ticket/fold.py - is_placed_copy(), lines 313–318`.
+- `is_placed_copy()` exempts such a copy from the watermark, as its snapshot is exempt. The merge check and `merge-rescue` use the same test, and leave these copies alone, except in the `merge-rescue` case under Limits. See `bin/wiki-ticket/fold.py - is_placed_copy(), lines 313–318`.
 
 Copies from 0.25.2 and older name no place. A merge can bring one back beside the copies of a later compaction. Such a copy counts unless the latest snapshot has an equal conflict, or the item's history has closed this one or an equal one. Two equal copies from the oldest logs now stay two. See `bin/wiki-ticket/fold.py - _is_known_copy(), lines 843–872`.
 
-Compaction checks more before it replaces a file. `_verify()` also compares the closed conflicts of every item, and an open conflict that has no id stops the run. See `bin/wiki-ticket/compact.py - _item_events(), lines 82–103`.
+Compaction checks more before it replaces a file. `_verify()` also compares the closed conflicts of every item, and an open conflict that has no id stops the run. See `bin/wiki-ticket/compact.py - _verify(), lines 464–504` and `bin/wiki-ticket/compact.py - _item_events(), lines 82–103`.
 
 Limits:
 
@@ -2186,6 +2186,7 @@ Limits:
 - `settled` only grows, except for an id that is open again. Old lines can come back at any time, so nothing may be dropped. Whether it needs a limit is an open work item.
 - A conflict that one branch cleared opens again when the other branch's snapshot stands after the merge. The value that cleared it is not in that snapshot.
 - When two branches each compact one item, the merge still loses one side's ordinary field changes, such as a title. The fix covers conflicts only. This is a known bug with a work item.
+- `merge-rescue` keeps a snapshot and its copies in place only when no earlier event of that item got a new id. When a branch compacted by hand and also has a late change to an item that `main` closed and archived, the rescue holds the change, and then gives the branch's snapshot and copies new ids. The item reads as open again and the held change is gone. Compact only on `main`. See `bin/wiki-ticket/compact.py - merge_rescue()`.
 
 Tests:
 
@@ -2216,9 +2217,14 @@ The first run makes an untracked file. `git add -u` then stages the shorter arch
 
 The recovery command is one line joined by `&&`. It copies `.work` to a new folder, restores the logs from the last commit, runs `summarize-archive` again, and stages `.work`. A failed copy stops it before anything is restored. The hook looks at the summary only, and not at what left the archive, because compaction removes reopened items from the archive on purpose.
 
-One gap is known. A first summary that is gone from both the index and the working tree before its first commit leaves no trace, and the hook passes. The CLI guide has the steps for that loss.
+Two gaps are known, and the hook passes in both:
 
-Mixed versions are the larger risk. Version 0.25.3 and older do not read the summary. When one of them compacts after a late change to a summarized item, the item loses its status, parent, and kind. Every machine, clone, open branch, and the copy that CI runs need v0.25.4 before the first run.
+- The hook looks for an untracked summary only when the staged archive differs from the last commit. When the last commit has an empty archive, which `/worklog:init` creates, an uncommitted compaction fills it and `summarize-archive` empties it again. The archive then equals the last commit, and `git add -u` leaves the summary out. The author still has the entries and a fresh clone does not. This is a known bug with a work item. Commit a compaction before the run, and always use the printed `git add -f` line.
+- A first summary that is gone from both the index and the working tree before its first commit leaves no trace.
+
+The CLI guide has the steps for both losses.
+
+Mixed versions are the larger risk. Version 0.25.3 and older do not read the summary. When one of them compacts after a late change to a summarized item, every field that the change did not set is lost, such as the title, body, kind, level, status, and parent. The full entry stays in the summary. No command sets the parent or the level of an existing item again. Every machine, clone, open branch, and the copy that CI runs need v0.25.4 before the first run.
 
 Tests:
 
@@ -2324,8 +2330,8 @@ Cancelling skips the gate.
 
 **Item-id resolution (v0.17.1).** Every transition above is issued against an
 item *named on the command line*, and naming is now a single code path:
-`_resolve()` (`bin/wiki-ticket/worklog - _resolve(), lines 289–308`) folds the
-three logs, prefix-matches the argument against the folded item keys, and exits
+`_resolve()` (`bin/wiki-ticket/worklog - _resolve(), lines 289–308`) folds
+every log in `PATHS`, prefix-matches the argument against the folded item keys, and exits
 on no match or on more than one. `cmd_update()` (311), `cmd_close()` (381),
 `cmd_reopen()` (616), `cmd_link()` (627), `cmd_resolve()` (962), and
 `cmd_show()` (1537) all call it and write their event under `item["id"]`, never
@@ -2713,7 +2719,7 @@ gate that gets bypassed within a release.
 
 | Where | Level | Why there |
 |---|---|---|
-| `hooks/pre-commit, lines 187–188` | warn | It reports on documents *this* commit may not touch; blocking here punishes the wrong commit. Same tier as `trace-check`, for the same reason |
+| `hooks/pre-commit, lines 240–241` | warn | It reports on documents *this* commit may not touch; blocking here punishes the wrong commit. Same tier as `trace-check`, for the same reason |
 | Release skill, pre-release | `--strict` | The last moment before prose is frozen and published |
 | **The design-docs skill, before an agent may report a regeneration complete** | `--strict` | The placement that actually prevents the bug. This is the moment the error is made, and the only moment fixing it is free |
 
@@ -3439,7 +3445,8 @@ v0.24.3; the help text and `docs/worklog-spec.md` did.
 # 15. Database Design
 
 **The event log is the database.** Type: append-only JSONL, three files since
-v0.24.10 (`todo.jsonl`, `done.jsonl`, `archive.jsonl`), plus the wiki ledger
+v0.24.10 (`todo.jsonl`, `done.jsonl`, `archive.jsonl`), the archive
+summary `archive-summary.md` that the same fold reads (v0.25.4), plus the wiki ledger
 `published.jsonl` with the same discipline and its own key.
 Ownership: `bin/wiki-ticket/worklog - append()` is the only runtime writer (invariant 15.4);
 `compact.py` is the only rewriter (15.2). Connection strategy: `O_APPEND` file
@@ -4098,8 +4105,8 @@ Categories, Confirmed:
   (586 lines) merges branches that each compacted, brings back copies from older
   versions, and checks which conflicts are open.
 - **The archive summary (v0.25.4)**: `test_retention.py` moves entries, runs the
-  commit guard, and runs the recovery command that the hook prints in 43 states
-  of the log files. `test_conflict_copies.py` adds open and cleared conflicts.
+  commit guard in 43 states of the log files, and runs the recovery command that
+  the hook prints in the 28 of them that it refuses. `test_conflict_copies.py` adds open and cleared conflicts.
 - **Hand-written pages (v0.25.3)**: `test_wiki_flavor.py` lists the forms the
   setting may have and those it refuses, and `test_published.py` runs `wiki-plan`.
 - **Truth hygiene (v0.24.10)**: `test_hygiene.py` locks sentences that had
@@ -4266,7 +4273,7 @@ generated inventory and graph without leaving the terminal), and
 | A sync-only compaction run can open a second bot PR (v0.25.2) | with `ticketing.sync_owner: ci`, a run that syncs and does not compact leaves the open compaction PR, and both edit `todo.jsonl` | possible | low | stated in `compact.yml`; the next compacting run closes both and repeats the sync; this repo's owner is `human` |
 | Snapshots written before v0.25.3 keep a mark that is too late (#248) | an open item that an older version compacted twice; a branch made before the upgrade can still lose a change on it | confirmed | medium | `--merge-check` reports each case and `merge-rescue` refuses to guess; the risk ends when the last such branch is merged or dropped |
 | Mixed versions undo the audit and show a conflict twice (v0.25.3) | an older `worklog` records no close result and stamps no snapshot | confirmed | low | the audit names every such item and does not finish; upgrade every repository, not only every machine |
-| A version before v0.25.4 damages a summarized item | it does not read `archive-summary.md`; after a late change to such an item, its compaction writes a snapshot with no status, parent, or kind | confirmed | medium | upgrade every machine, clone, open branch, and the CI copy before the first `summarize-archive`; the full entry stays in the summary |
+| A version before v0.25.4 damages a summarized item | it does not read `archive-summary.md`; after a late change to such an item, its compaction writes a snapshot with only the fields that the change set | confirmed | medium | upgrade every machine, clone, open branch, and the CI copy before the first `summarize-archive`; the full entry stays in the summary |
 | A merge of two compactions loses one side's field changes | both branches compacted the same item, and the later snapshot replaces the earlier one; v0.25.4 carries conflicts over, not fields | confirmed | medium | open work item; compact on `main` only |
 | The commit guard misses a first summary lost before its first commit (v0.25.4) | neither the index nor the working tree shows that it existed | confirmed | low | the CLI guide restores it from the commit before |
 
@@ -4529,9 +4536,9 @@ also carries `prov_ev`, and `prov_git` when the folded event has a sha; the
 
 **v0.25.4 release highlights (Confirmed against `CHANGELOG.md` §0.25.4 and code, `git log v0.25.3..a0eb4fc`; details in §8.16):**
 
-- Two branches that each compact the same item keep both open conflicts, a cleared conflict stays cleared, and two equal conflicts from the oldest logs stay two.
+- Two branches that each compact the same item keep both open conflicts, a cleared conflict stays cleared unless the snapshot of a branch that did not clear it stands after the merge, and two equal conflicts from the oldest logs stay two.
 - `worklog summarize-archive` moves old archive entries into `.work/archive-summary.md`, and every reader of the archive still reads them.
-- The pre-commit hook refuses a commit that leaves the summary out or deletes it.
+- The pre-commit hook refuses a commit that leaves the summary out or deletes it, except in the two cases that §8.16 names.
 - Every copy needs v0.25.4 before anyone runs `summarize-archive`.
 
 **v0.25.3 release highlights (Confirmed against `CHANGELOG.md` §0.25.3 and code, `git log v0.25.2..2c1b369`; details in §8.15):**

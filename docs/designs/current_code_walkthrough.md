@@ -667,9 +667,9 @@ to be checked out. Two branches that each add a work item used to conflict on
 a file nobody edited by hand; now the merge commit names both sides' work
 (`tests/test_bug_381.py - test_merge_of_two_item_branches_is_clean_and_names_both(),
 lines 102–116`). And `hooks/pre-commit` gained a second schema block for
-`.work/published.jsonl` (lines 101–125: trailing newline, envelope, `register` /
+`.work/published.jsonl` (lines 154–178: trailing newline, envelope, `register` /
 `publish` / `unpublish` ops, `key` on everything but `unpublish`), loops over
-all three logs (line 59), and writes `git config merge.ours.driver true`
+all the logs (line 112, four files since v0.25.4), and writes `git config merge.ours.driver true`
 idempotently at line 15 so a clone that upgraded hooks without re-running
 `init.sh` gets the driver on its next commit, which is before its next merge.
 
@@ -692,7 +692,7 @@ if [ -f bin/wiki-ticket/ia.py ] && [ -x bin/wiki-ticket/worklog ] && [ -d docs/.
     echo "worklog: WARNING — a document THIS commit touches cites code that does not match the commit it was written against; run: worklog doc-verify --staged" >&2
 fi
 ```
-Source: `hooks/pre-commit` (IA block, lines 167–189)
+Source: `hooks/pre-commit` (IA block, lines 210–242)
 
 The `-d docs/.index` guard is what makes the promotion safe, and the comment
 above it spells out the distinction: that test asks "has this repo opted **into**
@@ -2408,7 +2408,7 @@ page whose `render_hash` matches is skipped; a frozen page whose banner moved
 built the body hash for. The wiki-publish skill runs the command instead of
 hashing files, and records each push with `worklog wiki-record`
 (`bin/wiki-ticket/worklog - cmd_wiki_record(), lines 1348–1365`). `hooks/pre-commit` validates
-the ledger's schema separately from the work log's (lines 101–125), and
+the ledger's schema separately from the work log's (lines 154–178), and
 `.gitattributes` gives it `merge=union` like the other three.
 
 ### 2.27 `worklog triggers`: when generation happens is configuration
@@ -2773,7 +2773,7 @@ Source: `bin/wiki-ticket/compact.py - _item_events(), lines 82–103`. A conflic
 
 Source: `bin/wiki-ticket/compact.py - summarize_archive(), lines 366–419`. The summary comes first. If the process dies between the two lines, both files hold the entry and the fold drops the second copy by its `ev`. The other order would lose it. `read_lines()` in `fold.py` skips the headings of this one file, and reads every other line as an event. Every list of log files had to gain the new name: `PATHS` in `worklog`, `ARCHIVE_PATHS` in `render_roadmap.py`, `LOG_PATHS` in `ia.py`, and `_summary_path()` in `compact.py`.
 
-**The hook guards the commit, not the command.** Nothing is lost when the command runs. The loss happens when somebody commits the shorter archive without the new file. Read `hooks/pre-commit` from the comment that starts with "summarize-archive moves entries". `summary_gone()` builds the recovery command for the case at hand, and it never advises restoring the summary alone, because the committed one can be older than what the last run moved.
+**The hook guards the commit, not the command.** Nothing is lost when the command runs. The loss happens when somebody commits the shorter archive without the new file. Read `hooks/pre-commit` from the comment that starts with "summarize-archive moves entries". `summary_gone()` builds the recovery command for the case at hand, and it never advises restoring the summary alone, because the committed one can be older than what the last run moved. The hook looks for an untracked summary only when the staged archive differs from the last commit, so it misses one that was left out while both archives are empty. Commit a compaction before the run, and always use the printed `git add -f` line.
 
 **Tests to read first.** `tests/test_conflict_copies.py - test_both_conflicts_stay_open(), lines 177–184` is the main bug. `tests/test_conflict_copies.py - test_a_conflict_that_the_later_side_cleared_stays_cleared(), lines 206–213` is its opposite. `tests/test_retention.py - test_the_printed_steps_work_in_every_state(), lines 345–385` builds the states of the log files, runs exactly what the hook prints, and compares a fresh clone.
 
@@ -2824,7 +2824,7 @@ Source: `bin/wiki-ticket/compact.py - summarize_archive(), lines 366–419`. The
 | 40 | A session's `base` commit is written once and never moves (v0.24.3) | `prev.get("base") or …` in `bin/wiki-ticket/session.py - touch(), lines 82–101` | the marker advances past the session's own commit, the Stop hook's evidence vanishes again, and the bug it was added to fix returns one layer down |
 | 41 | A missing or unresolvable `base` falls back to `HEAD`, never to "assume recorded" (v0.24.3) | the `[ -z "$base" ] \|\| ! git rev-parse --verify` guard, `hooks/stop-worklog-check.sh:54-57` | a stale registry silently disarms the Stop gate: an enforcement hook that stops enforcing without saying so |
 | 42 | The compaction job runs the gates itself before it opens its PR (v0.24.3, re-homed in v0.24.10) | the `verify working tree` step, `.github/workflows/compact.yml`; `tests/test_bug_361.py - test_compact_still_self_checks_before_push(), lines 45–50` | a red compaction is only caught by the PR's own checks, after the PR is open (§2.25) |
-| 43 | The wiki ledger has one writer and is folded, never loaded as a dict (v0.24.10) | `published.append()` behind `worklog wiki-add` / `wiki-record`; `hooks/pre-commit` lines 101–125; `.gitattributes` `merge=union` | a three-way conflict in a file policy says must never be hand-edited, and page identity lost on the losing side (#392) |
+| 43 | The wiki ledger has one writer and is folded, never loaded as a dict (v0.24.10) | `published.append()` behind `worklog wiki-add` / `wiki-record`; `hooks/pre-commit` lines 154–178; `.gitattributes` `merge=union` | a three-way conflict in a file policy says must never be hand-edited, and page identity lost on the losing side (#392) |
 | 44 | Retention archives and never deletes; verify folds every log file (v0.24.10) | `compact._evict_done()`, `_verify()` over `todo + done + archive + summary`; `tests/test_retention.py - TestNeverDeletes, lines 629–701` | closed history vanishes, and with it `worklog show` for anything older than the rule |
 | 45 | An archived item is never re-snapshotted into `done.jsonl`, and the archive loses no snapshot of a closed item (v0.25.3; it held one per item before) | the `done_state` fold over `[done_path, archive_path, summary_path]` and `_prune_archive_text()` in `compact._compact_locked()`; `tests/test_retention.py - TestArchiveStability, lines 712–733` | the files grow every active night while verify stays green (§2.23), or a line that a branch brings later reads differently (§2.31) |
 | 46 | Create-vs-update consults the log, then the per-clone state, then the remote marker map; a deliberate unlink is never undone (v0.24.8 → #412) | `sync_dispatch.remembered_key()`; `unlinked_ids` in `observe_remote()`; `cmd_unlink` clearing `last_pushed_*` | a duplicate ticket per retried create on any clone that lost the link, or a retracted link re-attached by the next sync |
@@ -2845,7 +2845,7 @@ Source: `bin/wiki-ticket/compact.py - summarize_archive(), lines 366–419`. The
 | 61 | Nothing removes a close result or a flag on it, and only an event that sets the item done adds one, its own (v0.25.3) | `bin/wiki-ticket/fold.py - _ignore_result_edits(), lines 424–439` and `_join_entries(), lines 449–463`; `tests/test_close_audit.py - test_a_join_loses_no_entry_and_no_flag(), lines 508–525` | evidence added later, a title change, or the order of two merges changes what an audit says about an old close |
 | 62 | `wiki-plan` offers no hand-written page, and prints no plan when it cannot read the list (v0.25.3) | `bin/wiki-ticket/wiki_flavor.py - hand_written_pages(), lines 248–299`; `tests/test_published.py - test_wiki_plan_stops_when_it_cannot_read_the_setting(), lines 202–213` | a publish replaces text that people wrote on the wiki and that has no other copy |
 | 63 | A conflict keeps one id through every compaction, and a snapshot lists what its history closed (v0.25.4) | `bin/wiki-ticket/compact.py - _item_events(), lines 82–103` and `_verify()`; `bin/wiki-ticket/fold.py - _carry_conflicts(), lines 787–814`; `tests/test_conflict_copies.py - test_a_conflict_keeps_its_id_through_every_compaction(), lines 415–421` | a merge of two compactions drops a disagreement that nobody settled, or reopens one that somebody did |
-| 64 | The summary is written before the archive is shortened, and both land in one commit (v0.25.4) | `bin/wiki-ticket/compact.py - summarize_archive(), lines 366–419`; `hooks/pre-commit`; `tests/test_retention.py - test_the_first_summary_cannot_be_left_out(), lines 250–258` | closed items vanish for everyone except the person who ran the command |
+| 64 | The summary is written before the archive is shortened, and both land in one commit (v0.25.4; the hook has two known gaps, §2.32) | `bin/wiki-ticket/compact.py - summarize_archive(), lines 366–419`; `hooks/pre-commit`; `tests/test_retention.py - test_the_first_summary_cannot_be_left_out(), lines 250–258` | closed items vanish for everyone except the person who ran the command |
 
 ## 4. Tests as executable specification
 
@@ -3300,8 +3300,9 @@ will not close, `worklog review <item>` says what covers a revision, and the
 `worklog audit` says which closes rest on current evidence, and
 `compact.py --merge-check` is the first command to run when a branch's change is
 not in the merged log (§2.31). New in v0.25.4: when closed items are missing after a
-`summarize-archive`, run `git log --stat -- .work/archive.jsonl .work/archive-summary.md`
-and look for a commit where only the archive changed (§2.32).
+`summarize-archive`, trace one missing item through the log files. The steps are under
+"Recover a lost summary" in `docs/user_guide/cli-reference.md`. Do not go by which file
+got shorter, because a healthy compaction can shorten the archive too (§2.32).
 
 **Where common changes go:** new CLI behavior → `bin/wiki-ticket/worklog` (subcommand + a
 test suite); roadmap presentation → `render_roadmap.py`/`viz_mermaid.py` (keep
@@ -3378,8 +3379,9 @@ Confirmed facts unless labeled otherwise.
 
 - Version 0.25.3 and older cannot read `archive-summary.md`, and can strip a summarized item that somebody changes late. Upgrade every copy before the first `summarize-archive`.
 - When two branches each compact one item, the merge loses one side's field changes. Conflicts are safe now, other fields are not.
-- `merge-rescue` can still reopen an archived item when a branch compacted by hand and also has a late change to it. Version 0.25.3 does the same.
+- `merge-rescue` can still reopen an archived item when a branch compacted by hand and also has a late change to it, and the held change is then gone. Compact only on `main`. Version 0.25.3 does the same.
 - The commit hook cannot see a first summary that was lost before its first commit.
+- The commit hook also misses a new summary that was left out while the staged archive equals the last commit, as when both are empty (§2.32).
 - The gaps listed for v0.25.3 below still hold.
 
 **Shipped in v0.25.3.** See §2.31. Known gaps from that tag that are still open:
