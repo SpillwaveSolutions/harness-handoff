@@ -9,7 +9,7 @@ _The evidence chain: plan → item → ticket → code → release, forward and 
 `01MB8X0WMT67T7HN6T0BGQHBAX` · status: todo
 
 ### Publish the v0.25.4 docs to the GitHub wiki
-`01MB8X0WJKMCSSMSC9EJWAK62C` · status: todo
+`01MB8X0WJKMCSSMSC9EJWAK62C` · status: done
 
 ### Refuse a commit that leaves out a new archive summary when the archive looks unchanged
 `01MB8W7Z16TSPM45M31PBG4G35` · status: todo

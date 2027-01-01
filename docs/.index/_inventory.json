@@ -999,6 +999,7 @@
    "tag": "v0.25.4",
    "title": "Design freeze: v0.25.4",
    "truth_state": "snapshot",
+   "wiki": "https://github.com/SpillwaveSolutions/harness-handoff/wiki/Design-Freeze-2027-01-01_v0.25.4-release",
    "wiki_key": "design/2027-01-01_v0.25.4-release"
   },
   {
@@ -1720,11 +1721,11 @@
   {
    "canonical_key": "roadmap",
    "doc_type": "roadmap",
-   "generated_at": "2027-01-01T15:13:48Z",
-   "git_hash": "931681c",
+   "generated_at": "2027-01-01T15:19:59Z",
+   "git_hash": "29a675b",
    "slug": "roadmap",
    "source": "docs/roadmap.md",
-   "source_hash": "46e18b6a",
+   "source_hash": "fc9846f5",
    "title": "Roadmap",
    "truth_state": "current",
    "wiki": "https://github.com/SpillwaveSolutions/wiki_ticket_sdd/wiki/Roadmap",
@@ -2389,6 +2390,7 @@
    "supersedes": "roadmap-snapshot/2026-12-23_v0.25.3-release",
    "title": "Roadmap",
    "truth_state": "snapshot",
+   "wiki": "https://github.com/SpillwaveSolutions/harness-handoff/wiki/Roadmap-2027-01-01_v0.25.4-release",
    "wiki_key": "roadmap-snapshot/2027-01-01_v0.25.4-release"
   },
   {
