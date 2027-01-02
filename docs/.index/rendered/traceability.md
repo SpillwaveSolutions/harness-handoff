@@ -9,6 +9,41 @@ _The evidence chain: plan → item → ticket → code → release, forward and 
 `01MB9G5TKXSXZ14MNN4D6XN3J6` · status: done
 - lands-in: pr/288
 
+### Keep ticket numbers from the old repository apart from harness-handoff numbers
+`01MB9EA8MNC6Y1TCBY8B55886T` · status: todo
+
+### Release the assessment fixes as the next version
+`01MB9E8151R5GJ1NRD7RPQ98V0` · status: todo
+- references: [github#286](https://github.com/SpillwaveSolutions/harness-handoff/issues/286)
+
+### Correct the old planning pages and write down the accepted limits
+`01MB9E812E7GWFFMT6GDE565HW` · status: todo
+- references: [github#285](https://github.com/SpillwaveSolutions/harness-handoff/issues/285)
+
+### Fix the install instructions and say where the ticket adapter comes from
+`01MB9E80ZV9QNDYHC5VJS2RX2N` · status: todo
+- references: [github#284](https://github.com/SpillwaveSolutions/harness-handoff/issues/284)
+
+### Count the main worklog script in the coverage check
+`01MB9E80X0H2MBVZ64CB01QX0M` · status: todo
+- references: [github#279](https://github.com/SpillwaveSolutions/harness-handoff/issues/279)
+
+### Upgrade or remove the old copies, then allow summarize-archive
+`01MB9E80SWTA715A08VR2H7QJZ` · status: todo
+- references: [github#283](https://github.com/SpillwaveSolutions/harness-handoff/issues/283)
+
+### Make summarize-archive ask whether every copy is upgraded before it runs
+`01MB9E80PJ06JD4A4XJG1TBX8T` · status: todo
+- references: [github#282](https://github.com/SpillwaveSolutions/harness-handoff/issues/282)
+
+### Refuse text that looks like a credential in keep-next, resolve and conflict
+`01MB9E80KT7FADPVRSGKBQYFXQ` · status: todo
+- references: [github#281](https://github.com/SpillwaveSolutions/harness-handoff/issues/281)
+
+### Turn the merge checks back on and confirm that compaction lands
+`01MB9E80H2C084MKHT2BBHCDEE` · status: todo
+- references: [github#278](https://github.com/SpillwaveSolutions/harness-handoff/issues/278)
+
 ### Run each merge check once per pull request commit
 `01MB9DXFD0G5SWADSGM9EH7J2K` · status: done
 - lands-in: pr/288
@@ -66,6 +101,7 @@ _The evidence chain: plan → item → ticket → code → release, forward and 
 
 ### Stop merge-rescue from reopening an archived item
 `01MB6ZA5EJ8T60Y262GV9P0DT3` · status: todo
+- references: [github#280](https://github.com/SpillwaveSolutions/harness-handoff/issues/280)
 
 ### Correct the docs and the changelog for summarize-archive
 `01MB6ZA5BWRQHPTYS46GG39KPE` · status: done
@@ -1088,7 +1124,6 @@ _The evidence chain: plan → item → ticket → code → release, forward and 
 ### Compaction watermark can silently drop branch-local events the snapshot never folded
 `01KYZ5CY9PS60BYH1E07DF5C9P` · status: done
 - lands-in: pr/286
-- references: [github#284](https://github.com/SpillwaveSolutions/wiki_ticket_sdd/issues/284)
 
 ### Fix the thing from #98
 `01KYWJ6YGQMMHQ58G9CNAF6F00` · status: cancelled

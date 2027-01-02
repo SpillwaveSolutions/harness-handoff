@@ -2721,11 +2721,6 @@
    "type": "lands-in"
   },
   {
-   "from": "item/01KYZ5CY9PS60BYH1E07DF5C9P",
-   "to": "ticket/github#284",
-   "type": "references"
-  },
-  {
    "from": "item/01KYZEC0C1MGQXQSH61ZPDD0YZ",
    "to": "pr/286",
    "type": "lands-in"
@@ -4291,6 +4286,11 @@
    "type": "targets"
   },
   {
+   "from": "item/01MB6ZA5EJ8T60Y262GV9P0DT3",
+   "to": "ticket/github#280",
+   "type": "references"
+  },
+  {
    "from": "item/01MB718YM05Y6B60JKJHE2G79P",
    "to": "pr/269",
    "type": "lands-in"
@@ -4354,6 +4354,46 @@
    "from": "item/01MB9DXFD0G5SWADSGM9EH7J2K",
    "to": "pr/288",
    "type": "lands-in"
+  },
+  {
+   "from": "item/01MB9E80H2C084MKHT2BBHCDEE",
+   "to": "ticket/github#278",
+   "type": "references"
+  },
+  {
+   "from": "item/01MB9E80KT7FADPVRSGKBQYFXQ",
+   "to": "ticket/github#281",
+   "type": "references"
+  },
+  {
+   "from": "item/01MB9E80PJ06JD4A4XJG1TBX8T",
+   "to": "ticket/github#282",
+   "type": "references"
+  },
+  {
+   "from": "item/01MB9E80SWTA715A08VR2H7QJZ",
+   "to": "ticket/github#283",
+   "type": "references"
+  },
+  {
+   "from": "item/01MB9E80X0H2MBVZ64CB01QX0M",
+   "to": "ticket/github#279",
+   "type": "references"
+  },
+  {
+   "from": "item/01MB9E80ZV9QNDYHC5VJS2RX2N",
+   "to": "ticket/github#284",
+   "type": "references"
+  },
+  {
+   "from": "item/01MB9E812E7GWFFMT6GDE565HW",
+   "to": "ticket/github#285",
+   "type": "references"
+  },
+  {
+   "from": "item/01MB9E8151R5GJ1NRD7RPQ98V0",
+   "to": "ticket/github#286",
+   "type": "references"
   },
   {
    "from": "item/01MB9G5TKXSXZ14MNN4D6XN3J6",
@@ -9063,6 +9103,51 @@
    "status": "done",
    "title": "Run each merge check once per pull request commit"
   },
+  "item/01MB9E80H2C084MKHT2BBHCDEE": {
+   "doc_type": "item",
+   "status": "todo",
+   "title": "Turn the merge checks back on and confirm that compaction lands"
+  },
+  "item/01MB9E80KT7FADPVRSGKBQYFXQ": {
+   "doc_type": "item",
+   "status": "todo",
+   "title": "Refuse text that looks like a credential in keep-next, resolve and conflict"
+  },
+  "item/01MB9E80PJ06JD4A4XJG1TBX8T": {
+   "doc_type": "item",
+   "status": "todo",
+   "title": "Make summarize-archive ask whether every copy is upgraded before it runs"
+  },
+  "item/01MB9E80SWTA715A08VR2H7QJZ": {
+   "doc_type": "item",
+   "status": "todo",
+   "title": "Upgrade or remove the old copies, then allow summarize-archive"
+  },
+  "item/01MB9E80X0H2MBVZ64CB01QX0M": {
+   "doc_type": "item",
+   "status": "todo",
+   "title": "Count the main worklog script in the coverage check"
+  },
+  "item/01MB9E80ZV9QNDYHC5VJS2RX2N": {
+   "doc_type": "item",
+   "status": "todo",
+   "title": "Fix the install instructions and say where the ticket adapter comes from"
+  },
+  "item/01MB9E812E7GWFFMT6GDE565HW": {
+   "doc_type": "item",
+   "status": "todo",
+   "title": "Correct the old planning pages and write down the accepted limits"
+  },
+  "item/01MB9E8151R5GJ1NRD7RPQ98V0": {
+   "doc_type": "item",
+   "status": "todo",
+   "title": "Release the assessment fixes as the next version"
+  },
+  "item/01MB9EA8MNC6Y1TCBY8B55886T": {
+   "doc_type": "item",
+   "status": "todo",
+   "title": "Keep ticket numbers from the old repository apart from harness-handoff numbers"
+  },
   "item/01MB9G5TKXSXZ14MNN4D6XN3J6": {
    "doc_type": "item",
    "status": "done",
@@ -10394,9 +10479,41 @@
    "doc_type": "ticket",
    "url": "https://github.com/SpillwaveSolutions/wiki_ticket_sdd/issues/272"
   },
+  "ticket/github#278": {
+   "doc_type": "ticket",
+   "url": "https://github.com/SpillwaveSolutions/harness-handoff/issues/278"
+  },
+  "ticket/github#279": {
+   "doc_type": "ticket",
+   "url": "https://github.com/SpillwaveSolutions/harness-handoff/issues/279"
+  },
+  "ticket/github#280": {
+   "doc_type": "ticket",
+   "url": "https://github.com/SpillwaveSolutions/harness-handoff/issues/280"
+  },
+  "ticket/github#281": {
+   "doc_type": "ticket",
+   "url": "https://github.com/SpillwaveSolutions/harness-handoff/issues/281"
+  },
+  "ticket/github#282": {
+   "doc_type": "ticket",
+   "url": "https://github.com/SpillwaveSolutions/harness-handoff/issues/282"
+  },
+  "ticket/github#283": {
+   "doc_type": "ticket",
+   "url": "https://github.com/SpillwaveSolutions/harness-handoff/issues/283"
+  },
   "ticket/github#284": {
    "doc_type": "ticket",
-   "url": "https://github.com/SpillwaveSolutions/wiki_ticket_sdd/issues/284"
+   "url": "https://github.com/SpillwaveSolutions/harness-handoff/issues/284"
+  },
+  "ticket/github#285": {
+   "doc_type": "ticket",
+   "url": "https://github.com/SpillwaveSolutions/harness-handoff/issues/285"
+  },
+  "ticket/github#286": {
+   "doc_type": "ticket",
+   "url": "https://github.com/SpillwaveSolutions/harness-handoff/issues/286"
   },
   "ticket/github#29": {
    "doc_type": "ticket",
