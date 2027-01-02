@@ -475,6 +475,13 @@ passes who wrote each side and when (`--local-by`, `--local-at`,
 itself reported the editor. Only a verified editor can count as the sponsor
 in `resolve`.
 
+`--remote-verified` is for the sync, which passes it after the tracker names
+the editor. The log trusts the flag as given: anyone who can write to the log
+can type it by hand with a sponsor's name. What it decides is small. It lets
+`resolve` keep the tracker's Resume here text over the worker's. It approves
+no evidence and closes no item. This is an accepted limit, because a person
+who can write to the log can already record any event in it.
+
 ### resolve
 
 Resolve the last open conflict on a field:

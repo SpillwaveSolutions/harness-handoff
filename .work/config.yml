@@ -92,5 +92,8 @@ retention:
 # An approval also needs a sponsor to have recorded the checkpoint row.
 # Security: list only accounts a person uses. If a worker or bot syncs with
 # a sponsor's token, its edits would count as the sponsor's.
+# checks: this repository has no smoke check set up, so `worklog smoke`
+# refuses every check name here. To turn it on, add the check's name and the
+# command it runs, for example `checks: {smoke: pytest -q}`.
 handoff:
   sponsors: [RichardHightower, rick]

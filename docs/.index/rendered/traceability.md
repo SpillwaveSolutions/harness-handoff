@@ -17,7 +17,7 @@ _The evidence chain: plan → item → ticket → code → release, forward and 
 - references: [github#286](https://github.com/SpillwaveSolutions/harness-handoff/issues/286)
 
 ### Correct the old planning pages and write down the accepted limits
-`01MB9E812E7GWFFMT6GDE565HW` · status: todo
+`01MB9E812E7GWFFMT6GDE565HW` · status: in_progress
 - references: [github#285](https://github.com/SpillwaveSolutions/harness-handoff/issues/285)
 
 ### Fix the install instructions and say where the ticket adapter comes from

@@ -14,7 +14,7 @@ This page restates the tech docs so a plan can read one file. The tech docs stay
 - [Acceptance fixtures](https://github.com/SpillwaveSolutions/harness-handoff/blob/main/docs/harness-handoff/tech-docs/acceptance-fixtures.md)
 - [Design notes](https://github.com/SpillwaveSolutions/harness-handoff/tree/main/docs/harness-handoff/design)
 
-`architecture.md` was written while Q-002 was open, so it still says production code waits. The build plan is the later record: this repository, a one-time move, base `cf7aab6`, import `5964d42`.
+Q-002 is decided. The build plan is the record: this repository, a one-time move, base `cf7aab6`, import `5964d42`.
 
 ## Architecture
 
