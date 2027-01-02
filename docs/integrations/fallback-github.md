@@ -11,7 +11,9 @@ repo itself uses, and the only one with a real, shipped adapter today.
     bin/wiki-ticket/worklog adapter check
 
 with `.work/config.yml` set to `ticketing.system: github` and
-`wiki.system: github-wiki`. No further install step — `gh` (the GitHub
+`wiki.system: github-wiki`. Then copy the adapter from the harness-handoff
+repository: the plugin does not install it, and
+`bin/wiki-ticket/worklog adapter init` prints the steps. `gh` (the GitHub
 CLI) is the only external dependency, and it's what the adapter shells
 out to.
 

@@ -20,7 +20,7 @@ policy. `bin/wiki-ticket/worklog` is the only writer of the log.
 Plugin (skills, slash commands, hooks in every repo you open):
 
 ```sh
-claude plugin marketplace add SpillwaveSolutions/wiki_ticket_sdd
+claude plugin marketplace add SpillwaveSolutions/harness-handoff
 claude plugin install worklog@worklog-marketplace
 ```
 
@@ -33,6 +33,10 @@ Then in a repo you want tracked:
 That copies `bin/wiki-ticket/worklog`, git hooks, and `.work/config.yml`. `worklog doctor`
 is the health check; `worklog doctor --fix-wiring` repairs `core.hooksPath`
 and `merge.ours.driver` on a fresh clone.
+
+Ticket sync also needs an adapter, which the plugin does not install.
+`bin/wiki-ticket/worklog adapter init` prints how to copy it from the
+harness-handoff repository.
 
 Settings live in `.work/config.yml`. Policy lives in `CLAUDE.md` (symlinked
 as `AGENTS.md`). Do not infer settings from the policy file.

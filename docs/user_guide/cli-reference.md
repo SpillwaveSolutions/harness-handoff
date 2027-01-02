@@ -1197,11 +1197,23 @@ Collapse never deletes. The survivor is the folded key, else `last_pushed_key`, 
 
 ### adapter
 
-`bin/wiki-ticket/worklog adapter init` prints the authoring path for a new adapter:
-adapters are *adapted* from the shipped worked example
-(`adapters/github/adapter`), never written from scratch — read
-`adapters/README.md`, have the model generate one for your
-`ticketing.system`, then validate it. `bin/wiki-ticket/worklog adapter check [path]`
+The plugin and `/worklog:init` do not install the ticket adapters. Copy them
+from the harness-handoff repository, from the root of yours:
+
+```bash
+src=$(mktemp -d)
+version=$(bin/wiki-ticket/worklog --version | cut -d' ' -f2)
+git clone -q --depth 1 --branch "v$version" https://github.com/SpillwaveSolutions/harness-handoff "$src"
+mkdir -p adapters && cp -R "$src/adapters/README.md" "$src/adapters/github" adapters/
+```
+
+`bin/wiki-ticket/worklog adapter init` prints these steps. For GitHub, set
+`ticketing.system: github` and `ticketing.project: owner/repo` in
+`.work/config.yml`, and the copied adapter works as it is. For another tracker,
+adapters are *adapted* from the worked example (`adapters/github/adapter`),
+never written from scratch — read `adapters/README.md`, have the model generate
+one for your `ticketing.system`, then validate it. Commit the `adapters/`
+folder. `bin/wiki-ticket/worklog adapter check [path]`
 validates an adapter against the contract (`schema/*.schema.json`) in a
 throwaway sandbox; nothing activates until `adapter check` is green. With
 no path it checks the adapter for the configured system, falling back to
