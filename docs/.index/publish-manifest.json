@@ -1,5 +1,5 @@
 {
- "git_hash": "6d1d44e",
+ "git_hash": "b4a1be3",
  "pages": [
   {
    "frozen": false,
@@ -45,7 +45,7 @@
    "frozen": false,
    "page_name": "Index-Traceability",
    "render": "as-is",
-   "render_hash": "259a6aa2acdc",
+   "render_hash": "a4c40d3ff165",
    "source": "docs/.index/rendered/traceability.md",
    "title": "Traceability Index",
    "truth_state": "current",
@@ -6135,10 +6135,10 @@
    "frozen": false,
    "page_name": "Ticket-01MB9E80ZV9QNDYHC5VJS2RX2N",
    "render": "as-is",
-   "render_hash": "cf0036e95939",
+   "render_hash": "6d1140c6cdff",
    "source": "docs/.index/rendered/tickets/01MB9E80ZV9QNDYHC5VJS2RX2N.md",
    "title": "Fix the install instructions and say where the ticket adapter comes from",
-   "truth_state": "open",
+   "truth_state": "in-progress",
    "wiki_key": "item/01MB9E80ZV9QNDYHC5VJS2RX2N"
   },
   {
@@ -6352,9 +6352,9 @@
    "frozen": false,
    "page_name": "CLI-Reference",
    "render": "doc+banner",
-   "render_hash": "85084bc46772",
+   "render_hash": "bab6c6b8272b",
    "source": "docs/user_guide/cli-reference.md",
-   "source_hash": "dcd58fd70cec",
+   "source_hash": "fb52956786f2",
    "title": "WikiTicket SDD \u2014 CLI Reference",
    "truth_state": "current",
    "wiki_key": "cli-reference"
@@ -7204,21 +7204,21 @@
    "frozen": false,
    "page_name": "Plugin-Guide",
    "render": "doc+banner",
-   "render_hash": "5a9d1b1be1a5",
+   "render_hash": "4b14da20c990",
    "source": "docs/user_guide/plugin-guide.md",
-   "source_hash": "1167f691e358",
+   "source_hash": "7df84700b579",
    "title": "WikiTicket SDD \u2014 Plugin Guide",
    "truth_state": "current",
    "wiki_key": "plugin-guide"
   },
   {
-   "banner": "> **Current** : this is the living version; regenerated at 2027-01-02T15:25:06Z. Historical snapshots are linked from [[Index-Releases]].",
+   "banner": "> **Current** : this is the living version; regenerated at 2027-01-02T18:14:53Z. Historical snapshots are linked from [[Index-Releases]].",
    "frozen": false,
    "page_name": "Roadmap",
    "render": "doc+banner",
-   "render_hash": "837c07e4263c",
+   "render_hash": "5640378a7a6f",
    "source": "docs/roadmap.md",
-   "source_hash": "6f516fdf3e71",
+   "source_hash": "a0171b4ad606",
    "title": "Roadmap",
    "truth_state": "current",
    "wiki_key": "roadmap"

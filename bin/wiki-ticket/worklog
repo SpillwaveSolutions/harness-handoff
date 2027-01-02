@@ -2531,13 +2531,21 @@ def _fake_round_trip(sync_dispatch, path, caps):
 
 
 ADAPTER_INIT_GUIDANCE = """\
-worklog adapter init: adapters are adapted from the worked example, never
-written from a blank file.
-  1. Read adapters/README.md (authoring rules and the verb table).
-  2. Adapt adapters/github/adapter to your tracker's CLI — this is the
-     model's job: ask it to generate an adapter for ticketing.system,
-     starting from the github example.
-  3. Validate it: bin/wiki-ticket/worklog adapter check adapters/<system>/adapter
+worklog adapter init: the plugin and /worklog:init do not install the ticket
+adapters. Copy them from the harness-handoff repository, then adapt the worked
+example. Never write one from a blank file.
+  1. From the root of your repository, copy the adapters of your version:
+       src=$(mktemp -d)
+       version=$(bin/wiki-ticket/worklog --version | cut -d' ' -f2)
+       git clone -q --depth 1 --branch "v$version" https://github.com/SpillwaveSolutions/harness-handoff "$src"
+       mkdir -p adapters && cp -R "$src/adapters/README.md" "$src/adapters/github" adapters/
+  2. In .work/config.yml, set ticketing.system and ticketing.project. For
+     github, the copied adapter works as it is. For another tracker, read
+     adapters/README.md (authoring rules and the verb table) and adapt
+     adapters/github/adapter to adapters/<system>/adapter. This is the
+     model's job.
+  3. Validate it: bin/wiki-ticket/worklog adapter check
+  4. Commit the adapters/ folder.
 Nothing activates until `adapter check` is green."""
 
 
@@ -2554,7 +2562,9 @@ def cmd_adapter(a):
         if not os.path.exists(path):
             path = os.path.join("adapters", "fake", "adapter")
     if not os.path.exists(path):
-        sys.exit(f"worklog: adapter not found: {path}")
+        sys.exit(f"worklog: adapter not found: {path}\n"
+                 "The plugin does not install the adapters. "
+                 "`worklog adapter init` prints how to copy them.")
     path = os.path.abspath(path)
     d = sync_dispatch.Dispatcher(path, retry_base_delay=0, dry_run=True)
     try:

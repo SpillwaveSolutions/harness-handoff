@@ -21,7 +21,7 @@ _The evidence chain: plan → item → ticket → code → release, forward and 
 - references: [github#285](https://github.com/SpillwaveSolutions/harness-handoff/issues/285)
 
 ### Fix the install instructions and say where the ticket adapter comes from
-`01MB9E80ZV9QNDYHC5VJS2RX2N` · status: todo
+`01MB9E80ZV9QNDYHC5VJS2RX2N` · status: in_progress
 - references: [github#284](https://github.com/SpillwaveSolutions/harness-handoff/issues/284)
 
 ### Count the main worklog script in the coverage check

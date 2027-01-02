@@ -44,7 +44,8 @@ dispatcher computes this, see the contract doc).
 
 1. `bin/wiki-ticket/worklog adapter check` — activates and validates the adapter for
    the configured system against the contract. Missing adapter → the
-   dispatcher runs local-only; that is a mode, not an error.
+   dispatcher runs local-only; that is a mode, not an error. Section 6 says
+   how to get the adapter.
 2. `bin/wiki-ticket/worklog sync` — the dispatcher handles scope, hash-skip,
    create-vs-update, echo suppression, conflict detection, and
    `worklog ingest` of pulled changes.
@@ -109,10 +110,25 @@ remote ticket (adapter `close` verb) with a short comment naming the
 resolution. After that push the item is inert: hashes match, so it is
 never rescanned.
 
-## 6. Per-system tooling
+## 6. Get the adapter
 
-Lives in the adapters, not here. Authoring rules and shipped
-implementations: `adapters/README.md`, `adapters/<system>/adapter`.
+The plugin and `/worklog:init` do not install the ticket adapters. If
+`adapters/<system>/adapter` is missing, copy them from the harness-handoff
+repository. `bin/wiki-ticket/worklog adapter init` prints the same steps.
+
+1. From the root of the repository, copy the adapters of the installed version:
+
+       src=$(mktemp -d)
+       version=$(bin/wiki-ticket/worklog --version | cut -d' ' -f2)
+       git clone -q --depth 1 --branch "v$version" https://github.com/SpillwaveSolutions/harness-handoff "$src"
+       mkdir -p adapters && cp -R "$src/adapters/README.md" "$src/adapters/github" adapters/
+
+2. In `.work/config.yml`, set `ticketing.system` and `ticketing.project`. For
+   `github`, the copied adapter works as it is. For another tracker, read
+   `adapters/README.md` and adapt `adapters/github/adapter` to
+   `adapters/<system>/adapter`.
+3. Validate it: `bin/wiki-ticket/worklog adapter check`.
+4. Commit the `adapters/` folder.
 
 ## 7. Report
 

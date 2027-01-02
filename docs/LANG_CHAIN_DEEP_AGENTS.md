@@ -27,7 +27,7 @@ from deepagents.backends import FilesystemBackend
 agent = create_deep_agent(
     model="...",
     backend=FilesystemBackend(root_dir=".", virtual_mode=True),
-    skills=["./path/to/wiki_ticket_sdd/plugin/skills/"],
+    skills=["./path/to/harness-handoff/plugin/skills/"],
 )
 ```
 
@@ -38,12 +38,12 @@ from deepagents.middleware import SkillsMiddleware
 
 SkillsMiddleware(
     backend=backend,
-    sources=["/skills/", "/path/to/wiki_ticket_sdd/plugin/skills/"],
+    sources=["/skills/", "/path/to/harness-handoff/plugin/skills/"],
 )
 ```
 
 ```bash
-npx skills add SpillwaveSolutions/wiki_ticket_sdd --skill '*' --yes
+npx skills add SpillwaveSolutions/harness-handoff --skill '*' --yes
 ```
 
 This repo ships a root `plugin.json` conforming to https://agent-plugins.org.

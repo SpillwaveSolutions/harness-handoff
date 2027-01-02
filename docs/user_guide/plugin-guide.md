@@ -30,7 +30,7 @@ The tooling installs at two distinct levels, and the distinction matters:
    `plugin/.codex-plugin/plugin.json`:
 
    ```sh
-   codex plugin marketplace add SpillwaveSolutions/wiki_ticket_sdd
+   codex plugin marketplace add SpillwaveSolutions/harness-handoff
    codex
    # Open /plugins, install worklog, then start a new session.
    ```

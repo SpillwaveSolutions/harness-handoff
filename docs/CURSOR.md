@@ -27,7 +27,7 @@ Cursor also reads `.claude/skills/` and `.codex/skills/` for compatibility.
 ## Install (local Cursor)
 
 ```text
-/plugin marketplace add SpillwaveSolutions/wiki_ticket_sdd
+/plugin marketplace add SpillwaveSolutions/harness-handoff
 /plugin install worklog
 ```
 

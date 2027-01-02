@@ -31,7 +31,7 @@ symlink to it — so any harness that reads `AGENTS.md` gets the full worklog
 policy, and `bin/wiki-ticket/worklog` works identically everywhere.
 
 Codex installs from this repository's existing marketplace. Run
-`codex plugin marketplace add SpillwaveSolutions/wiki_ticket_sdd`, open
+`codex plugin marketplace add SpillwaveSolutions/harness-handoff`, open
 `/plugins`, install `worklog`, and start a new session.
 
 Codex gets the hooks as well as the skills. It supports `UserPromptSubmit`,
