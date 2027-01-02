@@ -9110,7 +9110,7 @@
   },
   "item/01MB9E80KT7FADPVRSGKBQYFXQ": {
    "doc_type": "item",
-   "status": "todo",
+   "status": "in_progress",
    "title": "Refuse text that looks like a credential in keep-next, resolve and conflict"
   },
   "item/01MB9E80PJ06JD4A4XJG1TBX8T": {
@@ -9157,6 +9157,11 @@
    "doc_type": "item",
    "status": "todo",
    "title": "Stop the installer from giving other repositories two check runs per push"
+  },
+  "item/01MBBSKM4VERVQHPEQEX4KFWK9": {
+   "doc_type": "item",
+   "status": "todo",
+   "title": "Decide whether ingested ticket text is checked for credentials"
   },
   "plan/2026-07-17_worklog-core_plan": {
    "doc_type": "plan",

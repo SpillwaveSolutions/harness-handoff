@@ -785,11 +785,21 @@ def _check_conflictable_field(field):
                  f"(allowed: {', '.join(allowed)})")
 
 
+def _refuse_secret(*texts):
+    """Exit before a write when a text looks like a credential. The rule is
+    the one `checkpoint` uses, and the message never repeats the text."""
+    import checkpoint
+    words = checkpoint.secret_refusal(*texts)
+    if words:
+        sys.exit(words)
+
+
 def cmd_conflict(a):
     """Record a both-sides-changed field (section 10.6). State never changes;
     the fold files it under _conflicts until a later write clears it."""
     _require_item(a.item)
     _check_conflictable_field(a.field)
+    _refuse_secret(a.local, a.remote)
     ev = base(a.item, "conflict", "sync")
     ev["set"] = {"field": a.field, "local": a.local, "remote": a.remote,
                  "remote_rev": a.remote_rev}
@@ -892,6 +902,14 @@ def _resolve_resume_here(a, item, conflict):
         sys.exit("claim held by %s" % holder)
     remote = conflict.get("remote") or ""
     local = conflict.get("local") or ""
+    _refuse_secret(reason)
+    # Both texts are written again, one as the action and one as a note. A
+    # version before 0.25.5 could have recorded a credential in either.
+    words = checkpoint.secret_refusal(remote, local)
+    if words:
+        sys.exit(words + "\nIt is in one of the two texts of this conflict. "
+                 "Remove it from the ticket, or write a new checkpoint "
+                 "without it, then run worklog sync and resolve again.")
     take = a.take
     refused = ""
     remote_by = (conflict.get("remote_author") or "").strip()
@@ -1524,6 +1542,7 @@ def cmd_keep_next(a):
     editor = (a.edited_by or "").strip()
     if not editor:
         sys.exit("name who edited the tracker text")
+    _refuse_secret(a.text, editor)
     copied = checkpoint.adopt_next_action(
         checkpoint.latest(item), a.text, edited_by=editor)
     if not copied:

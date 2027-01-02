@@ -1,5 +1,5 @@
 {
- "git_hash": "6d1d44e",
+ "git_hash": "b4a1be3",
  "pages": [
   {
    "frozen": false,
@@ -45,7 +45,7 @@
    "frozen": false,
    "page_name": "Index-Traceability",
    "render": "as-is",
-   "render_hash": "259a6aa2acdc",
+   "render_hash": "e2665e80d044",
    "source": "docs/.index/rendered/traceability.md",
    "title": "Traceability Index",
    "truth_state": "current",
@@ -6095,10 +6095,10 @@
    "frozen": false,
    "page_name": "Ticket-01MB9E80KT7FADPVRSGKBQYFXQ",
    "render": "as-is",
-   "render_hash": "0533c979901a",
+   "render_hash": "ad727bb1af29",
    "source": "docs/.index/rendered/tickets/01MB9E80KT7FADPVRSGKBQYFXQ.md",
    "title": "Refuse text that looks like a credential in keep-next, resolve and conflict",
-   "truth_state": "open",
+   "truth_state": "in-progress",
    "wiki_key": "item/01MB9E80KT7FADPVRSGKBQYFXQ"
   },
   {
@@ -6190,6 +6190,16 @@
    "title": "Stop the installer from giving other repositories two check runs per push",
    "truth_state": "open",
    "wiki_key": "item/01MB9G5TPDFHM7YKBBBVVCMFK4"
+  },
+  {
+   "frozen": false,
+   "page_name": "Ticket-01MBBSKM4VERVQHPEQEX4KFWK9",
+   "render": "as-is",
+   "render_hash": "0c0aafbe9bb1",
+   "source": "docs/.index/rendered/tickets/01MBBSKM4VERVQHPEQEX4KFWK9.md",
+   "title": "Decide whether ingested ticket text is checked for credentials",
+   "truth_state": "open",
+   "wiki_key": "item/01MBBSKM4VERVQHPEQEX4KFWK9"
   },
   {
    "banner": "> **Current** : this is the living version. Historical snapshots are linked from [[Index-Releases]].",
@@ -6352,9 +6362,9 @@
    "frozen": false,
    "page_name": "CLI-Reference",
    "render": "doc+banner",
-   "render_hash": "85084bc46772",
+   "render_hash": "feecc64eb787",
    "source": "docs/user_guide/cli-reference.md",
-   "source_hash": "dcd58fd70cec",
+   "source_hash": "a86405abb925",
    "title": "WikiTicket SDD \u2014 CLI Reference",
    "truth_state": "current",
    "wiki_key": "cli-reference"
@@ -7212,13 +7222,13 @@
    "wiki_key": "plugin-guide"
   },
   {
-   "banner": "> **Current** : this is the living version; regenerated at 2027-01-02T15:25:06Z. Historical snapshots are linked from [[Index-Releases]].",
+   "banner": "> **Current** : this is the living version; regenerated at 2027-01-02T18:11:51Z. Historical snapshots are linked from [[Index-Releases]].",
    "frozen": false,
    "page_name": "Roadmap",
    "render": "doc+banner",
-   "render_hash": "837c07e4263c",
+   "render_hash": "f20b27eab017",
    "source": "docs/roadmap.md",
-   "source_hash": "6f516fdf3e71",
+   "source_hash": "0e2d61a76bb0",
    "title": "Roadmap",
    "truth_state": "current",
    "wiki_key": "roadmap"

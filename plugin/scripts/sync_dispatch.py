@@ -30,6 +30,17 @@ SYNC_STATE = ".work/sync-state.json"
 INGEST_FIELDS = ("title", "body", "status", "priority", "assignee", "type",
                  "level", "kind", "milestone")
 CLOSED_STATUSES = ("done", "cancelled")
+WITHHELD = "(not shown: it looks like it holds a credential)"
+
+
+def holds_secret(*texts):
+    return bool(checkpoint.secret_refusal(*texts))
+
+
+def change_words(old, new):
+    """old -> new for the report, without repeating a credential."""
+    return " -> ".join(WITHHELD if holds_secret(t) else repr(t)
+                       for t in (old, new))
 LOCAL_ONLY = ("worklog sync: no adapter configured — local-only "
               "(set WORKLOG_TICKET_ADAPTER or run worklog adapter check)")
 LOG_PATHS = (".work/todo.jsonl", ".work/done.jsonl")
@@ -660,6 +671,10 @@ class Dispatcher:
         rev = (line.get("external") or {}).get("rev", "")
         for f in INGEST_FIELDS:
             if f in line and line[f] != item.get(f):
+                if holds_secret(item.get(f), line[f]):
+                    self.note("%s on %s looks like it holds a credential; "
+                              "the conflict was not recorded" % (f, key))
+                    continue
                 self.worklog("conflict", item["id"], "--field", f,
                              "--local", str(item.get(f)), "--remote", str(line[f]),
                              "--remote-rev", rev, fatal=False)
@@ -787,23 +802,51 @@ class Dispatcher:
                 continue
             old, new = before.get(f), payload_item.get(f)
             if old != new:
-                changed.append("%s: %r -> %r" % (f, old, new))
+                changed.append("%s: %s" % (f, change_words(old, new)))
         old_body = before.get("body") or ""
         new_body = payload_item.get("body") or ""
         old_text = checkpoint.strip_resume(old_body)
         new_text = checkpoint.strip_resume(new_body)
         if old_text != new_text:
-            changed.append("ticket text: %r -> %r" % (old_text, new_text))
+            changed.append("ticket text: %s" % change_words(old_text, new_text))
         if "resume_here" in before:
             old_resume = before.get("resume_here") or ""
         else:
             old_resume = checkpoint.resume_block(old_body)
         new_resume = checkpoint.resume_block(new_body)
         if old_resume != new_resume:
-            changed.append("Resume here: %r -> %r" % (old_resume, new_resume))
+            changed.append("Resume here: %s"
+                           % change_words(old_resume, new_resume))
         if changed:
             self.overwrites.append("%s (%s): %s"
                                    % (key, iid[:8], "; ".join(changed)))
+
+    def secret_on_ticket(self, item, key):
+        """01MB9E80KT: the ticket's Resume here section was edited and looks
+        like it holds a credential. Leave the ticket and the log alone, and
+        name the ticket without repeating the text. The next sync after a
+        person removes it goes on as usual.
+
+        A section that is unchanged since our last push is our own text, so
+        a new checkpoint may still replace it."""
+        before = self.remote_before.get(str(key)) or {}
+        if "resume_here" in before:
+            block = before.get("resume_here") or ""
+        else:
+            block = checkpoint.resume_block(before.get("body") or "")
+        if not holds_secret(block):
+            return False
+        stored = (self.state.get("items", {}).get(item["id"], {}) or {}).get(
+            "resume_here_hash")
+        if checkpoint.block_hash(block) == stored:
+            return False
+        words = ("the Resume here section on %s looks like it holds a "
+                 "credential. Nothing was copied, and the ticket was not "
+                 "updated. Remove it from the ticket, replace the credential, "
+                 "and sync again." % key)
+        print(words)
+        self.note(words)
+        return True
 
     def keep_tracker_next(self, item, key, caps):
         """HH-T-005-1. The worker has not changed the checkpoint, and the
@@ -982,6 +1025,8 @@ class Dispatcher:
                     choice.get("by") or "", choice.get("reason") or ""))
                 if choice.get("refused"):
                     print(choice["refused"])
+            if not closed and key and self.secret_on_ticket(item, key):
+                continue
             if not closed and key and self.missing_resume(item, key, caps):
                 continue
             if not closed and key:
@@ -1264,6 +1309,15 @@ class Dispatcher:
                 # never overwrite under the default report policy.
                 wrote = True
                 for f in changed:
+                    if holds_secret(local.get(f), line[f]):
+                        # The cursor is held, so the next sync reads the
+                        # ticket again after someone removes the text.
+                        self.note("pull: %s on %s looks like it holds a "
+                                  "credential; the conflict was not recorded"
+                                  % (f, ext.get("key")))
+                        wrote = False
+                        ingest_failed = True
+                        continue
                     if self.worklog("conflict", iid, "--field", f,
                                     "--local", str(local.get(f)),
                                     "--remote", str(line[f]),
