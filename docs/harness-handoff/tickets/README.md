@@ -1,10 +1,12 @@
 # Harness Handoff tickets
 
+These pages are a record of the plan. [GitHub Issues](https://github.com/SpillwaveSolutions/harness-handoff/issues) shows the current state of each ticket. The `status` in each page was last matched to GitHub on 2027-01-02.
+
 Drafted from PRD 0.3.0 (draft) and [planning-board #430](https://github.com/SpillwaveSolutions/planning-board/issues/430).
 Every feature story traces one functional requirement. Tasks trace the same requirement through their parent story.
 Epics are sub-issues of planning-board #430. Stories are sub-issues of an epic. Tasks are sub-issues of a story.
 
-101 tickets. Each `issue_url` is the private GitHub issue.
+101 tickets. Each `issue_url` is the GitHub issue.
 
 | Level | ID | Title | Milestone | Kind | Parent | Issue |
 | --- | --- | --- | --- | --- | --- | --- |

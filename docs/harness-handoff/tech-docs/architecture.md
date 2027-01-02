@@ -14,7 +14,7 @@ Derived from PRD draft 0.3.0 and [planning-board #430](https://github.com/Spillw
 
 ## Where the code lands
 
-Q-002 chooses a fork or an upstream change (HH-S-Q002). Production code waits for that choice, and for a named approver of the PRD (Q-001). The base the change expects already contains:
+Q-002 asked whether to build in a fork or upstream (HH-S-Q002). It was decided on 2026-12-12: a one-time move into `SpillwaveSolutions/harness-handoff`, starting from wiki_ticket_sdd `v0.24.14`. The record is [the build plan](https://github.com/SpillwaveSolutions/harness-handoff/blob/main/plans/harness-handoff-build.plan.md). Releases 1 and 2 have been built and released since then. The base already contained:
 
 - D-001, PR 456: a parent with an open child cannot close.
 - D-002, PR 457: nightly compaction completes and folds the archive.

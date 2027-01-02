@@ -12,7 +12,7 @@ A worker who opens a ticket in a fresh session takes the one next action named t
 
 Follow the build plan. When sources disagree, use them in this order: PRD draft 0.4.0, then the design notes and tech docs, then the ticket files. Ticket files still say PRD 0.3.0. Where 0.4.0 changed a requirement, re-derive the ticket before writing code.
 
-The generated roadmap is the [Roadmap](Roadmap) page. Issue 40 is the current item. Issues that are not in the build plan are under Out of scope for now.
+This page is a record of the plan from December 2026. Releases 1 and 2 are finished. [GitHub Issues](https://github.com/SpillwaveSolutions/harness-handoff/issues) shows what is open now, and the generated roadmap is the [Roadmap](Roadmap) page. Issues that are not in the build plan are under Out of scope for now.
 
 ## 3. Tasks
 

@@ -39,7 +39,7 @@ ADRs already drafted: [field-level conflict on fold](https://github.com/Spillwav
 
 ## 3. Constraints (What limits decisions)
 
-- Q-002 is decided: a one-time move into this repository. `architecture.md` still says production code waits on that choice. The build plan is the later record. Q-001 does not block the build.
+- Q-002 is decided: a one-time move into this repository. The build plan is the record. Q-001 does not block the build.
 - Until a question is answered: Q-003 reads the Resume here section back; Q-017 shows claim, gates, and revision as of the last sync; Q-004 keeps the archive; Q-016 leaves parallel safety on REL-002. Q-005 and Q-006 do not block REL-001.
 - Issues 60 and 62 are refusals the imported tests already prove. Do not reimplement them.
 - The archive is never deleted (C-004).

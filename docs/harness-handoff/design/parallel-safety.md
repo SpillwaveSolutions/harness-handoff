@@ -8,13 +8,13 @@ traces: [FR-013, FR-014, FR-015, FR-016, FR-017, FR-019, FR-020, FR-028, NFR-002
 
 # Parallel safety
 
-Release 2, epic HH-E-002, journey J-002. Q-016 asks whether any of FR-013 through FR-020 and FR-028 must move into release 1 (HH-S-Q016). Until that answer, these stories stay on REL-002.
+Release 2, epic HH-E-002, journey J-002. Q-016 asked whether any of FR-013 through FR-020 and FR-028 must move into release 1 (HH-S-Q016). It was decided in December 2026: FR-013 through FR-017 count toward release 1, and FR-018 through FR-020 and FR-028 stayed in release 2. All of them are built.
 
 Derived from PRD draft 0.3.0 and [planning-board #430](https://github.com/SpillwaveSolutions/planning-board/issues/430).
 
 ## Already delivered upstream
 
-The tree Q-002 chooses is expected to contain:
+The tree this work started from already contained:
 
 - **D-001, PR 456.** Closing a parent is refused while a child is open.
 - **D-002, PR 457.** Nightly compaction runs green and folds the archive.
