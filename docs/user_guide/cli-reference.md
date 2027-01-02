@@ -475,6 +475,16 @@ passes who wrote each side and when (`--local-by`, `--local-at`,
 itself reported the editor. Only a verified editor can count as the sponsor
 in `resolve`.
 
+Text that looks like a credential is refused with `remove the secret`, by the
+same rule as `checkpoint`, and the log stays unchanged. `keep-next` and
+`resolve --field resume_here` refuse it too. When a sync finds such text in
+the Resume here section of a ticket, it names the ticket without repeating
+the text, leaves the ticket and the log alone, and goes on with the other
+tickets. Remove the text from the ticket, replace the credential, and sync
+again. The check looks for known token shapes and for words such as `token:`
+with a value, so it does not catch every credential. Titles and descriptions
+written with `add`, `update` or `ingest` are not checked.
+
 ### resolve
 
 Resolve the last open conflict on a field:

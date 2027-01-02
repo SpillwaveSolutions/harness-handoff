@@ -2,6 +2,9 @@
 
 _The evidence chain: plan → item → ticket → code → release, forward and backward. Generated from `docs/.index/_graph.json`; do not edit._
 
+### Decide whether ingested ticket text is checked for credentials
+`01MBBSKM4VERVQHPEQEX4KFWK9` · status: todo
+
 ### Stop the installer from giving other repositories two check runs per push
 `01MB9G5TPDFHM7YKBBBVVCMFK4` · status: todo
 
@@ -37,7 +40,7 @@ _The evidence chain: plan → item → ticket → code → release, forward and 
 - references: [github#282](https://github.com/SpillwaveSolutions/harness-handoff/issues/282)
 
 ### Refuse text that looks like a credential in keep-next, resolve and conflict
-`01MB9E80KT7FADPVRSGKBQYFXQ` · status: todo
+`01MB9E80KT7FADPVRSGKBQYFXQ` · status: in_progress
 - references: [github#281](https://github.com/SpillwaveSolutions/harness-handoff/issues/281)
 
 ### Turn the merge checks back on and confirm that compaction lands

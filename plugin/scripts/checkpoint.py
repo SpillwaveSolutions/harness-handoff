@@ -34,6 +34,7 @@ from checkpoint_model import (
     next_is_permitted,
     parse_imports,
     session_check,
+    secret_refusal,
 )
 from checkpoint_words import (
     EMPTY,
@@ -85,4 +86,5 @@ __all__ = [
     "adopt_next_action", "adopt_resume_choice", "block_hash", "block_who_when",
     "choice_report", "next_line", "not_sponsor_words", "only_next_action",
     "resume_block", "resume_here", "strip_resume",
+    "secret_refusal",
 ]

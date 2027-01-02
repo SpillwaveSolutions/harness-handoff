@@ -1,6 +1,6 @@
 # Refuse text that looks like a credential in keep-next, resolve and conflict
 
-`01MB9E80KT7FADPVRSGKBQYFXQ` · task/bug · **open**
+`01MB9E80KT7FADPVRSGKBQYFXQ` · task/bug · **in-progress**
 
 `worklog checkpoint` refuses text that looks like a password or token.
 

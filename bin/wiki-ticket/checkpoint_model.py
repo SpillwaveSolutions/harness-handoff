@@ -71,6 +71,16 @@ def _secret_words(matched):
     return "remove the secret"
 
 
+def secret_refusal(*texts):
+    """The refusal words for the first text that looks like a credential, or
+    "" when none does. The text itself is never repeated."""
+    for text in texts:
+        found = SECRET.search(str(text or ""))
+        if found:
+            return _secret_words(found.group(0))
+    return ""
+
+
 class Refused(Exception):
     """The write is refused. args[0] is the phrase the requirement names."""
 
