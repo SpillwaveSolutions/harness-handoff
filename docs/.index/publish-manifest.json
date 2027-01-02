@@ -45,7 +45,7 @@
    "frozen": false,
    "page_name": "Index-Traceability",
    "render": "as-is",
-   "render_hash": "18ad8722e247",
+   "render_hash": "b8d3bc03e5a4",
    "source": "docs/.index/rendered/traceability.md",
    "title": "Traceability Index",
    "truth_state": "current",
@@ -450,6 +450,16 @@
    "title": "PR #286",
    "truth_state": "not tracked",
    "wiki_key": "pr/286"
+  },
+  {
+   "frozen": false,
+   "page_name": "PR-288",
+   "render": "as-is",
+   "render_hash": "ba77d7b254ee",
+   "source": "docs/.index/rendered/prs/288.md",
+   "title": "PR #288",
+   "truth_state": "not tracked",
+   "wiki_key": "pr/288"
   },
   {
    "frozen": false,
@@ -6065,7 +6075,7 @@
    "frozen": false,
    "page_name": "Ticket-01MB9DXFD0G5SWADSGM9EH7J2K",
    "render": "as-is",
-   "render_hash": "b95521714b89",
+   "render_hash": "b180f4525959",
    "source": "docs/.index/rendered/tickets/01MB9DXFD0G5SWADSGM9EH7J2K.md",
    "title": "Run each merge check once per pull request commit",
    "truth_state": "done",
@@ -6075,7 +6085,7 @@
    "frozen": false,
    "page_name": "Ticket-01MB9G5TKXSXZ14MNN4D6XN3J6",
    "render": "as-is",
-   "render_hash": "cc56db7cba07",
+   "render_hash": "b47caf7290f8",
    "source": "docs/.index/rendered/tickets/01MB9G5TKXSXZ14MNN4D6XN3J6.md",
    "title": "Fix the council findings on the once-per-commit checks",
    "truth_state": "done",

@@ -4351,6 +4351,16 @@
    "type": "lands-in"
   },
   {
+   "from": "item/01MB9DXFD0G5SWADSGM9EH7J2K",
+   "to": "pr/288",
+   "type": "lands-in"
+  },
+  {
+   "from": "item/01MB9G5TKXSXZ14MNN4D6XN3J6",
+   "to": "pr/288",
+   "type": "lands-in"
+  },
+  {
    "from": "plan/2026-07-18-claude-plugin",
    "to": "item/01KXSFEWNCJMXPZDNT7RNYTG8X",
    "type": "produces"
@@ -9355,6 +9365,9 @@
    "doc_type": "pr"
   },
   "pr/286": {
+   "doc_type": "pr"
+  },
+  "pr/288": {
    "doc_type": "pr"
   },
   "pr/293": {
