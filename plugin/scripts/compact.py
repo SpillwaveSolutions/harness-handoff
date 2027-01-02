@@ -973,6 +973,19 @@ def merge_rescue(todo_path=".work/todo.jsonl", done_path=".work/done.jsonl"):
                 rescued.append((e["ev"], held["ev"], e["item"], "held: " + e["op"]))
                 lines.append(json.dumps(held, separators=(",", ":"), sort_keys=True))
                 continue
+            if e.get("op") == "snapshot" or is_placed_copy(e):
+                # A new id would put this branch's older state of the item on
+                # top of what the kept side decided, such as an archived
+                # close, and the order check below reads no archive.
+                print(f"merge-rescue: this branch compacted {e['item']} by "
+                      f"hand, and an earlier change to it has to move. Its "
+                      f"{e['op']} {e['ev']} cannot move with it, because that "
+                      f"would bring back an older state of the item. Aborted, "
+                      f"logs untouched.\n"
+                      f"Take the .work/*.jsonl files of the other side "
+                      f"({keep[:12]}) for this merge, then repeat this "
+                      f"branch's own changes with worklog.", file=sys.stderr)
+                raise SystemExit(1)
             fresh = _reissue(e, start + n)
             moved.add(e.get("item"))
             rescued.append((e["ev"], fresh["ev"], e["item"], e["op"]))

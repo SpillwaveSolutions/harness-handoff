@@ -100,7 +100,7 @@ _The evidence chain: plan → item → ticket → code → release, forward and 
 `01MB6ZA5H646CN4MN517KXMWJE` · status: todo
 
 ### Stop merge-rescue from reopening an archived item
-`01MB6ZA5EJ8T60Y262GV9P0DT3` · status: todo
+`01MB6ZA5EJ8T60Y262GV9P0DT3` · status: in_progress
 - references: [github#280](https://github.com/SpillwaveSolutions/harness-handoff/issues/280)
 
 ### Correct the docs and the changelog for summarize-archive

@@ -1,5 +1,5 @@
 {
- "git_hash": "6d1d44e",
+ "git_hash": "b4a1be3",
  "pages": [
   {
    "frozen": false,
@@ -45,7 +45,7 @@
    "frozen": false,
    "page_name": "Index-Traceability",
    "render": "as-is",
-   "render_hash": "259a6aa2acdc",
+   "render_hash": "d5b1d51bd4a5",
    "source": "docs/.index/rendered/traceability.md",
    "title": "Traceability Index",
    "truth_state": "current",
@@ -5935,10 +5935,10 @@
    "frozen": false,
    "page_name": "Ticket-01MB6ZA5EJ8T60Y262GV9P0DT3",
    "render": "as-is",
-   "render_hash": "a64519a67312",
+   "render_hash": "e4ae07d41aed",
    "source": "docs/.index/rendered/tickets/01MB6ZA5EJ8T60Y262GV9P0DT3.md",
    "title": "Stop merge-rescue from reopening an archived item",
-   "truth_state": "open",
+   "truth_state": "in-progress",
    "wiki_key": "item/01MB6ZA5EJ8T60Y262GV9P0DT3"
   },
   {
@@ -6352,9 +6352,9 @@
    "frozen": false,
    "page_name": "CLI-Reference",
    "render": "doc+banner",
-   "render_hash": "85084bc46772",
+   "render_hash": "0dd2f84bc4b4",
    "source": "docs/user_guide/cli-reference.md",
-   "source_hash": "dcd58fd70cec",
+   "source_hash": "836721469343",
    "title": "WikiTicket SDD \u2014 CLI Reference",
    "truth_state": "current",
    "wiki_key": "cli-reference"
@@ -7212,13 +7212,13 @@
    "wiki_key": "plugin-guide"
   },
   {
-   "banner": "> **Current** : this is the living version; regenerated at 2027-01-02T15:25:06Z. Historical snapshots are linked from [[Index-Releases]].",
+   "banner": "> **Current** : this is the living version; regenerated at 2027-01-02T18:07:27Z. Historical snapshots are linked from [[Index-Releases]].",
    "frozen": false,
    "page_name": "Roadmap",
    "render": "doc+banner",
-   "render_hash": "837c07e4263c",
+   "render_hash": "a2b1abe2ce97",
    "source": "docs/roadmap.md",
-   "source_hash": "6f516fdf3e71",
+   "source_hash": "441200243bb8",
    "title": "Roadmap",
    "truth_state": "current",
    "wiki_key": "roadmap"

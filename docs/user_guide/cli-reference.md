@@ -1503,9 +1503,13 @@ Run it **from the blocked merge**, before `git merge --abort`; the merge state
 is what makes the repair precise. It exits 1 with an explanation if no merge
 is in progress, or if neither side has ever been compacted.
 
-**Known gap:** if your branch compacted the log by hand and also has a late
-change to an item that `main` closed and archived, the rescue can reopen the
-item and lose the held change. Compact only on `main`, and this cannot happen.
+**It refuses a branch that compacted by hand.** If your branch compacted the
+log and an earlier change to the same item has to move, the rescue stops and
+leaves the logs untouched. Moving your branch's snapshot too would bring back
+an older state of the item, and could reopen one that `main` closed and
+archived. Take `main`'s `.work/*.jsonl` files for the merge, then repeat your
+branch's own changes with `worklog`. Compact only on `main`, and this cannot
+happen. Version 0.25.4 and older do not refuse.
 
 The rescue prints what it did, then:
 
