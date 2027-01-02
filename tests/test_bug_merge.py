@@ -8,6 +8,8 @@ through fold()/compact() called in isolation -- so every test here builds a
 REAL throwaway git repo (never the project's own .work/*.jsonl) and runs a
 REAL `git merge`.
 """
+import contextlib
+import io
 import json
 import os
 import shutil
@@ -496,6 +498,57 @@ class TestRescueHoldsALateChangeToAClosedItem(GitRepo):
         self._commit("nightly compaction")
         self._checkout("feature")
         self._merge(self.trunk)
+
+    def check_refused(self, archive, conflict=False):
+        """01MB6ZA5EJ: the branch compacted I1 by hand before its late
+        change. Giving that snapshot a new id reopened the closed item."""
+        write_jsonl(self.todo, [ev(i, f"I{i}", set={"status": "todo"})
+                                for i in range(1, 6)])
+        self._commit("seed")
+        self._checkout("feature", new=True)
+        if conflict:
+            append_jsonl(self.todo, [ev(8, "I1", op="conflict", set={
+                "field": "title", "local": "a", "remote": "b"})])
+            self._commit("an open conflict on I1")
+        compact(self.todo, self.done)
+        self._commit("branch compacts by hand")
+        append_jsonl(self.todo, [ev(10, "I1", op="update", set={"title": "late"})])
+        self._commit("branch changes I1")
+        self._checkout(self.trunk)
+        append_jsonl(self.todo, [ev(20, "I1", op="close", set={"status": "done"})])
+        self._commit("main closes I1")
+        compact(self.todo, self.done)
+        archived = os.path.join(self.d, ".work", "archive.jsonl")
+        if archive:
+            os.replace(self.done, archived)
+            write_jsonl(self.done, [])
+        self._commit("nightly compaction")
+        self._checkout("feature")
+        self._merge(self.trunk)
+        paths = [p for p in (self.todo, self.done, archived) if os.path.exists(p)]
+        before = [open(p).read() for p in paths]
+        files = sorted(os.listdir(os.path.join(self.d, ".work")))
+        err = io.StringIO()
+        with contextlib.redirect_stderr(err), self.assertRaises(SystemExit) as stop:
+            merge_rescue(self.todo, self.done)
+        self.assertEqual(stop.exception.code, 1)
+        self.assertIn("compacted I1 by hand", err.getvalue())
+        self.assertIn("logs untouched", err.getvalue())
+        self.assertEqual([open(p).read() for p in paths], before)
+        self.assertEqual(sorted(os.listdir(os.path.join(self.d, ".work"))), files)
+        # The way out that the message names: the other side's logs.
+        sh(self.d, "git", "checkout", self.trunk, "--", ".work")
+        self.assertEqual(check_resurrection(self.todo, self.done), [])
+        self.assertEqual(fold(paths).items["I1"]["status"], "done")
+
+    def test_a_hand_compacted_branch_does_not_reopen_an_archived_item(self):
+        self.check_refused(archive=True)
+
+    def test_a_hand_compacted_branch_does_not_reopen_a_closed_item(self):
+        self.check_refused(archive=False)
+
+    def test_a_hand_compacted_branch_with_an_open_conflict_is_refused(self):
+        self.check_refused(archive=True, conflict=True)
 
     def check_held(self, archive=False):
         self._fork_close_compact_merge(archive)
