@@ -1,5 +1,5 @@
 {
- "git_hash": "3503609",
+ "git_hash": "6d1d44e",
  "pages": [
   {
    "frozen": false,
@@ -45,7 +45,7 @@
    "frozen": false,
    "page_name": "Index-Traceability",
    "render": "as-is",
-   "render_hash": "6916d73d9637",
+   "render_hash": "259a6aa2acdc",
    "source": "docs/.index/rendered/traceability.md",
    "title": "Traceability Index",
    "truth_state": "current",
@@ -3965,7 +3965,7 @@
    "frozen": false,
    "page_name": "Ticket-01KYZ5CY9PS60BYH1E07DF5C9P",
    "render": "as-is",
-   "render_hash": "aa3624d3eb9e",
+   "render_hash": "95d32c8f4671",
    "source": "docs/.index/rendered/tickets/01KYZ5CY9PS60BYH1E07DF5C9P.md",
    "title": "Compaction watermark can silently drop branch-local events the snapshot never folded",
    "truth_state": "done",
@@ -7212,11 +7212,11 @@
    "wiki_key": "plugin-guide"
   },
   {
-   "banner": "> **Current** : this is the living version; regenerated at 2027-01-01T20:48:56Z. Historical snapshots are linked from [[Index-Releases]].",
+   "banner": "> **Current** : this is the living version; regenerated at 2027-01-02T15:25:06Z. Historical snapshots are linked from [[Index-Releases]].",
    "frozen": false,
    "page_name": "Roadmap",
    "render": "doc+banner",
-   "render_hash": "858648ee1164",
+   "render_hash": "837c07e4263c",
    "source": "docs/roadmap.md",
    "source_hash": "6f516fdf3e71",
    "title": "Roadmap",

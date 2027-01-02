@@ -7,7 +7,3 @@ The fold drops any event whose id sorts at or below a compaction watermark, on t
 ## Linked PRs
 
 - [[PR-286]]
-
-## Related tickets
-
-- [github #284](https://github.com/SpillwaveSolutions/wiki_ticket_sdd/issues/284)

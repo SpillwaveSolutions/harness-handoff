@@ -2721,11 +2721,6 @@
    "type": "lands-in"
   },
   {
-   "from": "item/01KYZ5CY9PS60BYH1E07DF5C9P",
-   "to": "ticket/github#284",
-   "type": "references"
-  },
-  {
    "from": "item/01KYZEC0C1MGQXQSH61ZPDD0YZ",
    "to": "pr/286",
    "type": "lands-in"
