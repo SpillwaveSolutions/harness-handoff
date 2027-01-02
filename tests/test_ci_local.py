@@ -66,6 +66,21 @@ class TestCommit(RepoCase):
         self.assertFalse(os.path.exists(os.path.join(dest, "untracked")))
         self.assertEqual(git(dest, "rev-parse", "origin/main"), self.base)
 
+    def test_detached_merge_commit_as_github_checks_it_out(self):
+        """A pull_request job has no branch, only a merge of the PR into main."""
+        git(self.repo, "checkout", "-q", "--detach", self.base)
+        git(self.repo, "-c", "core.hooksPath=/dev/null", "merge", "-q", "--no-ff",
+            "-m", "merge", self.head)
+        git(self.repo, "branch", "-D", "main")
+        merge = git(self.repo, "rev-parse", "HEAD")
+        self.assertEqual(ci_local.resolve(self.repo, "HEAD", self.base), (merge, self.base))
+        dest = os.path.join(self.d, "clone")
+        ci_local.checkout(self.repo, merge, self.base, dest)
+        self.assertEqual(git(dest, "rev-parse", "HEAD"), merge)
+        names = [c[0] for c in ci_local.log_checks(dest, "python3", self.base)]
+        self.assertIn(f"commit message {self.head[:12]}", names)
+        self.assertNotIn(f"commit message {merge[:12]}", names)
+
     def test_every_branch_commit_message_is_checked(self):
         names = [c[0] for c in ci_local.log_checks(self.repo, "python3", self.base)]
         self.assertIn(f"commit message {self.head[:12]}", names)
@@ -73,10 +88,10 @@ class TestCommit(RepoCase):
 
 
 class TestRunChecks(RepoCase):
-    def results(self, failing=()):
+    def results(self, failing=(), checks=ci_local.CHECKS):
         """run_checks with every command stubbed; `failing` names a word that
         fails the command holding it."""
-        os.makedirs(os.path.join(self.repo, "tests"))
+        os.makedirs(os.path.join(self.repo, "tests"), exist_ok=True)
         open(os.path.join(self.repo, "tests", "test_a.py"), "w").close()
 
         def fake(cmd, cwd, env):
@@ -84,7 +99,7 @@ class TestRunChecks(RepoCase):
             return int(bad), "TOTAL 10 1 90%" if "report" in cmd else "output"
         said = []
         with mock.patch.object(ci_local, "run", fake):
-            res, total = ci_local.run_checks(self.repo, "/v/bin/python3", self.d, self.base, 2, said.append)
+            res, total = ci_local.run_checks(self.repo, "/v/bin/python3", self.d, self.base, 2, checks, said.append)
         return res, total, "\n".join(said)
 
     def test_all_green(self):
@@ -92,9 +107,13 @@ class TestRunChecks(RepoCase):
         self.assertEqual(res, {"invariants": True, "coverage": True})
         self.assertEqual(total, "90%")
 
-    def test_failing_suite_fails_both_checks(self):
+    def test_one_check_alone(self):
+        self.assertEqual(self.results(["test_a.py"], ["invariants"])[0], {"invariants": True})
+        self.assertEqual(self.results(["hooks/pre-commit"], ["coverage"])[0], {"coverage": True})
+
+    def test_failing_suite_fails_coverage(self):
         res, _, said = self.results(["test_a.py"])
-        self.assertEqual(res, {"invariants": False, "coverage": False})
+        self.assertEqual(res, {"invariants": True, "coverage": False})
         self.assertIn("FAIL tests/test_a.py", said)
 
     def test_failing_hook_fails_invariants_only(self):
@@ -139,6 +158,16 @@ class TestVenv(unittest.TestCase):
                 with self.assertRaisesRegex(ci_local.CannotRun, "no network"):
                     ci_local.coverage_python(self.d)
                 run.assert_called()
+
+    def test_packages_name_the_venv_so_an_older_one_is_not_reused(self):
+        old = os.path.join(self.d, "venv-%d.%d" % sys.version_info[:2])
+        os.makedirs(old)
+        open(os.path.join(old, "ready"), "w").close()
+        bad = mock.Mock(returncode=1, stderr="rebuilt", stdout="")
+        with mock.patch.object(ci_local.subprocess, "run", return_value=bad):
+            with self.assertRaisesRegex(ci_local.CannotRun, "rebuilt"):
+                ci_local.coverage_python(self.d)
+        self.assertIn("pyyaml", ci_local.PACKAGES)
 
     def test_finished_setup_is_reused_and_hooks_subprocesses(self):
         ok = mock.Mock(returncode=0, stderr="", stdout=self.d + "\n")
@@ -257,44 +286,64 @@ class TestMain(RepoCase):
         with self.assertRaisesRegex(ci_local.CannotRun, "differs"):
             ci_local.check_postable(self.repo, self.base, "origin/main")
 
+    def test_one_check_cannot_be_posted(self):
+        with self.assertRaises(SystemExit) as e:
+            self.main({"coverage": True}, "--post", "--only", "coverage")
+        self.assertEqual(e.exception.code, 2)
+        self.assertFalse(os.path.exists(self.calls))
+
     def test_unknown_commit_posts_nothing(self):
         code, _, posted = self.main({"invariants": True, "coverage": True}, "nope", "--post")
         self.assertEqual((code, posted), (2, ""))
 
 
-class TestMatchesWorkflow(unittest.TestCase):
-    """The workflow comes back when the budget does; until then a step added
-    to it must be added here as well."""
+class TestWorkflow(unittest.TestCase):
+    """The workflow calls this command once for each required check. The one
+    step of its own is the remote dedupe check, which is off here."""
 
     def setUp(self):
         with open(WORKFLOW) as f:
             self.text = f.read()
 
-    def test_every_suite_in_the_workflow_runs_locally(self):
-        named = set(re.findall(r"python3 ((?:tests|plugin/tests)/test_\w+\.py)", self.text))
-        self.assertTrue(named)
-        self.assertEqual(named - set(ci_local.test_files(ROOT)), set())
+    def job(self, name):
+        body = self.text.split("\njobs:\n", 1)[1]
+        return re.split(r"(?m)^  \w+:\n", body.split(f"  {name}:\n", 1)[1])[0]
 
-    def test_every_step_in_the_workflow_is_known(self):
+    def test_each_required_check_is_a_job_that_runs_it_once(self):
+        with open(os.path.join(ROOT, ".github", "merge-when-green-ruleset.json")) as f:
+            required = re.findall(r'"context": "(\w+)"', f.read())
+        self.assertEqual(sorted(required), sorted(ci_local.CHECKS))
+        for name in required:
+            self.assertEqual(re.findall(r"ci_local\.py (.+)", self.job(name)),
+                             [f'--only {name} --base "$BASE"'])
+            self.assertIn("fetch-depth: 0", self.job(name))
+        self.assertNotIn("continue-on-error", self.text)
+        self.assertNotIn("tests/test_", self.text)
+
+    def test_a_new_commit_cancels_the_older_run_of_its_own_pr_only(self):
+        self.assertIn("group: worklog-invariants-${{ github.event.pull_request.number || github.ref }}\n"
+                      "  cancel-in-progress: true", self.text)
+
+    def test_the_workflow_has_no_other_step_of_its_own(self):
         self.assertEqual(re.findall(r"- name: (.+)", self.text), [
-            "log invariants",
-            "plugin copies match their sources",
-            "merge integrity (resurrection + duplicate ownership)",
-            "remote dedupe check",  # off in this repo, checked below
-            "commit messages reference a worklog item or ticket",
-            "tests",
-            "integration tests",
-            "install coverage + subprocess hook",
-            "coverage gate (>=80%, target 95%)",
+            "log, plugin copies, merge integrity, commit messages",
+            "remote dedupe check",
+            "every suite, with the coverage floor (>=80%, target 95%)",
         ])
 
-    def test_skipped_dedupe_step_is_off_here(self):
+    def test_dedupe_step_that_a_local_run_lacks_is_off(self):
+        """Turning it on means adding it to ci_local.py first."""
         import sync_dispatch
-        with mock.patch.object(os, "getcwd", return_value=ROOT):
-            self.assertNotEqual(str(sync_dispatch.ticketing_config().get("ci_dedupe_check", "false")).lower(), "true")
+        config = sync_dispatch.ticketing_config(os.path.join(ROOT, ".work", "config.yml"))
+        self.assertTrue(config)
+        self.assertNotEqual(config.get("ci_dedupe_check", "false").lower(), "true")
 
-    def test_coverage_floor_matches(self):
-        self.assertIn(f"--fail-under={ci_local.FLOOR}", self.text)
+    def test_every_suite_in_the_repo_is_run(self):
+        found = set(ci_local.test_files(ROOT))
+        for d in ("tests", os.path.join("plugin", "tests")):
+            for name in os.listdir(os.path.join(ROOT, d)):
+                if re.fullmatch(r"test_\w+\.py", name):
+                    self.assertIn(os.path.join(d, name), found)
 
 
 if __name__ == "__main__":

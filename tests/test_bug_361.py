@@ -33,10 +33,10 @@ class TestCompactCannotSkipInvariants(unittest.TestCase):
 
     def test_invariants_is_event_native(self):
         """No workflow_run listener and no status bridge: the required
-        checks come from the pull_request and push runs themselves."""
-        self.assertIn("push:", self.worklog)
-        self.assertIn("pull_request:", self.worklog)
-        self.assertIn('hooks/commit-msg --commit "$sha"', self.worklog)
+        checks come from the pull_request run itself. A push trigger would
+        repeat that run for every commit and for every merge."""
+        on = self.worklog.split("\non:\n", 1)[1].split("\n\n", 1)[0]
+        self.assertEqual(on, "  pull_request:\n  workflow_dispatch:")
         self.assertIn("workflow_dispatch", self.worklog)
         self.assertNotIn("workflow_run", self.worklog.split("jobs:", 1)[1])
         self.assertNotIn("workflows: [", self.worklog)
@@ -48,6 +48,8 @@ class TestCompactCannotSkipInvariants(unittest.TestCase):
         compact_body = self.compact.split("name: commit via PR")[0]
         self.assertIn("python3 bin/wiki-ticket/compact.py --merge-check", compact_body)
         self.assertIn("gh pr merge --auto --merge", self.compact)
+        # The suites run on the PR, where they are required, not here too.
+        self.assertNotIn("for t in tests/", self.compact)
 
 
 if __name__ == "__main__":
