@@ -2,6 +2,13 @@
 
 _The evidence chain: plan → item → ticket → code → release, forward and backward. Generated from `docs/.index/_graph.json`; do not edit._
 
+### Stop the installer from giving other repositories two check runs per push
+`01MB9G5TPDFHM7YKBBBVVCMFK4` · status: todo
+
+### Fix the council findings on the once-per-commit checks
+`01MB9G5TKXSXZ14MNN4D6XN3J6` · status: done
+- lands-in: pr/288
+
 ### Keep ticket numbers from the old repository apart from harness-handoff numbers
 `01MB9EA8MNC6Y1TCBY8B55886T` · status: todo
 
@@ -36,6 +43,10 @@ _The evidence chain: plan → item → ticket → code → release, forward and 
 ### Turn the merge checks back on and confirm that compaction lands
 `01MB9E80H2C084MKHT2BBHCDEE` · status: todo
 - references: [github#278](https://github.com/SpillwaveSolutions/harness-handoff/issues/278)
+
+### Run each merge check once per pull request commit
+`01MB9DXFD0G5SWADSGM9EH7J2K` · status: done
+- lands-in: pr/288
 
 ### Finish three small corrections in the v0.25.4 docs
 `01MB8X0WQ3HCJFGTX3MKMX736W` · status: todo
