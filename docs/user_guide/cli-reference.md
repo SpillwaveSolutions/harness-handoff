@@ -1320,12 +1320,13 @@ default.
 `.work/archive.jsonl` stays short. Run it by hand; nothing runs it for you.
 
 ```bash
-bin/wiki-ticket/worklog summarize-archive
-bin/wiki-ticket/worklog summarize-archive --months 6
+bin/wiki-ticket/worklog summarize-archive --every-copy-upgraded
+bin/wiki-ticket/worklog summarize-archive --every-copy-upgraded --months 6
 ```
 
 | Flag | Meaning |
 |---|---|
+| `--every-copy-upgraded` | required: you checked that every copy has 0.25.4 or newer. Without it, the command explains the risk, exits 1 and changes no file |
 | `--months <n>` | calendar months to keep in the archive (default: 2) |
 
 **Upgrade every copy before the first run:** the plugin on every machine,
@@ -1334,7 +1335,9 @@ bin/wiki-ticket/worklog summarize-archive --months 6
 of them compacts the log after a late change to such an item, every field that
 the change did not set is lost: the title, body, kind, level, status, parent,
 and the rest. [Upgrading from 0.25.3](user-guide.md#upgrading-from-0253) says
-what can be set again.
+what can be set again. The command cannot check other copies, so
+`--every-copy-upgraded` is your word for it, and every run asks for it.
+Version 0.25.4 has no such flag and does not stop.
 
 **Commit first.** If a compaction ran and is not committed, commit it before you
 run this command.
@@ -1384,7 +1387,7 @@ restored when the copy fails. The steps are:
    If `git status` lists `.work/done.jsonl`, a compaction also ran since the last
    commit. Then add `.work/todo.jsonl .work/done.jsonl` to the same command.
    Leave out a file that the last commit does not have.
-3. Run `summarize-archive` again, then `git add -A .work`, then
+3. Run `summarize-archive --every-copy-upgraded` again, then `git add -A .work`, then
    `git add -f .work/archive.jsonl .work/archive-summary.md`. The last command is
    needed when your `.gitignore` covers the summary, because `git add -A` skips it.
 4. If you undid a compaction in step 2, record again, from the copy, each change
@@ -1444,7 +1447,7 @@ Otherwise, restore from the commit **before** the bad one:
    Leave out a file that `<sha>^` does not have, because git stops on it:
    `git ls-tree --name-only <sha>^ .work/` lists what it has. Add
    `.work/archive-summary.md` if it is in that list.
-4. Run `summarize-archive` again, then `git add -A .work`, then
+4. Run `summarize-archive --every-copy-upgraded` again, then `git add -A .work`, then
    `git add -f .work/archive.jsonl .work/archive-summary.md`. If it moves 0
    entries and the folder has no summary, leave out the last command. The items
    are then in the logs you restored.

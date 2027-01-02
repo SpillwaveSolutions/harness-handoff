@@ -891,7 +891,8 @@ Then check these points:
   Version 0.25.3 and older cannot see the entries it moves. If somebody then
   changes such an item and an older version compacts the log, every field that the
   change did not set is lost: the title, body, kind, level, status, parent, and
-  the rest. Upgrading later does not bring them back.
+  the rest. Upgrading later does not bring them back. Versions after 0.25.4 stop
+  until you confirm this with `--every-copy-upgraded`.
 - **If that happened, part of the item can be repaired.** The full entry is still
   in `.work/archive-summary.md`. Copy the values from there. `worklog update` sets
   the title, body, kind, priority, milestone, labels, and dependencies again, and

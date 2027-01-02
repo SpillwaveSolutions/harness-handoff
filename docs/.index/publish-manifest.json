@@ -1,5 +1,5 @@
 {
- "git_hash": "6d1d44e",
+ "git_hash": "b4a1be3",
  "pages": [
   {
    "frozen": false,
@@ -45,7 +45,7 @@
    "frozen": false,
    "page_name": "Index-Traceability",
    "render": "as-is",
-   "render_hash": "259a6aa2acdc",
+   "render_hash": "b225ae39f775",
    "source": "docs/.index/rendered/traceability.md",
    "title": "Traceability Index",
    "truth_state": "current",
@@ -6105,10 +6105,10 @@
    "frozen": false,
    "page_name": "Ticket-01MB9E80PJ06JD4A4XJG1TBX8T",
    "render": "as-is",
-   "render_hash": "1911254521cc",
+   "render_hash": "96de524a973b",
    "source": "docs/.index/rendered/tickets/01MB9E80PJ06JD4A4XJG1TBX8T.md",
    "title": "Make summarize-archive ask whether every copy is upgraded before it runs",
-   "truth_state": "open",
+   "truth_state": "in-progress",
    "wiki_key": "item/01MB9E80PJ06JD4A4XJG1TBX8T"
   },
   {
@@ -6352,9 +6352,9 @@
    "frozen": false,
    "page_name": "CLI-Reference",
    "render": "doc+banner",
-   "render_hash": "85084bc46772",
+   "render_hash": "ff0b21d35a9c",
    "source": "docs/user_guide/cli-reference.md",
-   "source_hash": "dcd58fd70cec",
+   "source_hash": "3cbe01ad282a",
    "title": "WikiTicket SDD \u2014 CLI Reference",
    "truth_state": "current",
    "wiki_key": "cli-reference"
@@ -7212,13 +7212,13 @@
    "wiki_key": "plugin-guide"
   },
   {
-   "banner": "> **Current** : this is the living version; regenerated at 2027-01-02T15:25:06Z. Historical snapshots are linked from [[Index-Releases]].",
+   "banner": "> **Current** : this is the living version; regenerated at 2027-01-02T18:13:32Z. Historical snapshots are linked from [[Index-Releases]].",
    "frozen": false,
    "page_name": "Roadmap",
    "render": "doc+banner",
-   "render_hash": "837c07e4263c",
+   "render_hash": "62befb07cbd5",
    "source": "docs/roadmap.md",
-   "source_hash": "6f516fdf3e71",
+   "source_hash": "e0f823aeec4c",
    "title": "Roadmap",
    "truth_state": "current",
    "wiki_key": "roadmap"
@@ -7744,9 +7744,9 @@
    "frozen": false,
    "page_name": "Worklog-Spec",
    "render": "doc+banner",
-   "render_hash": "9cc00e0f3d7f",
+   "render_hash": "d9b9136016f8",
    "source": "docs/worklog-spec.md",
-   "source_hash": "4fb1e6a0b9c5",
+   "source_hash": "945f5578cd2a",
    "title": "Worklog: Visible-WIP Work Tracking Spec",
    "truth_state": "current",
    "wiki_key": "spec"
@@ -7804,9 +7804,9 @@
    "frozen": false,
    "page_name": "User-Guide",
    "render": "doc+banner",
-   "render_hash": "f98efa743067",
+   "render_hash": "8247512e2e1b",
    "source": "docs/user_guide/user-guide.md",
-   "source_hash": "a829e5bb074e",
+   "source_hash": "4863a7b0533b",
    "title": "WikiTicket SDD \u2014 User Guide",
    "truth_state": "current",
    "wiki_key": "user-guide"

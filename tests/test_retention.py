@@ -122,7 +122,8 @@ class TestManualSummary(RetentionBase):
         cli = str(root / "bin/wiki-ticket/worklog")
         lock = compact_module._lock_logs(self.todo)
         try:
-            worker = subprocess.Popen([cli, "summarize-archive", "--months", "1"],
+            worker = subprocess.Popen([cli, "summarize-archive", "--months", "1",
+                                       "--every-copy-upgraded"],
                                       cwd=Path(self.work).parent, stdout=subprocess.PIPE)
             with self.assertRaises(subprocess.TimeoutExpired):
                 worker.wait(timeout=0.2)
@@ -225,7 +226,8 @@ class TestTheCommitThatFollowsASummary(RetentionBase):
         return result
 
     def summarize(self):
-        return subprocess.check_output([self.cli, "summarize-archive"],
+        return subprocess.check_output([self.cli, "summarize-archive",
+                                        "--every-copy-upgraded"],
                                        cwd=self.repo, text=True)
 
     def refused(self, *args):
@@ -246,6 +248,21 @@ class TestTheCommitThatFollowsASummary(RetentionBase):
         with tempfile.TemporaryDirectory() as clone:
             self.git("clone", "-q", str(self.repo), clone)
             return self.state_of(os.path.join(clone, ".work"))
+
+    def test_it_stops_until_every_copy_is_confirmed(self):
+        def files():
+            return {p.name: p.read_bytes() for p in Path(self.work).iterdir()
+                    if p.suffix in (".jsonl", ".md")}
+        before = files()
+        for months in ((), ("--months", "6")):
+            result = subprocess.run([self.cli, "summarize-archive", *months],
+                                    cwd=self.repo, capture_output=True, text=True)
+            self.assertEqual(result.returncode, 1, result.stdout)
+            self.assertIn("nothing was moved", result.stderr)
+            self.assertIn("0.25.3 and older", result.stderr)
+            self.assertIn("--every-copy-upgraded", result.stderr)
+            self.assertEqual(files(), before)
+        self.assertIn("Moved 1 archive entries", self.summarize())
 
     def test_the_first_summary_cannot_be_left_out(self):
         self.assertIn(self.ADD, self.summarize())

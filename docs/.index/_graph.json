@@ -9115,7 +9115,7 @@
   },
   "item/01MB9E80PJ06JD4A4XJG1TBX8T": {
    "doc_type": "item",
-   "status": "todo",
+   "status": "in_progress",
    "title": "Make summarize-archive ask whether every copy is upgraded before it runs"
   },
   "item/01MB9E80SWTA715A08VR2H7QJZ": {

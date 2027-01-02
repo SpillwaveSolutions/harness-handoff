@@ -33,7 +33,7 @@ _The evidence chain: plan → item → ticket → code → release, forward and 
 - references: [github#283](https://github.com/SpillwaveSolutions/harness-handoff/issues/283)
 
 ### Make summarize-archive ask whether every copy is upgraded before it runs
-`01MB9E80PJ06JD4A4XJG1TBX8T` · status: todo
+`01MB9E80PJ06JD4A4XJG1TBX8T` · status: in_progress
 - references: [github#282](https://github.com/SpillwaveSolutions/harness-handoff/issues/282)
 
 ### Refuse text that looks like a credential in keep-next, resolve and conflict
