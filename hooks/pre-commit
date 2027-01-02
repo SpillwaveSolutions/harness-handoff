@@ -94,7 +94,7 @@ The last commit has neither file, so nothing is restored from it. If items are m
   fail "$summary is deleted or missing. It holds the entries that left the archive. Copy the logs, put them back together, and move the entries again. Run this as one command. If the copy fails, nothing changes: use another folder for it.
   copy=\$(mktemp -d ../work-log-copy.XXXXXX) && \\
   cp -R .work \"\$copy\" && \\$restore
-  bin/wiki-ticket/worklog summarize-archive && \\
+  bin/wiki-ticket/worklog summarize-archive --every-copy-upgraded && \\
   git add -A .work$after"
 }
 # --no-renames: a summary that was moved away is deleted too.

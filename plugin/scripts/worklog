@@ -2128,8 +2128,20 @@ def cmd_ia_inventory(a):
     print(f"ia: {total} docs inventoried ({mix}) -> {ia.INVENTORY}")
 
 
+# 01MB9E80PJ: old versions cannot be changed, so the command itself stops.
+SUMMARIZE_RISK = """worklog: summarize-archive: nothing was moved. Every copy of worklog must be 0.25.4 or newer first.
+Version 0.25.3 and older cannot see an entry after this command moves it. If someone then changes that item and an old copy compacts the log, the item loses its title, body, status, kind, level and parent.
+Check all of these:
+  - the plugin on every machine
+  - bin/wiki-ticket in every clone, worktree and open branch (run /worklog:init there)
+  - the copy that CI runs from main
+When all of them are upgraded, run it again with --every-copy-upgraded."""
+
+
 def cmd_summarize_archive(a):
     import compact
+    if not a.every_copy_upgraded:
+        sys.exit(SUMMARIZE_RISK)
     try:
         count = compact.summarize_archive(months=a.months)
     except (ValueError, OSError, KeyError, TypeError) as error:
@@ -2949,6 +2961,10 @@ rs.add_argument("--name")
 sa = sub.add_parser("summarize-archive", help="Move older archive entries to Markdown")
 sa.set_defaults(fn=cmd_summarize_archive)
 sa.add_argument("--months", type=int, default=2, help="Calendar months to retain (default: 2)")
+sa.add_argument("--every-copy-upgraded", action="store_true",
+                help="Confirm that every machine, clone, open branch and CI "
+                     "copy has worklog 0.25.4 or newer. Required: an older "
+                     "copy can strip the fields of a moved item.")
 co = sub.add_parser("compact"); co.set_defaults(fn=cmd_compact)
 co.add_argument("--yes", action="store_true")
 

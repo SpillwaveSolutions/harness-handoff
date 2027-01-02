@@ -397,7 +397,7 @@ Two operations rewrite a file: compaction, and `worklog summarize-archive` (belo
 
 ### Archive summary
 
-`worklog summarize-archive [--months N]` moves old entries from `archive.jsonl` to `archive-summary.md`. It never runs by itself.
+`worklog summarize-archive --every-copy-upgraded [--months N]` moves old entries from `archive.jsonl` to `archive-summary.md`. It never runs by itself. Without `--every-copy-upgraded` it explains that versions before 0.25.4 can strip a moved item, exits 1 and changes no file.
 
 1. An entry moves when its own `ts` is before the cutoff: N calendar months ago (default 2), in UTC, to the second. `ts` is when compaction recorded the closed item, not when the item was evicted. Eviction by age starts at 90 days by default, so with the default window an entry evicted by age moves on the next run.
 2. The summary is written first, then the archive. If the run stops in between, both files have the entry, the fold dedupes it by `ev`, and the next run adds nothing twice.
