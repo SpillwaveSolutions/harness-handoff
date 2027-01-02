@@ -243,7 +243,14 @@ Policy that holds because tooling holds it, not because people remember:
   mode: report green, human merges).
 - **Coverage floor.** CI enforces >=80% line coverage on `bin/*.py`; the
   target is 95%.
-- **The same checks, on your machine.** While the `worklog-invariants`
+- **Each check runs once per pull request commit.** `worklog-invariants` runs
+  on pull requests only, compaction PRs included. A push without a pull
+  request, and the merge itself, start no check. `invariants` covers the log,
+  the plugin copies and the commit messages; `coverage` runs every suite.
+  Watch for a red compaction PR: the next one fails the same way until the
+  cause is fixed.
+- **The same checks, on your machine.** The workflow runs
+  `bin/wiki-ticket/ci_local.py`, and so can you, before you push. While the
   workflow is turned off on GitHub, merge `origin/main` into the branch, push
   it, and run `python3 bin/wiki-ticket/ci_local.py --post`. It tests the
   commit in a clean clone and reports `invariants` and `coverage` to GitHub,
@@ -251,7 +258,9 @@ Policy that holds because tooling holds it, not because people remember:
   pending while it runs and stay so if it exits 2, which means that it could
   not finish: fix the cause and run it again. If a suite fails only sometimes,
   run it with `--jobs 1`. Never post either status by hand. To go back:
-  `gh api -X PUT repos/SpillwaveSolutions/harness-handoff/actions/workflows/worklog.yml/enable`.
+  `gh api -X PUT repos/SpillwaveSolutions/harness-handoff/actions/workflows/worklog.yml/enable`,
+  then `gh workflow run worklog-compact`, which replaces a compaction PR that
+  was opened while the checks were off and so never got any.
 - **Frozen artifacts.** Plans, roadmap snapshots, and published status
   reports are written once and never regenerated — corrections go in new
   documents. Frozen means the *prose*: metadata stamps in front matter are

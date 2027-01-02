@@ -1,16 +1,23 @@
 #!/usr/bin/env python3
-"""Run the two merge checks, invariants and coverage, on this machine.
+"""Run the two merge checks, invariants and coverage.
 
-The checks normally run in .github/workflows/worklog.yml. This is the way to
-run them while that workflow is turned off on GitHub:
+.github/workflows/worklog.yml calls this, one check per job. It is also the
+way to run both on your machine, before a push or while that workflow is
+turned off on GitHub:
 
     python3 bin/wiki-ticket/ci_local.py          # check the current commit
     python3 bin/wiki-ticket/ci_local.py --post   # ...and report it to GitHub
 
 It tests a commit, not the working tree: the commit is cloned into a scratch
 directory, so uncommitted edits can neither break the result nor pass it.
-Each test file runs once, under coverage, and that one run answers both
-checks. The workflow runs most of them twice.
+
+  invariants  the log, the plugin copies, merge integrity, commit messages
+  coverage    every test file, once, under coverage, and the coverage floor
+
+A failing suite fails `coverage`. main requires both checks. (The commit hook
+also runs tests/test_fold.py, so `invariants` does too.)
+
+The commit must contain the base, so this refuses a branch that is behind main.
 
 --post writes the commit statuses `invariants` and `coverage`, the two names
 the ruleset on main requires. The commit must already be on GitHub, and `gh`
@@ -34,13 +41,16 @@ ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)
 HERE = "bin/wiki-ticket"
 SELF = f"{HERE}/ci_local.py"
 MAIN = "origin/main"
+CHECKS = ("invariants", "coverage")
 FLOOR = 80
-# Test files outside tests/ that the workflow runs too.
+# Test files outside tests/.
 EXTRA_TESTS = ["plugin/tests/test_three_host_hooks.py"]
 # A runner has none of this machine's tokens or session variables, and the
 # suites must not see them either. HOME is an empty directory for the same
 # reason: ~/.gitconfig and the stored gh login stay out of reach.
 KEEP_ENV = ("PATH", "USER", "LOGNAME", "LANG", "LC_ALL", "TMPDIR", "SHELL")
+# Three suites parse the workflow files and skip that part without PyYAML.
+PACKAGES = ("coverage", "pyyaml")
 COVERAGE_HOOK = "import coverage; coverage.process_startup()\n"
 
 
@@ -88,15 +98,16 @@ def checkout(root, sha, base_sha, dest):
 
 
 def coverage_python(cache):
-    """Python of a private venv that has coverage and its subprocess hook."""
-    venv = os.path.join(cache, "venv-%d.%d" % sys.version_info[:2])
+    """Python of a private venv that has PACKAGES and coverage's subprocess
+    hook. Its name lists the packages, so a change to them builds a new one."""
+    venv = os.path.join(cache, "-".join(["venv", "%d.%d" % sys.version_info[:2], *PACKAGES]))
     py = os.path.join(venv, "bin", "python3")
     ready = os.path.join(venv, "ready")
     if os.path.exists(ready):
         return py
     shutil.rmtree(venv, ignore_errors=True)
     for cmd in ([sys.executable, "-m", "venv", venv],
-                [py, "-m", "pip", "install", "-q", "coverage"]):
+                [py, "-m", "pip", "install", "-q", *PACKAGES]):
         p = subprocess.run(cmd, capture_output=True, text=True)
         if p.returncode:
             raise CannotRun("cannot set up coverage: " + (p.stderr or p.stdout).strip())
@@ -127,7 +138,7 @@ def run(cmd, cwd, env):
 
 
 def log_checks(work, py, base_sha):
-    """The invariants steps other than the test suites, as (name, cmd, env)."""
+    """The invariants steps, as (name, cmd, env)."""
     logs = [".work/todo.jsonl", ".work/done.jsonl"]
     out = [
         ("log invariants", ["bash", "hooks/pre-commit"], {"WORKLOG_SKIP_BRANCH_GUARD": "1"}),
@@ -147,21 +158,24 @@ def test_files(work):
     return [os.path.relpath(p, work) for p in found] + EXTRA_TESTS
 
 
-def run_checks(work, py, home, base_sha, jobs, say=print):
-    """({"invariants": bool, "coverage": bool}, coverage summary line)."""
+def report(say, name, code, out, secs):
+    say(f"{'ok  ' if code == 0 else 'FAIL'} {name} ({secs:.0f}s)")
+    if code:
+        say(out.rstrip())
+    return code == 0
+
+
+def run_invariants(work, py, home, base_sha, say=print):
     ok = True
-
-    def report(name, code, out, secs):
-        say(f"{'ok  ' if code == 0 else 'FAIL'} {name} ({secs:.0f}s)")
-        if code:
-            say(out.rstrip())
-        return code == 0
-
     for name, cmd, extra in log_checks(work, py, base_sha):
         start = time.time()
         code, out = run(cmd, work, clean_env(py, home, extra))
-        ok = report(name, code, out, time.time() - start) and ok
+        ok = report(say, name, code, out, time.time() - start) and ok
+    return ok
 
+
+def run_coverage(work, py, home, jobs, say=print):
+    """(passed, total coverage as text)"""
     rc = os.path.join(work, ".coveragerc")
     data = os.path.join(work, ".coverage")
     cov_env = clean_env(py, home, {"COVERAGE_FILE": data, "COVERAGE_PROCESS_START": rc})
@@ -174,16 +188,26 @@ def run_checks(work, py, home, base_sha, jobs, say=print):
     tests_ok = True
     with concurrent.futures.ThreadPoolExecutor(jobs) as pool:
         for fut in concurrent.futures.as_completed([pool.submit(one, t) for t in test_files(work)]):
-            tests_ok = report(*fut.result()) and tests_ok
+            tests_ok = report(say, *fut.result()) and tests_ok
 
     env = clean_env(py, home, {"COVERAGE_FILE": data})
     code, out = run([py, "-m", "coverage", "combine", "-q"], work, env)
     if code == 0:
         code, out = run([py, "-m", "coverage", "report", f"--include=*/{HERE}/*.py",
-                         f"--fail-under={FLOOR}"], work, env)
+                         f"--fail-under={FLOOR}", "-m"], work, env)
     say(out.rstrip())
     total = next((ln.split()[-1] for ln in out.splitlines() if ln.startswith("TOTAL")), "unknown")
-    return {"invariants": ok and tests_ok, "coverage": code == 0 and tests_ok}, total
+    return code == 0 and tests_ok, total
+
+
+def run_checks(work, py, home, base_sha, jobs, checks, say=print):
+    """({check: passed} for each name in checks, coverage total or None)."""
+    results, total = {}, None
+    if "invariants" in checks:
+        results["invariants"] = run_invariants(work, py, home, base_sha, say)
+    if "coverage" in checks:
+        results["coverage"], total = run_coverage(work, py, home, jobs, say)
+    return results, total
 
 
 def post_status(root, sha, context, state, note):
@@ -198,7 +222,7 @@ def post_status(root, sha, context, state, note):
 
 
 def post_pending(root, sha):
-    for context in ("invariants", "coverage"):
+    for context in CHECKS:
         post_status(root, sha, context, "pending", "ci_local.py is running")
 
 
@@ -218,7 +242,11 @@ def main(argv=None, root=ROOT):
                     help="test files to run at once")
     ap.add_argument("--post", action="store_true",
                     help="report the results on the commit as GitHub statuses")
+    ap.add_argument("--only", choices=CHECKS, help="run one of the two checks")
     args = ap.parse_args(argv)
+    if args.post and args.only:
+        ap.error("--post reports both checks, so it cannot go with --only")
+    checks = (args.only,) if args.only else CHECKS
     cache = os.path.join(os.path.expanduser("~"), ".cache", "harness-handoff-ci")
     scratch = tempfile.mkdtemp(prefix="ci-local-")
     try:
@@ -231,11 +259,11 @@ def main(argv=None, root=ROOT):
         home = os.path.join(scratch, "home")
         os.mkdir(home)
         checkout(root, sha, base_sha, work)
-        py = coverage_python(cache)
+        py = coverage_python(cache) if "coverage" in checks else sys.executable
         print(f"checking {sha[:12]} against {args.base} {base_sha[:12]}")
         if args.post:
             post_pending(root, sha)
-        results, total = run_checks(work, py, home, base_sha, max(1, args.jobs))
+        results, total = run_checks(work, py, home, base_sha, max(1, args.jobs), checks)
         for name, passed in results.items():
             print(f"{name}: {'PASS' if passed else 'FAIL'}")
         if args.post:

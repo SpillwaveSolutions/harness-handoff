@@ -2,6 +2,17 @@
 
 _The evidence chain: plan → item → ticket → code → release, forward and backward. Generated from `docs/.index/_graph.json`; do not edit._
 
+### Stop the installer from giving other repositories two check runs per push
+`01MB9G5TPDFHM7YKBBBVVCMFK4` · status: todo
+
+### Fix the council findings on the once-per-commit checks
+`01MB9G5TKXSXZ14MNN4D6XN3J6` · status: done
+- lands-in: pr/288
+
+### Run each merge check once per pull request commit
+`01MB9DXFD0G5SWADSGM9EH7J2K` · status: done
+- lands-in: pr/288
+
 ### Finish three small corrections in the v0.25.4 docs
 `01MB8X0WQ3HCJFGTX3MKMX736W` · status: todo
 

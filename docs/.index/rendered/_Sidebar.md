@@ -15,6 +15,7 @@
 - [[ADR-0010-native-auto-merge-once-required-checks-e]]
 - [[ADR-0011-bot-prs-land-through-the-merge-gate-with]]
 - [[ADR-0012-harness-handoff-replaces-wiki-ticket-sdd]]
+- [[ADR-0013-required-checks-run-on-pull-requests-onl]]
 
 ### History
 

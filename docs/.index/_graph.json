@@ -4351,6 +4351,16 @@
    "type": "lands-in"
   },
   {
+   "from": "item/01MB9DXFD0G5SWADSGM9EH7J2K",
+   "to": "pr/288",
+   "type": "lands-in"
+  },
+  {
+   "from": "item/01MB9G5TKXSXZ14MNN4D6XN3J6",
+   "to": "pr/288",
+   "type": "lands-in"
+  },
+  {
    "from": "plan/2026-07-18-claude-plugin",
    "to": "item/01KXSFEWNCJMXPZDNT7RNYTG8X",
    "type": "produces"
@@ -6297,6 +6307,12 @@
    "doc_type": "adr",
    "source": "docs/adr/0012-harness-handoff-replaces-wiki-ticket-sdd.md",
    "title": "harness-handoff replaces wiki_ticket_sdd in a one-time move",
+   "truth_state": "current"
+  },
+  "adr/0013-required-checks-run-on-pull-requests-onl": {
+   "doc_type": "adr",
+   "source": "docs/adr/0013-required-checks-run-on-pull-requests-onl.md",
+   "title": "Required checks run on pull requests only",
    "truth_state": "current"
   },
   "cli-reference": {
@@ -9042,6 +9058,21 @@
    "status": "todo",
    "title": "Finish three small corrections in the v0.25.4 docs"
   },
+  "item/01MB9DXFD0G5SWADSGM9EH7J2K": {
+   "doc_type": "item",
+   "status": "done",
+   "title": "Run each merge check once per pull request commit"
+  },
+  "item/01MB9G5TKXSXZ14MNN4D6XN3J6": {
+   "doc_type": "item",
+   "status": "done",
+   "title": "Fix the council findings on the once-per-commit checks"
+  },
+  "item/01MB9G5TPDFHM7YKBBBVVCMFK4": {
+   "doc_type": "item",
+   "status": "todo",
+   "title": "Stop the installer from giving other repositories two check runs per push"
+  },
   "plan/2026-07-17_worklog-core_plan": {
    "doc_type": "plan",
    "source": "docs/plans/2026-07-17_worklog-core_plan.md",
@@ -9334,6 +9365,9 @@
    "doc_type": "pr"
   },
   "pr/286": {
+   "doc_type": "pr"
+  },
+  "pr/288": {
    "doc_type": "pr"
   },
   "pr/293": {

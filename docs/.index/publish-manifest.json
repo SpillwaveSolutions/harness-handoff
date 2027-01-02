@@ -1,5 +1,5 @@
 {
- "git_hash": "29a675b",
+ "git_hash": "3503609",
  "pages": [
   {
    "frozen": false,
@@ -15,7 +15,7 @@
    "frozen": false,
    "page_name": "Index-Decisions",
    "render": "as-is",
-   "render_hash": "9371ba10d76d",
+   "render_hash": "bb337359725d",
    "source": "docs/.index/rendered/decisions.md",
    "title": "Decisions Index",
    "truth_state": "current",
@@ -45,7 +45,7 @@
    "frozen": false,
    "page_name": "Index-Traceability",
    "render": "as-is",
-   "render_hash": "eb5dbba6dd98",
+   "render_hash": "b8d3bc03e5a4",
    "source": "docs/.index/rendered/traceability.md",
    "title": "Traceability Index",
    "truth_state": "current",
@@ -450,6 +450,16 @@
    "title": "PR #286",
    "truth_state": "not tracked",
    "wiki_key": "pr/286"
+  },
+  {
+   "frozen": false,
+   "page_name": "PR-288",
+   "render": "as-is",
+   "render_hash": "ba77d7b254ee",
+   "source": "docs/.index/rendered/prs/288.md",
+   "title": "PR #288",
+   "truth_state": "not tracked",
+   "wiki_key": "pr/288"
   },
   {
    "frozen": false,
@@ -6062,6 +6072,36 @@
    "wiki_key": "item/01MB8X0WQ3HCJFGTX3MKMX736W"
   },
   {
+   "frozen": false,
+   "page_name": "Ticket-01MB9DXFD0G5SWADSGM9EH7J2K",
+   "render": "as-is",
+   "render_hash": "b180f4525959",
+   "source": "docs/.index/rendered/tickets/01MB9DXFD0G5SWADSGM9EH7J2K.md",
+   "title": "Run each merge check once per pull request commit",
+   "truth_state": "done",
+   "wiki_key": "item/01MB9DXFD0G5SWADSGM9EH7J2K"
+  },
+  {
+   "frozen": false,
+   "page_name": "Ticket-01MB9G5TKXSXZ14MNN4D6XN3J6",
+   "render": "as-is",
+   "render_hash": "b47caf7290f8",
+   "source": "docs/.index/rendered/tickets/01MB9G5TKXSXZ14MNN4D6XN3J6.md",
+   "title": "Fix the council findings on the once-per-commit checks",
+   "truth_state": "done",
+   "wiki_key": "item/01MB9G5TKXSXZ14MNN4D6XN3J6"
+  },
+  {
+   "frozen": false,
+   "page_name": "Ticket-01MB9G5TPDFHM7YKBBBVVCMFK4",
+   "render": "as-is",
+   "render_hash": "fcbb00ff79ae",
+   "source": "docs/.index/rendered/tickets/01MB9G5TPDFHM7YKBBBVVCMFK4.md",
+   "title": "Stop the installer from giving other repositories two check runs per push",
+   "truth_state": "open",
+   "wiki_key": "item/01MB9G5TPDFHM7YKBBBVVCMFK4"
+  },
+  {
    "banner": "> **Current** : this is the living version. Historical snapshots are linked from [[Index-Releases]].",
    "frozen": false,
    "page_name": "ADR-0001-event-log-fold-union-merge",
@@ -6204,6 +6244,18 @@
    "title": "harness-handoff replaces wiki_ticket_sdd in a one-time move",
    "truth_state": "current",
    "wiki_key": "adr/0012-harness-handoff-replaces-wiki-ticket-sdd"
+  },
+  {
+   "banner": "> **Current** : this is the living version. Historical snapshots are linked from [[Index-Releases]].",
+   "frozen": false,
+   "page_name": "ADR-0013-required-checks-run-on-pull-requests-onl",
+   "render": "doc+banner",
+   "render_hash": "de9d1f01a166",
+   "source": "docs/adr/0013-required-checks-run-on-pull-requests-onl.md",
+   "source_hash": "2bff633e5891",
+   "title": "Required checks run on pull requests only",
+   "truth_state": "current",
+   "wiki_key": "adr/0013-required-checks-run-on-pull-requests-onl"
   },
   {
    "banner": "> **Current** : this is the living version. Historical snapshots are linked from [[Index-Releases]].",
@@ -7070,13 +7122,13 @@
    "wiki_key": "plugin-guide"
   },
   {
-   "banner": "> **Current** : this is the living version; regenerated at 2027-01-01T15:19:59Z. Historical snapshots are linked from [[Index-Releases]].",
+   "banner": "> **Current** : this is the living version; regenerated at 2027-01-01T20:48:56Z. Historical snapshots are linked from [[Index-Releases]].",
    "frozen": false,
    "page_name": "Roadmap",
    "render": "doc+banner",
-   "render_hash": "5ae1468518a9",
+   "render_hash": "cbd8b81139cb",
    "source": "docs/roadmap.md",
-   "source_hash": "9ad06cc38a62",
+   "source_hash": "f3b448bb8a15",
    "title": "Roadmap",
    "truth_state": "current",
    "wiki_key": "roadmap"
@@ -7671,7 +7723,7 @@
   }
  ],
  "sidebar": {
-  "render_hash": "25df9850c321",
+  "render_hash": "b22ea510e47d",
   "source": "docs/.index/rendered/_Sidebar.md"
  },
  "version": 1
